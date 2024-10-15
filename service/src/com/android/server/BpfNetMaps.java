@@ -33,6 +33,7 @@ import static android.net.BpfNetMapsConstants.LOCAL_NET_CACHE_GENERATION_ID_MAP_
 import static android.net.BpfNetMapsConstants.LOCAL_NET_UID_HOST_ALLOWLIST_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_PERMISSION_ENABLED_MAP_PATH;
+import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_REGULAR_APP_MATCH;
 import static android.net.BpfNetMapsConstants.UID_OWNER_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_CHUNK_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_RULES_CONFIGURATION_KEY;
@@ -100,6 +101,7 @@ import android.annotation.Nullable;
 import android.app.StatsManager;
 import android.content.Context;
 import android.net.BpfNetMapsUtils;
+import android.ext.ConnectivityUtil;
 import android.net.INetd;
 import android.net.UidOwnerValue;
 import android.os.Build;
@@ -249,6 +251,8 @@ public class BpfNetMaps {
     public boolean isL4sSupported() {
         return sL4sSupported;
     }
+
+    private Context mContext;
 
     /**
      * Set configurationMap for test.
@@ -731,6 +735,7 @@ public class BpfNetMaps {
         mNetd = netd;
         mDeps = deps;
         mInterfaceTracker = interfaceTracker;
+        mContext = context;
     }
 
     private void maybeThrow(final int err, final String msg) {
@@ -1101,8 +1106,12 @@ public class BpfNetMaps {
 
         if (add) {
             addRule(uid, LOCKDOWN_VPN_MATCH, "updateUidLockdownRule");
+            if (!ConnectivityUtil.isSystem(mContext, uid)) {
+                addRule(uid, LOCKDOWN_VPN_REGULAR_APP_MATCH, "updateUidLockdownRule");
+            }
         } else {
             removeRule(uid, LOCKDOWN_VPN_MATCH, "updateUidLockdownRule");
+            removeRule(uid, LOCKDOWN_VPN_REGULAR_APP_MATCH, "updateUidLockdownRule");
         }
     }
 
