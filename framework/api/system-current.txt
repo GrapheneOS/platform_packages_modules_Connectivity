@@ -533,9 +533,9 @@ package android.net.apf {
   public final class ApfCapabilities implements android.os.Parcelable {
     ctor public ApfCapabilities(int, int, int);
     method public int describeContents();
-    method public static boolean getApfDrop8023Frames();
-    method @NonNull public static int[] getApfEtherTypeBlackList();
-    method public boolean hasDataAccess();
+    method @Deprecated @FlaggedApi("com.android.tethering.flags.deprecate_apfcapabilities_apis") public static boolean getApfDrop8023Frames();
+    method @Deprecated @FlaggedApi("com.android.tethering.flags.deprecate_apfcapabilities_apis") @NonNull public static int[] getApfEtherTypeBlackList();
+    method @Deprecated @FlaggedApi("com.android.tethering.flags.deprecate_apfcapabilities_apis") public boolean hasDataAccess();
     method public void writeToParcel(android.os.Parcel, int);
     field public static final android.os.Parcelable.Creator<android.net.apf.ApfCapabilities> CREATOR;
     field public final int apfPacketFormat;

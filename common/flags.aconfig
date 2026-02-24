@@ -178,5 +178,17 @@ flag {
 }
 
 #
+# APF API flags
+#
+
+flag {
+    name: "deprecate_apfcapabilities_apis"
+    namespace: "com_android_tethering"
+    description: "Deprecate ApfCapabilities APIs"
+    bug: "349952314"
+    is_exported: true
+}
+
+#
 # Add other sections with 3 lines of comments to avoid merge conflicts
 #
