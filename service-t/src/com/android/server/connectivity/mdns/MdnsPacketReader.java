@@ -16,7 +16,6 @@
 
 package com.android.server.connectivity.mdns;
 
-import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.SparseArray;
 
@@ -40,25 +39,22 @@ public class MdnsPacketReader {
     private final byte[] buf;
     private final int count;
     private final SparseArray<LabelEntry> labelDictionary;
-    private final MdnsFeatureFlags mMdnsFeatureFlags;
     private int pos;
     private int limit;
 
     /** Constructs a reader for the given packet. For testing only. */
     @VisibleForTesting
     MdnsPacketReader(DatagramPacket packet) {
-        this(packet.getData(), packet.getLength(),
-                MdnsFeatureFlags.newBuilder().setAllFlagsForTesting().build());
+        this(packet.getData(), packet.getLength());
     }
 
     /** Constructs a reader for the given packet. */
-    public MdnsPacketReader(byte[] buffer, int length, @NonNull MdnsFeatureFlags mdnsFeatureFlags) {
+    public MdnsPacketReader(byte[] buffer, int length) {
         buf = buffer;
         count = length;
         pos = 0;
         limit = -1;
         labelDictionary = new SparseArray<>(16);
-        mMdnsFeatureFlags = mdnsFeatureFlags;
     }
 
     /**
@@ -173,8 +169,7 @@ public class MdnsPacketReader {
                 // Follow the chain of labels starting at this pointer, adding all of them onto the
                 // result.
                 while (labelOffset != 0) {
-                    if (mMdnsFeatureFlags.mIsLabelCountLimitEnabled
-                            && tracingHops > LABEL_COUNT_LIMIT) {
+                    if (tracingHops > LABEL_COUNT_LIMIT) {
                         throw new IOException("Invalid MDNS response packet: Too many labels.");
                     }
                     LabelEntry entry = labelDictionary.get(labelOffset);

@@ -153,8 +153,7 @@ class MdnsUtilsTest {
             val mdnsPacket = MdnsPacket.parse(
                 MdnsPacketReader(
                     packet.data,
-                    packet.length,
-                    MdnsFeatureFlags.newBuilder().setAllFlagsForTesting().build()
+                    packet.length
                 )
             )
             if (index != packets.size - 1) {

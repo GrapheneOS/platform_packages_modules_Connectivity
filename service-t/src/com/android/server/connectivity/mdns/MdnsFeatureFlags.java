@@ -43,11 +43,6 @@ public class MdnsFeatureFlags {
             "nsd_expired_services_removal";
 
     /**
-     * A feature flag to control whether the label count limit should be enabled.
-     */
-    public static final String NSD_LIMIT_LABEL_COUNT = "nsd_limit_label_count";
-
-    /**
      * A feature flag to control whether the known-answer suppression should be enabled.
      */
     public static final String NSD_KNOWN_ANSWER_SUPPRESSION = "nsd_known_answer_suppression";
@@ -139,9 +134,6 @@ public class MdnsFeatureFlags {
 
     // Flag for expired services removal
     public final boolean mIsExpiredServicesRemovalEnabled;
-
-    // Flag for label count limit
-    public final boolean mIsLabelCountLimitEnabled;
 
     // Flag for known-answer suppression
     public final boolean mIsKnownAnswerSuppressionEnabled;
@@ -322,7 +314,6 @@ public class MdnsFeatureFlags {
     public MdnsFeatureFlags(boolean isOffloadFeatureEnabled,
             boolean includeInetAddressRecordsInProbing,
             boolean isExpiredServicesRemovalEnabled,
-            boolean isLabelCountLimitEnabled,
             boolean isKnownAnswerSuppressionEnabled,
             boolean isUnicastReplyEnabled,
             boolean isAggressiveQueryModeEnabled,
@@ -345,7 +336,6 @@ public class MdnsFeatureFlags {
         mIsMdnsOffloadFeatureEnabled = isOffloadFeatureEnabled;
         mIncludeInetAddressRecordsInProbing = includeInetAddressRecordsInProbing;
         mIsExpiredServicesRemovalEnabled = isExpiredServicesRemovalEnabled;
-        mIsLabelCountLimitEnabled = isLabelCountLimitEnabled;
         mIsKnownAnswerSuppressionEnabled = isKnownAnswerSuppressionEnabled;
         mIsUnicastReplyEnabled = isUnicastReplyEnabled;
         mIsAggressiveQueryModeEnabled = isAggressiveQueryModeEnabled;
@@ -378,25 +368,24 @@ public class MdnsFeatureFlags {
         private static final long FLAG_IS_MDNS_OFFLOAD_FEATURE_ENABLED = 1 << 0;
         private static final long FLAG_INCLUDE_INET_ADDRESS_RECORDS_IN_PROBING = 1 << 1;
         private static final long FLAG_IS_EXPIRED_SERVICES_REMOVAL_ENABLED = 1 << 2;
-        private static final long FLAG_IS_LABEL_COUNT_LIMIT_ENABLED = 1 << 3;
-        private static final long FLAG_IS_KNOWN_ANSWER_SUPPRESSION_ENABLED = 1 << 4;
-        private static final long FLAG_IS_UNICAST_REPLY_ENABLED = 1 << 5;
-        private static final long FLAG_IS_AGGRESSIVE_QUERY_MODE_ENABLED = 1 << 6;
-        private static final long FLAG_IS_QUERY_WITH_KNOWN_ANSWER_ENABLED = 1 << 7;
-        private static final long FLAG_AVOID_ADVERTISING_EMPTY_TXT_RECORDS = 1 << 8;
-        private static final long FLAG_IS_CACHED_SERVICES_REMOVAL_ENABLED = 1 << 9;
-        private static final long FLAG_CACHED_SERVICES_RETENTION_TIME = 1 << 10;
-        private static final long FLAG_IS_ACCURATE_DELAY_CALLBACK_ENABLED = 1 << 11;
-        private static final long FLAG_IS_SHORT_HOSTNAMES_ENABLED = 1 << 12;
-        private static final long FLAG_IS_SOCKET_CLIENT_NETWORK_GUESSING_ENABLED = 1 << 13;
-        private static final long FLAG_IS_CACHE_FLUSH_PER_ADDRESS_TYPE_ENABLED = 1 << 14;
-        private static final long FLAG_IS_OPTIMIZED_EXPIRED_SERVICE_REMOVAL_ENABLED = 1 << 15;
-        private static final long FLAG_IS_IGNORE_TEMPORARY_IPV6_ADDRESSES_ENABLED = 1 << 16;
-        private static final long FLAG_IS_SELECTIVE_MDNS_RESPONSE_OFFLOAD_ENABLED = 1 << 17;
-        private static final long FLAG_USE_NETWORK_CALLBACK_FOR_LOCAL_NETWORKS = 1 << 18;
-        private static final long FLAG_MDNS_SOCKET_THREAD_STATS_TAG = 1 << 19;
-        private static final long FLAG_IS_MDNS_SCAN_OFFLOAD_ENABLED = 1 << 20;
-        private static final long FLAG_IS_DUAL_QUERY_FOR_UNICAST_RESPONSE_ENABLED = 1 << 21;
+        private static final long FLAG_IS_KNOWN_ANSWER_SUPPRESSION_ENABLED = 1 << 3;
+        private static final long FLAG_IS_UNICAST_REPLY_ENABLED = 1 << 4;
+        private static final long FLAG_IS_AGGRESSIVE_QUERY_MODE_ENABLED = 1 << 5;
+        private static final long FLAG_IS_QUERY_WITH_KNOWN_ANSWER_ENABLED = 1 << 6;
+        private static final long FLAG_AVOID_ADVERTISING_EMPTY_TXT_RECORDS = 1 << 7;
+        private static final long FLAG_IS_CACHED_SERVICES_REMOVAL_ENABLED = 1 << 8;
+        private static final long FLAG_CACHED_SERVICES_RETENTION_TIME = 1 << 9;
+        private static final long FLAG_IS_ACCURATE_DELAY_CALLBACK_ENABLED = 1 << 10;
+        private static final long FLAG_IS_SHORT_HOSTNAMES_ENABLED = 1 << 11;
+        private static final long FLAG_IS_SOCKET_CLIENT_NETWORK_GUESSING_ENABLED = 1 << 12;
+        private static final long FLAG_IS_CACHE_FLUSH_PER_ADDRESS_TYPE_ENABLED = 1 << 13;
+        private static final long FLAG_IS_OPTIMIZED_EXPIRED_SERVICE_REMOVAL_ENABLED = 1 << 14;
+        private static final long FLAG_IS_IGNORE_TEMPORARY_IPV6_ADDRESSES_ENABLED = 1 << 15;
+        private static final long FLAG_IS_SELECTIVE_MDNS_RESPONSE_OFFLOAD_ENABLED = 1 << 16;
+        private static final long FLAG_USE_NETWORK_CALLBACK_FOR_LOCAL_NETWORKS = 1 << 17;
+        private static final long FLAG_MDNS_SOCKET_THREAD_STATS_TAG = 1 << 18;
+        private static final long FLAG_IS_MDNS_SCAN_OFFLOAD_ENABLED = 1 << 19;
+        private static final long FLAG_IS_DUAL_QUERY_FOR_UNICAST_RESPONSE_ENABLED = 1 << 20;
 
 
         private long mSetFlags;
@@ -404,7 +393,6 @@ public class MdnsFeatureFlags {
         private boolean mIsMdnsOffloadFeatureEnabled;
         private boolean mIncludeInetAddressRecordsInProbing;
         private boolean mIsExpiredServicesRemovalEnabled;
-        private boolean mIsLabelCountLimitEnabled;
         private boolean mIsKnownAnswerSuppressionEnabled;
         private boolean mIsUnicastReplyEnabled;
         private boolean mIsAggressiveQueryModeEnabled;
@@ -432,7 +420,6 @@ public class MdnsFeatureFlags {
             mIsMdnsOffloadFeatureEnabled = false;
             mIncludeInetAddressRecordsInProbing = false;
             mIsExpiredServicesRemovalEnabled = true; // Default enabled.
-            mIsLabelCountLimitEnabled = true; // Default enabled.
             mIsKnownAnswerSuppressionEnabled = true; // Default enabled.
             mIsUnicastReplyEnabled = true; // Default enabled.
             mIsAggressiveQueryModeEnabled = false;
@@ -465,7 +452,6 @@ public class MdnsFeatureFlags {
             mSetFlags |= FLAG_IS_MDNS_OFFLOAD_FEATURE_ENABLED
                     | FLAG_INCLUDE_INET_ADDRESS_RECORDS_IN_PROBING
                     | FLAG_IS_EXPIRED_SERVICES_REMOVAL_ENABLED
-                    | FLAG_IS_LABEL_COUNT_LIMIT_ENABLED
                     | FLAG_IS_KNOWN_ANSWER_SUPPRESSION_ENABLED
                     | FLAG_IS_UNICAST_REPLY_ENABLED
                     | FLAG_IS_AGGRESSIVE_QUERY_MODE_ENABLED
@@ -530,17 +516,6 @@ public class MdnsFeatureFlags {
         public Builder setIsExpiredServicesRemovalEnabled(boolean isExpiredServicesRemovalEnabled) {
             mIsExpiredServicesRemovalEnabled = isExpiredServicesRemovalEnabled;
             mSetFlags |= FLAG_IS_EXPIRED_SERVICES_REMOVAL_ENABLED;
-            return this;
-        }
-
-        /**
-         * Set whether the label count limit is enabled.
-         *
-         * @see #NSD_LIMIT_LABEL_COUNT
-         */
-        public Builder setIsLabelCountLimitEnabled(boolean isLabelCountLimitEnabled) {
-            mIsLabelCountLimitEnabled = isLabelCountLimitEnabled;
-            mSetFlags |= FLAG_IS_LABEL_COUNT_LIMIT_ENABLED;
             return this;
         }
 
@@ -747,7 +722,6 @@ public class MdnsFeatureFlags {
             final long allFlags = FLAG_IS_MDNS_OFFLOAD_FEATURE_ENABLED
                     | FLAG_INCLUDE_INET_ADDRESS_RECORDS_IN_PROBING
                     | FLAG_IS_EXPIRED_SERVICES_REMOVAL_ENABLED
-                    | FLAG_IS_LABEL_COUNT_LIMIT_ENABLED
                     | FLAG_IS_KNOWN_ANSWER_SUPPRESSION_ENABLED
                     | FLAG_IS_UNICAST_REPLY_ENABLED
                     | FLAG_IS_AGGRESSIVE_QUERY_MODE_ENABLED
@@ -776,7 +750,6 @@ public class MdnsFeatureFlags {
             return new MdnsFeatureFlags(mIsMdnsOffloadFeatureEnabled,
                     mIncludeInetAddressRecordsInProbing,
                     mIsExpiredServicesRemovalEnabled,
-                    mIsLabelCountLimitEnabled,
                     mIsKnownAnswerSuppressionEnabled,
                     mIsUnicastReplyEnabled,
                     mIsAggressiveQueryModeEnabled,
