@@ -212,7 +212,6 @@ java_sdk_library {
         obfuscate: false,
         protect_api_surface: true,
         include: "r8_include_list.txt",
-        proguard_compatibility: false,
     },
     // R8 runs in --release mode by default, which strips local variable debug info.
     // We override this to preserve debugging capabilities, as the impact of
