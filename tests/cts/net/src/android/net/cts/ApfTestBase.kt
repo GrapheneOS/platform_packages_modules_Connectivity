@@ -249,6 +249,12 @@ abstract class ApfTestBase {
         return HexDump.hexStringToByteArray(progHexString)
     }
 
+    fun assumeHalApiSupported() {
+        val result =
+            runShellCommandOrThrow("cmd network_stack apf $ifname support-non-hal-api").trim()
+        assume().that(result).isEqualTo("true")
+    }
+
     // APF is backwards compatible, i.e. a v6 interpreter supports both v2 and v4 functionality.
     fun assumeApfVersionSupportAtLeast(version: Int) {
         assume().that(caps.apfVersionSupported).isAtLeast(version)
@@ -256,5 +262,9 @@ abstract class ApfTestBase {
 
     fun assumeNotCuttlefish() {
         assume().that(SystemProperties.get("ro.product.board", "")).isNotEqualTo("cutf")
+    }
+
+    fun assumeCuttlefish() {
+        assume().that(SystemProperties.get("ro.product.board", "")).isEqualTo("cutf")
     }
 }
