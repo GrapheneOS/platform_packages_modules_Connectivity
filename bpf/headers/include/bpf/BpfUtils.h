@@ -136,11 +136,16 @@ static inline int get_api_level_full() {
     if (res < 0) return rv;  // symlink missing?
     src_apex[res] = 0; // forcibly NUL terminate, safe since sizeof-1 above
 
-    if (rv != 3701) return rv;
+    // to continue version must match current value from netbpfload.rc + unreleased flag.
+    if (rv != 3711) return rv;
+
+    int val = atoi(src_apex);
+    if (val % 100000 != 99999) return rv;  // builds from source end in five 9s
+    if (val >= 400000000) return rv;  // ignore ridiculously large values
 
     // platform/system reported value of RELEASE_DEFAULT_UPDATABLE_MODULE_VERSION at build time
-    if (!strcmp(src_apex, "371899999")) return 3703;  // trunk -> 26Q3
-    if (!strcmp(src_apex, "373399999")) return 3705;  // trunk_staging -> 26Q3
+    if (val >= 373399999) return 3721; // trunk & (current) trunk_staging -> 26Q4
+    //if (val >= 374899999) return 3723; // (predicted future) trunk_staging -> 27Q1
 
     return rv;
 }

@@ -1,4 +1,4 @@
-# 2026 2 37 0 0 # 26q2 sdk/api level 37.0 - Android 17 Cinnamon Bun QPR0
+# 2026 3 37 1 0 # 26q3 sdk/api level 37.1 - Android 17 QPR1
 
 # The above line contains the following fields:
 #   y - year (ie. 2026)
@@ -19,6 +19,7 @@
 #   which exists mostly to log this during bootup.
 #
 # Previous versions (for documentation)
+# 2026 2 37 0 0 # 26q2 sdk/api level 37.0 - Android 17 Cinnamon Bun QPR0
 # 2026 1 36 1 1 # 26q1 sdk/api level 36.1 - Android 16 QPR3
 # 2025 4 36 1 0 # 25q4 sdk/api level 36.1 - Android 16 QPR2
 # 2025 2 36 0 1 # 25q3 sdk/api level 36.0 - Android 16 QPR1
