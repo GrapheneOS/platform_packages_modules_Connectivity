@@ -155,9 +155,9 @@ const bool isAtLeastV    = (api_level_full >= 3500);  // 35
 const bool isAtLeast25Q2 = (api_level_full >= 3600);  // 36.0
 const bool isAtLeast25Q4 = (api_level_full >= 3610);  // 36.1
 const bool isAtLeast26Q2 = (api_level_full >= 3700);  // 37.0
-const bool isAtLeast26Q3 = (api_level_full >= 3702);  // 37.0+
-const bool isAtLeast26Q4 = (api_level_full >= 3710);  // 37.1
-const bool isAtLeast27Q1 = (api_level_full >= 3712);  // 37.1+
+const bool isAtLeast26Q3 = (api_level_full >= 3710);  // 37.1
+const bool isAtLeast26Q4 = (api_level_full >= 3720);  // 37.2
+const bool isAtLeast27Q1 = (api_level_full >= 3722);  // 37.2+
 const bool isAtLeast27Q2 = (api_level_full >= 3800);  // 38.0
 
 // See kernel's net/core/sock_diag.c __sock_gen_cookie()
