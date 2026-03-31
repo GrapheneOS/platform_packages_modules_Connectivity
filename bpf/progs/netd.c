@@ -314,13 +314,12 @@ function bool is_local_net_access_allowed(const LocalNetAccessKey *query_key, co
     return v && *v;
 }
 
-function bool is_local_net_access_allowed_cached(struct __sk_buff *skb,
+function bool is_local_net_access_allowed_cached(SkStorageValue *sks,
                                                  const uint32_t uid,
                                                  const uint32_t if_index,
                                                  const struct in6_addr *remote_ip6,
                                                  const uint16_t protocol,
-                                                 const __be16 remote_port,
-                                                 const struct kver_uint kver) {
+                                                 const __be16 remote_port) {
     LocalNetAccessKey query_key = {
         .lpm_bitlen = 8 * (sizeof(if_index) + sizeof(*remote_ip6) + sizeof(protocol)
                            + sizeof(remote_port)),
@@ -330,16 +329,7 @@ function bool is_local_net_access_allowed_cached(struct __sk_buff *skb,
         .remote_port = remote_port
     };
 
-    // Caching is enabled on kernel 5.10 and later, which supports BPF socket storage.
-    if (!KVER_IS_AT_LEAST(kver, 5, 10)) {
-        return is_local_net_access_allowed(&query_key, uid);
-    }
-
-    struct bpf_sock* sk = skb->sk;
-    if (!sk) return is_local_net_access_allowed(&query_key, uid);
-    SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
     if (!sks) return is_local_net_access_allowed(&query_key, uid);
-
     if (sks->lnp_cache.is_connected_tcp) return true;
 
     uint32_t zero = 0;
@@ -404,18 +394,25 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
                                                  const struct egress_bool egress,
                                                  const struct kver_uint kver) {
     bool reportLocalAccess = false;
+    SkStorageValue *sks = NULL;
     if (KVER_IS_AT_LEAST(kver, 5, 10)) {
         uint32_t key = 0;
         bool *noteOpEnabled = bpf_local_net_note_op_enabled_map_lookup_elem(&key);
         reportLocalAccess = noteOpEnabled && *noteOpEnabled;
+
+        // BPF socket storage is enabled on kernel 5.10 and later
+        struct bpf_sock *sk = skb->sk;
+        if (sk) sks = bpf_sk_storage_get(sk, 0, 0);
     }
-    bool isAllowed;
+    // Needs to be initialized to address a verifier quirk in kernels based on android16-6.12.
+    // The default value should always be overwritten.
+    bool isAllowed = true;
     const struct in6_addr *remote_ip6 =
         egress.egress ? &packet->daddr : &packet->saddr;
     const __be16 remote_port = egress.egress ? packet->dport : packet->sport;
     if (reportLocalAccess) {
-        isAllowed = is_local_net_access_allowed_cached(skb, uid, if_index, remote_ip6,
-                                                       packet->ip_proto, remote_port, kver);
+        isAllowed = is_local_net_access_allowed_cached(sks, uid, if_index, remote_ip6,
+                                                       packet->ip_proto, remote_port);
         // Currently, generate events for all local network access, regardless of the UID's
         // permission status.
         // This is to identify all UIDs that are accessing the local network.
@@ -427,6 +424,7 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
                 LocalNetNoteOp *noteOp = bpf_local_net_note_op_ringbuf_reserve();
                 if (noteOp != NULL) {
                     noteOp->uid = uid;
+                    if (sks) noteOp->pid = sks->tgid;
                     bpf_local_net_note_op_ringbuf_submit(noteOp);
                     bpf_local_net_note_op_cache_map_update_elem(&uid, &bootMinutes, BPF_ANY);
                 }
@@ -439,8 +437,8 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
     }
 
     if (!reportLocalAccess) {
-        isAllowed = is_local_net_access_allowed_cached(skb, uid, if_index, remote_ip6,
-                                                       packet->ip_proto, remote_port, kver);
+        isAllowed = is_local_net_access_allowed_cached(
+            sks, uid, if_index, remote_ip6, packet->ip_proto, remote_port);
     }
     return !isAllowed;
 }
