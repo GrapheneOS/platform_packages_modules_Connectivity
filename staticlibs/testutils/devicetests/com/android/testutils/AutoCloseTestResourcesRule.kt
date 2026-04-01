@@ -36,6 +36,8 @@ class AutoCloseableTestNetworkInterface(
 ) : AutoCloseable {
     companion object {
         fun createTap(context: Context): AutoCloseableTestNetworkInterface {
+            ensureNotInstantMode(context)
+
             // TODO: fix this by calling create() below, once the modules are merged.
             // Some automation tests are run with an outdated Tethering module which does not
             // include the createTestInterface() API.
@@ -50,6 +52,8 @@ class AutoCloseableTestNetworkInterface(
             context: Context,
             linkAddresses: List<LinkAddress>
         ): AutoCloseableTestNetworkInterface {
+            ensureNotInstantMode(context)
+
             val iface = runAsShell(MANAGE_TEST_NETWORKS) {
                 val tnm = context.getSystemService(TestNetworkManager::class.java)!!
                 tnm.createTunInterface(linkAddresses)
@@ -58,11 +62,19 @@ class AutoCloseableTestNetworkInterface(
         }
 
         fun create(context: Context, req: TestInterfaceRequest): AutoCloseableTestNetworkInterface {
+            ensureNotInstantMode(context)
+
             val iface = runAsShell(MANAGE_TEST_NETWORKS) {
                 val tnm = context.getSystemService(TestNetworkManager::class.java)!!
                 tnm.createTestInterface(req)
             }
             return AutoCloseableTestNetworkInterface(iface)
+        }
+
+        private fun ensureNotInstantMode(context: Context) {
+            if (context.packageManager.isInstantApp()) {
+                throw UnsupportedOperationException("Test interfaces not supported in instant mode")
+            }
         }
     }
 
