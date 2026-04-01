@@ -1521,11 +1521,22 @@ static int doLoad(char** argv, char * const envp[]) {
     // first in U QPR2 beta~2
     const bool has_platform_netbpfload_rc = exists("/system/etc/init/netbpfload.rc");
 
-    ALOGI("%s api:%d/%d kver:%07x (%s:%uk) libbpf: v%u.%u uid:%u rc:%d%d user:%d%d%d",
-          argv[0], android_get_device_api_level(), api_level_full,
-          kernelVer, describeArch(), page_size >> 10,
-          libbpf_major_version(), libbpf_minor_version(), getuid(), has_platform_bpfloader_rc,
-          has_platform_netbpfload_rc, isUser, isUserdebug, isEng);
+    {
+        int device_api_level = android_get_device_api_level();
+
+        char sdk_full[PROP_VALUE_MAX] = {};  // only exists from Android 16 / api level 36
+        if (device_api_level >= 36) __system_property_get("ro.build.version.sdk_full", sdk_full);
+
+        char codename[PROP_VALUE_MAX] = {};  // codename is normally REL so only query on 37+
+        if (device_api_level >= 37) __system_property_get("ro.build.version.codename", codename);
+
+        ALOGI("%s api:%d/%s/%s/%d kver:%07x (%s:%uk) libbpf: v%u.%u uid:%u rc:%d%d user:%d%d%d",
+              argv[0], device_api_level, sdk_full, codename, api_level_full,
+              kernelVer, describeArch(), page_size >> 10,
+              libbpf_major_version(), libbpf_minor_version(), getuid(), has_platform_bpfloader_rc,
+              has_platform_netbpfload_rc, isUser, isUserdebug, isEng);
+
+    }
 
     if (!has_platform_bpfloader_rc && !has_platform_netbpfload_rc) {
         ALOGE("Unable to find platform's bpfloader & netbpfload init scripts.");
