@@ -302,5 +302,22 @@ TEST_F(BpfMapTest, mapClear) {
     expectMapEmpty(testMap);
 }
 
+TEST_F(BpfMapTest, arrayWipe) {
+    BpfArrayRW<uint32_t> testMap;
+    ASSERT_RESULT_OK(testMap.resetMap(BPF_MAP_TYPE_ARRAY, TEST_MAP_SIZE));
+    populateMap(TEST_MAP_SIZE, testMap);
+    for (uint32_t i = 0; i < TEST_MAP_SIZE; ++i) {
+        auto rv = testMap.readValue(i);
+        ASSERT_RESULT_OK(rv);
+        ASSERT_EQ(rv.value(), i * 10);
+    }
+    ASSERT_RESULT_OK(testMap.wipe());
+    for (uint32_t i = 0; i < TEST_MAP_SIZE; ++i) {
+        auto rv = testMap.readValue(i);
+        ASSERT_RESULT_OK(rv);
+        ASSERT_EQ(rv.value(), 0);
+    }
+}
+
 }  // namespace bpf
 }  // namespace android
