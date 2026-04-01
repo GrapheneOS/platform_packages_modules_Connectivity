@@ -81,7 +81,6 @@ apex {
         "ethtool",
         "netbpfload",
         "ot-daemon",
-        "socketbroker",
     ],
     canned_fs_config: "canned_fs_config",
     bpfs: [
