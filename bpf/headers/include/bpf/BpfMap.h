@@ -382,6 +382,9 @@ class BpfMapRW : public BpfMapRO<Key, Value> {
 
 template <class Value>
 class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
+  protected:
+    using BpfMapRW<uint32_t, Value>::mMapFd;
+
   public:
     using BpfMapRW<uint32_t, Value>::getFirstKey;
     using BpfMapRW<uint32_t, Value>::getNextKey;
@@ -389,6 +392,17 @@ class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
 
     Result<void> wipe() {
         const Value v = {};
+
+        if (isAtLeastKernelVersion(4, 14)) {
+           int max = bpfGetFdMaxEntries(mMapFd.get());  // requires 4.14+
+           if (max < 0) return ERROR_FROM_ERRNO("getMaxEntries");
+           for (uint32_t k = 0; k < static_cast<uint32_t>(max); ++k) {
+               auto res = writeValue(k, v, BPF_EXIST);
+               if (!res.ok()) return res.error();
+           }
+           return {};
+        }
+
         auto k = getFirstKey();
         while (k.ok()) {
             auto res = writeValue(k.value(), v, BPF_EXIST);
