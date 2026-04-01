@@ -217,10 +217,10 @@ open class TestInterfaceBase {
             writeSynPacket(allowedAddr, PORT, dstAddress, dstPort)
 
             assertNotNull(packetReader.poll(TEST_TIMEOUT_MS) { packet ->
-                if (matchTcpPacket(packet, srcAddress, NetworkStackConstants.TCPHDR_SYNACK.toInt())) {
+                if (matchTcpPacket(packet, srcAddress, NetworkStackConstants.TCPHDR_SYNACK)) {
                     fail("Unexpectedly received packet that should have been dropped")
                 }
-                if (matchTcpPacket(packet, allowedAddr, NetworkStackConstants.TCPHDR_SYNACK.toInt())) {
+                if (matchTcpPacket(packet, allowedAddr, NetworkStackConstants.TCPHDR_SYNACK)) {
                     return@poll true
                 }
                 false
@@ -281,7 +281,7 @@ open class TestInterfaceBase {
             dstPort.toShort(),
             TCP_INITIAL_SEQ,
             0, // ACK number
-            NetworkStackConstants.TCPHDR_SYN,
+            NetworkStackConstants.TCPHDR_SYN.toByte(),
             TCP_WINDOW_SIZE.toShort(),
             0 // urgentPointer
         )
@@ -316,7 +316,7 @@ open class TestInterfaceBase {
             dstPort.toShort(),
             TCP_INITIAL_SEQ,
             0, // ACK number
-            NetworkStackConstants.TCPHDR_SYN,
+            NetworkStackConstants.TCPHDR_SYN.toByte(),
             TCP_WINDOW_SIZE.toShort(),
             0 // urgentPointer
         )
@@ -326,7 +326,7 @@ open class TestInterfaceBase {
     protected fun sendTcpPacketAndAssertSuccess(dstAddress: InetAddress) {
         attemptTcpConnection(network, dstAddress)
         assertNotNull(packetReader.poll(TEST_TIMEOUT_MS) { packet ->
-            val tcpFlags = NetworkStackConstants.TCPHDR_SYN.toInt()
+            val tcpFlags = NetworkStackConstants.TCPHDR_SYN
             matchTcpPacket(packet, dstAddress, tcpFlags)
         })
     }
@@ -337,7 +337,7 @@ open class TestInterfaceBase {
         // connection first, we know the packets for the previous connection are being dropped
         attemptTcpConnection(network, ALWAYS_ALLOWED_IPV6_ADDRESS)
         assertNotNull(packetReader.poll(TEST_TIMEOUT_MS) { packet ->
-            val tcpFlags = NetworkStackConstants.TCPHDR_SYN.toInt()
+            val tcpFlags = NetworkStackConstants.TCPHDR_SYN
             if (matchTcpPacket(packet, ALWAYS_ALLOWED_IPV6_ADDRESS, tcpFlags)) {
                 return@poll true
             }

@@ -743,7 +743,7 @@ public abstract class EthernetTetheringTestBase {
     }
 
     protected void sendDownloadPacketTcp(@NonNull final InetAddress srcIp,
-            @NonNull final InetAddress dstIp, short seq, short ack, byte tcpFlags,
+            @NonNull final InetAddress dstIp, short seq, short ack, int tcpFlags,
             @NonNull final ByteBuffer payload, @NonNull final TetheringTester tester,
             boolean is6To4) throws Exception {
         if (is6To4) {
@@ -767,7 +767,7 @@ public abstract class EthernetTetheringTestBase {
 
     protected void sendUploadPacketTcp(@NonNull final MacAddress srcMac,
             @NonNull final MacAddress dstMac, @NonNull final InetAddress srcIp,
-            @NonNull final InetAddress dstIp, short seq, short ack, byte tcpFlags,
+            @NonNull final InetAddress dstIp, short seq, short ack, int tcpFlags,
             @NonNull final ByteBuffer payload, @NonNull final TetheringTester tester,
             boolean is4To6) throws Exception {
         if (is4To6) {

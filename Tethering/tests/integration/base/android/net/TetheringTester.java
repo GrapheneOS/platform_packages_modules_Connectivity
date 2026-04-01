@@ -803,7 +803,7 @@ public final class TetheringTester {
             @Nullable final MacAddress srcMac, @Nullable final MacAddress dstMac,
             @NonNull final InetAddress srcIp, @NonNull final InetAddress dstIp,
             short srcPort, short dstPort, final short seq, final short ack,
-            final byte tcpFlags, @NonNull final ByteBuffer payload) throws Exception {
+            final int tcpFlags, @NonNull final ByteBuffer payload) throws Exception {
         final int ipProto = getIpProto(srcIp, dstIp);
         final boolean hasEther = (srcMac != null && dstMac != null);
         final ByteBuffer buffer = PacketBuilder.allocate(hasEther, ipProto, IPPROTO_TCP,
@@ -825,7 +825,8 @@ public final class TetheringTester {
         }
 
         // [3] TCP header
-        packetBuilder.writeTcpHeader(srcPort, dstPort, seq, ack, tcpFlags, WINDOW, URGENT_POINTER);
+        packetBuilder.writeTcpHeader(srcPort, dstPort, seq, ack, (byte) tcpFlags, WINDOW,
+                URGENT_POINTER);
 
         // [4] Payload
         buffer.put(payload);

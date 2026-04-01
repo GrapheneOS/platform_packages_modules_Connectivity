@@ -649,7 +649,7 @@ public class PacketBuilderTest {
         // [3] Build TCP or UDP header.
         if (l4proto == IPPROTO_TCP) {
             packetBuilder.writeTcpHeader(SRC_PORT, DST_PORT, SEQ_NO, ACK_NO,
-                    TCPHDR_ACK, WINDOW, URGENT_POINTER);
+                    (byte) TCPHDR_ACK, WINDOW, URGENT_POINTER);
         } else if (l4proto == IPPROTO_UDP) {
             packetBuilder.writeUdpHeader(SRC_PORT, DST_PORT);
         }
@@ -1048,7 +1048,7 @@ public class PacketBuilderTest {
                 IPPROTO_TCP, 0 /* payloadLen */);
         final PacketBuilder packetBuilder = new PacketBuilder(buffer);
         packetBuilder.writeTcpHeader(SRC_PORT, DST_PORT, SEQ_NO, ACK_NO,
-                TCPHDR_ACK, WINDOW, URGENT_POINTER);
+                (byte) TCPHDR_ACK, WINDOW, URGENT_POINTER);
         assertThrows("java.io.IOException: Packet is missing IPv4 header", IOException.class,
                 () -> packetBuilder.finalizePacket());
     }
@@ -1084,7 +1084,7 @@ public class PacketBuilderTest {
         final PacketBuilder packetBuilder = new PacketBuilder(ByteBuffer.allocate(1));
         assertThrows(IOException.class,
                 () -> packetBuilder.writeTcpHeader(SRC_PORT, DST_PORT, SEQ_NO, ACK_NO,
-                        TCPHDR_ACK, WINDOW, URGENT_POINTER));
+                        (byte) TCPHDR_ACK, WINDOW, URGENT_POINTER));
     }
 
     @Test
