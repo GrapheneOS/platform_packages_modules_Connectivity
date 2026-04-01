@@ -323,6 +323,11 @@ class BpfMapRO {
         return key.error();
     }
 
+    // Best effort - in the presence of concurrent updates it may return weird values:
+    // this is because if we hit a deleted (while we iterate) key, the dump will resume
+    // from the very beginning, and thus double (or triple or more) counting can happen.
+    // It should be safe for arrays, and is most likely OK for hash maps on 5.10+
+    // where we'll use the bulk dump operations, which dump full hash buckets.
     Result<uint32_t> count() const {
         uint32_t i = 0;
         auto res = forAll([&i](const Key&) { i++; });
