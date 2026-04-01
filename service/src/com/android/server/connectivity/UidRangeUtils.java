@@ -94,7 +94,7 @@ public final class UidRangeUtils {
             }
             previousRange = uidRange;
         }
-        if (start < uids.stop) {
+        if (start <= uids.stop) {
             filteredRangeSet.add(new UidRange(start, uids.stop));
         }
         return filteredRangeSet;

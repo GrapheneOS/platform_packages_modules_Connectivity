@@ -221,6 +221,60 @@ public class UidRangeUtilsTest {
         assertTrue(UidRangeUtils.removeUidsFromUidRange(uids, toRemove).isEmpty());
     }
 
+    @Test
+    public void testRemoveUidsFromUidRange_edgeCase() {
+        final UidRange uids = new UidRange(0, 5);
+        Set<Integer> toRemove = new ArraySet<>();
+        toRemove.add(4);
+        toRemove.add(0);
+
+        ArraySet<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(1, 3));
+        expected.add(new UidRange(5, 5));
+
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, toRemove));
+
+        toRemove = new ArraySet<>();
+        toRemove.add(5);
+        toRemove.add(1);
+
+        expected = new ArraySet<>();
+        expected.add(new UidRange(0, 0));
+        expected.add(new UidRange(2, 4));
+
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, toRemove));
+    }
+
+    @Test
+    public void testRemoveRangeSetFromUidRange_edgeCase() {
+        final UidRange uids = new UidRange(0, 5);
+        final ArraySet<UidRange> set = new ArraySet<>();
+        set.add(new UidRange(4, 4));
+
+        final Set<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(0, 3));
+        expected.add(new UidRange(5, 5));
+
+        assertEquals(expected, UidRangeUtils.removeRangeSetFromUidRange(uids, set));
+    }
+
+    @Test
+    public void testRemoveRangeSetFromUidRange_boundaryCases() {
+        // Test removing the first UID
+        UidRange uids = new UidRange(0, 1);
+        ArraySet<UidRange> set = new ArraySet<>();
+        set.add(new UidRange(0, 0));
+        Set<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(1, 1));
+        assertEquals(expected, UidRangeUtils.removeRangeSetFromUidRange(uids, set));
+
+        // Test removing everything
+        uids = new UidRange(0, 0);
+        set = new ArraySet<>();
+        set.add(new UidRange(0, 0));
+        assertTrue(UidRangeUtils.removeRangeSetFromUidRange(uids, set).isEmpty());
+    }
+
     private static void assertRangeOverlaps(@NonNull final String msg,
             @Nullable final Set<UidRange> s1,
             @Nullable final Set<UidRange> s2) {
