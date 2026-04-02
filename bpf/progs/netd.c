@@ -957,14 +957,14 @@ function int bpf_traffic_account(struct __sk_buff* skb,
 
 // ----- ingress/stats -----
 
-// Android 26Q2+ 6.18+ (full featured + without tcpAccECN)
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 6_18, INF, 26Q2, MAXAPI)
+// Android 27Q2+ 7.3+ (full featured + without tcpAccECN)
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 7_3, INF, 27Q2, MAXAPI)
 (struct __sk_buff* skb) {
-    return bpf_traffic_account(skb, INGRESS, KVER_6_18, API(26Q2));
+    return bpf_traffic_account(skb, INGRESS, KVER_7_3, API(27Q2));
 }
 
-// Android 26Q2+ 6.1/6.6/6.12 (full featured + tcpAccECN)
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 6_1, 6_18, 26Q2, MAXAPI)
+// Android 26Q2+ 6.1/6.6/6.12/6.18 (full featured + tcpAccECN)
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 6_1, 7_3, 26Q2, MAXAPI)
 (struct __sk_buff* skb) {
     update_accecn_counter(skb);
     return bpf_traffic_account(skb, INGRESS, KVER_6_1, API(26Q2));
@@ -1374,7 +1374,7 @@ function int inet_getsockopt(struct bpf_sockopt *ctx,
     uint8_t *optval = ctx->optval;
 
     if (API_IS_AT_LEAST(lvl, 26Q2)
-        && KVER_IS_BETWEEN(6, 1, kver, 6, 18)
+        && KVER_IS_BETWEEN(6, 1, kver, 7, 3)
         && ctx->level == SOL_TCP
         && ctx->optname == TCP_ANDROID_L4S
         && ctx->sk->type == SOCK_STREAM
@@ -1413,17 +1413,17 @@ function int inet_getsockopt(struct bpf_sockopt *ctx,
     return BPF_ALLOW;
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 6_18, INF, V, MAXAPI)
+DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 7_3, INF, 27Q2, MAXAPI)
 (struct bpf_sockopt *ctx) {
-    return inet_getsockopt(ctx, KVER_6_18, API(V));
+    return inet_getsockopt(ctx, KVER_7_3, API(27Q2));
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 6_1, 6_18, 26Q2, MAXAPI)
+DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 6_1, 7_3, 26Q2, MAXAPI)
 (struct bpf_sockopt *ctx) {
     return inet_getsockopt(ctx, KVER_6_1, API(26Q2));
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 6_1, 6_18, V, 26Q2)
+DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 6_1, 7_3, V, 26Q2)
 (struct bpf_sockopt *ctx) {
     return inet_getsockopt(ctx, KVER_6_1, API(V));
 }
@@ -1448,7 +1448,7 @@ function int inet_setsockopt(struct bpf_sockopt *ctx,
     uint8_t *optval = ctx->optval;
 
     if (API_IS_AT_LEAST(lvl, 26Q2)
-        && KVER_IS_BETWEEN(6, 1, kver, 6, 18)
+        && KVER_IS_BETWEEN(6, 1, kver, 7, 3)
         && ctx->level == SOL_TCP
         && ctx->optname == TCP_ANDROID_L4S
         && ctx->sk->type == SOCK_STREAM
@@ -1471,17 +1471,17 @@ function int inet_setsockopt(struct bpf_sockopt *ctx,
     return BPF_ALLOW;
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 6_18, INF, V, MAXAPI)
+DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 7_3, INF, 27Q2, MAXAPI)
 (struct bpf_sockopt *ctx) {
-    return inet_setsockopt(ctx, KVER_6_18, API(V));
+    return inet_setsockopt(ctx, KVER_7_3, API(27Q2));
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 6_1, 6_18, 26Q2, MAXAPI)
+DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 6_1, 7_3, 26Q2, MAXAPI)
 (struct bpf_sockopt *ctx) {
     return inet_setsockopt(ctx, KVER_6_1, API(26Q2));
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 6_1, 6_18, V, 26Q2)
+DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 6_1, 7_3, V, 26Q2)
 (struct bpf_sockopt *ctx) {
     return inet_setsockopt(ctx, KVER_6_1, API(V));
 }

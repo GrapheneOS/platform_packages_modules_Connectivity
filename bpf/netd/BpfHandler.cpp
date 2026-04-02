@@ -192,7 +192,7 @@ static Result<void> initPrograms(const char* cg2_path) {
     }
 
     if (isAtLeast26Q2) {
-        if (isAtLeastKernelVersion(6, 1) && !isAtLeastKernelVersion(6, 18)) {
+        if (isAtLeastKernelVersion(6, 1) && !isAtLeastKernelVersion(7, 3)) {
             RETURN_IF_NOT_OK(attachProgramToCgroup(L4S_OPTIONS_SOCKOPS_PROG_PATH,
                                         cg_fd, BPF_CGROUP_SOCK_OPS));
         }
@@ -236,7 +236,7 @@ static Result<void> initPrograms(const char* cg2_path) {
     }
 
     if (isAtLeast26Q2) {
-        if (isAtLeastKernelVersion(6, 1) && !isAtLeastKernelVersion(6, 18)) {
+        if (isAtLeastKernelVersion(6, 1) && !isAtLeastKernelVersion(7, 3)) {
             if (queryProgram(cg_fd, BPF_CGROUP_SOCK_OPS) <= 0) abort();
         }
     }
@@ -383,7 +383,7 @@ Result<void> BpfHandler::init(const char* cg2_path) {
         if (!client.ok()) return Error(errno) << "socket4tcp";
 
         if (isKernel64Bit() == isUserspace64bit()
-            && isAtLeastKernelVersion(6, 1) && !isAtLeastKernelVersion(6, 18)) {
+            && isAtLeastKernelVersion(6, 1) && !isAtLeastKernelVersion(7, 3)) {
             {
                 bool b = false;
                 socklen_t len = sizeof(b);
