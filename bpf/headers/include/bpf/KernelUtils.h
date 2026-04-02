@@ -59,9 +59,9 @@ static constexpr unsigned minSupportedKernelVer =
         KVER(6, 6, 0);
 #elif __ANDROID_API__ >= 39 // Android ~19 - 28Q2: E -- note: 6.1 likely min for 27Q4-ish
         KVER(6, 1, 0);
-#elif __ANDROID_API__ >= 38 // Android ~18 - 27Q2: D -- note: 5.15 likely min for 26Q4-ish
+#elif __ANDROID_API__ >= 38 // Android ~18 - 27Q2: D -- note: 5.15 is min for 26Q3 [37.1]
         KVER(5, 15, 0);
-#elif __ANDROID_API__ >= 37 // Android ~17 - 26Q2: C -- note: 5.10 is min for 25Q4 (or even 25Q3)
+#elif __ANDROID_API__ >= 37 // Android 17 - 26Q2: C -- note: 5.10 is min for 25Q4 [36.1] (even 25Q3)
         KVER(5, 10, 0);
 #elif __ANDROID_API__ >= 36 // Android 16 - 25Q2: Baklava
         KVER(5, 4, 0);
@@ -97,8 +97,8 @@ static inline bool __unused isLtsKernel() {
            isKernelVersion(4, 14) ||  // minimum for Android U
            isKernelVersion(4, 19) ||  // minimum for Android V
            isKernelVersion(5,  4) ||  // first supported in Android R, min for 25Q2
-           isKernelVersion(5, 10) ||  // first supported in Android S
-           isKernelVersion(5, 15) ||  // first supported in Android T
+           isKernelVersion(5, 10) ||  // first supported in Android S, min for 25Q4
+           isKernelVersion(5, 15) ||  // first supported in Android T, min for 26Q3
            isKernelVersion(6,  1) ||  // first supported in Android U
            isKernelVersion(6,  6) ||  // first supported in Android V
            isKernelVersion(6, 12) ||  // first supported in Android 25Q2
