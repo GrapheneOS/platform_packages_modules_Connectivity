@@ -22,15 +22,20 @@ import static android.os.MessageQueue.OnFileDescriptorEventListener.EVENT_INPUT;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_LOCAL_NETWORK_ACCESS;
 
+import android.annotation.ChecksSdkIntAtLeast;
 import android.annotation.NonNull;
+import android.annotation.RequiresApi;
 import android.app.AppOpsManager;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Looper;
 import android.util.Log;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.ConnectivityStatsLog;
+import com.android.server.LocalManagerRegistry;
+import com.android.server.am.ActivityManagerLocal;
 
 import java.io.FileDescriptor;
 
@@ -76,6 +81,12 @@ public class LocalNetEventListener {
     }
 
     public static class Dependencies {
+        private final ActivityManagerLocal mActivityManagerLocal;
+
+        public Dependencies() {
+            mActivityManagerLocal = LocalManagerRegistry.getManager(ActivityManagerLocal.class);
+        }
+
         public FileDescriptor getFileDescriptor() {
             return nativeGetLocalNetAccessRingbufFd();
         }
@@ -92,13 +103,18 @@ public class LocalNetEventListener {
                     CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_LOCAL_NETWORK_ACCESS,
                     eventCount);
         }
+
+        @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+        public String[] getPackageNamesForPid(final int pid, final int uid) {
+            return mActivityManagerLocal.getPackageNamesForPid(pid, uid);
+        }
     }
 
     public void start() {
         if (mStarted) {
             return;
         }
-        if (mMetricsEnabled || mNoteOpsEnabled) {
+        if (mMetricsEnabled || isNoteOpsEnabled()) {
             mLooper.getQueue().addOnFileDescriptorEventListener(mRingbufFd,
                     EVENT_INPUT | EVENT_ERROR, this::consumeEvents);
         }
@@ -130,7 +146,7 @@ public class LocalNetEventListener {
                 if (mMetricsEnabled) {
                     writeStats(uidsPids);
                 }
-                if (mNoteOpsEnabled) {
+                if (isNoteOpsEnabled()) {
                     reportNoteOps(uidsPids);
                 }
             } catch (Exception e) {
@@ -156,22 +172,39 @@ public class LocalNetEventListener {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
     private void reportNoteOps(int[] uidsPids) {
-        for (int i = 0; i < uidsPids.length; i += 2) {
+        for (int i = 0; i < uidsPids.length - 1; i += 2) {
             int uid = uidsPids[i];
-            // TODO: use ActivityManagerLocal#getPackageNamesForPid
-            String[] packages = mPackageManager.getPackagesForUid(uid);
-            if (packages == null || packages.length == 0) {
-                // No packages found for this UID
-                continue;
+            int pid = uidsPids[i + 1];
+
+            String packageName = resolvePackageName(uid, pid);
+            if (packageName != null) {
+                mAppOpsManager.noteOpNoThrow(
+                        APP_OP,
+                        uid,
+                        packageName,
+                        null,
+                        null);
             }
-            mAppOpsManager.noteOpNoThrow(
-                    APP_OP,
-                    uid,
-                    packages[0],
-                    null,
-                    null);
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    private String resolvePackageName(int uid, int pid) {
+        String[] packages = mDeps.getPackageNamesForPid(pid, uid);
+        if (packages != null && packages.length > 0) {
+            return packages[0];
+        }
+
+        packages = mPackageManager.getPackagesForUid(uid);
+        return (packages != null && packages.length > 0) ? packages[0] : null;
+    }
+
+    // Note ops are only enabled on 26Q2+, when local net protections are introduced
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
+    private boolean isNoteOpsEnabled() {
+        return mNoteOpsEnabled;
     }
 
     public static native FileDescriptor nativeGetLocalNetAccessRingbufFd();

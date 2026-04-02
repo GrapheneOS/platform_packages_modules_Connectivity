@@ -24,8 +24,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.app.AppOpsManager;
@@ -62,6 +62,9 @@ public class LocalNetEventListenerTest {
     @Rule
     public final MockitoRule mockito = MockitoJUnit.rule();
 
+    @Rule
+    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
+
     // See {@link android.app.AppOpsManager#OPSTR_ACCESS_LOCAL_NETWORK}
     // TODO: make this string visible to mainline
     private static final String APP_OP = "android:access_local_network";
@@ -79,7 +82,7 @@ public class LocalNetEventListenerTest {
 
     @Before
     public void setUp() throws Exception {
-        mDeps = spy(new Dependencies());
+        mDeps = mock(Dependencies.class);
         mPipe = Os.pipe();
         FileDescriptor readEnd = mPipe[0];
         mWriteFd = new FileOutputStream(mPipe[1]);
@@ -103,6 +106,7 @@ public class LocalNetEventListenerTest {
     }
 
     @Test
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     public void testLocalNetEventListener_reportMetrics() throws Exception {
         CountDownLatch eventLatch = new CountDownLatch(2);
         doAnswer(invocation -> {
@@ -124,6 +128,7 @@ public class LocalNetEventListenerTest {
     }
 
     @Test
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     public void testLocalNetEventListener_reportNoteOps() throws Exception {
         CountDownLatch eventLatch = new CountDownLatch(2);
         doAnswer(invocation -> {
@@ -131,11 +136,9 @@ public class LocalNetEventListenerTest {
             return null;
         }).when(mAppOpsManager).noteOpNoThrow(eq(APP_OP), anyInt(), anyString(), isNull(),
                 isNull());
-        doReturn(new String[]{TEST_PACKAGE_1}).when(mPm).getPackagesForUid(1001);
-        doReturn(new String[]{TEST_PACKAGE_2}).when(mPm).getPackagesForUid(4444);
-        doReturn(new int[]{1001, 2002, 4444, 5555})
-                .doReturn(new int[]{})
-                .when(mDeps).consumeEvents();
+        int[] uidsPids = {1001, 2002, 4444, 5555};
+        String[][] packageNames = {{TEST_PACKAGE_1}, {TEST_PACKAGE_2}};
+        setPackageNameExpectations(uidsPids, packageNames);
         LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), false, true);
         listener.start();
@@ -148,6 +151,7 @@ public class LocalNetEventListenerTest {
     }
 
     @Test
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     public void testLocalNetEventListener_noPackagesFound_skipsUid() throws Exception {
         CountDownLatch eventLatch = new CountDownLatch(1);
         doAnswer(invocation -> {
@@ -155,12 +159,10 @@ public class LocalNetEventListenerTest {
             return null;
         }).when(mAppOpsManager).noteOpNoThrow(eq(APP_OP), anyInt(), anyString(), isNull(),
                 isNull());
+        int[] uidsPids = {1001, 2002, 4444, 5555};
         // Return an empty package list for UID 1001.
-        doReturn(new String[]{}).when(mPm).getPackagesForUid(1001);
-        doReturn(new String[]{TEST_PACKAGE_2}).when(mPm).getPackagesForUid(4444);
-        doReturn(new int[]{1001, 2002, 4444, 5555})
-                .doReturn(new int[]{})
-                .when(mDeps).consumeEvents();
+        String[][] packageNames = {{}, {TEST_PACKAGE_2}};
+        setPackageNameExpectations(uidsPids, packageNames);
         LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), false, true);
         listener.start();
@@ -171,6 +173,31 @@ public class LocalNetEventListenerTest {
         verify(mAppOpsManager, never()).noteOpNoThrow(eq(APP_OP), eq(1001), anyString(), isNull(),
                 isNull());
         verify(mAppOpsManager).noteOpNoThrow(APP_OP, 4444, TEST_PACKAGE_2, null, null);
+    }
+
+    @Test
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    public void testLocalNetEventListener_noAmPackages_usesPackageManager() throws Exception {
+        CountDownLatch eventLatch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            eventLatch.countDown();
+            return null;
+        }).when(mAppOpsManager).noteOpNoThrow(eq(APP_OP), anyInt(), anyString(), isNull(),
+                isNull());
+        int[] uidsPids = {1001, 2002};
+        // ActivityManager returns an empty package list for UID 1001.
+        String[][] packageNames = {{}};
+        setPackageNameExpectations(uidsPids, packageNames);
+        // PackageManager returns a package. Note ops should be reported using this package.
+        doReturn(new String[]{TEST_PACKAGE_1}).when(mPm).getPackagesForUid(1001);
+        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
+                Looper.getMainLooper(), false, true);
+        listener.start();
+        triggerEvent();
+
+        assertTrue("Should have reported 1 note op",
+                eventLatch.await(TEST_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        verify(mAppOpsManager).noteOpNoThrow(APP_OP, 1001, TEST_PACKAGE_1, null, null);
     }
 
     @Test
@@ -196,5 +223,16 @@ public class LocalNetEventListenerTest {
         // start consuming events
         mWriteFd.write(1);
         mWriteFd.flush();
+    }
+
+    private void setPackageNameExpectations(int[] uidsPids, String[][] packageNames) {
+        doReturn(uidsPids)
+                .doReturn(new int[]{})
+                .when(mDeps).consumeEvents();
+        for (int i = 0; i < packageNames.length; i++) {
+            int uid = uidsPids[i * 2];
+            int pid = uidsPids[(i * 2) + 1];
+            doReturn(packageNames[i]).when(mDeps).getPackageNamesForPid(pid, uid);
+        }
     }
 }
