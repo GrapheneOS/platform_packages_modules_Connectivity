@@ -385,6 +385,10 @@ class BpfMapRW : public BpfMapRO<Key, Value> {
 #endif
 };
 
+// a single global readonly 16 kiB block of zeroes.
+alignas(16384) static inline constinit const uint64_t zero16kb[16384 / sizeof(uint64_t)] = {};
+static_assert(sizeof(zero16kb) == 16384);
+
 template <class Value>
 class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
   protected:
@@ -396,18 +400,38 @@ class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
     using BpfMapRW<uint32_t, Value>::writeValue;
 
     Result<void> wipe() {
-        const Value v = {};
-
         if (isAtLeastKernelVersion(4, 14)) {
-           int max = bpfGetFdMaxEntries(mMapFd.get());  // requires 4.14+
-           if (max < 0) return ERROR_FROM_ERRNO("getMaxEntries");
-           for (uint32_t k = 0; k < static_cast<uint32_t>(max); ++k) {
-               auto res = writeValue(k, v, BPF_EXIST);
-               if (!res.ok()) return res.error();
+            int max = bpfGetFdMaxEntries(mMapFd.get());  // requires 4.14+
+            if (max < 0) return ERROR_FROM_ERRNO("getMaxEntries");
+            uint32_t umax = static_cast<uint32_t>(max);
+
+            if (isAtLeastKernelVersion(5, 10)) {
+                constexpr size_t BUFSIZE = sizeof(zero16kb);
+                constexpr uint32_t BATCHSIZE = BUFSIZE / std::max(sizeof(uint32_t), sizeof(Value));
+                static_assert(BATCHSIZE >= 256, "consider Value: incr mem limit, decr batch req");
+                static_assert(BATCHSIZE * sizeof(Value) <= BUFSIZE, "does not fit in zero16kb");
+                static_assert(BATCHSIZE * sizeof(uint32_t) <= 16384, "too much stack for keys[]");
+
+                uint32_t keys[BATCHSIZE];
+                for (uint32_t k = 0; k < umax; /* effectively: k += BATCHSIZE */) {
+                    uint32_t n = std::min(umax - k, BATCHSIZE);
+                    for (uint32_t i = 0; i < n; ++i) keys[i] = k + i;
+                    if (batchUpdate(mMapFd, keys, zero16kb, &n))
+                        return ERROR_FROM_ERRNO("batchUpdate");
+                    k += n;
+                }
+           } else {
+               const Value v = {};
+
+               for (uint32_t k = 0; k < umax; ++k) {
+                   auto res = writeValue(k, v, BPF_EXIST);
+                   if (!res.ok()) return res.error();
+               }
            }
            return {};
         }
 
+        const Value v = {};
         auto k = getFirstKey();
         while (k.ok()) {
             auto res = writeValue(k.value(), v, BPF_EXIST);
