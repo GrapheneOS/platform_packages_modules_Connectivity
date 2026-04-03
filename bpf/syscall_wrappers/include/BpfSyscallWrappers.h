@@ -181,6 +181,36 @@ inline int batchLookupAndDelete(const borrowed_fd& map_fd, const void* in, void*
     return batchLookupAndMaybeDelete(map_fd, in, out, keys, values, count, true);
 }
 
+// requires 5.10+, see above
+inline int batchUpdate(const borrowed_fd& map_fd, const void* keys, const void* values,
+                       uint32_t* count) {
+    bpf_attr arg = {
+            .batch = {
+                    .keys = ptr_to_u64(keys),
+                    .values = ptr_to_u64(values),
+                    .count = *count,
+                    .map_fd = static_cast<__u32>(map_fd.get()),
+            }
+    };
+    int rv = bpf(BPF_MAP_UPDATE_BATCH, &arg);
+    *count = arg.batch.count;
+    return rv;
+}
+
+// requires 5.10+, see above
+inline int batchDelete(const borrowed_fd& map_fd, const void* keys, uint32_t* count) {
+    bpf_attr arg = {
+            .batch = {
+                    .keys = ptr_to_u64(keys),
+                    .count = *count,
+                    .map_fd = static_cast<__u32>(map_fd.get()),
+            }
+    };
+    int rv = bpf(BPF_MAP_DELETE_BATCH, &arg);
+    *count = arg.batch.count;
+    return rv;
+}
+
 inline int getNextMapKey(const borrowed_fd& map_fd, const void* key, void* next_key) {
     return bpf(BPF_MAP_GET_NEXT_KEY, {
                                              .map_fd = static_cast<__u32>(map_fd.get()),
