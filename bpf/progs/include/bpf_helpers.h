@@ -39,6 +39,7 @@ struct kver_uint { unsigned int kver; };
 #define KVER_6_1  KVER(6, 1, 0)
 #define KVER_6_6  KVER(6, 6, 0)
 #define KVER_6_12 KVER(6, 12, 0)
+#define KVER_6_12_75 KVER(6, 12, 75)
 #define KVER_6_18 KVER(6, 18, 0)
 #define KVER_7_3  KVER(7, 3, 0)  // likely to be released in mid-Nov 2026, presumed LTS
 #define KVER_INF KVER_(0xFFFFFFFFu)

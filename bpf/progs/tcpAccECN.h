@@ -172,6 +172,7 @@ procedure void update_accecn_counter(struct __sk_buff* skb) {
 
 DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 7_3)
 (struct bpf_sock_ops *skops) {
+    if (isnt_root_netns(skops, KVER_6_1)) return 1;
     if (!is_l4s_enabled()) return 1;
     struct bpf_sock *sk = skops->sk;
     if (!sk) return 1;

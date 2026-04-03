@@ -180,6 +180,10 @@ DEFINE_BPF_MAP_RO_NETD(loopback_checks_enabled_map, ARRAY, uint32_t, bool, 1)
     DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, AID_NET_ADMIN, 4_9, INF, MINAPI, MAXAPI, MANDATORY, \
                         "net_shared", DEFAULT_BPF_PIN_SUBDIR)
 
+function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver) {
+    return KVER_IS_AT_LEAST(kver, 5, 10) && bpf_get_netns_cookie(ctx) != bpf_get_netns_cookie(NULL);
+}
+
 // tcpAccECN maps/programs need to load only on Android 26Q2+
 #undef NETBPFLOAD_MINAPI_VER
 #define NETBPFLOAD_MINAPI_VER NETBPFLOAD_26Q2_VER
@@ -840,6 +844,11 @@ function int bpf_traffic_account(struct __sk_buff* skb,
                                  const struct egress_bool egress,
                                  const struct kver_uint kver,
                                  const struct sdk_level_uint lvl) {
+    if (KVER_IS_AT_LEAST3(kver, 6, 12, 75) && isnt_root_netns(skb, kver)) return PASS;
+
+    if (API_IS_AT_LEAST(lvl, 26Q2) && KVER_IS_BETWEEN(6, 1, kver, 7, 3)
+        && !egress.egress) update_accecn_counter(skb);
+
     // sock_uid will be 'overflowuid' if !sk_fullsock(sk_to_full_sk(skb->sk))
     uint32_t sock_uid = bpf_get_socket_uid(skb);
 
@@ -959,10 +968,15 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 7_3, INF, 27Q2, MAXAPI)
     return bpf_traffic_account(skb, INGRESS, KVER_7_3, API(27Q2));
 }
 
-// Android 26Q2+ 6.1/6.6/6.12/6.18 (full featured + tcpAccECN)
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 6_1, 7_3, 26Q2, MAXAPI)
+// Android 26Q2+ 6.12.75+/6.18 (full featured + tcpAccECN)
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 6_12_75, 7_3, 26Q2, MAXAPI)
 (struct __sk_buff* skb) {
-    update_accecn_counter(skb);
+    return bpf_traffic_account(skb, INGRESS, KVER_6_12_75, API(26Q2));
+}
+
+// Android 26Q2+ 6.1/6.6/6.12 (full featured + tcpAccECN)
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 6_1, 6_12_75, 26Q2, MAXAPI)
+(struct __sk_buff* skb) {
     return bpf_traffic_account(skb, INGRESS, KVER_6_1, API(26Q2));
 }
 
@@ -1016,8 +1030,14 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 4_9, 4_19, T, V)
 
 // ----- egress/stats -----
 
-// Android 26Q2+ 6.1+ (full featured)
-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 6_1, INF, 26Q2, MAXAPI)
+// Android 26Q2+ 6.12.75+ (full featured)
+DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 6_12_75, INF, 26Q2, MAXAPI)
+(struct __sk_buff* skb) {
+    return bpf_traffic_account(skb, EGRESS, KVER_6_12_75, API(26Q2));
+}
+
+// Android 26Q2+ 6.1/6.6/6.12 (full featured)
+DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 6_1, 6_12_75, 26Q2, MAXAPI)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, EGRESS, KVER_6_1, API(26Q2));
 }
@@ -1159,6 +1179,8 @@ function uint8_t get_app_permissions() {
 }
 
 function int inet_socket_create(struct bpf_sock* sk, const struct kver_uint kver) {
+    if (isnt_root_netns(sk, kver)) return BPF_ALLOW;
+
     uint64_t gid_uid = bpf_get_current_uid_gid();
     // userspace system call 'getpid()' returns what kernel/ebpf calls 'tgid'
     // (thread group id), which is stored in the upper 32 bits of
@@ -1298,6 +1320,8 @@ function bool is_unpriv_port(__u32 protocol, __be16 port) {
 static const int BPF_ALLOW_IGNORING_CAP_NET_BIND = BPF_ALLOW + 2;
 
 function int inet_bind(struct bpf_sock_addr *ctx, const struct kver_uint kver) {
+    if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
+
     const bool is5_15 = KVER_IS_AT_LEAST(kver, 5, 15);
     if (block_bind_port(ctx->protocol, ctx->user_port)) return BPF_DISALLOW;
     if (is5_15) {
@@ -1335,11 +1359,13 @@ DEFINE_NETD_T_BPF_PROG_KVER_RANGE(bind6, inet6_bind, 4_19, 5_15)
 
 DEFINE_NETD_BPF_PROG_RANGES(connect4, inet4_connect, 4_19, INF, V, MAXAPI)
 (__unused struct bpf_sock_addr *ctx) {
+    // if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
     return BPF_ALLOW;
 }
 
 DEFINE_NETD_BPF_PROG_RANGES(connect6, inet6_connect, 4_19, INF, V, MAXAPI)
 (__unused struct bpf_sock_addr *ctx) {
+    // if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
     return BPF_ALLOW;
 }
 
@@ -1347,11 +1373,13 @@ DEFINE_NETD_BPF_PROG_RANGES(connect6, inet6_connect, 4_19, INF, V, MAXAPI)
 
 DEFINE_NETD_BPF_PROG_RANGES(recvmsg4, udp4_recvmsg, 4_19, INF, V, MAXAPI)
 (__unused struct bpf_sock_addr *ctx) {
+    // if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
     return BPF_ALLOW;
 }
 
 DEFINE_NETD_BPF_PROG_RANGES(recvmsg6, udp6_recvmsg, 4_19, INF, V, MAXAPI)
 (__unused struct bpf_sock_addr *ctx) {
+    // if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
     return BPF_ALLOW;
 }
 
@@ -1359,11 +1387,13 @@ DEFINE_NETD_BPF_PROG_RANGES(recvmsg6, udp6_recvmsg, 4_19, INF, V, MAXAPI)
 
 DEFINE_NETD_BPF_PROG_RANGES(sendmsg4, udp4_sendmsg, 4_19, INF, V, MAXAPI)
 (__unused struct bpf_sock_addr *ctx) {
+    // if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
     return BPF_ALLOW;
 }
 
 DEFINE_NETD_BPF_PROG_RANGES(sendmsg6, udp6_sendmsg, 4_19, INF, V, MAXAPI)
 (__unused struct bpf_sock_addr *ctx) {
+    // if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
     return BPF_ALLOW;
 }
 
@@ -1372,6 +1402,11 @@ DEFINE_NETD_BPF_PROG_RANGES(sendmsg6, udp6_sendmsg, 4_19, INF, V, MAXAPI)
 function int inet_getsockopt(struct bpf_sockopt *ctx,
                              const struct kver_uint kver,
                              const struct sdk_level_uint lvl) {
+    if (isnt_root_netns(ctx, kver)) {
+        ctx->optlen = 0;
+        return BPF_ALLOW;
+    }
+
     SkStorageValue *sks = KVER_IS_AT_LEAST(kver, 5, 10) ? bpf_sk_storage_get(ctx->sk, 0, 0) : NULL;
     uint8_t *optval_end = ctx->optval_end;
     uint8_t *optval = ctx->optval;
@@ -1446,6 +1481,11 @@ DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_4, 5_10, V, MAXAPI)
 function int inet_setsockopt(struct bpf_sockopt *ctx,
                              const struct kver_uint kver,
                              const struct sdk_level_uint lvl) {
+    if (isnt_root_netns(ctx, kver)) {
+        ctx->optlen = 0;
+        return BPF_ALLOW;
+    }
+
     SkStorageValue *sks = KVER_IS_AT_LEAST(kver, 5, 10) ? bpf_sk_storage_get(ctx->sk, 0, 0) : NULL;
     uint8_t *optval_end = ctx->optval_end;
     uint8_t *optval = ctx->optval;
