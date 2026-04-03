@@ -86,6 +86,7 @@ import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker
 import com.android.server.connectivity.CarrierPrivilegeAuthenticator
 import com.android.server.connectivity.ClatCoordinator
 import com.android.server.connectivity.ConnectivityFlags
+import com.android.server.connectivity.DnsManager
 import com.android.server.connectivity.IProxyTracker
 import com.android.server.connectivity.InterfaceTracker
 import com.android.server.connectivity.MulticastRoutingCoordinatorService
@@ -667,6 +668,10 @@ open class CSTest {
         }
 
         override fun isLnpDeveloperOptInEnabled() = true
+
+        override fun makeDnsManagerDeps() = object : DnsManager.Dependencies() {
+            override fun shouldSetBaseTimeout() = true
+        }
     }
 
     inner class PermDeps : PermissionMonitor.Dependencies() {

@@ -413,6 +413,7 @@ import com.android.server.connectivity.CarrierPrivilegeAuthenticator;
 import com.android.server.connectivity.ClatCoordinator;
 import com.android.server.connectivity.ConnectivityFlags;
 import com.android.server.connectivity.ConnectivityResources;
+import com.android.server.connectivity.DnsManager;
 import com.android.server.connectivity.IProxyTracker;
 import com.android.server.connectivity.InterfaceTracker;
 import com.android.server.connectivity.KeepaliveTracker;
@@ -2464,6 +2465,16 @@ public class ConnectivityServiceTest {
         public QuicConnectionCloser makeQuicConnectionCloser(
                 final SparseArray<NetworkAgentInfo> networkForNetId, final Handler handler) {
             return mQuicConnectionCloser;
+        }
+
+        @Override
+        public DnsManager.Dependencies makeDnsManagerDeps() {
+            return new DnsManager.Dependencies() {
+                @Override
+                public boolean shouldSetBaseTimeout() {
+                    return true;
+                }
+            };
         }
     }
 

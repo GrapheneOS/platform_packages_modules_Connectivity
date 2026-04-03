@@ -132,6 +132,10 @@ public class DnsManager {
     private static final int DNS_RESOLVER_DEFAULT_SUCCESS_THRESHOLD_PERCENT = 25;
     private static final int DNS_RESOLVER_DEFAULT_MIN_SAMPLES = 8;
     private static final int DNS_RESOLVER_DEFAULT_MAX_SAMPLES = 64;
+    private static final int DNS_RESOLVER_BASE_TIMEOUT_MSEC = 3000;
+    private static final int DNS_RESOLVER_RETRY_COUNT = 2;
+
+    private final Dependencies mDeps;
 
     /**
      * Get PrivateDnsConfig.
@@ -156,6 +160,16 @@ public class DnsManager {
             Settings.Global.getUriFor(PRIVATE_DNS_MODE),
             Settings.Global.getUriFor(PRIVATE_DNS_SPECIFIER),
         };
+    }
+
+    /**
+     * Dependencies of DnsManager, for injection in tests.
+     */
+    @VisibleForTesting
+    public static class Dependencies {
+        public boolean shouldSetBaseTimeout() {
+            return com.android.tethering.flags.Flags.dnsManagerSetBaseTimeout();
+        }
     }
 
     public static class PrivateDnsValidationUpdate {
@@ -265,6 +279,10 @@ public class DnsManager {
     private int mMaxSamples;
 
     public DnsManager(Context ctx, IDnsResolver dnsResolver) {
+        this(ctx, dnsResolver, new Dependencies());
+    }
+
+    public DnsManager(Context ctx, IDnsResolver dnsResolver, Dependencies deps) {
         mContext = ctx;
         mContentResolver = mContext.getContentResolver();
         mDnsResolver = dnsResolver;
@@ -272,7 +290,7 @@ public class DnsManager {
         mPrivateDnsValidationMap = new HashMap<>();
         mLinkPropertiesMap = new HashMap<>();
         mNetworkCapabilitiesMap = new HashMap<>();
-
+        mDeps = deps;
         // TODO: Create and register ContentObservers to track every setting
         // used herein, posting messages to respond to changes.
     }
@@ -433,6 +451,11 @@ public class DnsManager {
         paramsParcel.meteredNetwork = nc.isMetered();
         paramsParcel.interfaceNames = lp.getAllInterfaceNames().toArray(new String[0]);
         paramsParcel.dohParams = makeDohParamsParcel(privateDnsCfg, lp);
+
+        if (mDeps.shouldSetBaseTimeout()) {
+            paramsParcel.baseTimeoutMsec = DNS_RESOLVER_BASE_TIMEOUT_MSEC;
+            paramsParcel.retryCount = DNS_RESOLVER_RETRY_COUNT;
+        }
 
         // Prepare to track the validation status of the DNS servers in the
         // resolver config when private DNS is in opportunistic or strict mode.
