@@ -2192,6 +2192,13 @@ public class ConnectivityService extends IConnectivityManager.Stub
         public boolean isLnpDeveloperOptInEnabled() {
             return com.android.tethering.mainline.beta.Flags.lnpDeveloperOptIn();
         }
+
+        /**
+         * @see DnsManager.Dependencies
+         */
+        public DnsManager.Dependencies makeDnsManagerDeps() {
+            return new DnsManager.Dependencies();
+        }
     }
 
     public ConnectivityService(Context context) {
@@ -2447,7 +2454,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         mMultinetworkPolicyTracker.start();
 
-        mDnsManager = new DnsManager(mContext, mDnsResolver);
+        mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
         registerPrivateDnsSettingsCallbacks();
 
         // This NAI is a sentinel used to offer no service to apps that are on a multi-layer

@@ -126,6 +126,13 @@ flag {
     is_exported: true
 }
 
+flag {
+    name: "dns_manager_set_base_timeout"
+    namespace: "com_android_tethering"
+    description: "Flag to set base timeout to ResolverParamsParcel in DnsManager."
+    bug: "490028360"
+}
+
 #
 # NetworkStats flags
 #

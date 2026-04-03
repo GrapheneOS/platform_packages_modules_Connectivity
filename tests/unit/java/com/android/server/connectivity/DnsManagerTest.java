@@ -103,12 +103,15 @@ public class DnsManagerTest {
     static final int TEST_DEFAULT_MIN_SAMPLES = 8;
     static final int TEST_DEFAULT_MAX_SAMPLES = 64;
     static final int[] TEST_TRANSPORT_TYPES = {TRANSPORT_WIFI, TRANSPORT_VPN};
+    static final int DNS_RESOLVER_BASE_TIMEOUT_MSEC = 3000;
+    private static final int DNS_RESOLVER_RETRY_COUNT = 2;
 
     DnsManager mDnsManager;
     MockContentResolver mContentResolver;
 
     @Mock Context mCtx;
     @Mock IDnsResolver mMockDnsResolver;
+    @Mock DnsManager.Dependencies mDnsManagerDependencies;
 
     private void assertResolverOptionsEquals(
             @Nullable ResolverOptionsParcel actual,
@@ -132,7 +135,8 @@ public class DnsManagerTest {
         mContentResolver.addProvider(Settings.AUTHORITY,
                 new FakeSettingsProvider());
         when(mCtx.getContentResolver()).thenReturn(mContentResolver);
-        mDnsManager = new DnsManager(mCtx, mMockDnsResolver);
+        when(mDnsManagerDependencies.shouldSetBaseTimeout()).thenReturn(true);
+        mDnsManager = new DnsManager(mCtx, mMockDnsResolver, mDnsManagerDependencies);
 
         // Clear the private DNS settings
         Settings.Global.putString(mContentResolver, PRIVATE_DNS_DEFAULT_MODE, "");
@@ -330,7 +334,8 @@ public class DnsManagerTest {
         assertEquals(new InetAddress[0], cfgStrict.ips);
     }
 
-    private void doTestSendDnsConfiguration(PrivateDnsConfig cfg, DohParamsParcel expectedDohParams)
+    private void doTestSendDnsConfiguration(
+            PrivateDnsConfig cfg, DohParamsParcel expectedDohParams, boolean shouldSetBaseTimeout)
             throws Exception {
         reset(mMockDnsResolver);
         final LinkProperties lp = new LinkProperties();
@@ -359,6 +364,13 @@ public class DnsManagerTest {
         expectedParams.meteredNetwork = true;
         expectedParams.dohParams = expectedDohParams;
         expectedParams.interfaceNames = new String[]{TEST_IFACENAME};
+        if (shouldSetBaseTimeout) {
+            expectedParams.baseTimeoutMsec = DNS_RESOLVER_BASE_TIMEOUT_MSEC;
+            expectedParams.retryCount = DNS_RESOLVER_RETRY_COUNT;
+        } else {
+            expectedParams.baseTimeoutMsec = 0;
+            expectedParams.retryCount = 0;
+        }
         verify(mMockDnsResolver, times(1)).setResolverConfiguration(eq(expectedParams));
     }
 
@@ -373,7 +385,8 @@ public class DnsManagerTest {
                 null /* dohIps */,
                 null /* dohPath */,
                 -1 /* dohPort */);
-        doTestSendDnsConfiguration(cfg, null /* expectedDohParams */);
+        doTestSendDnsConfiguration(
+                cfg, null /* expectedDohParams */, true /* shouldSetBaseTimeout */);
     }
 
     @Test
@@ -389,7 +402,7 @@ public class DnsManagerTest {
                 -1 /* dohPort */);
 
         final DohParamsParcel params = new DohParamsParcel.Builder().build();
-        doTestSendDnsConfiguration(cfg, params);
+        doTestSendDnsConfiguration(cfg, params, true /* shouldSetBaseTimeout */);
     }
 
     @Test
@@ -410,7 +423,29 @@ public class DnsManagerTest {
                 .setPort(5353)
                 .build();
 
-        doTestSendDnsConfiguration(cfg, params);
+        doTestSendDnsConfiguration(cfg, params, true /* shouldSetBaseTimeout */);
+    }
+
+    @Test
+    public void testSendDnsConfiguration_baseTimeoutDisabled() throws Exception {
+        when(mDnsManagerDependencies.shouldSetBaseTimeout()).thenReturn(false);
+        final PrivateDnsConfig cfg = new PrivateDnsConfig(
+                PRIVATE_DNS_MODE_OPPORTUNISTIC /* mode */,
+                null /* hostname */,
+                null /* ips */,
+                true /* ddrEnabled */,
+                "doh.com" /* dohName */,
+                null /* dohIps */,
+                "/some-path{?dns}" /* dohPath */,
+                5353 /* dohPort */);
+
+        final DohParamsParcel params = new DohParamsParcel.Builder()
+                .setName("doh.com")
+                .setDohpath("/some-path{?dns}")
+                .setPort(5353)
+                .build();
+
+        doTestSendDnsConfiguration(cfg, params, false /* shouldSetBaseTimeout */);
     }
 
     @Test
