@@ -203,8 +203,8 @@ class BpfMapRO {
                 int rv = batchLookupAndMaybeDelete(mMapFd, first ? NULL : &batch, &batch, &keys, &values, &count, del);
                 if (rv && errno == ENOSPC) break;  // not enough space for full HASH bucket, go around the *outer* loop
                 if (rv && errno != ENOENT) return ERROR_FROM_ERRNO("bulkLookup&Del");
-                // count is now how many *were* fetched (and possibly delete)
-                for (unsigned i = 0; i < count; ++i) f(keys[i], values[i]);
+                // count is now how many *were* fetched (and possibly deleted)
+                if (f) for (unsigned i = 0; i < count; ++i) f(keys[i], values[i]);
                 if (rv) return {};  // ENOENT -> success
                 first = false;
             }
@@ -461,6 +461,9 @@ class BpfMap : public BpfMapRW<Key, Value> {
     }
 
     Result<void> clear() {
+        if (isAtLeastKernelVersion(5, 10))
+            return doBulkLookupAndMaybeDelete(/* delete */ true, nullptr);
+
         while (true) {
             auto key = getFirstKey();
             if (!key.ok()) {
