@@ -170,7 +170,7 @@ procedure void update_accecn_counter(struct __sk_buff* skb) {
     }
 }
 
-DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 6_18)
+DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 7_3)
 (struct bpf_sock_ops *skops) {
     if (!is_l4s_enabled()) return 1;
     struct bpf_sock *sk = skops->sk;
@@ -284,13 +284,13 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
     bpf_skb_store_bytes(skb, ip_tos_offset, &new_tos, sizeof(new_tos), 0);
 }
 
-DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_eth, AID_SYSTEM, 6_1, 6_18)
+DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_eth, AID_SYSTEM, 6_1, 7_3)
 (struct __sk_buff* skb) {
     do_egress_accecn(skb, ETHER);
     return TC_ACT_PIPE;
 }
 
-DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_rawip, AID_SYSTEM, 6_1, 6_18)
+DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_rawip, AID_SYSTEM, 6_1, 7_3)
 (struct __sk_buff* skb) {
     do_egress_accecn(skb, RAWIP);
     return TC_ACT_PIPE;
