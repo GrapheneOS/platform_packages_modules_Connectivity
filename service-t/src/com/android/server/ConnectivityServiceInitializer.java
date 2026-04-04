@@ -23,7 +23,6 @@ import android.net.thread.ThreadNetworkManager;
 import android.util.Log;
 
 import com.android.modules.utils.build.SdkLevel;
-import com.android.net.module.util.DeviceConfigUtils;
 import com.android.net.module.util.ModuleFlagProvider;
 import com.android.server.connectivity.ConnectivityModuleFlagProvider;
 import com.android.server.connectivity.ConnectivityNativeService;
@@ -41,7 +40,6 @@ public final class ConnectivityServiceInitializer extends SystemService {
     private static final String TAG = ConnectivityServiceInitializer.class.getSimpleName();
     private static final String CONNECTIVITY_SERVICE_INITIALIZER_B_CLASS =
             "com.android.server.ConnectivityServiceInitializerB";
-    private static final String ETHERNET_SUPPORT_NCM = "ethernet_support_ncm";
 
     private final ConnectivityNativeService mConnectivityNative;
     private final ConnectivityService mConnectivity;
@@ -188,11 +186,7 @@ public final class ConnectivityServiceInitializer extends SystemService {
         if (!SdkLevel.isAtLeastT() || !mConnectivity.deviceSupportsEthernet(context)) {
             return null;
         }
-        if (DeviceConfigUtils.isTetheringFeatureNotChickenedOut(context, ETHERNET_SUPPORT_NCM)) {
-            return com.android.server.ethernet.EthernetService.create(context);
-        } else {
-            return com.android.server.ethernetlegacy.EthernetService.create(context);
-        }
+        return com.android.server.ethernet.EthernetService.create(context);
     }
 
     /**
