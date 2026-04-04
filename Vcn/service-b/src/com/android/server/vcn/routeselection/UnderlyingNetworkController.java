@@ -392,9 +392,7 @@ public class UnderlyingNetworkController {
         return nrBuilder.build();
     }
 
-    /**
-     * Builds and returns a NetworkRequest builder common to all Underlying Network requests
-     */
+    /** Builds and returns a NetworkRequest builder common to all Underlying Network requests */
     private NetworkRequest.Builder getBaseNetworkRequestBuilder() {
         return new NetworkRequest.Builder()
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_TRUSTED)
@@ -482,8 +480,8 @@ public class UnderlyingNetworkController {
                 .getSystemService(TelephonyManager.class)
                 .unregisterTelephonyCallback(mActiveDataSubIdListener);
 
-        // Log empty validated network count left, as a clean up state.
-        mVcnMetrics.logValidatedUnderlyingNetworkCount(0);
+        // Update empty validated network count left, as a clean up state.
+        mVcnMetrics.onUnderlyingNetworkCountStatus(0, 0, 0);
     }
 
     private TreeSet<UnderlyingNetworkEvaluator> getSortedUnderlyingNetworks() {
@@ -499,13 +497,27 @@ public class UnderlyingNetworkController {
         return sorted;
     }
 
+    private void maybeLogUnderlyingNetworkCounts(Set<UnderlyingNetworkEvaluator> networks) {
+        int wifiCount = 0;
+        int cellCount = 0;
+        for (UnderlyingNetworkEvaluator evaluator : networks) {
+            final NetworkCapabilities netCaps = evaluator.getNetworkRecord().networkCapabilities;
+            if (netCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                wifiCount++;
+            } else if (netCaps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+                cellCount++;
+            }
+        }
+        mVcnMetrics.onUnderlyingNetworkCountStatus(networks.size(), cellCount, wifiCount);
+    }
+
     private void reevaluateNetworks() {
         if (mIsQuitting || mRouteSelectionCallback == null) {
             return; // UnderlyingNetworkController has quit.
         }
 
         TreeSet<UnderlyingNetworkEvaluator> sorted = getSortedUnderlyingNetworks();
-        mVcnMetrics.logValidatedUnderlyingNetworkCount(sorted.size());
+        maybeLogUnderlyingNetworkCounts(sorted);
 
         UnderlyingNetworkEvaluator candidateEvaluator = sorted.isEmpty() ? null : sorted.first();
         UnderlyingNetworkRecord candidate =

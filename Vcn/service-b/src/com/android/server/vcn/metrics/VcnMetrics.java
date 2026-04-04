@@ -43,9 +43,15 @@ import android.annotation.IntDef;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/** Utility class for logging VCN metrics. */
+/** VCN metrics logger for a VcnGatewayConnection. */
 public class VcnMetrics {
     private final int mGatewayConnectionId;
+
+    private record UnderlyingNetworkCounts(int totalCount, int cellCount, int wifiCount) {}
+
+    /** The last underlying network counts logged. */
+    private UnderlyingNetworkCounts mLastUnderlyingNetworkCounts =
+            new UnderlyingNetworkCounts(0, 0, 0);
 
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
@@ -101,10 +107,7 @@ public class VcnMetrics {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"VCN_RECOVERY_REASON_"},
-            value = {
-                VCN_RECOVERY_REASON_UNSPECIFIED,
-                VCN_RECOVERY_REASON_DATA_STALL
-            })
+            value = {VCN_RECOVERY_REASON_UNSPECIFIED, VCN_RECOVERY_REASON_DATA_STALL})
     public @interface VcnRecoveryReason {}
 
     public VcnMetrics(int gatewayConnectionId) {
@@ -229,9 +232,7 @@ public class VcnMetrics {
 
     /** Log an atom when VCN network validation status changes. */
     public void logVcnNetworkValidationStatus(
-            int networkId,
-            @ValidationStatus int oldStatus,
-            @ValidationStatus int newStatus) {
+            int networkId, @ValidationStatus int oldStatus, @ValidationStatus int newStatus) {
         VcnStatsLog.write(
                 VcnStatsLog.VCN_NETWORK_VALIDATION_STATUS_REPORTED,
                 mGatewayConnectionId,
@@ -241,11 +242,23 @@ public class VcnMetrics {
     }
 
     /**
-     * Log an atom about number of validated underlying network available for VCN network selection.
+     * Fired when the number of validated underlying network available for VCN network selection is
+     * updated. If it's been changed, log the new value.
      */
-    public void logValidatedUnderlyingNetworkCount(int count) {
+    public void onUnderlyingNetworkCountStatus(int totalCount, int cellCount, int wifiCount) {
+        UnderlyingNetworkCounts underlyingNetworkCounts =
+                new UnderlyingNetworkCounts(totalCount, cellCount, wifiCount);
+        if (mLastUnderlyingNetworkCounts.equals(underlyingNetworkCounts)) {
+            return;
+        }
+
+        mLastUnderlyingNetworkCounts = underlyingNetworkCounts;
         VcnStatsLog.write(
-                VcnStatsLog.VCN_UNDERLYING_NETWORKS_STATE_CHANGED, mGatewayConnectionId, count);
+                VcnStatsLog.VCN_UNDERLYING_NETWORKS_STATE_CHANGED,
+                mGatewayConnectionId,
+                underlyingNetworkCounts.totalCount,
+                underlyingNetworkCounts.cellCount,
+                underlyingNetworkCounts.wifiCount);
     }
 
     /** Log an atom whenever we switch VCN's underlying network. */
