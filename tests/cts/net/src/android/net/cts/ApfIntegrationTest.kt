@@ -23,19 +23,23 @@ import android.net.Network
 import android.net.TrafficStats
 import android.net.apf.ApfConstants.ETH_ETHERTYPE_OFFSET
 import android.net.apf.ApfConstants.ETH_HEADER_LEN
+import android.net.apf.ApfConstants.ICMP4_TYPE_NO_OPTIONS_OFFSET
 import android.net.apf.ApfConstants.ICMP6_CHECKSUM_OFFSET
 import android.net.apf.ApfConstants.ICMP6_TYPE_OFFSET
+import android.net.apf.ApfConstants.IPV4_PROTOCOL_OFFSET
 import android.net.apf.ApfConstants.IPV6_DEST_ADDR_OFFSET
 import android.net.apf.ApfConstants.IPV6_HEADER_LEN
 import android.net.apf.ApfConstants.IPV6_NEXT_HEADER_OFFSET
 import android.net.apf.ApfConstants.IPV6_SRC_ADDR_OFFSET
 import android.net.apf.ApfCounterTracker
+import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV4_ICMP_INVALID
 import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV6_NS_INVALID
 import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV6_NS_REPLIED_NON_DAD
 import android.net.apf.ApfCounterTracker.Counter.FILTER_AGE_16384THS
 import android.net.apf.ApfCounterTracker.Counter.PASSED_IPV6_ICMP
 import android.net.apf.ApfV4Generator
 import android.net.apf.ApfV4GeneratorBase
+import android.net.apf.ApfV61Generator
 import android.net.apf.ApfV6Generator
 import android.net.apf.BaseApfGenerator
 import android.net.apf.BaseApfGenerator.MemorySlot
@@ -46,10 +50,15 @@ import android.os.Handler
 import android.os.SystemClock
 import android.platform.test.annotations.AppModeFull
 import android.system.Os
+import android.system.OsConstants.AF_INET
 import android.system.OsConstants.AF_INET6
+import android.system.OsConstants.ETH_P_IP
 import android.system.OsConstants.ETH_P_IPV6
 import android.system.OsConstants.ICMP6_ECHO_REPLY
 import android.system.OsConstants.ICMP6_ECHO_REQUEST
+import android.system.OsConstants.ICMP_ECHO
+import android.system.OsConstants.ICMP_ECHOREPLY
+import android.system.OsConstants.IPPROTO_ICMP
 import android.system.OsConstants.IPPROTO_ICMPV6
 import android.system.OsConstants.SOCK_DGRAM
 import android.system.OsConstants.SOCK_NONBLOCK
@@ -105,12 +114,12 @@ private const val MAX_POLLING_ATTEMPTS = 15
 class ApfIntegrationTest : ApfTestBase() {
     companion object {
         private val TAG = "ApfIntegrationTest"
-        private val PING_DESTINATION = InetSocketAddress("2001:4860:4860::8888", 0)
     }
 
-    class Icmp6PacketReader(
+    class IcmpPacketReader(
             handler: Handler,
-            private val network: Network
+            private val network: Network,
+            private val isIpv6: Boolean = true
     ) : PacketReader(handler, RCV_BUFFER_SIZE) {
         private data class PingContext(
             val futureReply: CompletableFuture<List<ByteArray>>,
@@ -119,10 +128,17 @@ class ApfIntegrationTest : ApfTestBase() {
         )
         private var sockFd: FileDescriptor? = null
         private var pingContext: PingContext? = null
+        private val pingDestination = if (isIpv6) {
+            InetSocketAddress("2001:4860:4860::8888", 0)
+        } else {
+            InetSocketAddress("8.8.8.8", 0)
+        }
 
         override fun createFd(): FileDescriptor {
             // sockFd is closed by calling super.stop()
-            val sock = Os.socket(AF_INET6, SOCK_DGRAM or SOCK_NONBLOCK, IPPROTO_ICMPV6)
+            val domain = if (isIpv6) AF_INET6 else AF_INET
+            val protocol = if (isIpv6) IPPROTO_ICMPV6 else IPPROTO_ICMP
+            val sock = Os.socket(domain, SOCK_DGRAM or SOCK_NONBLOCK, protocol)
             // APF runs only on WiFi, so make sure the socket is bound to the right network.
             network.bindSocket(sock)
             sockFd = sock
@@ -132,8 +148,10 @@ class ApfIntegrationTest : ApfTestBase() {
         override fun handlePacket(recvbuf: ByteArray, length: Int) {
             val context = pingContext ?: return
 
+            val expectedReplyType =
+                if (isIpv6) ICMP6_ECHO_REPLY.toByte() else ICMP_ECHOREPLY.toByte()
             // If zero-length or Type is not echo reply: ignore.
-            if (length == 0 || recvbuf[0] != 0x81.toByte()) {
+            if (length == 0 || recvbuf[0] != expectedReplyType) {
                 return
             }
             // Only copy the ping data and complete the future.
@@ -149,24 +167,15 @@ class ApfIntegrationTest : ApfTestBase() {
         fun sendPing(data: ByteArray, payloadSize: Int, expectReplyCount: Int = 1) {
             require(data.size == payloadSize)
 
-            // rfc4443#section-4.1: Echo Request Message
-            //   0                   1                   2                   3
-            //   0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-            //  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-            //  |     Type      |     Code      |          Checksum             |
-            //  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-            //  |           Identifier          |        Sequence Number        |
-            //  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-            //  |     Data ...
-            //  +-+-+-+-+-
-            val icmp6Header = byteArrayOf(0x80.toByte(), 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00)
-            val packet = icmp6Header + data
+            val pingType = if (isIpv6) ICMP6_ECHO_REQUEST.toByte() else ICMP_ECHO.toByte()
+            val icmpHeader = byteArrayOf(pingType, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00)
+            val packet = icmpHeader + data
             Log.i(TAG, "Sent ping: ${packet.toHexString()}")
             pingContext = PingContext(
                 futureReply = CompletableFuture<List<ByteArray>>(),
                 expectReplyCount = expectReplyCount
             )
-            Os.sendto(sockFd!!, packet, 0, packet.size, 0, PING_DESTINATION)
+            Os.sendto(sockFd!!, packet, 0, packet.size, 0, pingDestination)
         }
 
         fun expectPingReply(timeoutMs: Long = TIMEOUT_MS): List<ByteArray> {
@@ -192,19 +201,25 @@ class ApfIntegrationTest : ApfTestBase() {
         }
     }
 
-    private lateinit var packetReader: Icmp6PacketReader
+    private lateinit var ipV6packetReader: IcmpPacketReader
+    private lateinit var ipV4packetReader: IcmpPacketReader
 
     @Before
     override fun setUp() {
         super.setUp()
-        packetReader = Icmp6PacketReader(handler, network)
-        packetReader.start()
+        ipV6packetReader = IcmpPacketReader(handler, network, isIpv6 = true)
+        ipV6packetReader.start()
+        ipV4packetReader = IcmpPacketReader(handler, network, isIpv6 = false)
+        ipV4packetReader.start()
     }
 
     @After
     override fun tearDown() {
-        if (::packetReader.isInitialized) {
-            packetReader.stop()
+        if (::ipV6packetReader.isInitialized) {
+            ipV6packetReader.stop()
+        }
+        if (::ipV4packetReader.isInitialized) {
+            ipV4packetReader.stop()
         }
         super.tearDown()
     }
@@ -314,12 +329,26 @@ class ApfIntegrationTest : ApfTestBase() {
         addJumpIfR0NotEquals(0x81, skipPacketLabel)
     }
 
+    fun ApfV4GeneratorBase<*>.addPassIfNotIcmpv4EchoReply(skipPacketLabel: Short) {
+        // If not IPv4 -> PASS
+        addLoad16intoR0(ETH_ETHERTYPE_OFFSET)
+        addJumpIfR0NotEquals(ETH_P_IP.toLong(), skipPacketLabel)
+
+        // If not ICMP -> PASS
+        addLoad8intoR0(IPV4_PROTOCOL_OFFSET)
+        addJumpIfR0NotEquals(IPPROTO_ICMP.toLong(), skipPacketLabel)
+
+        // If not echo reply -> PASS
+        addLoad8intoR0(ICMP4_TYPE_NO_OPTIONS_OFFSET)
+        addJumpIfR0NotEquals(ICMP_ECHOREPLY.toLong(), skipPacketLabel)
+    }
+
     // APF integration is mostly broken before V
     @VsrTest(requirements = ["VSR-5.3.12-002", "VSR-5.3.12-005"])
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @ConnectivityDiagnosticsCollector.CollectTcpdumpOnFailure
     @Test
-    fun testDropPingReply() {
+    fun testDropPingReplyV6() {
         // VSR-14 mandates APF to be turned on when the screen is off and the Wi-Fi link
         // is idle or traffic is less than 10 Mbps. Before that, we don't mandate when the APF
         // should be turned on.
@@ -344,8 +373,8 @@ class ApfIntegrationTest : ApfTestBase() {
             4
         }
         val data = ByteArray(payloadSize).also { Random.nextBytes(it) }
-        packetReader.sendPing(data, payloadSize)
-        assertThat(packetReader.expectPingReply()[0]).isEqualTo(data)
+        ipV6packetReader.sendPing(data, payloadSize)
+        assertThat(ipV6packetReader.expectPingReply()[0]).isEqualTo(data)
 
         // Generate an APF program that drops the next ping
         val gen = ApfV4Generator(
@@ -376,11 +405,62 @@ class ApfIntegrationTest : ApfTestBase() {
             readProgram(),
             DROPPED_IPV6_NS_INVALID
         )
-        packetReader.sendPing(data, payloadSize)
-        packetReader.expectPingDropped()
+        ipV6packetReader.sendPing(data, payloadSize)
+        ipV6packetReader.expectPingDropped()
         val counterAfter = ApfCounterTracker.getCounterValue(
             readProgram(),
             DROPPED_IPV6_NS_INVALID
+        )
+        assertEquals(counterBefore + 1, counterAfter)
+    }
+
+    @VsrTest(requirements = ["VSR-5.3.12-002", "VSR-5.3.12-005"])
+    @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @ConnectivityDiagnosticsCollector.CollectTcpdumpOnFailure
+    @Test
+    fun testDropPingReplyV4() {
+        assumeApfVersionSupportAtLeast(6100)
+        assumeCuttlefish()
+        assumeHalApiSupported()
+
+        clearApfMemory()
+        readProgram()
+
+        val payloadSize = 68
+        val data = ByteArray(payloadSize).also { Random.nextBytes(it) }
+        ipV4packetReader.sendPing(data, payloadSize)
+        assertThat(ipV4packetReader.expectPingReply()[0]).isEqualTo(data)
+
+        val gen = ApfV61Generator(
+            caps.apfVersionSupported,
+            caps.maximumApfProgramSize,
+            caps.maximumApfProgramSize
+        )
+
+        val skipPacketLabel = gen.uniqueLabel
+
+        gen.addPassIfNotIcmpv4EchoReply(skipPacketLabel)
+
+        gen.addLoadImmediate(R0, ICMP4_TYPE_NO_OPTIONS_OFFSET + PING_HEADER_LENGTH)
+        gen.addJumpIfBytesAtR0NotEqual(data, skipPacketLabel)
+
+        // Warning: the program abuse PASSED_IPV6_ICMP for debugging purpose
+        gen.addCountAndDrop(DROPPED_IPV4_ICMP_INVALID)
+            .defineLabel(skipPacketLabel)
+            .addCountAndPass(PASSED_IPV6_ICMP)
+
+        val program = gen.generate()
+        installAndVerifyProgram(program)
+
+        val counterBefore = ApfCounterTracker.getCounterValue(
+            readProgram(),
+            DROPPED_IPV4_ICMP_INVALID
+        )
+        ipV4packetReader.sendPing(data, payloadSize)
+        ipV4packetReader.expectPingDropped()
+        val counterAfter = ApfCounterTracker.getCounterValue(
+            readProgram(),
+            DROPPED_IPV4_ICMP_INVALID
         )
         assertEquals(counterBefore + 1, counterAfter)
     }
@@ -449,8 +529,8 @@ class ApfIntegrationTest : ApfTestBase() {
             4
         }
         val data = ByteArray(payloadSize).also { Random.nextBytes(it) }
-        packetReader.sendPing(data, payloadSize)
-        packetReader.expectPingReply()
+        ipV6packetReader.sendPing(data, payloadSize)
+        ipV6packetReader.expectPingReply()
 
         val readResult = readProgram()
         val buffer = ByteBuffer.wrap(readResult, counterRegion, 20 /* length */)
@@ -501,16 +581,16 @@ class ApfIntegrationTest : ApfTestBase() {
 
         val payloadSize = 56
         val data = ByteArray(payloadSize).also { Random.nextBytes(it) }
-        packetReader.sendPing(data, payloadSize)
-        packetReader.expectPingReply()
+        ipV6packetReader.sendPing(data, payloadSize)
+        ipV6packetReader.expectPingReply()
 
         var buffer = ByteBuffer.wrap(readProgram(), counterRegion, 4 /* length */)
         val filterAgeSecondsOrig = buffer.getInt()
 
         Thread.sleep(5100)
 
-        packetReader.sendPing(data, payloadSize)
-        packetReader.expectPingReply()
+        ipV6packetReader.sendPing(data, payloadSize)
+        ipV6packetReader.expectPingReply()
 
         buffer = ByteBuffer.wrap(readProgram(), counterRegion, 4 /* length */)
         val filterAgeSeconds = buffer.getInt()
@@ -546,8 +626,8 @@ class ApfIntegrationTest : ApfTestBase() {
 
         val payloadSize = 56
         val data = ByteArray(payloadSize).also { Random.nextBytes(it) }
-        packetReader.sendPing(data, payloadSize)
-        packetReader.expectPingReply()
+        ipV6packetReader.sendPing(data, payloadSize)
+        ipV6packetReader.expectPingReply()
 
         var apfRam = readProgram()
         val filterAge16384thSecondsOrig =
@@ -555,8 +635,8 @@ class ApfIntegrationTest : ApfTestBase() {
 
         Thread.sleep(5000)
 
-        packetReader.sendPing(data, payloadSize)
-        packetReader.expectPingReply()
+        ipV6packetReader.sendPing(data, payloadSize)
+        ipV6packetReader.expectPingReply()
 
         apfRam = readProgram()
         val filterAge16384thSeconds = ApfCounterTracker.getCounterValue(apfRam, FILTER_AGE_16384THS)
@@ -666,9 +746,9 @@ class ApfIntegrationTest : ApfTestBase() {
             readProgram(),
             DROPPED_IPV6_NS_REPLIED_NON_DAD
         )
-        packetReader.sendPing(payload, payloadSize, expectReplyCount = numOfPacketToTransmit)
+        ipV6packetReader.sendPing(payload, payloadSize, expectReplyCount = numOfPacketToTransmit)
         val replyPayloads = try {
-            packetReader.expectPingReply(TIMEOUT_MS * 2)
+            ipV6packetReader.expectPingReply(TIMEOUT_MS * 2)
         } catch (e: TimeoutException) {
             emptyList()
         }
