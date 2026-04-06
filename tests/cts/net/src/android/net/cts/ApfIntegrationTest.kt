@@ -23,19 +23,24 @@ import android.net.Network
 import android.net.TrafficStats
 import android.net.apf.ApfConstants.ETH_ETHERTYPE_OFFSET
 import android.net.apf.ApfConstants.ETH_HEADER_LEN
+import android.net.apf.ApfConstants.ICMP4_CHECKSUM_NO_OPTIONS_OFFSET
 import android.net.apf.ApfConstants.ICMP4_TYPE_NO_OPTIONS_OFFSET
 import android.net.apf.ApfConstants.ICMP6_CHECKSUM_OFFSET
 import android.net.apf.ApfConstants.ICMP6_TYPE_OFFSET
+import android.net.apf.ApfConstants.IPV4_DEST_ADDR_OFFSET
 import android.net.apf.ApfConstants.IPV4_PROTOCOL_OFFSET
+import android.net.apf.ApfConstants.IPV4_SRC_ADDR_OFFSET
 import android.net.apf.ApfConstants.IPV6_DEST_ADDR_OFFSET
 import android.net.apf.ApfConstants.IPV6_HEADER_LEN
 import android.net.apf.ApfConstants.IPV6_NEXT_HEADER_OFFSET
 import android.net.apf.ApfConstants.IPV6_SRC_ADDR_OFFSET
 import android.net.apf.ApfCounterTracker
 import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV4_ICMP_INVALID
+import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV4_PING_REQUEST_REPLIED
 import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV6_NS_INVALID
 import android.net.apf.ApfCounterTracker.Counter.DROPPED_IPV6_NS_REPLIED_NON_DAD
 import android.net.apf.ApfCounterTracker.Counter.FILTER_AGE_16384THS
+import android.net.apf.ApfCounterTracker.Counter.PASSED_IPV4
 import android.net.apf.ApfCounterTracker.Counter.PASSED_IPV6_ICMP
 import android.net.apf.ApfV4Generator
 import android.net.apf.ApfV4GeneratorBase
@@ -72,6 +77,8 @@ import com.android.net.module.util.NetworkStackConstants.ETHER_DST_ADDR_OFFSET
 import com.android.net.module.util.NetworkStackConstants.ETHER_HEADER_LEN
 import com.android.net.module.util.NetworkStackConstants.ETHER_SRC_ADDR_OFFSET
 import com.android.net.module.util.NetworkStackConstants.ICMPV6_HEADER_MIN_LEN
+import com.android.net.module.util.NetworkStackConstants.IPV4_ADDR_LEN
+import com.android.net.module.util.NetworkStackConstants.IPV4_HEADER_MIN_LEN
 import com.android.net.module.util.NetworkStackConstants.IPV6_ADDR_LEN
 import com.android.net.module.util.PacketReader
 import com.android.testutils.ConnectivityDiagnosticsCollector
@@ -656,7 +663,7 @@ class ApfIntegrationTest : ApfTestBase() {
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @ConnectivityDiagnosticsCollector.CollectTcpdumpOnFailure
     @Test
-    fun testReplyPing() {
+    fun testReplyPingV6() {
         assumeApfVersionSupportAtLeast(6000)
         assumeNotCuttlefish()
 
@@ -767,6 +774,133 @@ class ApfIntegrationTest : ApfTestBase() {
         assertThat(replyPayloads.size).isEqualTo(expectReplyPayloads.size)
 
         // Sort the payload list before comparison to ensure consistency.
+        val sortedReplyPayloads = replyPayloads.sortedBy { it[0] }
+        val sortedExpectReplyPayloads = expectReplyPayloads.sortedBy { it[0] }
+        for (i in sortedReplyPayloads.indices) {
+            assertThat(sortedReplyPayloads[i]).isEqualTo(sortedExpectReplyPayloads[i])
+        }
+    }
+
+    @VsrTest(
+            requirements = ["VSR-5.3.12-002", "VSR-5.3.12-005", "VSR-5.3.12-012", "VSR-5.3.12-013",
+                "VSR-5.3.12-014", "VSR-5.3.12-015", "VSR-5.3.12-016", "VSR-5.3.12-017"]
+    )
+    @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @ConnectivityDiagnosticsCollector.CollectTcpdumpOnFailure
+    @Test
+    fun testReplyPingV4() {
+        // This can be 6000, but realistically we currently only support 6100 on cuttlefish
+        assumeApfVersionSupportAtLeast(6100)
+        // This is to guarantee the device has a v4 network because cuttlefish is v4 only
+        assumeCuttlefish()
+        // This is necessary because the HAL API support on cuttlefish is incomplete.
+        assumeHalApiSupported()
+
+        installProgram(ByteArray(caps.maximumApfProgramSize) { 0 })
+        readProgram()
+
+        val payloadSize = 56
+        val payload = ByteArray(payloadSize).also { Random.nextBytes(it) }
+        val firstByte = payload.take(1).toByteArray()
+
+        val pingRequestIpv4PayloadLen = PING_HEADER_LENGTH + 1
+        val pingRequestPktLen = ETH_HEADER_LEN + IPV4_HEADER_MIN_LEN + pingRequestIpv4PayloadLen
+
+        val gen = ApfV61Generator(
+                caps.apfVersionSupported,
+                caps.maximumApfProgramSize,
+                caps.maximumApfProgramSize
+        )
+        val skipPacketLabel = gen.uniqueLabel
+
+        // Summary of the program:
+        //   if the packet is not ICMPv4 echo reply
+        //     pass
+        //   else if the echo reply payload size is 1
+        //     increase PASSED_IPV4 counter
+        //     pass
+        //   else
+        //     transmit 3 ICMPv4 echo requests with random first byte
+        //     increase DROPPED_IPV4_PING_REQUEST_REPLIED counter
+        //     drop
+        gen.addLoad16intoR0(ETH_ETHERTYPE_OFFSET)
+                .addJumpIfR0NotEquals(ETH_P_IP.toLong(), skipPacketLabel)
+                .addLoad8intoR0(IPV4_PROTOCOL_OFFSET)
+                .addJumpIfR0NotEquals(IPPROTO_ICMP.toLong(), skipPacketLabel)
+                .addLoad8intoR0(ICMP4_TYPE_NO_OPTIONS_OFFSET)
+                .addJumpIfR0NotEquals(ICMP_ECHOREPLY.toLong(), skipPacketLabel)
+                .addLoadFromMemory(R0, MemorySlot.PACKET_SIZE)
+                .addCountAndPassIfR0Equals(
+                    (ETHER_HEADER_LEN + IPV4_HEADER_MIN_LEN + PING_HEADER_LENGTH + firstByte.size)
+                        .toLong(),
+                    PASSED_IPV4
+                )
+
+        val numOfPacketToTransmit = 3
+        val expectReplyPayloads = (0 until numOfPacketToTransmit).map { Random.nextBytes(1) }
+        expectReplyPayloads.forEach { replyPingPayload ->
+            // Ping Packet Generation
+            gen.addAllocate(pingRequestPktLen)
+                    // Eth header
+                    .addPacketCopy(ETHER_SRC_ADDR_OFFSET, ETHER_ADDR_LEN) // dst MAC address
+                    .addPacketCopy(ETHER_DST_ADDR_OFFSET, ETHER_ADDR_LEN) // src MAC address
+                    .addWriteU16(ETH_P_IP) // IPv4 type
+                    // IPv4 Header
+                    .addWriteU8(0x45) // Version: 4, IHL: 5
+                    .addWriteU8(0) // Tos: 0
+                    .addWriteU16(IPV4_HEADER_MIN_LEN + pingRequestIpv4PayloadLen) // Total length
+                    .addWrite32(0) // Identification: 0, Flags: 0, Fragment Offset: 0
+                    .addWrite32((64 shl 24) or (IPPROTO_ICMP shl 16)) // TTL: 64, Protocol: ICMP, Checksum: 0
+                    .addPacketCopy(IPV4_DEST_ADDR_OFFSET, IPV4_ADDR_LEN) // src ip
+                    .addPacketCopy(IPV4_SRC_ADDR_OFFSET, IPV4_ADDR_LEN) // dst ip
+                    // ICMPv4
+                    .addWriteU8(ICMP_ECHO)
+                    .addWriteU8(0) // code
+                    .addWriteU16(0) // checksum
+                    // identifier
+                    .addPacketCopy(ETHER_HEADER_LEN + IPV4_HEADER_MIN_LEN + 4, 2)
+                    .addWriteU16(0) // sequence number
+                    .addDataCopy(replyPingPayload) // data
+                    .addTransmitL4(
+                        ETHER_HEADER_LEN, // ip_ofs
+                        ICMP4_CHECKSUM_NO_OPTIONS_OFFSET, // csum_ofs
+                        ICMP4_TYPE_NO_OPTIONS_OFFSET, // csum_start
+                        0, // partial_sum
+                        false // udp
+                    )
+        }
+
+        gen.addCountAndDrop(DROPPED_IPV4_PING_REQUEST_REPLIED)
+            .defineLabel(skipPacketLabel)
+            .addPass()
+
+        val program = gen.generate()
+        installAndVerifyProgram(program)
+
+        val counterBefore = ApfCounterTracker.getCounterValue(
+            readProgram(),
+            DROPPED_IPV4_PING_REQUEST_REPLIED
+        )
+        ipV4packetReader.sendPing(payload, payloadSize, expectReplyCount = numOfPacketToTransmit)
+        val replyPayloads = try {
+            ipV4packetReader.expectPingReply(TIMEOUT_MS * 2)
+        } catch (e: TimeoutException) {
+            emptyList()
+        }
+
+        val apfCounterTracker = ApfCounterTracker()
+        val apfRam = readProgram()
+        apfCounterTracker.updateCountersFromData(apfRam)
+        Log.i(TAG, "counter map: ${apfCounterTracker.counters}")
+
+        val counterAfter = ApfCounterTracker.getCounterValue(
+            apfRam,
+            DROPPED_IPV4_PING_REQUEST_REPLIED
+        )
+        assertEquals(counterBefore + 1, counterAfter)
+
+        assertThat(replyPayloads.size).isEqualTo(expectReplyPayloads.size)
+
         val sortedReplyPayloads = replyPayloads.sortedBy { it[0] }
         val sortedExpectReplyPayloads = expectReplyPayloads.sortedBy { it[0] }
         for (i in sortedReplyPayloads.indices) {
