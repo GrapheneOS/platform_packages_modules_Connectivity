@@ -571,8 +571,7 @@ public class TetheringTest {
             RoutingCoordinatorService service = new RoutingCoordinatorService(
                     getINetd(context, log),
                             cm::getAllNetworks,
-                            mPrivateAddressCoordinatorDependencies,
-                            false /* bluetoothTetheringUseRandomAddress */);
+                            mPrivateAddressCoordinatorDependencies);
             mRoutingCoordinatorManager = spy(new RoutingCoordinatorManager(context, service));
             return mRoutingCoordinatorManager;
         }
