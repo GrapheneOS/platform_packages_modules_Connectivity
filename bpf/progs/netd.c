@@ -789,7 +789,7 @@ function int bpf_owner_match(const SkbIpPacketData* const packet,
                              uint32_t uid,
                              const struct egress_bool egress,
                              const struct kver_uint kver,
-                             const struct sdk_level_uint lvl) {
+                             __unused const struct sdk_level_uint lvl) {
     if (is_system_uid(uid)) return PASS;
 
     if (skip_owner_match(packet, egress)) return PASS;
@@ -818,10 +818,6 @@ function int bpf_owner_match(const SkbIpPacketData* const packet,
             // LOCKDOWN_VPN_MATCH
             return DROP_UNLESS_DNS;
         }
-    }
-
-    if (API_IS_AT_LEAST(lvl, 25Q2) && skb->ifindex == 1) {
-        // TODO: sdksandbox localhost restrictions
     }
 
     return PASS;
