@@ -141,13 +141,17 @@ typedef struct {
     // support `bpf_get_socket_uid`
     uint32_t gid;
     uint32_t uid;
+    // `pid` here is the kernel/ebpf concept of pid. For the userspace 'pid,'
+    // access `tgid`
+    uint32_t pid;
+    uint32_t tgid;
     // A bitmask of enum values in DropReasonType.
     uint64_t dropReasons;
     LnpCache lnp_cache;
     L4SStorage l4s;
     LoopbackCache loopback_cache;
 } SkStorageValue;
-STRUCT_SIZE(SkStorageValue, 8 + 4 + 4 + 8 + 40 + 32 + 32); // 128
+STRUCT_SIZE(SkStorageValue, 8 + 4 + 4 + 4 + 4 + 8 + 40 + 32 + 32); // 136
 
 enum LoopbackAccessResult : uint32_t {
   LOOPBACK_ACCESS_ALLOWED = 0,
