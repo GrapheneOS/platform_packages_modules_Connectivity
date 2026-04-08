@@ -965,7 +965,7 @@ public class MdnsServiceTypeClient {
                         listenerInfo.mDiscoveryOffloadInfo);
             }
         }
-        sharedLog.i(String.format(
+        sharedLog.log(String.format(
                 "Handled response; newInCache: %b, serviceBecomesComplete: %b, "
                         + "responseIsComplete: %b, nameDiscoveredCb: %d, foundCb: %d, "
                         + "updatedCb: %d, listeners: %d, serviceInfo: %s",
