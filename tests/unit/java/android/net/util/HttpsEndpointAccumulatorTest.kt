@@ -333,6 +333,26 @@ class HttpsEndpointAccumulatorTest {
   }
 
   @Test
+  fun testGetEchConfigList_whenEchConfigAbsent_returnsNull() {
+    // Instead of reading the Conscrypt platform flag, check for the SDK version because of trunk
+    // stable flag weirdness.
+    assumeTrue(SdkUtil.isAtLeast26Q2())
+
+    val networkCallback = callbackRule.registerDefaultNetworkCallback()
+    val answerCallback = createExpectAnswerCallback { response: HttpsEndpoint ->
+        assertEquals(response.httpsRecords.size, 1)
+        with(response.httpsRecords.first()) {
+          assertNull(echConfigList)
+        }
+      }
+
+    val network = networkCallback.eventuallyExpect<Event.Available>(NETWORK_TIMEOUT_MS).network
+
+    val accumulator = createOnAnswerAccumulator(network, answerCallback)
+    accumulator.onAnswer(VALID_SINGLE_HTTPS_RECORD_RESPONSE_NO_ECH_CONFIG, /* rcode= */ 0)
+  }
+
+  @Test
   fun testGetEchConfigList_returnsCorrectValue() {
     // Instead of reading the Conscrypt platform flag, check for the SDK version because of trunk
     // stable flag weirdness.
@@ -982,6 +1002,14 @@ class HttpsEndpointAccumulatorTest {
     |c72ba65d889ca06e8a4282a286710a0004000100010012636c6f7564666c6172652d65
     |63682e636f6d00000006002026064700000000000000000068120a7626064700000000
     |000000000068120b76
+    """.trimMargin().replace("\n", ""))
+
+    // This is the exact HTTPS rawQuery response for google.com that lacks an ECH config list
+    // (only contains ALPN).
+    val VALID_SINGLE_HTTPS_RECORD_RESPONSE_NO_ECH_CONFIG = HexDump.hexStringToByteArray(
+    """
+    |99428180000100010000000006676f6f676c6503636f6d0000410001c00c0041000100
+    |005460000d00010000010006026832026833
     """.trimMargin().replace("\n", ""))
 
     // This is the exact HTTPS rawQuery response for www.akamai.com with a CNAME.
