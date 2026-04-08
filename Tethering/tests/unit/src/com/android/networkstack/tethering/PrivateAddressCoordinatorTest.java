@@ -52,6 +52,7 @@ import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.ip.IpServer;
+import android.os.Build;
 import android.os.IBinder;
 
 import androidx.test.filters.SmallTest;
@@ -59,8 +60,12 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.net.module.util.IIpv4PrefixRequest;
 import com.android.net.module.util.PrivateAddressCoordinator;
+import com.android.testutils.DevSdkIgnoreRule;
+import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter;
+import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -70,6 +75,9 @@ import org.mockito.MockitoAnnotations;
 @SmallTest
 public final class PrivateAddressCoordinatorTest {
     private static final String TEST_IFNAME = "test0";
+
+    @Rule
+    public final DevSdkIgnoreRule mIgnoreRule = new DevSdkIgnoreRule();
 
     @Mock private IpServer mHotspotIpServer;
     @Mock private IpServer mLocalHotspotIpServer;
@@ -96,13 +104,7 @@ public final class PrivateAddressCoordinatorTest {
             mMobileNetwork2, mMobileNetwork3, mMobileNetwork4, mMobileNetwork5, mMobileNetwork6};
 
     private PrivateAddressCoordinator makePrivateAddressCoordinator() {
-        return makePrivateAddressCoordinator(false);
-    }
-
-    private PrivateAddressCoordinator makePrivateAddressCoordinator(
-            boolean bluetoothTetheringUseRandomAddress) {
-        return spy(new PrivateAddressCoordinator(
-                mConnectivityMgr::getAllNetworks, mDeps, bluetoothTetheringUseRandomAddress));
+        return spy(new PrivateAddressCoordinator(mConnectivityMgr::getAllNetworks, mDeps));
     }
 
     private void setUpIpServer(IpServer ipServer, int interfaceType) throws Exception {
@@ -357,18 +359,18 @@ public final class PrivateAddressCoordinatorTest {
     }
 
     @Test
+    @IgnoreAfter(Build.VERSION_CODES.S_V2)
     public void testBluetoothPrefix_legacy() throws Exception {
-        mPrivateAddressCoordinator =
-                makePrivateAddressCoordinator(false /* bluetoothTetheringUseRandomAddress */);
+        mPrivateAddressCoordinator = makePrivateAddressCoordinator();
         final LinkAddress bluetoothAddress = requestStickyDownstreamAddress(mBluetoothIpServer,
                 CONNECTIVITY_SCOPE_GLOBAL);
         assertEquals(mLegacyBluetoothAddress, bluetoothAddress);
     }
 
     @Test
+    @IgnoreUpTo(Build.VERSION_CODES.S_V2)
     public void testBluetoothPrefix_randomized() throws Exception {
-        mPrivateAddressCoordinator =
-                makePrivateAddressCoordinator(true /* bluetoothTetheringUseRandomAddress */);
+        mPrivateAddressCoordinator = makePrivateAddressCoordinator();
         final LinkAddress bluetoothAddress = requestStickyDownstreamAddress(mBluetoothIpServer,
                 CONNECTIVITY_SCOPE_GLOBAL);
         assertNotEquals(mLegacyBluetoothAddress, bluetoothAddress);

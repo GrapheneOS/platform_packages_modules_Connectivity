@@ -2169,16 +2169,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         /**
-         * Whether to randomize the tethering prefix for bluetooth as well. Requires T+ because
-         * in S this code is in the platform.
-         * This method is intended to be called only a single time.
-         * The flag value can change at runtime via a server push.
-         */
-        public boolean shouldBluetoothTetheringUseRandomAddress() {
-            return SdkLevel.isAtLeastT();
-        }
-
-        /**
          * Whether queue network agent events in the system server should be enabled.
          */
         public boolean shouldQueueNetworkAgentEventsInSystemServer() {
@@ -2493,8 +2483,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         mRoutingCoordinatorService =
-                new RoutingCoordinatorService(netd, this::getAllNetworks, mContext,
-                        mDeps.shouldBluetoothTetheringUseRandomAddress());
+                new RoutingCoordinatorService(netd, this::getAllNetworks, mContext);
         mMulticastRoutingCoordinatorService =
                 mDeps.makeMulticastRoutingCoordinatorService(mHandler);
 

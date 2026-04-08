@@ -592,8 +592,6 @@ open class CSTest {
             return ConnectivityService.AddressUpdateMonitor(h, log, tag, consumer)
         }
 
-        override fun shouldBluetoothTetheringUseRandomAddress() = false
-
         override fun shouldQueueNetworkAgentEventsInSystemServer() =
                 enabledFeatures[FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER]
                         ?: fail("Unmocked FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER," +

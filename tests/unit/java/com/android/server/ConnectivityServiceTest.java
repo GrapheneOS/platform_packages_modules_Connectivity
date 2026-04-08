@@ -2461,11 +2461,6 @@ public class ConnectivityServiceTest {
         }
 
         @Override
-        public boolean shouldBluetoothTetheringUseRandomAddress() {
-            return false;
-        }
-
-        @Override
         public boolean shouldQueueNetworkAgentEventsInSystemServer() {
             return true;
         }
