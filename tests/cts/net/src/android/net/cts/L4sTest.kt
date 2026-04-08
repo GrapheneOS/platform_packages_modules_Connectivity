@@ -94,7 +94,7 @@ class L4sTest : TestInterfaceBase() {
         val expectedFlags = if (expectL4sFlags) L4S_SYN_FLAGS else TCPHDR_SYN
         attemptTcpConnection(network, addr)
         var pkt = packetReader.poll(TEST_TIMEOUT_MS, { packet ->
-            matchTcpPacket(packet, addr, expectedFlags)
+            matchTcpPacket(packet, addr, TCPHDR_SYN, expectedFlags)
         })
         val protoDesc = if (addr is Inet4Address) "IPv4" else "IPv6"
         val flagsDesc = if (expectL4sFlags) "L4S" else "non-L4s"
@@ -122,7 +122,7 @@ class L4sTest : TestInterfaceBase() {
             // Open connection and expect a SYN with L4S flags.
             var flags = L4S_SYN_FLAGS
             val syn = packetReader.poll(TEST_TIMEOUT_MS, { packet ->
-                matchTcpPacket(packet, addr, flags)
+                matchTcpPacket(packet, addr, TCPHDR_SYN, flags)
             })
             assertNotNull(syn, "Did not receive SYN with L4S flags")
 
@@ -134,7 +134,7 @@ class L4sTest : TestInterfaceBase() {
             // Expect concluding ACK. The SYN+ACK was marked CE, so client r.cep=6 and ACE=110.
             flags = TCPHDR_ACK or ace(0b110)
             val ack = packetReader.poll(TEST_TIMEOUT_MS, { packet ->
-                matchTcpPacket(packet, addr, flags)})
+                matchTcpPacket(packet, addr, TCPHDR_ACK, flags)})
             assertNotNull(ack, "Did not receive concluding ACK")
 
             // Send a data packet.
@@ -145,7 +145,7 @@ class L4sTest : TestInterfaceBase() {
             // Since the client has not received anything else, the data packet still has ACE=110.
             flags = TCPHDR_ACK or TCPHDR_PSH or ace(0b110)
             val pkt = packetReader.poll(TEST_TIMEOUT_MS, { packet ->
-                matchTcpPacket(packet, addr, flags)})
+                matchTcpPacket(packet, addr, TCPHDR_ACK or TCPHDR_PSH, flags)})
             assertNotNull(pkt, "Did not receive data packet")
 
             // The AccECN option should count 1 byte, and 1 byte experiencing congestion.

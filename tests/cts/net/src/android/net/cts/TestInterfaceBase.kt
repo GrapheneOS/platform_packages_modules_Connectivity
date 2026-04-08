@@ -348,14 +348,22 @@ open class TestInterfaceBase {
         })
     }
 
-    protected fun matchTcpPacket(pkt: ByteArray, dstAddress: InetAddress, tcpFlags: Int): Boolean {
+    protected fun matchTcpPacket(pkt: ByteArray, dstAddress: InetAddress, matchFlags: Int,
+            assertFlags: Int = matchFlags): Boolean {
         val buf = ByteBuffer.wrap(pkt)
         try {
             if (!checkIpHeader(buf, dstAddress, OsConstants.IPPROTO_TCP.toByte())) {
                 return false
             }
             val tcpHeader = Struct.parse(TcpHeader::class.java, buf)
-            return (tcpHeader.dataOffsetAndControlBits.toInt() and 0xfff) == tcpFlags
+            val flags = tcpHeader.dataOffsetAndControlBits.toInt() and 0xfff
+
+            if ((flags and matchFlags) == matchFlags) {
+                assertEquals(flags.toString(16), assertFlags.toString(16),
+                    "Received unexpected TCP flags:")
+                return true
+            }
+            return false
         } catch (ignored: IllegalArgumentException) {
             return false
         }
