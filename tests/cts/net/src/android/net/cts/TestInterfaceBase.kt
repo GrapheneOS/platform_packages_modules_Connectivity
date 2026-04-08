@@ -361,19 +361,25 @@ open class TestInterfaceBase {
         }
     }
 
-    protected fun attemptTcpConnection(network: Network, dstAddress: InetAddress) {
+    protected fun startTcpConnection(network: Network, dstAddress: InetAddress): SocketChannel {
         // Create a non-blocking socket so we don't have to wait for a timeout
         val channel = SocketChannel.open()
         channel.configureBlocking(false)
         val sock = channel.socket()
+        // Close connections with RST packets instead of FINs that need to be ACKed.
+        sock.setSoLinger(false, 0)
         network.bindSocket(sock)
         val socketAddress = InetSocketAddress(dstAddress, PORT)
         channel.connect(socketAddress)
-        // TODO: Before closing the socket, get the blocked reason and return the result
-        // so the caller can check it
-        sock.close()
+        return channel
     }
 
+    protected fun attemptTcpConnection(network: Network, dstAddress: InetAddress) {
+        val channel = startTcpConnection(network, dstAddress)
+        // TODO: Before closing the socket, get the blocked reason and return the result
+        // so the caller can check it
+        channel.close()
+    }
     // ------------ UDP Helpers ------------
 
     protected fun sendUdpPacketAndCheckSuccess(
