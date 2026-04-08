@@ -366,7 +366,6 @@ public class TestNetworkWrapper implements AutoCloseable {
     }
 
     /** NetworkCallback to used for tracking test network events. */
-    // TODO(b/187231331): remove once TestNetworkCallback supports tracking NetworkCapabilities
     public static class VcnTestNetworkCallback extends TestNetworkCallback {
         private final BlockingQueue<Network> mAvailableHistory = new LinkedBlockingQueue<>();
         private final BlockingQueue<Network> mLostHistory = new LinkedBlockingQueue<>();
