@@ -750,6 +750,7 @@ public class ConnectivityDiagnosticsManager {
             mService.registerConnectivityDiagnosticsCallback(
                     binder, request, mContext.getOpPackageName());
         } catch (RemoteException exception) {
+            sCallbacks.remove(callback);
             exception.rethrowFromSystemServer();
         }
     }
