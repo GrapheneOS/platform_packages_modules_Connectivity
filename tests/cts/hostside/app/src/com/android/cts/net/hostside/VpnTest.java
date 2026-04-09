@@ -1050,8 +1050,7 @@ public class VpnTest {
             runWithShellPermissionIdentity(() -> {
                 final NetworkCapabilities nc = mCM.getNetworkCapabilities(vpnNetwork);
                 assertNotNull(nc);
-                assertNotNull(nc.getUnderlyingNetworks());
-                assertEquals(defaultNetwork, new ArrayList<>(nc.getUnderlyingNetworks()).get(0));
+                assertEquals(List.of(defaultNetwork), nc.getUnderlyingNetworks());
             }, NETWORK_SETTINGS);
         }
 
