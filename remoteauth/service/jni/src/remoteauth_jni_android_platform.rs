@@ -105,7 +105,7 @@ impl JavaPlatform {
     /// Creates JavaPlatform and associates with unique handle id
     pub fn create(
         java_platform_native: JObject<'_>,
-    ) -> Result<Arc<Mutex<impl Platform>>, JNIError> {
+    ) -> Result<Arc<Mutex<impl Platform + use<>>>, JNIError> {
         let platform_handle = generate_platform_handle();
         let platform = Arc::new(Mutex::new(JavaPlatform::new(
             platform_handle,
@@ -194,15 +194,18 @@ impl JavaPlatform {
             self.platform_handle,
             response_handle
         );
-        if let Some(mut callback) = self.map_futures.lock().unwrap().remove(&response_handle) {
-            callback.on_response(response.to_vec());
-        } else {
-            error!(
-                "Failed to find TX for {} and {}:{}",
-                function_name!(),
-                self.platform_handle,
-                response_handle
-            );
+        match self.map_futures.lock().unwrap().remove(&response_handle) {
+            Some(mut callback) => {
+                callback.on_response(response.to_vec());
+            }
+            _ => {
+                error!(
+                    "Failed to find TX for {} and {}:{}",
+                    function_name!(),
+                    self.platform_handle,
+                    response_handle
+                );
+            }
         }
     }
 
@@ -214,21 +217,24 @@ impl JavaPlatform {
             self.platform_handle,
             response_handle
         );
-        if let Some(mut callback) = self.map_futures.lock().unwrap().remove(&response_handle) {
-            callback.on_error(error_code);
-        } else {
-            error!(
-                "Failed to find callback for {} and {}:{}",
-                function_name!(),
-                self.platform_handle,
-                response_handle
-            );
+        match self.map_futures.lock().unwrap().remove(&response_handle) {
+            Some(mut callback) => {
+                callback.on_error(error_code);
+            }
+            _ => {
+                error!(
+                    "Failed to find callback for {} and {}:{}",
+                    function_name!(),
+                    self.platform_handle,
+                    response_handle
+                );
+            }
         }
     }
 }
 
 /// Returns successful response from remote device
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJavaPlatform_native_on_send_request_success(
     env: JNIEnv,
     _: JObject,
@@ -260,7 +266,7 @@ fn native_on_send_request_success(
 }
 
 /// Notifies about failure to receive a response from remote device
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJavaPlatform_native_on_send_request_error(
     env: JNIEnv,
     _: JObject,
