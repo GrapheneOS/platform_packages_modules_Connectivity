@@ -84,7 +84,7 @@ import java.util.Set;
  */
 public class EntitlementManager {
     private static final String TAG = EntitlementManager.class.getSimpleName();
-    private static final boolean DBG = false;
+    private static final boolean DBG = true;
 
     @VisibleForTesting
     protected static final String DISABLE_PROVISIONING_SYSPROP_KEY = "net.tethering.noprovisioning";
