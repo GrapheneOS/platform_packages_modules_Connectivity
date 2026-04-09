@@ -1165,7 +1165,7 @@ DEFINE_XTBPF_PROG(skfilter, denylist_xtbpf)
 
 function uint8_t get_app_permissions() {
     uint64_t gid_uid = bpf_get_current_uid_gid();
-    uint32_t uid = (gid_uid & 0xffffffff);
+    uint32_t uid = gid_uid & 0xFFFFFFFF;
     /*
      * A given app is guaranteed to have the same app ID in all the profiles
      * in which it is installed, and install permission is granted to app
@@ -1182,20 +1182,21 @@ function int inet_socket_create(struct bpf_sock* sk, const struct kver_uint kver
     if (isnt_root_netns(sk, kver)) return BPF_ALLOW;
 
     uint64_t gid_uid = bpf_get_current_uid_gid();
-    // userspace system call 'getpid()' returns what kernel/ebpf calls 'tgid'
-    // (thread group id), which is stored in the upper 32 bits of
-    // bpf_get_current_pid_tgid. What kernel/ebpf calls 'pid' is stored in the
-    // lower 32 bits, and returned by linux specific system call 'gettid()',
-    uint64_t pid_tgid = bpf_get_current_pid_tgid();
 
     if (KVER_IS_AT_LEAST(kver, 5, 10)) {
         SkStorageValue *sks = bpf_sk_storage_get(sk, 0, BPF_SK_STORAGE_GET_F_CREATE);
         if (sks) {
+            // userspace system call 'getpid()' returns what kernel/ebpf calls 'tgid'
+            // (thread group id), which is stored in the upper 32 bits of
+            // bpf_get_current_pid_tgid. What kernel/ebpf calls 'pid' is stored in the
+            // lower 32 bits, and returned by linux specific system call 'gettid()',
+            uint64_t tgid_pid = bpf_get_current_pid_tgid();
+
             sks->cookie = bpf_get_sk_cookie(sk);
-            sks->uid = gid_uid;
-            sks->gid = (gid_uid >> 32);
-            sks->pid = pid_tgid & 0xFFFFFFFF;
-            sks->tgid = pid_tgid >> 32;
+            sks->uid = gid_uid & 0xFFFFFFFF;
+            sks->gid = gid_uid >> 32;
+            sks->pid = tgid_pid & 0xFFFFFFFF;
+            sks->tgid = tgid_pid >> 32;
             sks->l4s.enabled = (sk->type == SOCK_STREAM && sk->protocol == IPPROTO_TCP);
         }
     }
@@ -1203,7 +1204,7 @@ function int inet_socket_create(struct bpf_sock* sk, const struct kver_uint kver
     uint32_t mapKey = 0;
     bool *uidMigrationEnabled = bpf_uid_migration_enabled_map_lookup_elem(&mapKey);
     if (uidMigrationEnabled && *uidMigrationEnabled) {
-        uint32_t uid = (gid_uid & 0xffffffff);
+        uint32_t uid = gid_uid & 0xFFFFFFFF;
         return (get_chunk_permissions(uid) & PERMISSION_BIT_NO_INTERNET)
                    ? BPF_DISALLOW
                    : BPF_ALLOW;

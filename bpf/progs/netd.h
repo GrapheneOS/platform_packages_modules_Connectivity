@@ -139,12 +139,10 @@ typedef struct {
     uint64_t cookie;
     // Store gid and uid to make them available outside the program types that
     // support `bpf_get_socket_uid`
-    uint32_t gid;
     uint32_t uid;
-    // `pid` here is the kernel/ebpf concept of pid. For the userspace 'pid,'
-    // access `tgid`
-    uint32_t pid;
-    uint32_t tgid;
+    uint32_t gid;
+    uint32_t pid;  // kernel/ebpf, from userspace point of view this is 'tid'
+    uint32_t tgid;  // kernel/ebpf, from userspace point of view this is 'pid'
     // A bitmask of enum values in DropReasonType.
     uint64_t dropReasons;
     LnpCache lnp_cache;
