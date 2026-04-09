@@ -352,7 +352,7 @@ public class MdnsResponseDecoderTests {
                 new InetSocketAddress(MdnsConstants.getMdnsIPv6Address(), MdnsConstants.MDNS_PORT));
 
         final MdnsPacket parsedPacket = MdnsPacket.parse(
-                new MdnsPacketReader(data6, data6.length, defaultFlags), /* responseOnly= */true);
+                new MdnsPacketReader(data6, data6.length), /* responseOnly= */true);
         assertNotNull(parsedPacket);
 
         final Network network = mock(Network.class);
@@ -528,7 +528,7 @@ public class MdnsResponseDecoderTests {
         final byte[] removedAddrResponse = makeResponsePacket(List.of(
                 DATAIN_PTR_1, DATAIN_SERVICE_1, DATAIN_IPV6_2));
         final MdnsPacket parsedPacket = MdnsPacket.parse(
-                new MdnsPacketReader(removedAddrResponse, removedAddrResponse.length, flags),
+                new MdnsPacketReader(removedAddrResponse, removedAddrResponse.length),
                 /* responseOnly= */true);
         assertNotNull(parsedPacket);
 
@@ -744,7 +744,7 @@ public class MdnsResponseDecoderTests {
     private ArraySet<MdnsResponse> decode(MdnsResponseDecoder decoder, byte[] data,
             Collection<MdnsResponse> existingResponses) throws MdnsPacket.ParseException {
         final MdnsPacket parsedPacket = MdnsPacket.parse(
-                new MdnsPacketReader(data, data.length, defaultFlags), /* responseOnly= */true);
+                new MdnsPacketReader(data, data.length), /* responseOnly= */true);
         assertNotNull(parsedPacket);
 
         return new ArraySet<>(decoder.augmentResponses(parsedPacket,

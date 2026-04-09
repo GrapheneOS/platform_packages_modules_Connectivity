@@ -337,8 +337,7 @@ public class MdnsMultinetworkSocketClient implements MdnsSocketClientBase {
 
         final MdnsPacket response;
         try {
-            final MdnsPacketReader packetReader = new MdnsPacketReader(
-                    recvbuf, length, mMdnsFeatureFlags);
+            final MdnsPacketReader packetReader = new MdnsPacketReader(recvbuf, length);
             response = MdnsPacket.parse(packetReader, /* responseOnly= */true);
             if (response == null) {
                 return;

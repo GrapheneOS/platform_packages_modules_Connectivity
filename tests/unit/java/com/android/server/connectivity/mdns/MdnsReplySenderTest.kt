@@ -386,8 +386,7 @@ class MdnsReplySenderTest {
         val dPacket = datagramPacketCaptor.value
         val mdnsPacket = MdnsPacket.parse(MdnsPacketReader(
             dPacket.data,
-            dPacket.length,
-            buildFlags(enableKAS = false)
+            dPacket.length
         ))
         assertEquals(mdnsPacket.answers.toSet(), remainingAnswers.toSet())
     }

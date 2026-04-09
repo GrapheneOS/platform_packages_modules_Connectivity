@@ -527,7 +527,7 @@ public class MdnsSocketClient implements MdnsSocketClientBase {
                 EMPTY_NETWORK_CAPABILITIES);
         try {
             final MdnsPacketReader packetReader = new MdnsPacketReader(
-                    packet.getData(), packet.getLength(), mdnsFeatureFlags);
+                    packet.getData(), packet.getLength());
             response = MdnsPacket.parse(packetReader, /* responseOnly= */true);
             if (response == null) {
                 // Avoid creating an exception in the common case where the packet is not a response
