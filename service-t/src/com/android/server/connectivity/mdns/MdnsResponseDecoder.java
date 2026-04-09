@@ -28,7 +28,6 @@ import android.util.Pair;
 import com.android.net.module.util.DnsUtils;
 import com.android.server.connectivity.mdns.util.MdnsUtils;
 
-import java.io.EOFException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -74,42 +73,6 @@ public class MdnsResponseDecoder {
             }
         }
         return null;
-    }
-
-    /**
-     * Decodes all mDNS responses for the desired service type from a packet. The class does not
-     * check the responses for completeness; the caller should do that.
-     *
-     * @param recvbuf The received data buffer to read from.
-     * @param length The length of received data buffer.
-     * @return A decoded {@link MdnsPacket}.
-     * @throws MdnsPacket.ParseException if a response packet could not be parsed.
-     */
-    @NonNull
-    public static MdnsPacket parseResponse(@NonNull byte[] recvbuf, int length,
-            @NonNull MdnsFeatureFlags mdnsFeatureFlags) throws MdnsPacket.ParseException {
-        final MdnsPacketReader reader = new MdnsPacketReader(recvbuf, length, mdnsFeatureFlags);
-
-        final MdnsPacket mdnsPacket;
-        try {
-            final int transactionId = reader.readUInt16();
-            int flags = reader.readUInt16();
-            if ((flags & MdnsConstants.FLAGS_RESPONSE_MASK) != MdnsConstants.FLAGS_RESPONSE) {
-                throw new MdnsPacket.ParseException(
-                        MdnsResponseErrorCode.ERROR_NOT_RESPONSE_MESSAGE, "Not a response", null);
-            }
-
-            mdnsPacket = MdnsPacket.parseRecordsSection(reader, flags, transactionId);
-            if (mdnsPacket.answers.size() < 1) {
-                throw new MdnsPacket.ParseException(
-                        MdnsResponseErrorCode.ERROR_NO_ANSWERS, "Response has no answers",
-                        null);
-            }
-            return mdnsPacket;
-        } catch (EOFException e) {
-            throw new MdnsPacket.ParseException(MdnsResponseErrorCode.ERROR_END_OF_FILE,
-                    "Reached the end of the mDNS response unexpectedly.", e);
-        }
     }
 
     /**

@@ -38,7 +38,7 @@ import com.android.server.connectivity.mdns.MdnsConfigs;
 import com.android.server.connectivity.mdns.MdnsConstants;
 import com.android.server.connectivity.mdns.MdnsFeatureFlags;
 import com.android.server.connectivity.mdns.MdnsPacket;
-import com.android.server.connectivity.mdns.MdnsResponseDecoder;
+import com.android.server.connectivity.mdns.MdnsPacketReader;
 import com.android.server.connectivity.mdns.MdnsResponseErrorCode;
 import com.android.server.connectivity.mdns.MdnsServiceBrowserListener;
 import com.android.server.connectivity.mdns.MdnsSocketClientBase;
@@ -521,33 +521,39 @@ public class MdnsSocketClient implements MdnsSocketClientBase {
         int packetNumber = ++receivedPacketNumber;
 
         final MdnsPacket response;
+        // This class is only used by gmscore, network capabilities is not used and supported.
+        // The network capabilities is not used for SocketKey, set to 0L.
+        final SocketKey cbSocketKey = new SocketKey(network, interfaceIndex, interfaceName,
+                EMPTY_NETWORK_CAPABILITIES);
         try {
-            response = MdnsResponseDecoder.parseResponse(
+            final MdnsPacketReader packetReader = new MdnsPacketReader(
                     packet.getData(), packet.getLength(), mdnsFeatureFlags);
+            response = MdnsPacket.parse(packetReader, /* responseOnly= */true);
+            if (response == null) {
+                // Avoid creating an exception in the common case where the packet is not a response
+                if (callback != null) {
+                    callback.onFailedToParseMdnsResponse(packetNumber,
+                            MdnsResponseErrorCode.ERROR_NOT_RESPONSE_MESSAGE, cbSocketKey);
+                }
+                return MdnsResponseErrorCode.ERROR_NOT_RESPONSE_MESSAGE;
+            } else if (response.answers.isEmpty()) {
+                throw new MdnsPacket.ParseException(
+                        MdnsResponseErrorCode.ERROR_NO_ANSWERS, "Response has no answers",
+                        null);
+            }
         } catch (MdnsPacket.ParseException e) {
             sharedLog.w(String.format("Error while decoding %s packet (%d): %d",
                     responseType, packetNumber, e.code));
             if (callback != null) {
-                // This class is only used by gmscore, network capabilities is not
-                // used and supported. The network capabilities is not used for SocketKey,
-                // set to 0L.
-                callback.onFailedToParseMdnsResponse(packetNumber, e.code,
-                        new SocketKey(network, interfaceIndex, interfaceName,
-                        EMPTY_NETWORK_CAPABILITIES));
+                callback.onFailedToParseMdnsResponse(packetNumber, e.code, cbSocketKey);
             }
             return e.code;
-        }
-
-        if (response == null) {
-            return MdnsResponseErrorCode.ERROR_NOT_RESPONSE_MESSAGE;
         }
 
         if (callback != null) {
             // This class is only used by gmscore, network capabilities is not used and supported.
             // The network capabilities is not used for SocketKey, set to 0L.
-            callback.onResponseReceived(
-                    response, new SocketKey(network, interfaceIndex, interfaceName,
-                    EMPTY_NETWORK_CAPABILITIES));
+            callback.onResponseReceived(response, cbSocketKey);
         }
 
         return MdnsResponseErrorCode.SUCCESS;

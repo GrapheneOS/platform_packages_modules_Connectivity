@@ -337,13 +337,21 @@ public class MdnsMultinetworkSocketClient implements MdnsSocketClientBase {
 
         final MdnsPacket response;
         try {
-            response = MdnsResponseDecoder.parseResponse(recvbuf, length, mMdnsFeatureFlags);
+            final MdnsPacketReader packetReader = new MdnsPacketReader(
+                    recvbuf, length, mMdnsFeatureFlags);
+            response = MdnsPacket.parse(packetReader, /* responseOnly= */true);
+            if (response == null) {
+                return;
+            }
+            if (response.answers.isEmpty()) {
+                throw new MdnsPacket.ParseException(
+                        MdnsResponseErrorCode.ERROR_NO_ANSWERS, "Response has no answers",
+                        null);
+            }
         } catch (MdnsPacket.ParseException e) {
-            if (e.code != MdnsResponseErrorCode.ERROR_NOT_RESPONSE_MESSAGE) {
-                mSharedLog.e(e.getMessage(), e);
-                if (mCallback != null) {
-                    mCallback.onFailedToParseMdnsResponse(packetNumber, e.code, socketKey);
-                }
+            mSharedLog.e(e.getMessage(), e);
+            if (mCallback != null) {
+                mCallback.onFailedToParseMdnsResponse(packetNumber, e.code, socketKey);
             }
             return;
         }
