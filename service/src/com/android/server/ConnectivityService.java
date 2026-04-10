@@ -2668,7 +2668,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 Settings.Global.getUriFor(
                         ConnectivitySettingsManager.INGRESS_RATE_LIMIT_BYTES_PER_SECOND),
                 EVENT_INGRESS_RATE_LIMIT_CHANGED);
-        if (BpfNetMaps.isL4sSupported()) {
+        if (mBpfNetMaps.isL4sSupported()) {
             // Watch for L4S changes.
             mSettingsObserver.observe(
                     Settings.Global.getUriFor(L4S_DEVELOPER_OPTION),
@@ -3958,7 +3958,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void handleNetworkL4sChanged() {
-        if (!BpfNetMaps.isL4sSupported()) return;
+        if (!mBpfNetMaps.isL4sSupported()) return;
         ensureRunningOnConnectivityServiceThread();
         final int setValue = ConnectivitySettingsUtils.getL4sDeveloperOptionSetting(mContext);
         mBpfNetMaps.setL4sEnabled((setValue == L4S_DEVELOPER_OPTION_ENABLED));
