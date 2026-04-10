@@ -1090,11 +1090,9 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 4_9, 4_19, T, V)
     return bpf_traffic_account(skb, EGRESS, KVER_4_9, API(T));
 }
 
-// -----
+// ----- EGRESS XTBPF -----
 
-// WARNING: Android T's non-updatable netd depends on the name of this program.
-DEFINE_XTBPF_PROG(skfilter, egress_xtbpf)
-(struct __sk_buff* skb) {
+function long egress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) {
     // Clat daemon does not generate new traffic, all its traffic is accounted for already
     // on the v4-* interfaces (except for the 20 (or 28) extra bytes of IPv6 vs IPv4 overhead,
     // but that can be corrected for later when merging v4-foo stats into interface foo's).
@@ -1107,34 +1105,54 @@ DEFINE_XTBPF_PROG(skfilter, egress_xtbpf)
     }
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, EGRESS, KVER_4_9, ACCOUNT);
+    update_iface_stats_map(skb, &key, EGRESS, kver, ACCOUNT);
     return XTBPF_MATCH;
 }
 
-// WARNING: Android T's non-updatable netd depends on the name of this program.
-DEFINE_XTBPF_PROG(skfilter, ingress_xtbpf)
+// WARNING: Android T+ non-updatable netd depends on the name of this program.
+DEFINE_XTBPF_PROG(skfilter, egress_xtbpf)
 (struct __sk_buff* skb) {
+    return egress_xtbpf(skb, KVER_4_9);
+}
+
+// ----- INGRESS XTBPF -----
+
+function long ingress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) {
     // Clat daemon traffic is not accounted by virtue of iptables raw prerouting drop rule
     // (in clat_raw_PREROUTING chain), which triggers before this (in bw_raw_PREROUTING chain).
     // It will be accounted for on the v4-* clat interface instead.
     // Keep that in mind when moving this out of iptables xt_bpf and into tc ingress (or xdp).
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, INGRESS, KVER_4_9, ACCOUNT);
+    update_iface_stats_map(skb, &key, INGRESS, kver, ACCOUNT);
     return XTBPF_MATCH;
 }
 
-DEFINE_SYS_BPF_PROG(schedact, ingress_account)
+// WARNING: Android T+ non-updatable netd depends on the name of this program.
+DEFINE_XTBPF_PROG(skfilter, ingress_xtbpf)
 (struct __sk_buff* skb) {
+    return ingress_xtbpf(skb, KVER_4_9);
+}
+
+// ----- INGRESS ACCOUNT -----
+
+function long ingress_account(struct __sk_buff* skb, const struct kver_uint kver) {
     if (is_received_skb(skb)) {
         // Account for ingress traffic before tc drops it.
         uint32_t key = skb->ifindex;
-        update_iface_stats_map(skb, &key, INGRESS, KVER_4_9, ACCOUNT);
+        update_iface_stats_map(skb, &key, INGRESS, kver, ACCOUNT);
     }
     return TC_ACT_UNSPEC;
 }
 
-// WARNING: Android T's non-updatable netd depends on the name of this program.
+DEFINE_SYS_BPF_PROG(schedact, ingress_account)
+(struct __sk_buff* skb) {
+    return ingress_account(skb, KVER_4_9);
+}
+
+// ----- ALLOWLIST XTBPF -----
+
+// WARNING: Android T+ non-updatable netd depends on the name of this program.
 DEFINE_XTBPF_PROG(skfilter, allowlist_xtbpf)
 (struct __sk_buff* skb) {
     uint32_t sock_uid = bpf_get_socket_uid(skb);
@@ -1153,7 +1171,9 @@ DEFINE_XTBPF_PROG(skfilter, allowlist_xtbpf)
     return XTBPF_NOMATCH;
 }
 
-// WARNING: Android T's non-updatable netd depends on the name of this program.
+// ----- DENYLIST XTBPF -----
+
+// WARNING: Android T+ non-updatable netd depends on the name of this program.
 DEFINE_XTBPF_PROG(skfilter, denylist_xtbpf)
 (struct __sk_buff* skb) {
     uint32_t sock_uid = bpf_get_socket_uid(skb);
@@ -1162,6 +1182,8 @@ DEFINE_XTBPF_PROG(skfilter, denylist_xtbpf)
     if (denylistMatch) return denylistMatch->rule & penalty_box ? XTBPF_MATCH : XTBPF_NOMATCH;
     return XTBPF_NOMATCH;
 }
+
+// -----
 
 function uint8_t get_app_permissions() {
     uint64_t gid_uid = bpf_get_current_uid_gid();
