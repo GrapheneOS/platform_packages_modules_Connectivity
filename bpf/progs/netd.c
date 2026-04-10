@@ -788,12 +788,12 @@ function bool ingress_should_discard(const SkbIpPacketData* const packet,
     return true;  // disallowed interface
 }
 
-function int bpf_owner_match(const SkbIpPacketData* const packet,
-                             struct __sk_buff* skb,
-                             uint32_t uid,
-                             const struct egress_bool egress,
-                             const struct kver_uint kver,
-                             __unused const struct sdk_level_uint lvl) {
+function long bpf_owner_match(const SkbIpPacketData* const packet,
+                              struct __sk_buff* skb,
+                              uint32_t uid,
+                              const struct egress_bool egress,
+                              const struct kver_uint kver,
+                              __unused const struct sdk_level_uint lvl) {
     if (is_system_uid(uid)) return PASS;
 
     if (skip_owner_match(packet, egress)) return PASS;
@@ -840,10 +840,10 @@ function void update_stats_with_config(const uint32_t selectedMap,
     }
 }
 
-function int bpf_traffic_account(struct __sk_buff* skb,
-                                 const struct egress_bool egress,
-                                 const struct kver_uint kver,
-                                 const struct sdk_level_uint lvl) {
+function long bpf_traffic_account(struct __sk_buff* skb,
+                                  const struct egress_bool egress,
+                                  const struct kver_uint kver,
+                                  const struct sdk_level_uint lvl) {
     if (KVER_IS_AT_LEAST3(kver, 6, 12, 75) && isnt_root_netns(skb, kver)) return PASS;
 
     if (API_IS_AT_LEAST(lvl, 26Q2) && KVER_IS_BETWEEN(6, 1, kver, 7, 3)
@@ -1178,7 +1178,7 @@ function uint8_t get_app_permissions() {
     return permissions ? *permissions : BPF_PERMISSION_INTERNET;
 }
 
-function int inet_socket_create(struct bpf_sock* sk, const struct kver_uint kver) {
+function long inet_socket_create(struct bpf_sock* sk, const struct kver_uint kver) {
     if (isnt_root_netns(sk, kver)) return BPF_ALLOW;
 
     uint64_t gid_uid = bpf_get_current_uid_gid();
@@ -1320,7 +1320,7 @@ function bool is_unpriv_port(__u32 protocol, __be16 port) {
 // as a flag, it must be shifted up by 1 (making it == 2) and combined with 'generic' ALLOW (== 1)
 static const int BPF_ALLOW_IGNORING_CAP_NET_BIND = BPF_ALLOW + 2;
 
-function int inet_bind(struct bpf_sock_addr *ctx, const struct kver_uint kver) {
+function long inet_bind(struct bpf_sock_addr *ctx, const struct kver_uint kver) {
     if (isnt_root_netns(ctx, kver)) return BPF_ALLOW;
 
     const bool is5_15 = KVER_IS_AT_LEAST(kver, 5, 15);
@@ -1400,9 +1400,9 @@ DEFINE_NETD_BPF_PROG_RANGES(sendmsg6, udp6_sendmsg, 4_19, INF, V, MAXAPI)
 
 // --- GETSOCKOPT HOOK ---
 
-function int inet_getsockopt(struct bpf_sockopt *ctx,
-                             const struct kver_uint kver,
-                             const struct sdk_level_uint lvl) {
+function long inet_getsockopt(struct bpf_sockopt *ctx,
+                              const struct kver_uint kver,
+                              const struct sdk_level_uint lvl) {
     if (isnt_root_netns(ctx, kver)) {
         ctx->optlen = 0;
         return BPF_ALLOW;
@@ -1479,9 +1479,9 @@ DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_4, 5_10, V, MAXAPI)
 
 // --- SETSOCKOPT HOOK ---
 
-function int inet_setsockopt(struct bpf_sockopt *ctx,
-                             const struct kver_uint kver,
-                             const struct sdk_level_uint lvl) {
+function long inet_setsockopt(struct bpf_sockopt *ctx,
+                              const struct kver_uint kver,
+                              const struct sdk_level_uint lvl) {
     if (isnt_root_netns(ctx, kver)) {
         ctx->optlen = 0;
         return BPF_ALLOW;

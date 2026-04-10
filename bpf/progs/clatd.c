@@ -25,9 +25,9 @@
 
 DEFINE_BPF_MAP_GRW(clat_ingress6_map, HASH, ClatIngress6Key, ClatIngress6Value, 16, AID_SYSTEM)
 
-function int nat64(struct __sk_buff* skb,
-                   const struct rawip_bool rawip,
-                   const struct kver_uint kver) {
+function long nat64(struct __sk_buff* skb,
+                    const struct rawip_bool rawip,
+                    const struct kver_uint kver) {
     const bool is_ethernet = !rawip.rawip;
 
     // Require ethernet dst mac address to be our unicast address.
