@@ -203,6 +203,10 @@ function void try_make_writable(struct __sk_buff* skb, unsigned len) {
 // See: https://gcc.gnu.org/onlinedocs/gcc/Extended-Asm.html
 #define COMPILER_FORCE_CALCULATION(v) asm ("" : "+r" (v))
 
+struct fullsock_bool { bool fullsock; };
+#define NOFULLSOCK ((struct fullsock_bool){ .fullsock = false })
+#define FULLSOCK ((struct fullsock_bool){ .fullsock = true })
+
 struct egress_bool { bool egress; };
 #define INGRESS ((struct egress_bool){ .egress = false })
 #define EGRESS ((struct egress_bool){ .egress = true })

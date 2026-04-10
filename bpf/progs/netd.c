@@ -226,6 +226,7 @@ function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver
                                          const TypeOfKey* const key,                             \
                                          const struct egress_bool egress,                        \
                                          const struct kver_uint kver,                            \
+                                         __unused const struct fullsock_bool fullsock,           \
                                          const struct undo_bool undo) {                          \
         StatsValue* value = bpf_##the_stats_map##_lookup_elem(key);                              \
         if (!value) {                                                                            \
@@ -832,11 +833,12 @@ function void update_stats_with_config(const uint32_t selectedMap,
                                        const StatsKey* const key,
                                        const struct egress_bool egress,
                                        const struct kver_uint kver,
+                                       const struct fullsock_bool fullsock,
                                        const struct undo_bool undo) {
     if (selectedMap == SELECT_MAP_A) {
-        update_stats_map_A(skb, key, egress, kver, undo);
+        update_stats_map_A(skb, key, egress, kver, fullsock, undo);
     } else {
-        update_stats_map_B(skb, key, egress, kver, undo);
+        update_stats_map_B(skb, key, egress, kver, fullsock, undo);
     }
 }
 
@@ -917,7 +919,7 @@ function long bpf_traffic_account(struct __sk_buff* skb,
     // If an outbound packet is going to be dropped, we do not count that traffic.
     if (egress.egress && (match == DROP)) {
         uint32_t key = skb->ifindex;
-        update_iface_stats_map(skb, &key, EGRESS, KVER_4_9, UNDO);
+        update_iface_stats_map(skb, &key, EGRESS, KVER_4_9, FULLSOCK, UNDO);
         return DROP;
     }
 
@@ -932,8 +934,8 @@ function long bpf_traffic_account(struct __sk_buff* skb,
     if (!selectedMap) return PASS;  // cannot happen, needed to keep bpf verifier happy
 
     do_packet_tracing(skb, &packet_data, egress, statsUid, tag, kver);
-    update_stats_with_config(*selectedMap, skb, &key, egress, kver, ACCOUNT);
-    update_app_uid_stats_map(skb, &statsUid, egress, kver, ACCOUNT);
+    update_stats_with_config(*selectedMap, skb, &key, egress, kver, FULLSOCK, ACCOUNT);
+    update_app_uid_stats_map(skb, &statsUid, egress, kver, FULLSOCK, ACCOUNT);
 
     // We've already handled DROP_UNLESS_DNS up above, thus when we reach here the only
     // possible values of match are DROP(0) or PASS(1), however we need to use
@@ -1105,7 +1107,7 @@ function long egress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) {
     }
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, EGRESS, kver, ACCOUNT);
+    update_iface_stats_map(skb, &key, EGRESS, kver, FULLSOCK, ACCOUNT);
     return XTBPF_MATCH;
 }
 
@@ -1124,7 +1126,7 @@ function long ingress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) 
     // Keep that in mind when moving this out of iptables xt_bpf and into tc ingress (or xdp).
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, INGRESS, kver, ACCOUNT);
+    update_iface_stats_map(skb, &key, INGRESS, kver, FULLSOCK, ACCOUNT);
     return XTBPF_MATCH;
 }
 
@@ -1140,7 +1142,7 @@ function long ingress_account(struct __sk_buff* skb, const struct kver_uint kver
     if (is_received_skb(skb)) {
         // Account for ingress traffic before tc drops it.
         uint32_t key = skb->ifindex;
-        update_iface_stats_map(skb, &key, INGRESS, kver, ACCOUNT);
+        update_iface_stats_map(skb, &key, INGRESS, kver, FULLSOCK, ACCOUNT);
     }
     return TC_ACT_UNSPEC;
 }
