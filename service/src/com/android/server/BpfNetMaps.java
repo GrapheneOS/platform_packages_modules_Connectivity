@@ -273,7 +273,7 @@ public class BpfNetMaps {
         return sPermissionMapUidMigrationEnabled && mDeps.isAccessLocalNetworkPermissionEnabled();
     }
 
-    public static boolean isL4sSupported() {
+    public boolean isL4sSupported() {
         return sL4sSupported;
     }
 
@@ -714,7 +714,7 @@ public class BpfNetMaps {
             }
         }
 
-        if (isL4sSupported()) {
+        if (sL4sSupported) {
             if (sL4sEnabledMap == null) {
                 sL4sEnabledMap = getL4sEnabledMap();
             }
