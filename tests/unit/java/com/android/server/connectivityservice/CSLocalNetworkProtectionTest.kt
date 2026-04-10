@@ -867,7 +867,7 @@ class CSLocalNetworkProtectionTest : CSTest() {
         val nr = nr(TRANSPORT_WIFI)
         val cb = TestableNetworkCallback()
         cm.requestNetwork(nr, cb)
-        reset(bpfNetMaps)
+        clearInvocations(bpfNetMaps)
 
         val wifiAgent = Agent(nc = wifiNc, lp = lp)
         wifiAgent.connect()
@@ -881,6 +881,7 @@ class CSLocalNetworkProtectionTest : CSTest() {
             verifyPopulationOfMulticastAndBroadcastAddress(stacked.interfaceName!!)
         }
         verify(bpfNetMaps, atLeastOnce()).getNetPermForUid(anyInt())
+        verify(bpfNetMaps, atLeastOnce()).isL4sSupported()
         verifyNoMoreInteractions(bpfNetMaps)
 
         wifiAgent.disconnect()
