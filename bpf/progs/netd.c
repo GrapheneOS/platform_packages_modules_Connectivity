@@ -714,8 +714,9 @@ function void do_packet_tracing(const struct __sk_buff* const skb,
                                 const struct egress_bool egress,
                                 const uint32_t uid,
                                 const uint32_t tag,
-                                const struct kver_uint kver) {
-    if (!KVER_IS_AT_LEAST(kver, 5, 10)) return;
+                                const struct kver_uint kver,
+                                const struct sdk_level_uint lvl) {
+    if (!KVER_IS_AT_LEAST(kver, 5, 10) || !API_IS_AT_LEAST(lvl, U)) return;
 
     uint32_t mapKey = 0;
     bool* traceConfig = bpf_packet_trace_enabled_map_lookup_elem(&mapKey);
@@ -933,7 +934,7 @@ function long bpf_traffic_account(struct __sk_buff* skb,
 
     if (!selectedMap) return PASS;  // cannot happen, needed to keep bpf verifier happy
 
-    do_packet_tracing(skb, &packet_data, egress, statsUid, tag, kver);
+    do_packet_tracing(skb, &packet_data, egress, statsUid, tag, kver, lvl);
     update_stats_with_config(*selectedMap, skb, &key, egress, kver, FULLSOCK, ACCOUNT);
     update_app_uid_stats_map(skb, &statsUid, egress, kver, FULLSOCK, ACCOUNT);
 
@@ -1012,8 +1013,14 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, U, 25Q2)
     return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(U));
 }
 
-// Android T/U/V/25Q2 5.4 & T 5.10/5.15
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, INF, T, 25Q4)
+// Android T 5.10+
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, T, U)
+(struct __sk_buff* skb) {
+    return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(T));
+}
+
+// Android T/U/V 5.4
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, 5_10, T, 25Q2)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, INGRESS, KVER_5_4, API(T));
 }
@@ -1074,8 +1081,14 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, U, 25Q2)
     return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(U));
 }
 
-// Android T/U/V/25Q2 5.4 & T 5.10/5.15
-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, INF, T, 25Q4)
+// Android T 5.10+
+DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, T, U)
+(struct __sk_buff* skb) {
+    return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(T));
+}
+
+// Android T/U/V 5.4
+DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, 5_10, T, 25Q2)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, EGRESS, KVER_5_4, API(T));
 }
