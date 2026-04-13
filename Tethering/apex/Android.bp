@@ -71,12 +71,15 @@ apex {
     canned_fs_config: "canned_fs_config",
     bpfs: [
         "clatd.o",
+        "clatd@funcs.o",
         "dscpPolicy.o",
         "dscpPolicy@funcs.o",
         "netd.o",
         "netd@funcs.o",
         "offload.o",
+        "offload@funcs.o",
         "test.o",
+        "test@funcs.o",
     ],
     apps: [
         "ServiceConnectivityResources",

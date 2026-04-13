@@ -93,6 +93,14 @@ bpf {
 }
 
 bpf {
+    name: "clatd@funcs.o",
+    srcs: ["clatd@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
+}
+
+bpf {
     name: "dscpPolicy.o",
     srcs: ["dscpPolicy.c"],
     include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
@@ -130,8 +138,24 @@ bpf {
 }
 
 bpf {
+    name: "offload@funcs.o",
+    srcs: ["offload@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
+}
+
+bpf {
     name: "test.o",
     srcs: ["test.c"],
     include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
     sub_dir: "mainline",
+}
+
+bpf {
+    name: "test@funcs.o",
+    srcs: ["test@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
 }
