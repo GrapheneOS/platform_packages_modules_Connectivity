@@ -26,23 +26,9 @@ java_defaults {
     enabled: true,
 }
 
-apex_defaults {
-    name: "ConnectivityApexDefaults",
-    // Tethering app to include in the AOSP apex. Branches that disable the "next" targets may use
-    // a stable tethering app instead, but will generally override the AOSP apex to use updatable
-    // package names and keys, so that apex will be unused anyway.
-    apps: ["TetheringNext"], // Replace to "Tethering" if ConnectivityNextEnableDefaults is false.
-}
-
-enable_tethering_next_apex = true
-// This is a placeholder comment to avoid merge conflicts
-// as the above target may have different "enabled" values
-// depending on the branch
-
 apex {
     name: "com.android.tethering",
     defaults: [
-        "ConnectivityApexDefaults",
         "CronetInTetheringApexDefaults",
         "r-launched-apex-module",
     ],
@@ -94,6 +80,7 @@ apex {
     ],
     apps: [
         "ServiceConnectivityResources",
+        "Tethering",
     ],
     prebuilts: [
         "current_sdkinfo",

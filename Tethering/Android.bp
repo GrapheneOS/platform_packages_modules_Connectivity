@@ -207,6 +207,9 @@ android_app {
     privapp_allowlist: ":privapp_allowlist_com.android.tethering",
     preinstall_allowlist: ":preinstalled-packages-com.android.networkstack.tethering.xml",
     apex_available: ["com.android.tethering"],
+    lint: {
+        error_checks: ["NewApi"],
+    },
     updatable: true,
 }
 
