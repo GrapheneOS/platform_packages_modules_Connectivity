@@ -519,8 +519,50 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 #define BPF_PROG_ATTACH_TYPE_sysctl            BPF_CGROUP_SYSCTL
 #define BPF_PROG_ATTACH_TYPE_xdp               BPF_PROG_ATTACH_TYPE_DEFAULT
 
-#define DEFINE_BPF_PROG_EXT__(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,            \
-                             min_api, max_api, opt, selinux, pindir)                          \
+#ifdef BPF_USE_FUNCS
+// We only use @funcs version on 26Q2+ & 6.6.118+, so we can filter programs by max api & kver
+// MAX KVER is never 4_9
+#define PROG_USEFUL_MAXKVER_4_14    0
+#define PROG_USEFUL_MAXKVER_4_19    0
+#define PROG_USEFUL_MAXKVER_5_4     0
+#define PROG_USEFUL_MAXKVER_5_10    0
+#define PROG_USEFUL_MAXKVER_5_15    0
+#define PROG_USEFUL_MAXKVER_6_1     0
+#define PROG_USEFUL_MAXKVER_6_6     0
+#define PROG_USEFUL_MAXKVER_6_12    1
+#define PROG_USEFUL_MAXKVER_6_12_75 1
+#define PROG_USEFUL_MAXKVER_6_18    1
+#define PROG_USEFUL_MAXKVER_7_3     1
+#define PROG_USEFUL_MAXKVER_INF     1
+
+// MAX KVER is never MINAPI or S
+#define PROG_USEFUL_MAXAPI_T      0
+#define PROG_USEFUL_MAXAPI_U      0
+#define PROG_USEFUL_MAXAPI_V      0
+#define PROG_USEFUL_MAXAPI_25Q2   0
+#define PROG_USEFUL_MAXAPI_25Q4   0
+#define PROG_USEFUL_MAXAPI_26Q2   0
+#define PROG_USEFUL_MAXAPI_26Q3   1
+#define PROG_USEFUL_MAXAPI_26Q4   1
+#define PROG_USEFUL_MAXAPI_27Q1   1
+#define PROG_USEFUL_MAXAPI_27Q2   1
+#define PROG_USEFUL_MAXAPI_MAXAPI 1
+
+#define MACRO_AND_0_0 0
+#define MACRO_AND_0_1 0
+#define MACRO_AND_1_0 0
+#define MACRO_AND_1_1 1
+#define MACRO_AND_(a, b) MACRO_AND_ ## a ## _ ## b
+#define MACRO_AND(a, b) MACRO_AND_(a, b)
+
+#define PROG_USEFUL(max_kv, max_api) \
+    MACRO_AND(PROG_USEFUL_MAXKVER_##max_kv, PROG_USEFUL_MAXAPI_##max_api)
+#else
+#define PROG_USEFUL(max_kv, max_api) 1
+#endif
+
+#define DEFINE_BPF_PROG_EXT__1(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,           \
+                                min_api, max_api, opt, selinux, pindir)                       \
     VALIDATE_SELINUX_CONTEXT(min_api, selinux);                                               \
     VALIDATE_PIN_DIR(min_api, pindir);                                                        \
     const struct bpf_prog_def SECTION(".android_progs") TYPE##_##NAME##_##VER##_def = {       \
@@ -540,11 +582,23 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
     SECTION(#TYPE "/" #NAME "$" #VER)                                                         \
     long TYPE##_##NAME##_##VER
 
-// Same as above but expands any macros present in all arguments first
-#define DEFINE_BPF_PROG_EXT_(TYPE, NAME, VER, uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir) \
-       DEFINE_BPF_PROG_EXT__(TYPE, NAME, VER, uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir)
+#define DEFINE_BPF_PROG_EXT__0(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,           \
+                               min_api, max_api, opt, selinux, pindir)                        \
+    static __attribute__((unused))                                                            \
+    long TYPE##_##NAME##_##VER
 
-// Converts MANDATORY/OPTIONAL into a token used for disambiguation, visible in section name after the $
+#define DEFINE_BPF_PROG_EXT__(USEFUL, TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,    \
+                              min_api, max_api, opt, selinux, pindir)                         \
+    DEFINE_BPF_PROG_EXT__ ## USEFUL(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,      \
+                                    min_api, max_api, opt, selinux, pindir)
+
+// Same as above but expands any macros present in all arguments first
+#define DEFINE_BPF_PROG_EXT_(USEFUL, TYPE, NAME, VER, uid, gid, minKV, maxKV, minApi, maxApi, \
+                             opt, selinux, pindir) \
+       DEFINE_BPF_PROG_EXT__(USEFUL, TYPE, NAME, VER, uid, gid, minKV, maxKV, minApi, maxApi, \
+                             opt, selinux, pindir)
+
+// Change MANDATORY/OPTIONAL into token used for disambiguation, visible in section name post $
 #define BPF_OPT_MANDATORY
 #define BPF_OPT_OPTIONAL opt
 
@@ -556,8 +610,8 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 
 // This version autogenerates the 'VER' (section) suffix
 #define DEFINE_BPF_PROG_EXT(TYPE, NAME, uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir) \
-       DEFINE_BPF_PROG_EXT_(TYPE, NAME, BPF_GEN_VER(opt, minKV, minApi), uid, gid, \
-                            minKV, maxKV, minApi, maxApi, opt, selinux, pindir)
+    DEFINE_BPF_PROG_EXT_(PROG_USEFUL(maxKV, maxApi), TYPE, NAME, BPF_GEN_VER(opt, minKV, minApi), \
+                         uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir)
 
 #define DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, prog_gid, minKV, maxKV, opt) \
   DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, minKV, maxKV, MINAPI, MAXAPI, opt, \
