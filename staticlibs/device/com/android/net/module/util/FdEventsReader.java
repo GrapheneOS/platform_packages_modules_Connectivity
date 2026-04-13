@@ -26,6 +26,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.MessageQueue;
 import android.system.ErrnoException;
+import android.system.Os;
 import android.system.OsConstants;
 import android.util.Log;
 
@@ -33,6 +34,7 @@ import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.FileDescriptor;
 import java.io.IOException;
+import java.net.SocketException;
 
 
 /**
@@ -154,16 +156,18 @@ public abstract class FdEventsReader<BufferType> {
     protected abstract FileDescriptor createFd();
 
     /**
-     * Implementations MUST return the bytes read or throw an Exception.
+     * <p>The implementation MUST return the bytes read or a negative errno value. A return value of
+     * -{@link OsConstants#EBADF} indicates that the FileDescriptor is invalid or that it was closed
+     * by another thread.
      *
-     * <p>The caller may throw a {@link ErrnoException} with {@link OsConstants#EAGAIN} or
+     * <p>The caller may return negative values of {@link OsConstants#EAGAIN} or
      * {@link OsConstants#EINTR}, in which case {@link FdEventsReader} will ignore the buffer
      * contents and respectively wait for further input or retry the read immediately. For all other
-     * exceptions, the {@link FdEventsReader} will be stopped with no more interactions with this
-     * method.
+     * negative values, the {@link FdEventsReader} will be stopped with no more interactions with
+     * this method.
      */
     protected abstract int readPacket(@NonNull FileDescriptor fd, @NonNull BufferType buffer)
-            throws Exception;
+            throws SocketException;
 
     /**
      * Called by the main loop for every packet.  Any desired copies of
@@ -179,9 +183,14 @@ public abstract class FdEventsReader<BufferType> {
      * @return {@code true} if this FdEventsReader should stop reading from the socket.
      *         {@code false} if it should continue.
      */
-    protected boolean handleReadError(@NonNull ErrnoException e) {
-        logError("readPacket error: ", e);
+    protected boolean handleReadError(int errno) {
+        logError("readPacket error: " + Os.strerror(errno), null);
         return true; // by default, stop reading on any error.
+    }
+
+    // TODO: remove.
+    final boolean handleReadError(@NonNull ErrnoException e) {
+        throw new UnsupportedOperationException("Legacy method, must not be called");
     }
 
     /**
@@ -251,24 +260,25 @@ public abstract class FdEventsReader<BufferType> {
 
             try {
                 bytesRead = readPacket(mFd, mBuffer);
+                if (bytesRead < 0) {
+                    if (bytesRead == -OsConstants.EAGAIN) {
+                        // We've read everything there is to read this time around.
+                        return true;
+                    } else if (bytesRead == -OsConstants.EINTR) {
+                        continue;
+                    } else {
+                        if (!isRunning()) break;
+                        final boolean shouldStop = handleReadError(-bytesRead);
+                        if (shouldStop) break;
+                        continue;
+                    }
+                }
                 if (bytesRead == 0 && !shouldProcessZeroLengthPacket()) {
                     if (isRunning()) logError("Socket closed, exiting", null);
                     break;
                 }
                 mPacketsReceived++;
-            } catch (ErrnoException e) {
-                if (e.errno == OsConstants.EAGAIN) {
-                    // We've read everything there is to read this time around.
-                    return true;
-                } else if (e.errno == OsConstants.EINTR) {
-                    continue;
-                } else {
-                    if (!isRunning()) break;
-                    final boolean shouldStop = handleReadError(e);
-                    if (shouldStop) break;
-                    continue;
-                }
-            } catch (Exception e) {
+            } catch (SocketException e) {
                 if (isRunning()) logError("readPacket error: ", e);
                 break;
             }

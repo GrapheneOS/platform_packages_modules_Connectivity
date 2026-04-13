@@ -24,10 +24,12 @@ import android.os.ParcelFileDescriptor;
 import android.system.Os;
 
 import com.android.net.module.util.FdEventsReader;
+import com.android.net.module.util.OsNoThrowCompat;
 import com.android.server.connectivity.mdns.util.MdnsUtils;
 
 import java.io.FileDescriptor;
 import java.net.InetSocketAddress;
+import java.net.SocketException;
 import java.util.Set;
 
 /** Simple reader for mDNS packets. */
@@ -96,8 +98,8 @@ public class MulticastPacketReader extends FdEventsReader<MulticastPacketReader.
 
     @Override
     protected int readPacket(@NonNull FileDescriptor fd, @NonNull RecvBuffer buffer)
-            throws Exception {
-        return Os.recvfrom(
+            throws SocketException {
+        return OsNoThrowCompat.recvfrom(
                 fd, buffer.data, 0, buffer.data.length, 0 /* flags */, buffer.src);
     }
 

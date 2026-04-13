@@ -40,6 +40,11 @@ public final class ModuleFlagProvider {
      */
     public static final String FLAG_NETLINK_NO_TIMEOUTS = "netlink_no_timeouts";
 
+    /**
+     * Flag to control whether to use NoThrow methods in PacketReader and related classes.
+     */
+    public static final String FLAG_PACKETREADER_NOTHROW = "packetreader_nothrow";
+
     private static volatile FlagProvider sInstance;
 
     private ModuleFlagProvider() {}
