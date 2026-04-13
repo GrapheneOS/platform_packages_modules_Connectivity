@@ -194,6 +194,33 @@ function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver
 #undef NETBPFLOAD_MINAPI_VER
 #define NETBPFLOAD_MINAPI_VER NETBPFLOAD_T_VER
 
+// both of these return 0 on success or -EFAULT on failure (and zero out the buffer)
+function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
+                                     const int L3_off,
+                                     void* const to,
+                                     const int len,
+                                     const struct kver_uint kver) {
+    // 'kver' (here and throughout) is the compile time guaranteed minimum kernel version,
+    // ie. we're building (a version of) the bpf program for kver (or newer!) kernels.
+    //
+    // 4.19+ kernels support the 'bpf_skb_load_bytes_relative()' bpf helper function,
+    // so we can use it.  On pre-4.19 kernels we cannot use the relative load helper,
+    // and thus will simply get things wrong if there's any L2 (ethernet) header in the skb.
+    //
+    // Luckily, for cellular traffic, there likely isn't any, as cell is usually 'rawip'.
+    //
+    // However, this does mean that wifi (and ethernet) on 4.14 is basically a lost cause:
+    // we'll be making decisions based on the *wrong* bytes (fetched from the wrong offset),
+    // because the 'L3_off' passed to bpf_skb_load_bytes() should be increased by l2_header_size,
+    // which for ethernet is 14 and not 0 like it is for rawip.
+    //
+    // For similar reasons this will fail with non-offloaded VLAN tags on < 4.19 kernels,
+    // since those extend the ethernet header from 14 to 18 bytes.
+    return KVER_IS_AT_LEAST(kver, 4, 19)
+        ? bpf_skb_load_bytes_relative(skb, L3_off, to, len, BPF_HDR_START_NET)
+        : bpf_skb_load_bytes(skb, L3_off, to, len);
+}
+
 /*
  * Note: this blindly assumes an MTU of 1500, and that packets > MTU are always TCP,
  * and that TCP is using the Linux default settings with TCP timestamp option enabled
@@ -272,33 +299,6 @@ DEFINE_UPDATE_STATS(app_uid_stats_map, uint32_t)
 DEFINE_UPDATE_STATS(iface_stats_map, uint32_t)
 DEFINE_UPDATE_STATS(stats_map_A, StatsKey)
 DEFINE_UPDATE_STATS(stats_map_B, StatsKey)
-
-// both of these return 0 on success or -EFAULT on failure (and zero out the buffer)
-function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
-                                     const int L3_off,
-                                     void* const to,
-                                     const int len,
-                                     const struct kver_uint kver) {
-    // 'kver' (here and throughout) is the compile time guaranteed minimum kernel version,
-    // ie. we're building (a version of) the bpf program for kver (or newer!) kernels.
-    //
-    // 4.19+ kernels support the 'bpf_skb_load_bytes_relative()' bpf helper function,
-    // so we can use it.  On pre-4.19 kernels we cannot use the relative load helper,
-    // and thus will simply get things wrong if there's any L2 (ethernet) header in the skb.
-    //
-    // Luckily, for cellular traffic, there likely isn't any, as cell is usually 'rawip'.
-    //
-    // However, this does mean that wifi (and ethernet) on 4.14 is basically a lost cause:
-    // we'll be making decisions based on the *wrong* bytes (fetched from the wrong offset),
-    // because the 'L3_off' passed to bpf_skb_load_bytes() should be increased by l2_header_size,
-    // which for ethernet is 14 and not 0 like it is for rawip.
-    //
-    // For similar reasons this will fail with non-offloaded VLAN tags on < 4.19 kernels,
-    // since those extend the ethernet header from 14 to 18 bytes.
-    return KVER_IS_AT_LEAST(kver, 4, 19)
-        ? bpf_skb_load_bytes_relative(skb, L3_off, to, len, BPF_HDR_START_NET)
-        : bpf_skb_load_bytes(skb, L3_off, to, len);
-}
 
 // False iff arguments are found with longest prefix match lookup and
 // disallowed, and the allowlist does not contain an exception for the uid/host
