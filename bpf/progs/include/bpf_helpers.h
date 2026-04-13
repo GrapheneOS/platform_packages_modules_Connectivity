@@ -519,6 +519,25 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 #define BPF_PROG_ATTACH_TYPE_sysctl            BPF_CGROUP_SYSCTL
 #define BPF_PROG_ATTACH_TYPE_xdp               BPF_PROG_ATTACH_TYPE_DEFAULT
 
+#define MACRO_AND_0_0 0
+#define MACRO_AND_0_1 0
+#define MACRO_AND_1_0 0
+#define MACRO_AND_1_1 1
+#define MACRO_AND_(a, b) MACRO_AND_ ## a ## _ ## b
+#define MACRO_AND(a, b) MACRO_AND_(a, b)
+
+#define MACRO_OR_0_0 0
+#define MACRO_OR_0_1 1
+#define MACRO_OR_1_0 1
+#define MACRO_OR_1_1 1
+#define MACRO_OR_(a, b) MACRO_OR_ ## a ## _ ## b
+#define MACRO_OR(a, b) MACRO_OR_(a, b)
+
+#define MACRO_NOT_0 1
+#define MACRO_NOT_1 0
+#define MACRO_NOT_(a) MACRO_NOT_ ## a
+#define MACRO_NOT(a) MACRO_NOT_(a)
+
 #ifdef BPF_USE_FUNCS
 // We only use @funcs version on 26Q2+ & 6.6.118+, so we can filter programs by max api & kver
 // MAX KVER is never 4_9
@@ -535,7 +554,7 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 #define PROG_USEFUL_MAXKVER_7_3     1
 #define PROG_USEFUL_MAXKVER_INF     1
 
-// MAX KVER is never MINAPI or S
+// MAX API is never MINAPI or S
 #define PROG_USEFUL_MAXAPI_T      0
 #define PROG_USEFUL_MAXAPI_U      0
 #define PROG_USEFUL_MAXAPI_V      0
@@ -548,17 +567,46 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 #define PROG_USEFUL_MAXAPI_27Q2   1
 #define PROG_USEFUL_MAXAPI_MAXAPI 1
 
-#define MACRO_AND_0_0 0
-#define MACRO_AND_0_1 0
-#define MACRO_AND_1_0 0
-#define MACRO_AND_1_1 1
-#define MACRO_AND_(a, b) MACRO_AND_ ## a ## _ ## b
-#define MACRO_AND(a, b) MACRO_AND_(a, b)
-
-#define PROG_USEFUL(max_kv, max_api) \
+#define PROG_USEFUL(min_kv, max_kv, min_api, max_api) \
     MACRO_AND(PROG_USEFUL_MAXKVER_##max_kv, PROG_USEFUL_MAXAPI_##max_api)
 #else
-#define PROG_USEFUL(max_kv, max_api) 1
+// For normal version, we can strip programs that will ONLY ever be loaded by the @funcs version.
+// A program is thus useful if either min_kv < 6.6.118 OR min_api < 26Q2.
+#define PROG_USEFUL_MINKVER_4_9     1
+#define PROG_USEFUL_MINKVER_4_14    1
+#define PROG_USEFUL_MINKVER_4_19    1
+#define PROG_USEFUL_MINKVER_5_4     1
+#define PROG_USEFUL_MINKVER_5_10    1
+#define PROG_USEFUL_MINKVER_5_15    1
+#define PROG_USEFUL_MINKVER_6_1     1
+#define PROG_USEFUL_MINKVER_6_6     1
+#define PROG_USEFUL_MINKVER_6_12    0
+#define PROG_USEFUL_MINKVER_6_12_75 0
+#define PROG_USEFUL_MINKVER_6_18    0
+#define PROG_USEFUL_MINKVER_7_3     0
+// MIN KVER is never INF
+
+#if NETBPFLOAD_MINAPI_VER >= NETBPFLOAD_26Q2_VER
+#define PROG_USEFUL_MINAPI_MINAPI 0
+#else
+#define PROG_USEFUL_MINAPI_MINAPI 1
+#endif
+
+#define PROG_USEFUL_MINAPI_S      1
+#define PROG_USEFUL_MINAPI_T      1
+#define PROG_USEFUL_MINAPI_U      1
+#define PROG_USEFUL_MINAPI_V      1
+#define PROG_USEFUL_MINAPI_25Q2   1
+#define PROG_USEFUL_MINAPI_25Q4   1
+#define PROG_USEFUL_MINAPI_26Q2   0
+#define PROG_USEFUL_MINAPI_26Q3   0
+#define PROG_USEFUL_MINAPI_26Q4   0
+#define PROG_USEFUL_MINAPI_27Q1   0
+#define PROG_USEFUL_MINAPI_27Q2   0
+// MIN API is never MAXAPI
+
+#define PROG_USEFUL(min_kv, max_kv, min_api, max_api) \
+    MACRO_OR(PROG_USEFUL_MINKVER_##min_kv, PROG_USEFUL_MINAPI_##min_api)
 #endif
 
 #define DEFINE_BPF_PROG_EXT__1(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,           \
@@ -610,8 +658,9 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 
 // This version autogenerates the 'VER' (section) suffix
 #define DEFINE_BPF_PROG_EXT(TYPE, NAME, uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir) \
-    DEFINE_BPF_PROG_EXT_(PROG_USEFUL(maxKV, maxApi), TYPE, NAME, BPF_GEN_VER(opt, minKV, minApi), \
-                         uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir)
+    DEFINE_BPF_PROG_EXT_(PROG_USEFUL(minKV, maxKV, minApi, maxApi), TYPE, NAME, \
+                         BPF_GEN_VER(opt, minKV, minApi), uid, gid, minKV, maxKV, minApi, maxApi, \
+                         opt, selinux, pindir)
 
 #define DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, prog_gid, minKV, maxKV, opt) \
   DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, minKV, maxKV, MINAPI, MAXAPI, opt, \

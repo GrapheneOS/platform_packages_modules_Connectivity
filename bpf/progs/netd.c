@@ -186,13 +186,21 @@ function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver
 
 // tcpAccECN maps/programs need to load only on Android 26Q2+
 #undef NETBPFLOAD_MINAPI_VER
+// We must also update PROG_USEFUL_MINAPI_MINAPI to match the new MINAPI.
+// Otherwise, the static evaluation of PROG_USEFUL_MINAPI_MINAPI from when
+// bpf_helpers.h was first included will incorrectly lock the stripping logic.
+#undef PROG_USEFUL_MINAPI_MINAPI
 #define NETBPFLOAD_MINAPI_VER NETBPFLOAD_26Q2_VER
+#define PROG_USEFUL_MINAPI_MINAPI 0
 
 #include "tcpAccECN.h"
 
 // reset back to T+ minimum for the rest of the file
 #undef NETBPFLOAD_MINAPI_VER
+// Reset PROG_USEFUL_MINAPI_MINAPI to its original value for T+.
+#undef PROG_USEFUL_MINAPI_MINAPI
 #define NETBPFLOAD_MINAPI_VER NETBPFLOAD_T_VER
+#define PROG_USEFUL_MINAPI_MINAPI 1
 
 // both of these return 0 on success or -EFAULT on failure (and zero out the buffer)
 function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
