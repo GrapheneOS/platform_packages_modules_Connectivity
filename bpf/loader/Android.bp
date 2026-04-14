@@ -39,7 +39,12 @@ install_symlink {
     required: ["bpfloader"],
     product_variables: {
         debuggable: {
-            required: ["source_apex_version"],
+            required: [
+                "apf_tool",
+                "brcm_apf_tool",
+                "qcom_apf_tool",
+                "source_apex_version",
+            ],
         },
     },
 }
