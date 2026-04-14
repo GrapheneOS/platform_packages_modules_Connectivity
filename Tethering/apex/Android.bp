@@ -19,13 +19,6 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Defaults to enable/disable java targets which uses development APIs. "enabled" may have a
-// different value depending on the branch.
-java_defaults {
-    name: "ConnectivityNextEnableDefaults",
-    enabled: true,
-}
-
 apex {
     name: "com.android.tethering",
     defaults: [

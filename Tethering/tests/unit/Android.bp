@@ -111,10 +111,9 @@ android_test {
     ],
     defaults: [
         "TetheringTestsDefaults",
-        "ConnectivityNextEnableDefaults",
     ],
     static_libs: [
-        "TetheringApiCurrentLib",
+        "TetheringApiStableLib",
     ],
     compile_multilib: "both",
     jarjar_rules: ":TetheringTestsJarJarRules",

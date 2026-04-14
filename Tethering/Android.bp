@@ -93,20 +93,6 @@ java_defaults {
     },
 }
 
-// build tethering static library, used to compile both variants of the tethering.
-android_library {
-    name: "TetheringApiCurrentLib",
-    defaults: [
-        "ConnectivityNextEnableDefaults",
-        "TetheringAndroidLibraryDefaults",
-        "TetheringReleaseTargetSdk",
-    ],
-    apex_available: ["com.android.tethering"],
-    lint: {
-        baseline_filename: "lint-baseline.xml",
-    },
-}
-
 android_library {
     name: "TetheringApiStableLib",
     defaults: [
@@ -206,24 +192,6 @@ android_app {
     use_embedded_native_libs: true,
     privapp_allowlist: ":privapp_allowlist_com.android.tethering",
     preinstall_allowlist: ":preinstalled-packages-com.android.networkstack.tethering.xml",
-    apex_available: ["com.android.tethering"],
-    lint: {
-        error_checks: ["NewApi"],
-    },
-    updatable: true,
-}
-
-android_app {
-    name: "TetheringNext",
-    defaults: [
-        "TetheringAppDefaults",
-        "ConnectivityNextEnableDefaults",
-    ],
-    static_libs: ["TetheringApiCurrentLib"],
-    certificate: "networkstack",
-    manifest: "AndroidManifest.xml",
-    use_embedded_native_libs: true,
-    privapp_allowlist: ":privapp_allowlist_com.android.tethering",
     apex_available: ["com.android.tethering"],
     lint: {
         error_checks: ["NewApi"],
