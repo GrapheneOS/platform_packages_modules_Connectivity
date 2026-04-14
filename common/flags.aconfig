@@ -133,6 +133,13 @@ flag {
     bug: "490028360"
 }
 
+flag {
+    name: "use_new_dns_proxy"
+    namespace: "com_android_tethering"
+    description: "Flag to enable use of Rust-based DNS proxy instead of dnsmasq"
+    bug: "500252905"
+}
+
 #
 # NetworkStats flags
 #
