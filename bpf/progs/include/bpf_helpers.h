@@ -613,6 +613,10 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
                                 min_api, max_api, opt, selinux, pindir)                       \
     VALIDATE_SELINUX_CONTEXT(min_api, selinux);                                               \
     VALIDATE_PIN_DIR(min_api, pindir);                                                        \
+    _Static_assert(!(opt).optional || (KVER_##max_kv).kver <= (KVER_5_10).kver,               \
+                   "optional programs must not be enabled on 5.10+");                         \
+    _Static_assert(!(opt).optional || NETBPFLOAD_##max_api##_VER <= NETBPFLOAD_25Q4_VER,      \
+                   "optional programs must not be enabled on 25Q4+");                         \
     const struct bpf_prog_def SECTION(".android_progs") TYPE##_##NAME##_##VER##_def = {       \
         .type = BPF_PROG_TYPE_##TYPE,                                                         \
         .attach_type = BPF_PROG_ATTACH_TYPE_##TYPE,                                           \
@@ -662,10 +666,6 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
                          BPF_GEN_VER(opt, minKV, minApi), uid, gid, minKV, maxKV, minApi, maxApi, \
                          opt, selinux, pindir)
 
-#define DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, prog_gid, minKV, maxKV, opt) \
-  DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, minKV, maxKV, MINAPI, MAXAPI, opt, \
-                      DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR)
-
 // Programs (here used in the sense of functions/sections) marked optional are allowed to fail
 // to load (for example due to missing kernel patches).
 // The bpfloader will just ignore these failures and continue processing the next section.
@@ -679,9 +679,12 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 
 // programs requiring a kernel version >= min_kv && < max_kv
 #define DEFINE_BPF_PROG_KVER_RANGE(TYPE, NAME, prog_gid, min_kv, max_kv) \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, prog_gid, min_kv, max_kv, MANDATORY)
+    DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, min_kv, max_kv, MINAPI, MAXAPI, MANDATORY, \
+                      DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR)
+
 #define DEFINE_OPTIONAL_BPF_PROG_KVER_RANGE(TYPE, NAME, prog_gid, min_kv, max_kv)  \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, prog_gid, min_kv, max_kv, OPTIONAL)
+    DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, min_kv, max_kv, MINAPI, 25Q4, OPTIONAL, \
+                        DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR)
 
 // programs requiring a kernel version >= min_kv
 #define DEFINE_BPF_PROG_KVER(TYPE, NAME, prog_gid, min_kv) \
