@@ -392,6 +392,8 @@ java_library {
     srcs: [
         "device/com/android/net/module/util/FdEventsReader.java",
         "device/com/android/net/module/util/HandlerUtils.java",
+        "device/com/android/net/module/util/ModuleFlagProvider.java",
+        "device/com/android/net/module/util/OsNoThrowCompat.java",
         "device/com/android/net/module/util/SharedLog.java",
         "framework/com/android/net/module/util/BitUtils.java",
         "framework/com/android/net/module/util/ByteUtils.java",

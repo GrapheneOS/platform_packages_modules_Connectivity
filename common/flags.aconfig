@@ -170,6 +170,13 @@ flag {
     bug: "455999579"
 }
 
+flag {
+    name: "packet_reader_no_throw"
+    namespace: "com_android_tethering"
+    description: "Use NoThrow methods in PacketReader and related classes."
+    bug: "476434241"
+}
+
 #
 # Add other sections with 3 lines of comments to avoid merge conflicts
 #

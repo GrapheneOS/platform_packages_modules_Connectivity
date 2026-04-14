@@ -193,9 +193,9 @@ public class NetlinkMonitor extends PacketReader {
     // TODO: log metrics when ENOBUFS occurs, or even force a disconnect, it will help see how
     // often this error occurs on fields with the associated socket receive buffer size.
     @Override
-    protected boolean handleReadError(ErrnoException e) {
-        logError("readPacket error: ", e);
-        if (e.errno == ENOBUFS) {
+    protected boolean handleReadError(int errno) {
+        logError("readPacket error: " + Os.strerror(errno), null);
+        if (errno == ENOBUFS) {
             Log.wtf(mTag, "Errno: ENOBUFS");
             return false;
         }
