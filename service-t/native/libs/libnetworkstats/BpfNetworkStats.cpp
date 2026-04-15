@@ -85,7 +85,7 @@ static Result<IfaceValue> ifindex2name(const uint32_t ifindex) {
     }
 
     Result<IfaceValue> v = getIfaceIndexNameMap().readValue(ifindex);
-    if (v.ok()) return updateCache(ifindex, v.value());
+    if (v.has_value()) return updateCache(ifindex, v.value());
     IfaceValue iv = {};
     if (!if_indextoname(ifindex, iv.name)) return v;  // v is an error
     getIfaceIndexNameMap().writeValue(ifindex, iv, BPF_ANY);
@@ -106,7 +106,7 @@ void bpfRegisterIface(const char* iface) {
 int bpfGetUidStatsInternal(uid_t uid, StatsValue* stats,
                            const BpfMapRO<uint32_t, StatsValue>& appUidStatsMap) {
     auto statsEntry = appUidStatsMap.readValue(uid);
-    if (!statsEntry.ok()) {
+    if (!statsEntry.has_value()) {
         *stats = {};
         return (statsEntry.error().code() == ENOENT) ? 0 : -statsEntry.error().code();
     }
@@ -130,7 +130,7 @@ int bpfGetIfaceStatsInternal(const char* iface, StatsValue* stats,
                 *stats += value;
             }
         );
-        return res.ok() ? 0 : -res.error().code();
+        return res.has_value() ? 0 : -res.error().code();
     }
 
     // specific iface
@@ -141,32 +141,32 @@ int bpfGetIfaceStatsInternal(const char* iface, StatsValue* stats,
         auto res = ifaceStatsMap.forAll(
             [iface, stats, ifindex2name, &unknownIfaceBytesTotal, &ifaceStatsMap](const uint32_t& key, const StatsValue& value) {
                 Result<IfaceValue> ifname = ifindex2name(key);
-                if (!ifname.ok()) {
+                if (!ifname.has_value()) {
                     maybeLogUnknownIface(key, ifaceStatsMap, key, &unknownIfaceBytesTotal);
                     return;
                 }
                 if (!strcmp(iface, ifname.value().name)) *stats += value;
             }
         );
-        return res.ok() ? 0 : -res.error().code();
+        return res.has_value() ? 0 : -res.error().code();
     }
 
     // Before 5.10 we try to avoid doing readValue unless needed
     auto res = ifaceStatsMap.forAll(
         [iface, stats, ifindex2name, &unknownIfaceBytesTotal, &ifaceStatsMap](const uint32_t& key) {
             Result<IfaceValue> ifname = ifindex2name(key);
-            if (!ifname.ok()) {
+            if (!ifname.has_value()) {
                 maybeLogUnknownIface(key, ifaceStatsMap, key, &unknownIfaceBytesTotal);
                 return;
             }
             if (!strcmp(iface, ifname.value().name)) {
                 Result<StatsValue> statsEntry = ifaceStatsMap.readValue(key);
                 // error shouldn't be possible, if it somehow does, just ignore it and keep going
-                if (statsEntry.ok()) *stats += statsEntry.value();
+                if (statsEntry.has_value()) *stats += statsEntry.value();
             }
         }
     );
-    return res.ok() ? 0 : -res.error().code();
+    return res.has_value() ? 0 : -res.error().code();
 }
 
 int bpfGetIfaceStats(const char* iface, StatsValue* stats) {
@@ -176,7 +176,7 @@ int bpfGetIfaceStats(const char* iface, StatsValue* stats) {
 int bpfGetIfIndexStatsInternal(uint32_t ifindex, StatsValue* stats,
                                const BpfMapRO<uint32_t, StatsValue>& ifaceStatsMap) {
     auto statsEntry = ifaceStatsMap.readValue(ifindex);
-    if (!statsEntry.ok()) {
+    if (!statsEntry.has_value()) {
         *stats = {};
         return (statsEntry.error().code() == ENOENT) ? 0 : -statsEntry.error().code();
     }
@@ -211,7 +211,7 @@ int parseBpfNetworkStatsDetailInternal(std::vector<stats_line>& lines,
     Result<void> res = statsMap.consume(
         [&lines, &unknownIfaceBytesTotal, &ifindex2name, &statsMap](const StatsKey &key, const StatsValue &value) {
             Result<IfaceValue> ifname = ifindex2name(key.ifaceIndex);
-            if (!ifname.ok()) {
+            if (!ifname.has_value()) {
                 // these stats will be lost/deleted
                 maybeLogUnknownIface(key.ifaceIndex, statsMap, key, &unknownIfaceBytesTotal);
                 return;
@@ -244,7 +244,7 @@ int parseBpfNetworkStatsDetailInternal(std::vector<stats_line>& lines,
     //
     // Even if it does somehow fail, whatever we did retrieve is valid data,
     // hence this return code is informational only (mostly for tests)
-    if (!res.ok()) {
+    if (!res.has_value()) {
         ALOGE("failed to consume per uid Stats map for detail traffic stats: %s",
               strerror(res.error().code()));
         return -res.error().code();
@@ -257,7 +257,7 @@ int parseBpfNetworkStatsDetail(std::vector<stats_line>* lines) {
     static BpfMap<StatsKey, StatsValue> statsMapA(STATS_MAP_A_PATH);
     static BpfMap<StatsKey, StatsValue> statsMapB(STATS_MAP_B_PATH);
     auto configuration = configurationMap.readValue(CURRENT_STATS_MAP_CONFIGURATION_KEY);
-    if (!configuration.ok()) {
+    if (!configuration.has_value()) {
         ALOGE("Cannot read the old configuration from map: %s",
               configuration.error().message().c_str());
         return -configuration.error().code();
@@ -294,7 +294,7 @@ int parseBpfNetworkStatsDevInternal(std::vector<stats_line>& lines,
     Result<void> res = statsMap.forAll(
         [&lines, &unknownIfaceBytesTotal, ifindex2name, &statsMap](const uint32_t& key, const StatsValue& value) {
             Result<IfaceValue> ifname = ifindex2name(key);
-            if (!ifname.ok()) {
+            if (!ifname.has_value()) {
                 maybeLogUnknownIface(key, statsMap, key, &unknownIfaceBytesTotal);
                 return;
             }
@@ -306,7 +306,7 @@ int parseBpfNetworkStatsDevInternal(std::vector<stats_line>& lines,
             lines.push_back(populateStatsEntry(fakeKey, value, ifname.value()));
         }
     );
-    if (!res.ok()) {
+    if (!res.has_value()) {
         ALOGE("failed to iterate per uid Stats map for detail traffic stats: %s",
               strerror(res.error().code()));
         return -res.error().code();

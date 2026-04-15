@@ -87,7 +87,7 @@ void maybeLogUnknownIface(int ifaceIndex, const BpfMapRO<Key, StatsValue>& stats
 
     // Are we undercounting enough data to be worth logging?
     auto statsEntry = statsMap.readValue(curKey);
-    if (!statsEntry.ok()) {
+    if (!statsEntry.has_value()) {
         // No data is being undercounted.
         return;
     }

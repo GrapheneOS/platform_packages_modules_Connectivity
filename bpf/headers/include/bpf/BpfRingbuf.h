@@ -93,7 +93,7 @@ class BpfRingbufBase {
   // Full construction that aborts on error (use Create/Init to handle errors).
   BpfRingbufBase(const char *path, size_t value_size)
     : mValueSize(value_size) {
-    if (auto status = Init(path); !status.ok()) {
+    if (auto status = Init(path); !status.has_value()) {
       ALOGE("BpfRingbuf init failed: %s", status.error().message().c_str());
       abort();
     }
@@ -304,7 +304,7 @@ inline Result<int> BpfRingbufBase::ConsumeAll(const std::function<void(const voi
 template <typename Value>
 inline Result<std::unique_ptr<BpfRingbuf<Value>>> BpfRingbuf<Value>::Create(const char *path) {
   auto rb = std::unique_ptr<BpfRingbuf>(new BpfRingbuf);
-  if (auto status = rb->Init(path); !status.ok()) return status.error();
+  if (auto status = rb->Init(path); !status.has_value()) return status.error();
   return rb;
 }
 
@@ -341,7 +341,7 @@ class BpfRingbufSized : public BpfRingbufBase {
 inline base::Result<std::unique_ptr<BpfRingbufSized>>
 BpfRingbufSized::Create(const char* path, size_t value_size) {
   auto rb = std::unique_ptr<BpfRingbufSized>(new BpfRingbufSized(value_size));
-  if (auto status = rb->Init(path); !status.ok()) return status.error();
+  if (auto status = rb->Init(path); !status.has_value()) return status.error();
   return rb;
 }
 

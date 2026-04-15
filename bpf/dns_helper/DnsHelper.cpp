@@ -23,14 +23,14 @@ static android::net::DnsBpfHelper sDnsBpfHelper;
 
 int ADnsHelper_init() {
   auto result = sDnsBpfHelper.init();
-  if (!result.ok()) return -result.error().code();
+  if (!result.has_value()) return -result.error().code();
 
   return 0;
 }
 
 int ADnsHelper_isUidNetworkingBlocked(uid_t uid, bool metered) {
   auto result = sDnsBpfHelper.isUidNetworkingBlocked(uid, metered);
-  if (!result.ok()) return -result.error().code();
+  if (!result.has_value()) return -result.error().code();
 
   // bool -> int conversion.
   return result.value();

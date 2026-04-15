@@ -220,10 +220,10 @@ class BpfMapRO {
     // For all keys in the map call filter() - unless it errors out.
     Result<void> iterate(const function<Result<void>(const Key &)> &filter) const {
         Result<Key> curKey = getFirstKey();
-        while (curKey.ok()) {
+        while (curKey.has_value()) {
             const Result<Key> &nextKey = getNextKey(curKey.value());
             Result<void> status = filter(curKey.value());
-            if (!status.ok()) return status;
+            if (!status.has_value()) return status;
             curKey = nextKey;
         }
         if (curKey.error().code() == ENOENT) return {};
@@ -249,12 +249,12 @@ class BpfMapRO {
     // For all (key, value) pairs in the map call filter() - unless it errors out.
     Result<void> iterate(const function<Result<void>(const Key &, const Value &)> &filter) const {
         Result<Key> curKey = getFirstKey();
-        while (curKey.ok()) {
+        while (curKey.has_value()) {
             const Result<Key> &nextKey = getNextKey(curKey.value());
             Result<Value> curValue = readValue(curKey.value());
-            if (!curValue.ok()) return curValue.error();
+            if (!curValue.has_value()) return curValue.error();
             Result<void> status = filter(curKey.value(), curValue.value());
-            if (!status.ok()) return status;
+            if (!status.has_value()) return status;
             curKey = nextKey;
         }
         if (curKey.error().code() == ENOENT) return {};
@@ -318,7 +318,7 @@ class BpfMapRO {
 
     Result<bool> isEmpty() const {
         auto key = getFirstKey();
-        if (key.ok()) return false;
+        if (key.has_value()) return false;
         if (key.error().code() == ENOENT) return true;
         return key.error();
     }
@@ -331,7 +331,7 @@ class BpfMapRO {
     Result<uint32_t> count() const {
         uint32_t i = 0;
         auto res = forAll([&i](const Key&) { i++; });
-        if (!res.ok()) return res.error();
+        if (!res.has_value()) return res.error();
         return i;
     }
 
@@ -425,7 +425,7 @@ class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
 
                for (uint32_t k = 0; k < umax; ++k) {
                    auto res = writeValue(k, v, BPF_EXIST);
-                   if (!res.ok()) return res.error();
+                   if (!res.has_value()) return res.error();
                }
            }
            return {};
@@ -433,9 +433,9 @@ class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
 
         const Value v = {};
         auto k = getFirstKey();
-        while (k.ok()) {
+        while (k.has_value()) {
             auto res = writeValue(k.value(), v, BPF_EXIST);
-            if (!res.ok()) return res.error();
+            if (!res.has_value()) return res.error();
             k = getNextKey(k.value());
         }
         if (k.error().code() == ENOENT) return {};  // end
@@ -470,9 +470,9 @@ class BpfMap : public BpfMapRW<Key, Value> {
         // fallback path in case of weird error and for pre-5.4 kernels
 
         Result<Value> v = readValue(key);
-        if (!v.ok()) return v;  // most likely ENOENT
+        if (!v.has_value()) return v;  // most likely ENOENT
         Result<void> res = deleteValue(key);
-        if (res.ok()) return v;
+        if (res.has_value()) return v;
         // We already have the data, not clear what to do on delete failure...
         // Let's just log something...
         // (but ignore ENOENT in case we're racing against someone else)
@@ -490,12 +490,12 @@ class BpfMap : public BpfMapRW<Key, Value> {
 
         while (true) {
             auto key = getFirstKey();
-            if (!key.ok()) {
+            if (!key.has_value()) {
                 if (key.error().code() == ENOENT) return {};  // empty: success
                 return key.error();                           // Anything else is an error
             }
             auto res = deleteValue(key.value());
-            if (!res.ok()) {
+            if (!res.has_value()) {
                 // Someone else could have deleted the key, so ignore ENOENT
                 if (res.error().code() == ENOENT) continue;
 #ifdef BPFMAP_VERBOSE
@@ -510,11 +510,11 @@ class BpfMap : public BpfMapRW<Key, Value> {
     Result<void> consume(const std::function<void(const Key&, const Value&)>& f) {
         if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/true, f);
         Result<Key> curKey = getFirstKey();
-        while (curKey.ok()) {
+        while (curKey.has_value()) {
             const Result<Key> &nextKey = getNextKey(curKey.value());
             Result<Value> curValue = readAndDeleteValue(curKey.value());
             // on readAndDelete error (most likely ENOENT due to a delete race) move to next key...
-            if (curValue.ok()) f(curKey.value(), curValue.value());
+            if (curValue.has_value()) f(curKey.value(), curValue.value());
             curKey = nextKey;
         }
         if (curKey.error().code() == ENOENT) return {};

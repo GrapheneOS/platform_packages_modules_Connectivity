@@ -68,7 +68,7 @@ LoopbackEventHandler::GetPoller() {
         auto result = RingbufEventPoller<LoopbackAccessEvent>::Create(
             std::move(callback), std::move(rb));
 
-        if (!result.ok()) {
+        if (!result.has_value()) {
             ALOGE("Failed to create RingbufEventPoller: %s",
                   result.error().message().c_str());
             return nullptr;
