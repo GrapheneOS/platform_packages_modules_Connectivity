@@ -29,7 +29,6 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.app.AppOpsManager;
-import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Looper;
@@ -71,8 +70,6 @@ public class LocalNetEventListenerTest {
     private static final int TEST_TIMEOUT_MS = 5000;
 
     @Mock
-    private Context mContext;
-    @Mock
     private PackageManager mPm;
     @Mock
     private AppOpsManager mAppOpsManager;
@@ -82,9 +79,6 @@ public class LocalNetEventListenerTest {
 
     @Before
     public void setUp() throws Exception {
-        doReturn(mPm).when(mContext).getPackageManager();
-        doReturn(mAppOpsManager).when(mContext).getSystemService(AppOpsManager.class);
-
         mDeps = spy(new Dependencies());
         mPipe = Os.pipe();
         FileDescriptor readEnd = mPipe[0];
@@ -118,7 +112,7 @@ public class LocalNetEventListenerTest {
         doReturn(new int[]{1001, 2002, 1001, 2002, 4444, 5555})
                 .doReturn(new int[]{})
                 .when(mDeps).consumeEvents();
-        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mContext,
+        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), true, false);
         listener.start();
         triggerEvent();
@@ -142,7 +136,7 @@ public class LocalNetEventListenerTest {
         doReturn(new int[]{1001, 2002, 4444, 5555})
                 .doReturn(new int[]{})
                 .when(mDeps).consumeEvents();
-        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mContext,
+        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), false, true);
         listener.start();
         triggerEvent();
@@ -167,7 +161,7 @@ public class LocalNetEventListenerTest {
         doReturn(new int[]{1001, 2002, 4444, 5555})
                 .doReturn(new int[]{})
                 .when(mDeps).consumeEvents();
-        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mContext,
+        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), false, true);
         listener.start();
         triggerEvent();
@@ -181,7 +175,7 @@ public class LocalNetEventListenerTest {
 
     @Test
     public void testLocalNetEventListener_requiresStart() throws Exception {
-        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mContext,
+        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), true, false);
         // Don't start the listener before triggering events.
         triggerEvent();
@@ -190,7 +184,7 @@ public class LocalNetEventListenerTest {
 
     @Test
     public void testLocalNetEventListener_requiresFlagsEnabled() throws Exception {
-        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mContext,
+        LocalNetEventListener listener = new LocalNetEventListener(mDeps, mPm, mAppOpsManager,
                 Looper.getMainLooper(), false, false);
         listener.start();
         triggerEvent();

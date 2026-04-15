@@ -17,6 +17,7 @@
 package com.android.server.net.integrationtests
 
 import android.Manifest.permission
+import android.app.AppOpsManager
 import android.app.usage.NetworkStatsManager
 import android.content.ComponentName
 import android.content.Context
@@ -24,6 +25,7 @@ import android.content.Context.BIND_AUTO_CREATE
 import android.content.Context.BIND_IMPORTANT
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.net.IDnsResolver
@@ -272,7 +274,8 @@ class ConnectivityServiceIntegrationTest {
                     doReturn(PERMISSION_INTERNET).`when`(it).getNetPermForUid(anyInt())
                 }
         override fun getLocalNetEventListener(
-            context: Context?,
+            packageManager: PackageManager?,
+            appOpsManager: AppOpsManager?,
             looper: Looper?,
             metricsEnabled: Boolean,
             noteOpsEnabled: Boolean
