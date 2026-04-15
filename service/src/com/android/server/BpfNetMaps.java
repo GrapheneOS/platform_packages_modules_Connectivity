@@ -1153,7 +1153,7 @@ public class BpfNetMaps {
                 }
             }
         } catch (ErrnoException | ServiceSpecificException e) {
-            Log.e(TAG, "replaceUidChain failed: " + e);
+            Log.e(TAG, "replaceUidChain failed", e);
         }
     }
 
@@ -1298,7 +1298,7 @@ public class BpfNetMaps {
             try {
                 addRule(uid, IIF_MATCH, ifIndex, "addUidInterfaceRules");
             } catch (ServiceSpecificException e) {
-                Log.e(TAG, "addRule failed uid=" + uid + " ifName=" + ifName + ", " + e);
+                Log.e(TAG, "addRule failed uid=" + uid + " ifName=" + ifName, e);
             }
         }
     }
@@ -1324,7 +1324,7 @@ public class BpfNetMaps {
             try {
                 removeRule(uid, IIF_MATCH, "removeUidInterfaceRules");
             } catch (ServiceSpecificException e) {
-                Log.e(TAG, "removeRule failed uid=" + uid + ", " + e);
+                Log.e(TAG, "removeRule failed uid=" + uid, e);
             }
         }
     }
@@ -1430,7 +1430,7 @@ public class BpfNetMaps {
                 try {
                     sUidPermissionMap.deleteEntry(new S32(uid));
                 } catch (ErrnoException e) {
-                    Log.e(TAG, "Failed to remove uid " + uid + " from permission map: " + e);
+                    Log.e(TAG, "Failed to remove uid " + uid + " from permission map", e);
                 }
             }
             return;
@@ -1441,7 +1441,7 @@ public class BpfNetMaps {
                 sUidPermissionMap.updateEntry(new S32(uid), new U8((short) permissions));
             } catch (ErrnoException e) {
                 Log.e(TAG, "Failed to set permission "
-                        + permissions + " to uid " + uid + ": " + e);
+                        + permissions + " to uid " + uid, e);
             }
         }
     }
@@ -1677,7 +1677,7 @@ public class BpfNetMaps {
             removePermissionsIf(uid -> uid % AID_USER_OFFSET == appId);
         } catch (RemoteException | ErrnoException e) {
             Log.e(TAG, "Failed to remove permission for App Id "
-                    + appId + ": " + e);
+                    + appId, e);
         }
     }
 
@@ -1700,7 +1700,7 @@ public class BpfNetMaps {
             removePermissionsIf(uid -> uid / AID_USER_OFFSET == userId);
         } catch (RemoteException | ErrnoException e) {
             Log.e(TAG, "Failed to remove permission for User Id "
-                    + userId + ": " + e);
+                    + userId, e);
         }
     }
 
@@ -1777,7 +1777,7 @@ public class BpfNetMaps {
             }
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to add local network access for localNetAccessKey : "
-                    + localNetAccessKey + ", isAllowed : " + isAllowed);
+                    + localNetAccessKey + ", isAllowed : " + isAllowed, e);
         }
     }
 
@@ -1815,7 +1815,7 @@ public class BpfNetMaps {
             }
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to remove local network access for localNetAccessKey : "
-                    + localNetAccessKey);
+                    + localNetAccessKey, e);
         }
     }
 
@@ -1854,7 +1854,7 @@ public class BpfNetMaps {
             return value == null || value.val;
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to find local network access configuration for "
-                    + "localNetAccessKey : " + localNetAccessKey);
+                    + "localNetAccessKey : " + localNetAccessKey, e);
         }
         return true;
     }
@@ -1900,7 +1900,7 @@ public class BpfNetMaps {
         try {
             sLocalNetBlockedUidMap.updateEntry(new U32(uid), new Bool(true));
         } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to add local network blocked for uid : " + uid);
+            Log.e(TAG, "Failed to add local network blocked for uid : " + uid, e);
         }
     }
 
@@ -1916,7 +1916,7 @@ public class BpfNetMaps {
             return value == null ? false : value.val;
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to find uid(" + uid
-                    + ") is present in local network blocked map");
+                    + ") is present in local network blocked map", e);
         }
         return false;
     }
@@ -1931,7 +1931,7 @@ public class BpfNetMaps {
         try {
             sLocalNetBlockedUidMap.deleteEntry(new U32(uid));
         } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to remove uid(" + uid + ") from local network blocked map");
+            Log.e(TAG, "Failed to remove uid(" + uid + ") from local network blocked map", e);
         }
     }
 
@@ -1957,7 +1957,7 @@ public class BpfNetMaps {
             }
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to add local network access for uid: " + uid + " on ifIndex: "
-                    + ifIndex);
+                    + ifIndex, e);
         }
     }
 
@@ -1983,7 +1983,7 @@ public class BpfNetMaps {
             }
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to remove local network access for uid: " + uid + " on ifIndex: "
-                    + ifIndex);
+                    + ifIndex, e);
         }
     }
 
@@ -2003,7 +2003,7 @@ public class BpfNetMaps {
                 incrementLnpGenerationId(false);
             }
         } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to add local network access for key: " + key);
+            Log.e(TAG, "Failed to add local network access for key: " + key, e);
         }
     }
 
@@ -2050,7 +2050,7 @@ public class BpfNetMaps {
             final U8 permissions = sUidPermissionMap.getValue(new S32(appId));
             return permissions != null ? permissions.val : TRAFFIC_PERMISSION_INTERNET;
         } catch (ErrnoException e) {
-            Log.wtf(TAG, "Failed to get permission for uid: " + uid);
+            Log.wtf(TAG, "Failed to get permission for uid: " + uid, e);
             return TRAFFIC_PERMISSION_INTERNET;
         }
     }
@@ -2078,7 +2078,7 @@ public class BpfNetMaps {
                 (chunk[getIndex(uid)] >> getShift(uid)) & UID_PERMISSION_MASK);
         }
         catch (ErrnoException e) {
-            Log.wtf(TAG, "Failed to get chunk permission for uid: " + uid);
+            Log.wtf(TAG, "Failed to get chunk permission for uid: " + uid, e);
             return PERMISSION_BIT_NONE;
         }
     }
@@ -2124,7 +2124,7 @@ public class BpfNetMaps {
                     new IngressDiscardValue(ifIndex, ifIndex));
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to set ingress discard rule for " + address + "("
-                    + iface + "), " + e);
+                    + iface + ")", e);
         }
     }
 
@@ -2139,7 +2139,7 @@ public class BpfNetMaps {
         try {
             sIngressDiscardMap.deleteEntry(new IngressDiscardKey(address));
         } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to remove ingress discard rule for " + address + ", " + e);
+            Log.e(TAG, "Failed to remove ingress discard rule for " + address, e);
         }
     }
 
@@ -2227,7 +2227,7 @@ public class BpfNetMaps {
                     isUidMigrationEnabled()
                             ? getAppidPermissionCount() : getMapSize(sUidPermissionMap)));
         } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to pull NETWORK_BPF_MAP_INFO atom: " + e);
+            Log.e(TAG, "Failed to pull NETWORK_BPF_MAP_INFO atom", e);
             return StatsManager.PULL_SKIP;
         }
         return StatsManager.PULL_SUCCESS;
