@@ -437,6 +437,7 @@ import com.android.server.connectivity.QosCallbackTracker;
 import com.android.server.connectivity.QuicConnectionCloser;
 import com.android.server.connectivity.UidRangeUtils;
 import com.android.server.connectivity.VpnNetworkPreferenceInfo;
+import com.android.server.connectivity.proxy.MultiProxyTracker;
 import com.android.server.connectivity.wear.CompanionDeviceManagerProxyService;
 
 import libcore.io.IoUtils;
@@ -1637,6 +1638,13 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return SdkUtil.isAtLeast26Q2();
         }
 
+        /**
+         * Whether the multi-network proxy system is enabled.
+         */
+        public boolean isMultiProxyEnabled() {
+            return com.android.tethering.flags.Flags.enableMultiProxySystem();
+        }
+
         /** Get SystemClock.elapsedRealtime() */
         public long getElapsedRealtime() {
             return SystemClock.elapsedRealtime();
@@ -1685,11 +1693,20 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         /**
-         * @see ProxyTracker
+         * @return a legacy ProxyTracker.
          */
         public IProxyTracker makeProxyTracker(@NonNull Context context,
                 @NonNull Handler connServiceHandler) {
+            // This is the legacy proxytracker
             return new ProxyTracker(context, connServiceHandler, EVENT_PAC_PROXY_HAS_CHANGED);
+        }
+
+        /**
+         * @return a MultiProxyTracker.
+         */
+        public IProxyTracker makeMultiProxyTracker(@NonNull Context context,
+                @NonNull Handler connServiceHandler) {
+            return new MultiProxyTracker(context, connServiceHandler);
         }
 
         /**
@@ -2290,7 +2307,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mStatsManager = mContext.getSystemService(NetworkStatsManager.class);
         mPolicyManager = mContext.getSystemService(NetworkPolicyManager.class);
         mDnsResolver = Objects.requireNonNull(dnsresolver, "missing IDnsResolver");
-        mProxyTracker = mDeps.makeProxyTracker(mContext, mHandler);
+
+        boolean multiProxyEnabled =
+                mDeps.isMultiProxyEnabled()
+                        && mResources.get().getBoolean(R.bool.config_enable_multi_proxy_system);
+        mProxyTracker = multiProxyEnabled
+                ? mDeps.makeMultiProxyTracker(mContext, mHandler)
+                : mDeps.makeProxyTracker(mContext, mHandler);
+
         if (mDeps.isAtLeastB()) {
             mLocalNetEventListener = mDeps.getLocalNetEventListener(
                     mContext,
