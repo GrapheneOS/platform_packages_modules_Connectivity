@@ -185,6 +185,7 @@ import static com.android.testutils.HandlerUtils.visibleOnHandlerThread;
 import static com.android.testutils.HandlerUtils.waitForIdleSerialExecutor;
 import static com.android.testutils.MiscAsserts.assertContainsAll;
 import static com.android.testutils.MiscAsserts.assertContainsExactly;
+import static com.android.testutils.MiscAsserts.assertContainsStringsExactly;
 import static com.android.testutils.MiscAsserts.assertEmpty;
 import static com.android.testutils.MiscAsserts.assertLength;
 import static com.android.testutils.MiscAsserts.assertRunsInAtMost;
@@ -222,6 +223,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -438,6 +440,7 @@ import com.android.testutils.FunctionalUtils.Function3;
 import com.android.testutils.FunctionalUtils.ThrowingConsumer;
 import com.android.testutils.FunctionalUtils.ThrowingRunnable;
 import com.android.testutils.HandlerUtils;
+import com.android.testutils.ParcelUtils;
 import com.android.testutils.TestableNetworkCallback;
 import com.android.testutils.TestableNetworkCallback.Event;
 import com.android.testutils.TestableNetworkOfferCallback;
@@ -629,6 +632,8 @@ public class ConnectivityServiceTest {
     @Mock INetworkManagementService mNetworkManagementService;
     @Mock NetworkStatsManager mStatsManager;
     @Mock IDnsResolver mMockDnsResolver;
+    private final ArrayTrackRecord<ResolverParamsParcel>.ReadHead mCapturedResolverConfigs =
+            new ArrayTrackRecord<ResolverParamsParcel>().newReadHead();
     @Mock INetd mMockNetd;
     @Mock NetworkStackClientBase mNetworkStack;
     @Mock PackageManager mPackageManager;
@@ -668,9 +673,6 @@ public class ConnectivityServiceTest {
     // underlying binder calls.
     final IBatteryStats mIBatteryStats = mock(IBatteryStats.class);
     final BatteryStatsManager mBatteryStatsManager = new BatteryStatsManager(mIBatteryStats);
-
-    private ArgumentCaptor<ResolverParamsParcel> mResolverParamsParcelCaptor =
-            ArgumentCaptor.forClass(ResolverParamsParcel.class);
 
     // This class exists to test bindProcessToNetwork and getBoundNetworkForProcess. These methods
     // do not go through ConnectivityService but talk to netd directly, so they don't automatically
@@ -1946,6 +1948,15 @@ public class ConnectivityServiceTest {
                 .getSupportedKeepalives(mServiceContext);
         mAutoOnOffKeepaliveDependencies =
                 new AutomaticOnOffKeepaliveTrackerDependencies(mServiceContext);
+
+        // setResolverConfiguration reuses parcel instances over time, since they are sent over
+        // Binder so copying the object is not necessary. But for tests they need to be captured and
+        // copied when the call happens, otherwise mockito verify may see modified instances.
+        doAnswer(inv -> {
+            mCapturedResolverConfigs.add(ParcelUtils.parcelingRoundTrip(inv.getArgument(0)));
+            return null;
+        }).when(mMockDnsResolver).setResolverConfiguration(any());
+
         mService = new ConnectivityService(mServiceContext,
                 mMockDnsResolver,
                 mock(IpConnectivityLog.class),
@@ -2668,6 +2679,12 @@ public class ConnectivityServiceTest {
         // Test getAllNetworks()
         assertEmpty(mCm.getAllNetworks());
         assertEmpty(mCm.getAllNetworkStateSnapshots());
+    }
+
+    private ResolverParamsParcel verifyResolverParamsSent() {
+        final ResolverParamsParcel params = mCapturedResolverConfigs.poll(0L, p -> true);
+        assertNotNull(params);
+        return params;
     }
 
     /**
@@ -8588,28 +8605,27 @@ public class ConnectivityServiceTest {
             verify(mMockDnsResolver, times(1)).createNetworkCache(netId);
         }
         verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(any());
+        // Initial DNS push during connection
+        ResolverParamsParcel resolverParamsOne = verifyResolverParamsSent();
+        assertEquals(0, resolverParamsOne.servers.length);
+        ResolverParamsParcel resolverParamsTwo = verifyResolverParamsSent();
+        assertEquals(0, resolverParamsTwo.servers.length);
 
-        verifyNoMoreInteractions(mMockDnsResolver);
-        reset(mMockDnsResolver);
+        assertNull(mCapturedResolverConfigs.peek());
 
         cellLp.addDnsServer(InetAddress.getByName("2001:db8::1"));
         mCellAgent.sendLinkProperties(cellLp);
         waitForIdle();
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        ResolverParamsParcel resolvrParams = mResolverParamsParcelCaptor.getValue();
+        ResolverParamsParcel resolvrParams = verifyResolverParamsSent();
         assertEquals(1, resolvrParams.servers.length);
         assertTrue(CollectionUtils.contains(resolvrParams.servers, "2001:db8::1"));
         // Opportunistic mode.
         assertTrue(CollectionUtils.contains(resolvrParams.tlsServers, "2001:db8::1"));
-        reset(mMockDnsResolver);
 
         cellLp.addDnsServer(InetAddress.getByName("192.0.2.1"));
         mCellAgent.sendLinkProperties(cellLp);
         waitForIdle();
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
@@ -8617,7 +8633,6 @@ public class ConnectivityServiceTest {
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
 
         final String TLS_SPECIFIER = "tls.example.com";
         final String TLS_SERVER6 = "2001:db8:53::53";
@@ -8627,13 +8642,10 @@ public class ConnectivityServiceTest {
                 new PrivateDnsConfig(TLS_SPECIFIER, TLS_IPS).toParcel());
 
         waitForIdle();
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
     }
 
     @Test
@@ -8648,11 +8660,8 @@ public class ConnectivityServiceTest {
         mWiFiAgent.connect(false);
         callback.expectAvailableCallbacksUnvalidated(mWiFiAgent);
         verify(mMockDnsResolver, times(1)).createNetworkCache(eq(mWiFiAgent.getNetwork().netId));
-        verify(mMockDnsResolver, times(2)).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        final ResolverParamsParcel resolverParams = mResolverParamsParcelCaptor.getValue();
+        final ResolverParamsParcel resolverParams = verifyResolverParamsSent();
         assertContainsExactly(resolverParams.transportTypes, TRANSPORT_WIFI);
-        reset(mMockDnsResolver);
     }
 
     @Test
@@ -8732,9 +8741,7 @@ public class ConnectivityServiceTest {
         if (!mService.shouldCreateNetworksImmediately(mCellAgent.getNetworkCapabilities())) {
             verify(mMockDnsResolver, times(1)).createNetworkCache(netId);
         }
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        ResolverParamsParcel resolvrParams = mResolverParamsParcelCaptor.getValue();
+        ResolverParamsParcel resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
@@ -8742,8 +8749,7 @@ public class ConnectivityServiceTest {
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        verifyNoMoreInteractions(mMockDnsResolver);
-        reset(mMockDnsResolver);
+        assertNull(mCapturedResolverConfigs.peek());
         cellNetworkCallback.expect(AVAILABLE, mCellAgent);
         cellNetworkCallback.expect(NETWORK_CAPS_UPDATED, mCellAgent);
         Event.LinkPropertiesChanged cbi = cellNetworkCallback.expect(
@@ -8754,26 +8760,20 @@ public class ConnectivityServiceTest {
         assertNull(cbi.getLp().getPrivateDnsServerName());
 
         setPrivateDnsSettings(PRIVATE_DNS_MODE_OFF, "ignored.example.com");
-        verify(mMockDnsResolver, times(1)).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
         cellNetworkCallback.assertNoCallback();
 
         setPrivateDnsSettings(PRIVATE_DNS_MODE_OPPORTUNISTIC, "ignored.example.com");
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
         cellNetworkCallback.assertNoCallback();
 
         setPrivateDnsSettings(PRIVATE_DNS_MODE_PROVIDER_HOSTNAME, "strict.example.com");
@@ -11256,6 +11256,11 @@ public class ConnectivityServiceTest {
         waitForIdle();
 
         expectNativeNetworkCreated(cellNetId, INetd.PERMISSION_NONE, MOBILE_IFNAME);
+        // Initial DNS push during connection
+        ResolverParamsParcel resolverParams = verifyResolverParamsSent();
+        assertEquals(0, resolverParams.servers.length);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
+
         assertRoutesAdded(cellNetId, ipv6Subnet, ipv6Default);
         final ArrayTrackRecord<ReportedInterfaces>.ReadHead readHead =
                 mDeps.mReportedInterfaceHistory.newReadHead();
@@ -11275,7 +11280,8 @@ public class ConnectivityServiceTest {
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent);
         assertRoutesAdded(cellNetId, ipv4Subnet);
         verify(mMockDnsResolver, times(1)).stopPrefix64Discovery(cellNetId);
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(any());
+        // IPv4 address update does not trigger a DNS push because servers/interfaces did not change
+        assertNull(mCapturedResolverConfigs.peek());
 
         // Make sure BatteryStats was not told about any v4- interfaces, as none should have
         // come online yet.
@@ -11285,10 +11291,12 @@ public class ConnectivityServiceTest {
 
         verifyNoMoreInteractions(mMockNetd);
         verifyNoMoreInteractions(mClatCoordinator);
+        // setResolverConfiguration is verified via verifyResolverParamsSent
+        verify(mMockDnsResolver, atLeast(0)).setResolverConfiguration(any());
         verifyNoMoreInteractions(mMockDnsResolver);
         reset(mMockNetd);
         reset(mClatCoordinator);
-        reset(mMockDnsResolver);
+        clearInvocations(mMockDnsResolver);
         doReturn(getClatInterfaceConfigParcel(myIpv4)).when(mMockNetd)
                 .interfaceGetCfg(CLAT_MOBILE_IFNAME);
 
@@ -11318,6 +11326,12 @@ public class ConnectivityServiceTest {
         assertEquals(makeClatLinkProperties(myIpv4), stackedLps.get(0));
         assertRoutesAdded(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface addition triggers another DNS push with the new interface.
+        resolverParams = verifyResolverParamsSent();
+        assertEquals(0, resolverParams.servers.length);
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
+
         // Change trivial linkproperties and see if stacked link is preserved.
         cellLp.addDnsServer(InetAddress.getByName("8.8.8.8"));
         mCellAgent.sendLinkProperties(cellLp);
@@ -11328,11 +11342,11 @@ public class ConnectivityServiceTest {
         assertNotEquals(stackedLpsAfterChange, Collections.EMPTY_LIST);
         assertEquals(makeClatLinkProperties(myIpv4), stackedLpsAfterChange.get(0));
 
-        verify(mMockDnsResolver, times(1)).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        ResolverParamsParcel resolvrParams = mResolverParamsParcelCaptor.getValue();
-        assertEquals(1, resolvrParams.servers.length);
-        assertTrue(CollectionUtils.contains(resolvrParams.servers, "8.8.8.8"));
+        // DNS server update triggers another push with stacked interface.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
 
         for (final LinkProperties stackedLp : stackedLpsAfterChange) {
             assertNotNull(readHead.poll(TIMEOUT_MS, ri -> ri.contentEquals(mServiceContext,
@@ -11352,6 +11366,10 @@ public class ConnectivityServiceTest {
         verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
         assertRoutesRemoved(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkRemoveInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface removal (due to clatd stop) triggers a DNS push. interfaceNames back to 1.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
 
         verifyClatdStart(null /* inOrder */, MOBILE_IFNAME, cellNetId,
                 kOtherNat64Prefix.toString());
@@ -11362,6 +11380,11 @@ public class ConnectivityServiceTest {
                 cb -> cb.getLp().getStackedLinks().size() == 1);
         assertRoutesAdded(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface addition triggers another DNS push. interfaceNames back to 2.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
         reset(mMockNetd);
         reset(mClatCoordinator);
 
@@ -11374,6 +11397,11 @@ public class ConnectivityServiceTest {
         assertRoutesAdded(cellNetId, ipv4Subnet);
         verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
         verify(mMockDnsResolver, times(1)).stopPrefix64Discovery(cellNetId);
+        // Then LinkProperties change (losing stacked link) triggers a push.
+        // It also now has an IPv4 address and "8.8.8.8" DNS server.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
 
         // As soon as stop is called, the linkproperties lose the stacked interface.
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent);
@@ -11395,10 +11423,12 @@ public class ConnectivityServiceTest {
 
         verifyNoMoreInteractions(mMockNetd);
         verifyNoMoreInteractions(mClatCoordinator);
+        // setResolverConfiguration is verified via verifyResolverParamsSent
+        verify(mMockDnsResolver, atLeast(0)).setResolverConfiguration(any());
         verifyNoMoreInteractions(mMockDnsResolver);
         reset(mMockNetd);
         reset(mClatCoordinator);
-        reset(mMockDnsResolver);
+        clearInvocations(mMockDnsResolver);
         doReturn(getClatInterfaceConfigParcel(myIpv4)).when(mMockNetd)
                 .interfaceGetCfg(CLAT_MOBILE_IFNAME);
 
@@ -11415,6 +11445,12 @@ public class ConnectivityServiceTest {
         mCellAgent.sendLinkProperties(cellLp);
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent);
         assertRoutesRemoved(cellNetId, ipv4Subnet);  // Directly-connected routes auto-added.
+
+        // DNS server removal triggers a push first.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
+        // Then prefix discovery is started.
         verify(mMockDnsResolver, times(1)).startPrefix64Discovery(cellNetId);
         mService.mResolverUnsolEventCallback.onNat64PrefixEvent(makeNat64PrefixEvent(
                 cellNetId, PREFIX_OPERATION_ADDED, kNat64PrefixString, 96));
@@ -11428,6 +11464,11 @@ public class ConnectivityServiceTest {
                         && cb.getLp().getNat64Prefix() != null);
         assertRoutesAdded(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface addition triggers another DNS push with interfaceNames 2.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
 
         if (mDeps.isAtLeastU()) {
             verifyWakeupModifyInterface(CLAT_MOBILE_IFNAME, true);
@@ -11443,6 +11484,11 @@ public class ConnectivityServiceTest {
 
         // Stop has no effect because clat is already stopped.
         verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
+        // NAT64 prefix removal triggers a push. interfaceNames back to 1.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
+
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent,
                 cb -> cb.getLp().getStackedLinks().size() == 0);
         verify(mMockNetd, times(1)).networkRemoveInterface(cellNetId, CLAT_MOBILE_IFNAME);
@@ -11487,6 +11533,10 @@ public class ConnectivityServiceTest {
         verify(mMockNetd, times(1)).networkCreate(nativeNetworkConfigPhysical(cellNetId,
                 INetd.PERMISSION_NONE));
         assertRoutesAdded(cellNetId, ipv6Subnet, ipv6Default);
+        // Initial DNS push.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
 
         // Clatd is started and clat iface comes up. Expect stacked link to be added.
         verifyClatdStart(null /* inOrder */, MOBILE_IFNAME, cellNetId, kNat64Prefix.toString());
@@ -11495,6 +11545,11 @@ public class ConnectivityServiceTest {
                 cb -> cb.getLp().getStackedLinks().size() == 1
                         && cb.getLp().getNat64Prefix().equals(kNat64Prefix));
         verify(mMockNetd).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // Stacked interface addition triggers another DNS push.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
         // assertRoutesAdded sees all calls since last mMockNetd reset, so expect IPv6 routes again.
         assertRoutesAdded(cellNetId, ipv6Subnet, ipv6Default, stackedDefault);
 
