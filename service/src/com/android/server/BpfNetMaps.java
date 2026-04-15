@@ -511,7 +511,7 @@ public class BpfNetMaps {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private static IBpfMap<U32, Bool> getLocalNetBlockedUidMap() {
         try {
             return SingleWriterBpfMap.getSingleton(LOCAL_NET_BLOCKED_UID_MAP_PATH,
@@ -587,7 +587,7 @@ public class BpfNetMaps {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private static IBpfMap<LocalNetAccessKey, Bool> getLocalNetAccessMap() {
         try {
             return SingleWriterBpfMap.getSingleton(LOCAL_NET_ACCESS_MAP_PATH,
@@ -1747,7 +1747,7 @@ public class BpfNetMaps {
      * @param remotePort src/dst port for ingress/egress
      * @param isAllowed is the local network call allowed or blocked.
      */
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void addLocalNetAccess(final int lpmBitlen, @Nullable final String iface,
             final InetAddress address, final int protocol, final int remotePort,
             final boolean isAllowed) {
@@ -1789,7 +1789,7 @@ public class BpfNetMaps {
      * @param protocol required for longest match in special cases
      * @param remotePort src/dst port for ingress/egress
      */
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void removeLocalNetAccess(final int lpmBitlen, @Nullable final String iface,
             final InetAddress address, final int protocol, final int remotePort) {
         throwIfPre25Q2("removeLocalNetAccess is not available on pre-B devices");
@@ -1829,7 +1829,7 @@ public class BpfNetMaps {
      * @return false if the configuration is disallowed, true if the configuration is absent i.e. it
      * is not local network or if configuration is allowed like local dns servers.
      */
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public boolean getLocalNetAccess(final int lpmBitlen, @Nullable final String iface,
             final InetAddress address, final int protocol, final int remotePort) {
         throwIfPre25Q2("getLocalNetAccess is not available on pre-B devices");
@@ -1894,7 +1894,7 @@ public class BpfNetMaps {
      * Add uid to local_net_blocked_uid map.
      * @param uid application uid that needs to block local network calls.
      */
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void addUidToLocalNetBlockMap(final int uid) {
         throwIfPre25Q2("addUidToLocalNetBlockMap is not available on pre-B devices");
         try {
@@ -1908,7 +1908,7 @@ public class BpfNetMaps {
      * True if local network calls are blocked for application.
      * @param uid application uid that needs check if local network calls are blocked.
      */
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public boolean isUidBlockedFromUsingLocalNetwork(final int uid) {
         throwIfPre25Q2("isUidBlockedFromUsingLocalNetwork is not available on pre-B devices");
         try {
@@ -1925,7 +1925,7 @@ public class BpfNetMaps {
      * Remove uid from local_net_blocked_uid map(if present).
      * @param uid application uid that needs check if local network calls are blocked.
      */
-    @RequiresApi(Build.VERSION_CODES.CUR_DEVELOPMENT)
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void removeUidFromLocalNetBlockMap(final int uid) {
         throwIfPre25Q2("removeUidFromLocalNetBlockMap is not available on pre-B devices");
         try {
