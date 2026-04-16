@@ -35,25 +35,20 @@ import android.net.netd.aidl.NativeUidRangeConfig
 import android.os.Build
 import android.os.Process
 import android.util.Range
-import com.android.net.module.util.ArrayTrackRecord
 import com.android.server.connectivity.ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN
 import com.android.server.connectivity.ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B
 import com.android.testutils.ConnectivityModuleTest
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.parcelingRoundTrip
 import com.android.tethering.mainline.beta.Flags.FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.argThat
 import org.mockito.ArgumentMatchers.eq
-import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 
 private const val DNS_ADDR = "8.8.8.8"
 private const val IPV4_ADDR = "192.168.2.1"
@@ -151,11 +146,8 @@ class CSNetworkAgentTest : CSTest() {
             transport: Int,
             expectEarlyLinkPropertiesUpdate: Boolean
     ) {
-        val capturedResolverConfigs = ArrayTrackRecord<ResolverParamsParcel>().newReadHead()
-        doAnswer { inv ->
-            capturedResolverConfigs.add(inv.getArgument<ResolverParamsParcel>(0).copy())
-            null
-        }.`when`(dnsResolver).setResolverConfiguration(any())
+        val netdInOrder = inOrder(netd)
+        val resolverInOrder = inOrder(dnsResolver)
 
         val nc = defaultNc()
                 .addTransportType(transport)
@@ -185,7 +177,6 @@ class CSNetworkAgentTest : CSTest() {
         val agent = Agent(nc = nc, lp = lp)
         agent.connect()
 
-        val netdInOrder = inOrder(netd)
         netdInOrder.verify(netd).networkCreate(argThat { it.netId == agent.network.netId })
         netdInOrder.verify(netd).networkAddRouteParcel(
                 eq(agent.network.netId),
@@ -198,29 +189,27 @@ class CSNetworkAgentTest : CSTest() {
 
         if (expectEarlyLinkPropertiesUpdate) {
             // Update the DNS without the TLS servers because the private DNS hasn't been set.
-            assertNotNull(capturedResolverConfigs.poll(0L) {
-                it.netId == agent.network.netId &&
-                it.servers.any { s -> s == DNS_ADDR } &&
-                it.tlsServers.isEmpty()
-            })
+            resolverInOrder.verify(dnsResolver).setResolverConfiguration(
+                    argThat { it: ResolverParamsParcel ->
+                        it.netId == agent.network.netId &&
+                        it.servers.any { server -> server == DNS_ADDR } &&
+                        it.tlsServers.isEmpty() }
+            )
             // The private DNS has been set. Update the DNS again with the TLS servers.
-            assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS) {
-                it.netId == agent.network.netId &&
-                it.servers.any { s -> s == DNS_ADDR } &&
-                it.tlsServers.any { s -> s == DNS_ADDR }
-            })
+            resolverInOrder.verify(dnsResolver).setResolverConfiguration(
+                    argThat {
+                        it.netId == agent.network.netId &&
+                        it.servers.any { server -> server == DNS_ADDR } &&
+                        it.tlsServers.any { server -> server == DNS_ADDR }}
+            )
         } else {
             // Update the DNS with the TLS servers because the private DNS has been set.
-            // For non-VPN, there is only one push because LinkProperties are applied after
-            // the per-network private DNS config is set.
-            assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS) {
-                it.netId == agent.network.netId &&
-                it.servers.any { s -> s == DNS_ADDR } &&
-                it.tlsServers.any { s -> s == DNS_ADDR }
-            })
-            assertNull(capturedResolverConfigs.poll(0L))
+            resolverInOrder.verify(dnsResolver, times(1)).setResolverConfiguration(
+                    argThat {
+                        it.netId == agent.network.netId &&
+                        it.servers.any { server -> server == DNS_ADDR } &&
+                        it.tlsServers.any { server -> server == DNS_ADDR }}
+            )
         }
     }
 }
-
-private fun ResolverParamsParcel.copy(): ResolverParamsParcel = parcelingRoundTrip(this)
