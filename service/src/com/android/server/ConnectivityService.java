@@ -5909,7 +5909,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // in order to restart a validation pass from within netd.
         final PrivateDnsConfig cfg = mDnsManager.getPrivateDnsConfig();
         if (cfg.inOpportunisticMode()) {
-            mDnsManager.forceRestartPrivateDnsValidation(nai.network.netId);
+            mDnsManager.forceRestartPrivateDnsValidation(nai.network.netId, nai.linkProperties);
         }
     }
 
