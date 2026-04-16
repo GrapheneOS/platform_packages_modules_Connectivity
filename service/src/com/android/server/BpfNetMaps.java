@@ -2012,7 +2012,7 @@ public class BpfNetMaps {
      */
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void removeLocalNetHostAllowlistForInterface(final int ifIndex) {
-        throwIfPre25Q2("removeLocalNetHostAllowlistForUid is not available on pre-B devices");
+        throwIfPre25Q2("removeLocalNetHostAllowlistForInterface is not available on pre-B devices");
         try {
             synchronized (sLocalNetAccessLock) {
                 incrementLnpGenerationId(true);
