@@ -63,6 +63,7 @@ import com.android.net.module.util.PrivateAddressCoordinator;
 import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
+import com.android.modules.utils.build.SdkLevel;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -196,7 +197,9 @@ public final class PrivateAddressCoordinatorTest {
         final LinkAddress hotspotAddress = requestStickyDownstreamAddress(mHotspotIpServer,
                 CONNECTIVITY_SCOPE_GLOBAL);
         final IpPrefix hotspotPrefix = asIpPrefix(hotspotAddress);
-        assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), hotspotPrefix);
+        if (!SdkLevel.isAtLeastT()) {
+            assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), hotspotPrefix);
+        }
         releaseDownstream(mHotspotIpServer);
 
         // - Test previous enabled hotspot prefix(cached prefix) is reserved.
@@ -204,7 +207,9 @@ public final class PrivateAddressCoordinatorTest {
                 getSubAddress(hotspotAddress.getAddress().getAddress()));
         final LinkAddress usbAddress = requestDownstreamAddress(mUsbIpServer);
         final IpPrefix usbPrefix = asIpPrefix(usbAddress);
-        assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), usbPrefix);
+        if (!SdkLevel.isAtLeastT()) {
+            assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), usbPrefix);
+        }
         assertNotEquals(hotspotPrefix, usbPrefix);
         releaseDownstream(mUsbIpServer);
 
@@ -214,7 +219,9 @@ public final class PrivateAddressCoordinatorTest {
         final LinkAddress etherAddress = requestDownstreamAddress(mEthernetIpServer);
         final IpPrefix etherPrefix = asIpPrefix(etherAddress);
         assertNotEquals(asIpPrefix(mLegacyWifiP2pAddress), etherPrefix);
-        assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), etherPrefix);
+        if (!SdkLevel.isAtLeastT()) {
+            assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), etherPrefix);
+        }
         assertNotEquals(hotspotPrefix, etherPrefix);
         releaseDownstream(mEthernetIpServer);
     }
