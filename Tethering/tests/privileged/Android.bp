@@ -35,7 +35,6 @@ android_test {
     name: "TetheringPrivilegedTests",
     defaults: [
         "TetheringPrivilegedTestsJniDefaults",
-        "ConnectivityNextEnableDefaults",
     ],
     srcs: [
         "src/**/*.java",
@@ -50,7 +49,7 @@ android_test {
     static_libs: [
         "androidx.test.rules",
         "net-tests-utils",
-        "TetheringApiCurrentLib",
+        "TetheringApiStableLib",
     ],
     compile_multilib: "both",
     min_sdk_version: "31",
