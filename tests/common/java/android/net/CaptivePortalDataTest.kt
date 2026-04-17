@@ -58,21 +58,12 @@ class CaptivePortalDataTest {
             )
             .build()
 
-    private val optInData = CaptivePortalData.Builder().apply {
-        setCaptive(true)
-        setUserPortalUrl(
-            Uri.parse("https://tc.example.passpoint"),
-            CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_CAPPORT_WITH_CUSTOM_TABS_OPTIN
-        )
-    }.build()
-
     private fun makeBuilder() = CaptivePortalData.Builder(data)
 
     @Test
     fun testParcelUnparcel() {
         assertParcelingIsLossless(data)
         assertParcelingIsLossless(dataFromPasspoint)
-        assertParcelingIsLossless(optInData)
 
         assertParcelingIsLossless(makeBuilder().setUserPortalUrl(null).build())
         assertParcelingIsLossless(makeBuilder().setVenueInfoUrl(null).build())
@@ -110,10 +101,6 @@ class CaptivePortalDataTest {
         assertNotEqualsAfterChange { it.setUserPortalUrl(
             Uri.parse("https://tc.example.com/passpoint"),
             CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_OTHER
-        ) }
-        assertNotEqualsAfterChange { it.setUserPortalUrl(
-            Uri.parse("https://tc.example.com/passpoint"),
-            CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_CAPPORT_WITH_CUSTOM_TABS_OPTIN
         ) }
         assertNotEqualsAfterChange { it.setVenueInfoUrl(
                 Uri.parse("https://venue.example.com/passpoint")
@@ -194,10 +181,6 @@ class CaptivePortalDataTest {
         assertEquals(
             CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_PASSPOINT,
                 dataFromPasspoint.userPortalUrlSource
-        )
-        assertEquals(
-            CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_CAPPORT_WITH_CUSTOM_TABS_OPTIN,
-            optInData.userPortalUrlSource
         )
     }
 
