@@ -1353,7 +1353,7 @@ static bool loadAllObjects() {
     // b/494690861: funcs may trigger Real-time Kernel Protection (RKP)
     bool funcs = isAtLeast26Q2 && isAtLeastKernelVersion(6, 6, 118);
     if (funcs) {
-        if (!loadObject(BPFROOT "offload@funcs.o", /*libbpf*/false)) return false;
+        if (!loadObject(BPFROOT "offload@funcs.o")) return false;
         if (!loadObject(BPFROOT "test@funcs.o")) return false;
         if (!loadObject(BPFROOT "clatd@funcs.o")) return false;
         if (!loadObject(BPFROOT "dscpPolicy@funcs.o")) return false;
