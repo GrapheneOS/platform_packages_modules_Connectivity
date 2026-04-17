@@ -1359,7 +1359,8 @@ static bool loadAllObjects() {
         if (!loadObject(BPFROOT "dscpPolicy@funcs.o")) return false;
         if (!loadObject(BPFROOT "netd@funcs.o")) return false;
     } else {
-        if (!loadObject(BPFROOT "offload.o", /*libbpf*/false)) return false;
+        bool useLibbpf = isAtLeastKernelVersion(5, 10);
+        if (!loadObject(BPFROOT "offload.o", useLibbpf)) return false;
         if (!loadObject(BPFROOT "test.o")) return false;
         if (!loadObject(BPFROOT "clatd.o")) return false;
         if (!loadObject(BPFROOT "dscpPolicy.o")) return false;
