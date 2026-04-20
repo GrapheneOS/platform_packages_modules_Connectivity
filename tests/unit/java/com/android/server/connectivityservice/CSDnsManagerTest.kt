@@ -85,11 +85,6 @@ class CSDnsManagerTest : CSTest() {
             assertEquals(DNS_ADDR, servers[0])
             assertTrue(tlsServers.isEmpty())
         }
-        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
-            assertEquals(agent.network.netId, netId)
-            assertEquals(DNS_ADDR, servers[0])
-            assertTrue(tlsServers.isEmpty())
-        }
         // Verify ACTION_CLEAR_DNS_CACHE broadcast.
         assertNotNull(clearDnsCacheIntent.get(HANDLER_TIMEOUT_MS, TimeUnit.MILLISECONDS))
 
@@ -118,12 +113,14 @@ class CSDnsManagerTest : CSTest() {
         val clearDnsCacheIntent3 = context.nextBroadcastIntent(ACTION_CLEAR_DNS_CACHE)
         agent.sendLinkProperties(lpWithRoute)
 
-        // TODO: b/465367823 - Verify DNS resolver receives a new configuration push due to the
-        // route change.
-        // Before the fix of b/465367823, this DNS configuration update would be skipped and the DNS
-        // cache is NOT cleared because the DNS servers didn't change.
-        assertNull(capturedResolverConfigs.poll(SHORT_TIMEOUT_MS))
-        clearDnsCacheIntent3.assertNotReceived(SHORT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        // Verify DNS resolver receives a new configuration push due to the route change.
+        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
+            assertEquals(agent.network.netId, netId)
+            assertEquals(DNS_ADDR, servers[0])
+            assertTrue(TLS_IP_ADDR in tlsServers)
+        }
+        // Verify ACTION_CLEAR_DNS_CACHE broadcast.
+        assertNotNull(clearDnsCacheIntent3.get(HANDLER_TIMEOUT_MS, TimeUnit.MILLISECONDS))
 
         return agent
     }
@@ -154,19 +151,15 @@ class CSDnsManagerTest : CSTest() {
             .setResolverConfiguration(any())
 
         val agent = setupNetworkWithDnsServerReachableAfterRouteUpdate(capturedResolverConfigs)
-        // notifyPrivateDnsConfigResolved
+
+        // notifyPrivateDnsConfigResolved, as the private DNS config is identical to the existing one,
+        // no new configuration push and no ACTION_CLEAR_DNS_CACHE broadcast is expected.
         val tlsIp = InetAddresses.parseNumericAddress(TLS_IP_ADDR)
         val privateDnsConfig = PrivateDnsConfig(PRIVATE_DNS_HOSTNAME, arrayOf(tlsIp))
         val clearDnsCacheIntent4 = context.nextBroadcastIntent(ACTION_CLEAR_DNS_CACHE)
         agent.nmCallbacks.notifyPrivateDnsConfigResolved(privateDnsConfig.toParcel())
-
-        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
-            assertEquals(agent.network.netId, netId)
-            assertEquals(DNS_ADDR, servers[0])
-            assertEquals(TLS_IP_ADDR, tlsServers[0])
-        }
-        // Verify ACTION_CLEAR_DNS_CACHE broadcast.
-        assertNotNull(clearDnsCacheIntent4.get(HANDLER_TIMEOUT_MS, TimeUnit.MILLISECONDS))
+        assertNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))
+        clearDnsCacheIntent4.assertNotReceived(SHORT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
     }
 }
 
