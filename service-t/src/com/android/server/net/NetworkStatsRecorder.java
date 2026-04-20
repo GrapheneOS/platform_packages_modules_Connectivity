@@ -21,6 +21,8 @@ import static android.net.TrafficStats.KB_IN_BYTES;
 import static android.net.TrafficStats.MB_IN_BYTES;
 import static android.text.format.DateUtils.YEAR_IN_MILLIS;
 
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_NETWORK_STATS_NEGATIVE_HISTORY_ERROR;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_READ_ERROR;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_REMOVE_DATA_ERROR;
@@ -39,6 +41,7 @@ import android.net.NetworkTemplate;
 import android.net.TrafficStats;
 import android.os.Binder;
 import android.os.DropBoxManager;
+import android.os.Process;
 import android.os.SystemClock;
 import android.service.NetworkStatsRecorderProto;
 import android.util.IndentingPrintWriter;
@@ -246,6 +249,12 @@ public class NetworkStatsRecorder {
         } catch (NetworkStatsHistory.NegativeDataException e) {
             // Reading persisted history may throw if the on-disk data is inconsistent. Don't let
             // this crash callers during boot; recover using the same path as other read failures.
+            ConnectivityStatsLog.write_non_chained(
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED,
+                    Process.SYSTEM_UID,
+                    null,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_NETWORK_STATS_NEGATIVE_HISTORY_ERROR,
+                    1);
             Log.wtf(TAG, "problem completely reading network stats", e);
             recoverAndDeleteData();
         } catch (IOException | OutOfMemoryError e) {
