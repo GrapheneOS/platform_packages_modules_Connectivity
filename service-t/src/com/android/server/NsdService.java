@@ -943,22 +943,34 @@ public class NsdService extends INsdManager.Stub {
         final ArraySet<String> offloadedInterfaces = new ArraySet<>();
         final int count = mOffloadEngines.beginBroadcast();
         try {
+            final ArrayMap<String, Long> interfaceOffloadTypes = new ArrayMap<>();
             for (int i = 0; i < count; i++) {
                 final OffloadEngineInfo engineInfo =
                         (OffloadEngineInfo) mOffloadEngines.getBroadcastCookie(i);
 
                 final boolean hasBypassCapability = (engineInfo.mOffloadCapabilities
                         & OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK) != 0;
-                final boolean matchQueryOffload =
-                        (engineInfo.mOffloadType & OFFLOAD_TYPE_FILTER_REPLIES) != 0
-                        || (engineInfo.mOffloadType & OFFLOAD_TYPE_QUERY) != 0;
-                final boolean matchReplyOffload =
-                        (engineInfo.mOffloadType & OFFLOAD_TYPE_FILTER_QUERIES) != 0
-                        || (engineInfo.mOffloadType & OFFLOAD_TYPE_REPLY) != 0;
-                final boolean hasRequiredTypes = matchQueryOffload && matchReplyOffload;
+                if (hasBypassCapability) {
+                    final long currentOffloadType = interfaceOffloadTypes.getOrDefault(
+                            engineInfo.mInterfaceName, 0L);
+                    interfaceOffloadTypes.put(engineInfo.mInterfaceName,
+                            currentOffloadType | engineInfo.mOffloadType);
+                }
+            }
 
-                if (hasBypassCapability && hasRequiredTypes) {
-                    offloadedInterfaces.add(engineInfo.mInterfaceName);
+            for (int i = 0; i < interfaceOffloadTypes.size(); i++) {
+                final String interfaceName = interfaceOffloadTypes.keyAt(i);
+                final long offloadType = interfaceOffloadTypes.valueAt(i);
+
+                final boolean matchQueryOffload =
+                        (offloadType & OFFLOAD_TYPE_FILTER_REPLIES) != 0
+                        || (offloadType & OFFLOAD_TYPE_QUERY) != 0;
+                final boolean matchReplyOffload =
+                        (offloadType & OFFLOAD_TYPE_FILTER_QUERIES) != 0
+                        || (offloadType & OFFLOAD_TYPE_REPLY) != 0;
+
+                if (matchQueryOffload && matchReplyOffload) {
+                    offloadedInterfaces.add(interfaceName);
                 }
             }
         } finally {

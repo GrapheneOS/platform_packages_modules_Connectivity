@@ -3556,7 +3556,7 @@ public class NsdServiceTest {
     @Test
     @EnableCompatChanges(ENABLE_PLATFORM_MDNS_BACKEND)
     @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    public void testTakeMulticastLock_NotBypassedWithPartialOffloadTypes() {
+    public void testTakeMulticastLock_BypassedWithMultipleEngines() {
         final InOrder lockOrder = inOrder(mMulticastLock, mWifiManager);
         final String interfaceName = "iface";
         doReturn(PERMISSION_GRANTED).when(mContext).checkCallingOrSelfPermission(
@@ -3584,7 +3584,7 @@ public class NsdServiceTest {
         lockOrder.verify(mWifiManager).createMulticastLock(any());
         lockOrder.verify(mMulticastLock).acquire();
 
-        // Register an offload engine with only one of the required types.
+        // Register an offload engine with only one of the required types (Reply).
         final OffloadEngine offloadEngineReply = mock(OffloadEngine.class);
         client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_REPLY,
                 OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineReply);
@@ -3593,29 +3593,30 @@ public class NsdServiceTest {
         // The lock is still held.
         lockOrder.verify(mMulticastLock, never()).release();
 
-        // Register another engine with the other required type.
+        // Register another engine with the other required type (Query).
+        // OFFLOAD_TYPE_FILTER_REPLIES is considered a query offload type in NsdService.
         final OffloadEngine offloadEngineFilter = mock(OffloadEngine.class);
         client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_FILTER_REPLIES,
                 OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineFilter);
         waitForIdle();
 
-        // The lock is still held as no single engine has both types.
-        lockOrder.verify(mMulticastLock, never()).release();
+        // The lock is now released as the combination of engines has both types.
+        lockOrder.verify(mMulticastLock).release();
 
-        final OffloadEngine offloadEngineQuery = mock(OffloadEngine.class);
-        client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_QUERY,
-                OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineQuery);
-        waitForIdle();
-        lockOrder.verify(mMulticastLock, never()).release();
-
-        // Register an engine with both types.
-        final OffloadEngine offloadEngineBoth = mock(OffloadEngine.class);
-        client.registerOffloadEngine(interfaceName,
-                OFFLOAD_TYPE_REPLY | OFFLOAD_TYPE_FILTER_REPLIES,
-                OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineBoth);
+        // Unregister one of the engines.
+        client.unregisterOffloadEngine(offloadEngineReply);
         waitForIdle();
 
-        // The lock is now released.
+        // The lock is taken again.
+        lockOrder.verify(mWifiManager).createMulticastLock(any());
+        lockOrder.verify(mMulticastLock).acquire();
+
+        // Re-register the engine.
+        client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_REPLY,
+                OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineReply);
+        waitForIdle();
+
+        // The lock is released again.
         lockOrder.verify(mMulticastLock).release();
     }
 
