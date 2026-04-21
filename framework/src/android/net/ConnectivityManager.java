@@ -4382,6 +4382,19 @@ public class ConnectivityManager {
         public void onReserved(@NonNull NetworkCapabilities networkCapabilities) {}
         private static final int METHOD_ONRESERVED = 15;
 
+        /**
+         * Called when the HTTP proxy for the network has changed.
+         *
+         * @param network The {@link Network} whose proxy has changed.
+         * @param proxyInfo The new {@link ProxyInfo} for the network.
+         * @hide
+         */
+        @FilteredCallback(
+                methodId = METHOD_ONPROXYCHANGED,
+                calledByCallbackId = CALLBACK_PROXY_CHANGED)
+        public void onProxyChanged(@NonNull Network network, @Nullable ProxyInfo proxyInfo) {}
+        private static final int METHOD_ONPROXYCHANGED = 16;
+
         private NetworkRequest networkRequest;
         private final int mFlags;
     }
@@ -4435,6 +4448,8 @@ public class ConnectivityManager {
     public static final int CALLBACK_LOCAL_NETWORK_INFO_CHANGED = 12;
     /** @hide */
     public static final int CALLBACK_RESERVED                   = 13;
+    /** @hide */
+    public static final int CALLBACK_PROXY_CHANGED              = 14;
     // When adding new IDs, note CallbackQueue assumes callback IDs are at most 16 bits.
 
 
@@ -4455,6 +4470,7 @@ public class ConnectivityManager {
             case CALLBACK_BLK_CHANGED:  return "CALLBACK_BLK_CHANGED";
             case CALLBACK_LOCAL_NETWORK_INFO_CHANGED: return "CALLBACK_LOCAL_NETWORK_INFO_CHANGED";
             case CALLBACK_RESERVED:     return "CALLBACK_RESERVED";
+            case CALLBACK_PROXY_CHANGED: return "CALLBACK_PROXY_CHANGED";
             default:
                 return Integer.toString(whichCallback);
         }
@@ -4515,7 +4531,9 @@ public class ConnectivityManager {
                         method("onBlockedStatusChanged",
                                 1 << CALLBACK_BLK_CHANGED | 1 << CALLBACK_AVAILABLE,
                                 Network.class, int.class),
-                };
+                        method("onProxyChanged", 1 << CALLBACK_PROXY_CHANGED,
+                                Network.class, ProxyInfo.class),
+                        };
 
         private static NetworkCallbackMethod method(
                 String name, int callbacksCallingThisMethod, Class<?>... args) {
@@ -4568,6 +4586,11 @@ public class ConnectivityManager {
                 case CALLBACK_RESERVED: {
                     final NetworkCapabilities cap = getObject(message, NetworkCapabilities.class);
                     callback.onReserved(cap);
+                    break;
+                }
+                case CALLBACK_PROXY_CHANGED: {
+                    final ProxyInfo proxyInfo = getObject(message, ProxyInfo.class);
+                    callback.onProxyChanged(network, proxyInfo);
                     break;
                 }
                 case CALLBACK_PRECHECK: {

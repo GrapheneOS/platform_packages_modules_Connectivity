@@ -52,6 +52,7 @@ import static android.net.ConnectivityManager.CALLBACK_LOCAL_NETWORK_INFO_CHANGE
 import static android.net.ConnectivityManager.CALLBACK_LOSING;
 import static android.net.ConnectivityManager.CALLBACK_LOST;
 import static android.net.ConnectivityManager.CALLBACK_PRECHECK;
+import static android.net.ConnectivityManager.CALLBACK_PROXY_CHANGED;
 import static android.net.ConnectivityManager.CALLBACK_RESERVED;
 import static android.net.ConnectivityManager.CALLBACK_RESUMED;
 import static android.net.ConnectivityManager.CALLBACK_SUSPENDED;
@@ -9220,6 +9221,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         flags = maybeAppendDeclaredMethod(flags, CALLBACK_LOCAL_NETWORK_INFO_CHANGED,
                 "LOCALINF", sb);
         flags = maybeAppendDeclaredMethod(flags, CALLBACK_RESERVED, "RES", sb);
+        flags = maybeAppendDeclaredMethod(flags, CALLBACK_PROXY_CHANGED, "PROXY", sb);
         if (flags != 0) {
             sb.append("|0x").append(Integer.toHexString(flags));
         }

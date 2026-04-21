@@ -23,6 +23,7 @@ import android.net.LocalNetworkInfo
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
+import android.net.ProxyInfo
 import android.util.Log
 import com.android.net.module.util.Expectable
 import com.android.net.module.util.TestableCallback
@@ -38,6 +39,7 @@ import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.TestableNetworkCallback.Event.LocalInfoChanged
 import com.android.testutils.TestableNetworkCallback.Event.Losing
 import com.android.testutils.TestableNetworkCallback.Event.Lost
+import com.android.testutils.TestableNetworkCallback.Event.ProxyChanged
 import com.android.testutils.TestableNetworkCallback.Event.Reserved
 import com.android.testutils.TestableNetworkCallback.Event.Resumed
 import com.android.testutils.TestableNetworkCallback.Event.Suspended
@@ -105,6 +107,10 @@ open class TestableNetworkCallback private constructor(
         data class Resumed(override val network: Network) : Event()
         data class Losing(override val network: Network, val maxMsToLive: Int) : Event()
         data class Lost(override val network: Network) : Event()
+        data class ProxyChanged(
+            override val network: Network,
+            val proxyInfo: ProxyInfo?
+        ) : Event()
         data class Unavailable(
             override val network: Network
         ) : Event() {
@@ -140,6 +146,8 @@ open class TestableNetworkCallback private constructor(
             @JvmField
             val LOST = Lost::class
             @JvmField
+            val PROXY_CHANGED = ProxyChanged::class
+            @JvmField
             val UNAVAILABLE = Unavailable::class
             @JvmField
             val BLOCKED_STATUS = BlockedStatus::class
@@ -174,6 +182,11 @@ open class TestableNetworkCallback private constructor(
     override fun onLocalNetworkInfoChanged(network: Network, info: LocalNetworkInfo) {
         Log.d(logTag, "onLocalNetworkInfoChanged $network $info")
         history.add(LocalInfoChanged(network, info))
+    }
+
+    override fun onProxyChanged(network: Network, proxyInfo: ProxyInfo?) {
+        Log.d(logTag, "onProxyChanged $network $proxyInfo")
+        history.add(ProxyChanged(network, proxyInfo))
     }
 
     override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
