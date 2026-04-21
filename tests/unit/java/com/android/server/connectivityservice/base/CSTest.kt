@@ -25,6 +25,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.pm.UserInfo
 import android.content.res.Resources
@@ -398,7 +399,8 @@ open class CSTest {
         override fun getClatCoordinator(netd: INetd?) = this@CSTest.clatCoordinator
         override fun getNetworkStack() = this@CSTest.networkStack
         override fun getLocalNetEventListener(
-            context: Context?,
+            packageManager: PackageManager?,
+            appOpsManager: AppOpsManager?,
             looper: Looper?,
             metricsEnabled: Boolean,
             noteOpsEnabled: Boolean

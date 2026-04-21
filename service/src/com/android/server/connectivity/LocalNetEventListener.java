@@ -24,7 +24,6 @@ import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_C
 
 import android.annotation.NonNull;
 import android.app.AppOpsManager;
-import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Looper;
 import android.util.Log;
@@ -34,7 +33,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.ConnectivityStatsLog;
 
 import java.io.FileDescriptor;
-import java.util.Objects;
 
 /**
  * LocalNetEventListener reports metrics on local net access. It uses a MessageQueue to listen
@@ -57,17 +55,19 @@ public class LocalNetEventListener {
     private final boolean mNoteOpsEnabled;
     private boolean mStarted;
 
-    public LocalNetEventListener(@NonNull Context context, @NonNull Looper looper,
-            boolean metricsEnabled, boolean noteOpsEnabled) {
-        this(new Dependencies(), context, looper, metricsEnabled, noteOpsEnabled);
+    public LocalNetEventListener(@NonNull PackageManager packageManager,
+            @NonNull AppOpsManager appOpsManager, @NonNull Looper looper, boolean metricsEnabled,
+            boolean noteOpsEnabled) {
+        this(new Dependencies(), packageManager, appOpsManager, looper, metricsEnabled,
+                noteOpsEnabled);
     }
 
     @VisibleForTesting
-    public LocalNetEventListener(@NonNull final Dependencies deps, @NonNull Context context,
+    public LocalNetEventListener(@NonNull final Dependencies deps,
+            @NonNull PackageManager packageManager, @NonNull AppOpsManager appOpsManager,
             @NonNull Looper looper, boolean metricsEnabled, boolean noteOpsEnabled) {
-        Objects.requireNonNull(context);
-        mPackageManager = context.getPackageManager();
-        mAppOpsManager = context.getSystemService(AppOpsManager.class);
+        mPackageManager = packageManager;
+        mAppOpsManager = appOpsManager;
         mDeps = deps;
         mLooper = looper;
         mMetricsEnabled = metricsEnabled;

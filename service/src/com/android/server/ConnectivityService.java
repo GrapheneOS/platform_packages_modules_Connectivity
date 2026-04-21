@@ -1949,9 +1949,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
          */
         @RequiresApi(Build.VERSION_CODES.BAKLAVA)
         public LocalNetEventListener getLocalNetEventListener(
-                Context context, Looper looper, boolean metricsEnabled, boolean noteOpsEnabled) {
+                PackageManager packageManager, AppOpsManager appOpsManager, Looper looper,
+                boolean metricsEnabled, boolean noteOpsEnabled) {
             return new LocalNetEventListener(
-                    context, looper, metricsEnabled, noteOpsEnabled);
+                    packageManager, appOpsManager, looper, metricsEnabled, noteOpsEnabled);
         }
 
         /**
@@ -2322,7 +2323,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         if (mDeps.isAtLeastB()) {
             mLocalNetEventListener = mDeps.getLocalNetEventListener(
-                    mContext,
+                    mContext.getPackageManager(),
+                    mContext.getSystemService(AppOpsManager.class),
                     mHandler.getLooper(),
                     mBpfNetMaps.isLocalNetMetricsEnabled(),
                     mBpfNetMaps.isAccessLocalNetworkPermissionEnabled());
