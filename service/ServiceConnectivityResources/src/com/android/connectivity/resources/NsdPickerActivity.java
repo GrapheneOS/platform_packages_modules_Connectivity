@@ -66,6 +66,18 @@ public class NsdPickerActivity extends FragmentActivity implements PickerDialogL
                 mIntentQueue.addAll(savedQueue);
             }
         }
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (DBG) Log.d(TAG, "Activity restarted");
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (DBG) Log.d(TAG, "Activity started");
         showNextPickerFragmentOrFinish();
     }
 
@@ -78,6 +90,7 @@ public class NsdPickerActivity extends FragmentActivity implements PickerDialogL
     @Override
     protected void onStop() {
         super.onStop();
+        if (DBG) Log.d(TAG, "Activity stopped");
         if (mStopReceiver != null) {
             mStopReceiver.run();
         }
@@ -95,6 +108,13 @@ public class NsdPickerActivity extends FragmentActivity implements PickerDialogL
         if (getSupportFragmentManager().findFragmentByTag(FRAGMENT_PICKER_DIALOG) != null) {
             // A dialog fragment is already shown
             if (DBG) Log.d(TAG, "showNextPickerFragmentOrFinish: fragment already shown");
+            return;
+        }
+        if (getSupportFragmentManager().isStateSaved() && !mIntentQueue.isEmpty()) {
+            // If fragment state has been saved, trying to show a new fragment will crash. The queue
+            // can only be processed after activity restart/recreation, which will call this method
+            // again.
+            if (DBG) Log.d(TAG, "Skipping showing next picker as state is saved");
             return;
         }
 
