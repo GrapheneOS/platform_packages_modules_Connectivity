@@ -298,13 +298,14 @@ class Dhcp6PdTest {
         val pkt = ether / ipv6 / udp / dhcp6 / dhcp6_pd
         iface.sendPacket(pkt)
 
-        val lp = networkCallback.eventuallyExpect<LinkPropertiesChanged>().lp
-        val prefixes = lp.linkAddresses.map { it -> IpPrefix(it.address, it.prefixLength) }
-        assertThat(prefixes).containsExactly(
+        networkCallback.eventuallyExpect<LinkPropertiesChanged> { event ->
+            val prefixes = event.lp.linkAddresses.map { IpPrefix(it.address, it.prefixLength) }
+            prefixes.size == 3 && prefixes.containsAll(listOf(
                 IpPrefix("fe80::/64"),
                 IpPrefix("2001:db8:1:1234::/64"),
                 IpPrefix("2001:db8:2:1234::/64")
-        )
+            ))
+        }
     }
 
     @Test
