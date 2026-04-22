@@ -58,12 +58,12 @@ import android.os.IBinder;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.IIpv4PrefixRequest;
 import com.android.net.module.util.PrivateAddressCoordinator;
 import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
-import com.android.modules.utils.build.SdkLevel;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -173,16 +173,16 @@ public final class PrivateAddressCoordinatorTest {
         final IpPrefix bluetoothPrefix = asIpPrefix(mLegacyBluetoothAddress);
         final LinkAddress address = requestDownstreamAddress(mHotspotIpServer);
         final IpPrefix hotspotPrefix = asIpPrefix(address);
-        assertNotEquals(hotspotPrefix, bluetoothPrefix);
+        assertNotBluetoothPrefixPreT(hotspotPrefix, bluetoothPrefix);
 
         final LinkAddress newAddress = requestDownstreamAddress(mHotspotIpServer);
         final IpPrefix newHotspotPrefix = asIpPrefix(newAddress);
         assertNotEquals(hotspotPrefix, newHotspotPrefix);
-        assertNotEquals(bluetoothPrefix, newHotspotPrefix);
+        assertNotBluetoothPrefixPreT(newHotspotPrefix, bluetoothPrefix);
 
         final LinkAddress usbAddress = requestDownstreamAddress(mUsbIpServer);
         final IpPrefix usbPrefix = asIpPrefix(usbAddress);
-        assertNotEquals(usbPrefix, bluetoothPrefix);
+        assertNotBluetoothPrefixPreT(usbPrefix, bluetoothPrefix);
         assertNotEquals(usbPrefix, newHotspotPrefix);
 
         releaseDownstream(mHotspotIpServer);
@@ -197,9 +197,7 @@ public final class PrivateAddressCoordinatorTest {
         final LinkAddress hotspotAddress = requestStickyDownstreamAddress(mHotspotIpServer,
                 CONNECTIVITY_SCOPE_GLOBAL);
         final IpPrefix hotspotPrefix = asIpPrefix(hotspotAddress);
-        if (!SdkLevel.isAtLeastT()) {
-            assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), hotspotPrefix);
-        }
+        assertNotBluetoothPrefixPreT(hotspotPrefix, asIpPrefix(mLegacyBluetoothAddress));
         releaseDownstream(mHotspotIpServer);
 
         // - Test previous enabled hotspot prefix(cached prefix) is reserved.
@@ -207,9 +205,7 @@ public final class PrivateAddressCoordinatorTest {
                 getSubAddress(hotspotAddress.getAddress().getAddress()));
         final LinkAddress usbAddress = requestDownstreamAddress(mUsbIpServer);
         final IpPrefix usbPrefix = asIpPrefix(usbAddress);
-        if (!SdkLevel.isAtLeastT()) {
-            assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), usbPrefix);
-        }
+        assertNotBluetoothPrefixPreT(usbPrefix, asIpPrefix(mLegacyBluetoothAddress));
         assertNotEquals(hotspotPrefix, usbPrefix);
         releaseDownstream(mUsbIpServer);
 
@@ -219,9 +215,7 @@ public final class PrivateAddressCoordinatorTest {
         final LinkAddress etherAddress = requestDownstreamAddress(mEthernetIpServer);
         final IpPrefix etherPrefix = asIpPrefix(etherAddress);
         assertNotEquals(asIpPrefix(mLegacyWifiP2pAddress), etherPrefix);
-        if (!SdkLevel.isAtLeastT()) {
-            assertNotEquals(asIpPrefix(mLegacyBluetoothAddress), etherPrefix);
-        }
+        assertNotBluetoothPrefixPreT(etherPrefix, asIpPrefix(mLegacyBluetoothAddress));
         assertNotEquals(hotspotPrefix, etherPrefix);
         releaseDownstream(mEthernetIpServer);
     }
@@ -381,5 +375,11 @@ public final class PrivateAddressCoordinatorTest {
         final LinkAddress bluetoothAddress = requestStickyDownstreamAddress(mBluetoothIpServer,
                 CONNECTIVITY_SCOPE_GLOBAL);
         assertNotEquals(mLegacyBluetoothAddress, bluetoothAddress);
+    }
+
+    private void assertNotBluetoothPrefixPreT(IpPrefix prefix, IpPrefix bluetoothPrefix) {
+        if (!SdkLevel.isAtLeastT()) {
+            assertNotEquals(prefix, bluetoothPrefix);
+        }
     }
 }
