@@ -271,7 +271,6 @@ java_sdk_library {
     aconfig_declarations: [
         "com.android.net.flags-aconfig-deprecated",
         "com.android.tethering.flags-aconfig",
-        "com.android.net.http.flags-aconfig",
         "com.android.networksecurity.flags-aconfig",
     ],
 }
