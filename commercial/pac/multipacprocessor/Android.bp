@@ -51,7 +51,18 @@ android_library {
     name: "MultiPacProcessor-api",
     min_sdk_version: "31",
     sdk_version: "module_current",
-    srcs: ["src/com/android/multipacprocessor/IMultiPacService.aidl"],
+    srcs: [
+        "src/com/android/multipacprocessor/IMultiPacService.aidl",
+        "src/com/android/multipacprocessor/IPacProcessorStartedCallback.aidl",
+    ],
+    static_libs: [
+        "commercial-common",
+    ],
+    aidl: {
+        include_dirs: [
+            "packages/modules/Connectivity/commercial/pac/common/src",
+        ],
+    },
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
     apex_available: ["com.android.tethering"],
 }

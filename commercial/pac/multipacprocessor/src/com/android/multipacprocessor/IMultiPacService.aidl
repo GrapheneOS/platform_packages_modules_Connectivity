@@ -15,6 +15,9 @@
  */
 package com.android.multipacprocessor;
 
+import com.android.commercial.PacKey;
+import com.android.multipacprocessor.IPacProcessorStartedCallback;
+
 /**
  * This service is responsible for managing and using PacProcessors in
  * a multi-proxy environment. Unlike the legacy PacService, it supports running
@@ -27,5 +30,14 @@ package com.android.multipacprocessor;
  *
  * @hide
  */
-interface IMultiPacService {
+oneway interface IMultiPacService {
+    /**
+     * This method is called to start a new PacProcessor.
+     *
+     * @param pacKey PAC instance identifier (PAC URL + optional network ID).
+     * @param pacScript PAC script to be used.
+     * @param callback callback to be invoked when a PacProcessor instance is started.
+     */
+    void startPacProcessor(
+            in PacKey pacKey, String pacScript, IPacProcessorStartedCallback callback) = 1;
 }
