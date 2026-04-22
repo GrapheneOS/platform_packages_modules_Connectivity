@@ -187,7 +187,7 @@ private const val NO_SUBTYPE = ""
 private const val FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED =
     "android.net.connectivity.android.permission.flags.access_local_network_permission_enabled"
 private const val FLAG_NSD_SERVICE_PICKER =
-    "android.net.connectivity.com.android.tethering.flags.nsd_service_picker"
+    "com.android.tethering.flags.nsd_service_picker"
 private val multicastIpv6Addr = parseNumericAddress("ff02::fb") as Inet6Address
 private val testSrcAddr = parseNumericAddress("2001:db8::123") as Inet6Address
 
