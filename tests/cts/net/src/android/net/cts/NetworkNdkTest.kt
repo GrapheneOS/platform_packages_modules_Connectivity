@@ -20,6 +20,7 @@ import android.Manifest.permission.MANAGE_TEST_NETWORKS
 import android.net.LinkAddress
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.TestNetworkInterface
 import android.net.TestNetworkManager
 import android.net.TestNetworkSpecifier
 import android.os.Binder
@@ -76,13 +77,13 @@ class NetworkNdkTest {
         // implies the device is running in compat mode.
         assumeTrue(Process.is64Bit())
 
-        val iface = runAsShell(MANAGE_TEST_NETWORKS) {
+        val testIface = runAsShell(MANAGE_TEST_NETWORKS) {
             val linkAddresses = listOf(
                 LinkAddress("192.0.2.2/24"),
                 LinkAddress("2001:db8:1:2::2/64")
             )
-            val iface = tnm.createTunInterface(linkAddresses).interfaceName
-            tnm.setupTestNetwork(iface, Binder())
+            val iface = tnm.createTunInterface(linkAddresses)
+            tnm.setupTestNetwork(iface.interfaceName, Binder())
             iface
         }
         val cb = networkCallbackRule.requestNetwork(
@@ -90,7 +91,7 @@ class NetworkNdkTest {
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_TRUSTED)
                 .addTransportType(NetworkCapabilities.TRANSPORT_TEST)
-                .setNetworkSpecifier(TestNetworkSpecifier(iface))
+                .setNetworkSpecifier(TestNetworkSpecifier(testIface.interfaceName))
                 .build()
         )
         val network = cb.eventuallyExpect<Available>().network
@@ -115,6 +116,7 @@ class NetworkNdkTest {
                 tnm.teardownTestNetwork(network)
             }
             cb.eventuallyExpect<Lost>()
+            testIface.fileDescriptor.close()
         }
     }
 
