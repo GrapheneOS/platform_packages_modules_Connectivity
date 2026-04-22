@@ -113,7 +113,9 @@ class ConnectUtil(private val context: Context) {
                 .build(), callback)
 
         return tryTest {
-            val connInfo = wifiManager.connectionInfo
+            val connInfo = runAsShell(permission.NETWORK_SETTINGS) {
+                wifiManager.connectionInfo
+            }
             Log.d(TAG, "connInfo=" + connInfo)
             if (connInfo == null || connInfo.networkId == -1) {
                 clearWifiBlocklist()
@@ -205,24 +207,28 @@ class ConnectUtil(private val context: Context) {
         return configs[0]
     }
 
-    private fun getWifiScanResults(): List<ScanResult> {
-        val scanResultsFuture = CompletableFuture<List<ScanResult>>()
+    private fun getWifiScanResults() =
         runAsShell(permission.NETWORK_SETTINGS) {
-            val receiver: BroadcastReceiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) {
-                    scanResultsFuture.complete(wifiManager.scanResults)
+            val scanResultsFuture = CompletableFuture<List<ScanResult>>()
+            val receiver: BroadcastReceiver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        scanResultsFuture.complete(wifiManager.scanResults)
+                    }
                 }
-            }
-            context.registerReceiver(receiver,
-                    IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION))
+            context.registerReceiver(
+                receiver,
+                IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION),
+            )
             wifiManager.startScan()
+            try {
+                scanResultsFuture.get(WIFI_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            } catch (e: Exception) {
+                throw AssertionError("Wifi scan results not received within timeout", e)
+            } finally {
+                context.unregisterReceiver(receiver)
+            }
         }
-        return try {
-            scanResultsFuture.get(WIFI_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        } catch (e: Exception) {
-            throw AssertionError("Wifi scan results not received within timeout", e)
-        }
-    }
 
     /**
      * If a virtual wifi network is detected, add a configuration for that network.
