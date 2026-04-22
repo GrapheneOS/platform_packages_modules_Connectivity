@@ -32,13 +32,13 @@ import android.os.ResultReceiver;
 interface INsdServiceConnector {
     void registerService(int listenerKey, in AdvertisingRequest advertisingRequest);
     void unregisterService(int listenerKey);
-    void discoverServices(int listenerKey, in DiscoveryRequest discoveryRequest);
+    void discoverServices(int listenerKey, in DiscoveryRequest discoveryRequest, int displayId);
     void stopDiscovery(int listenerKey);
     void resolveService(int listenerKey, in NsdServiceInfo serviceInfo);
     void startDaemon();
     void stopResolution(int listenerKey);
     void registerServiceInfoCallback(int listenerKey, in NsdServiceInfo serviceInfo);
-    void registerServiceInfoCallbackWithRequest(int listenerKey, in DiscoveryRequest discoveryRequest);
+    void registerServiceInfoCallbackWithRequest(int listenerKey, in DiscoveryRequest discoveryRequest, int displayId);
     void unregisterServiceInfoCallback(int listenerKey);
     void registerOffloadEngine(String ifaceName, in IOffloadEngine cb, long offloadCapabilities, long offloadType);
     void unregisterOffloadEngine(in IOffloadEngine cb);

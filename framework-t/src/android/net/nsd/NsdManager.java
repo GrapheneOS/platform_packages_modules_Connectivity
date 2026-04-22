@@ -54,6 +54,7 @@ import android.util.ArraySet;
 import android.util.Log;
 import android.util.Pair;
 import android.util.SparseArray;
+import android.view.Display;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -1799,7 +1800,7 @@ public final class NsdManager {
             @NonNull Executor executor, @NonNull DiscoveryListener listener) {
         int key = putListener(listener, executor, discoveryRequest);
         try {
-            mService.discoverServices(key, discoveryRequest);
+            mService.discoverServices(key, discoveryRequest, getDisplayId());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -2035,7 +2036,7 @@ public final class NsdManager {
             @NonNull Executor executor, @NonNull ServiceInfoCallback listener) {
         int key = putListener(listener, executor, discoveryRequest);
         try {
-            mService.registerServiceInfoCallbackWithRequest(key, discoveryRequest);
+            mService.registerServiceInfoCallbackWithRequest(key, discoveryRequest, getDisplayId());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -2063,6 +2064,17 @@ public final class NsdManager {
             mService.unregisterServiceInfoCallback(id);
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
+        }
+    }
+
+    private int getDisplayId() {
+        try {
+            final Display display = mContext.getDisplay();
+            return display == null ? Display.DEFAULT_DISPLAY : display.getDisplayId();
+        } catch (UnsupportedOperationException e) {
+            // Expected if the context does not have an associated display as per the API definition
+            // Fall through with DEFAULT_DISPLAY
+            return Display.DEFAULT_DISPLAY;
         }
     }
 
