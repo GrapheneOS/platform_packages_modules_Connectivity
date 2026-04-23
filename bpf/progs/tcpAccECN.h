@@ -65,7 +65,7 @@ procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset
 
         // in case of EOL/NOP we'll read garbage length, but it doesn't hurt us
         struct {
-          uint8_t kind, length;
+            uint8_t kind, length;
         } option;
         if (bpf_skb_load_bytes(skb, opt_off, &option, sizeof(option))) return -1;
 
@@ -164,9 +164,9 @@ procedure void update_accecn_counter(struct __sk_buff* skb) {
     if (ip_ecn == 0b11) {
         __sync_fetch_and_add(&sks->l4s.ceb, payload_size);
     } else if (ip_ecn == 0b10) {
-       __sync_fetch_and_add(&sks->l4s.e0b, payload_size);
+        __sync_fetch_and_add(&sks->l4s.e0b, payload_size);
     } else if (ip_ecn == 0b01) {
-       __sync_fetch_and_add(&sks->l4s.e1b, payload_size);
+        __sync_fetch_and_add(&sks->l4s.e1b, payload_size);
     }
 }
 
