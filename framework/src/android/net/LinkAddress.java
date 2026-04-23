@@ -478,6 +478,16 @@ public class LinkAddress implements Parcelable {
     }
 
     /**
+     * Returns true if this {@code LinkAddress} is global scope.
+     *
+     * @hide
+     */
+    public boolean isGlobal() {
+        return (scope == RT_SCOPE_UNIVERSE
+                && !isIpv6ULA());
+    }
+
+    /**
      * Returns true if this {@code LinkAddress} is global scope and preferred (i.e., not currently
      * deprecated).
      *
@@ -485,9 +495,7 @@ public class LinkAddress implements Parcelable {
      */
     @SystemApi
     public boolean isGlobalPreferred() {
-        return (scope == RT_SCOPE_UNIVERSE
-                && !isIpv6ULA()
-                && isPreferred());
+        return isGlobal() && isPreferred();
     }
 
     /**

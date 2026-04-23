@@ -1078,6 +1078,22 @@ public final class LinkProperties implements Parcelable {
     }
 
     /**
+     * Returns true if this link has a global IPv6 address, regardless of whether it's preferred or
+     * not.
+     *
+     * @return {@code true} if there is a global IPv6 address, {@code false} otherwise.
+     * @hide
+     */
+    public boolean hasAnyGlobalIpv6Address() {
+        for (LinkAddress address : mLinkAddresses) {
+            if (address.getAddress() instanceof Inet6Address && address.isGlobal()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Returns true if this link has an IPv4 unreachable default route.
      *
      * @return {@code true} if there is an IPv4 unreachable default route, {@code false} otherwise.

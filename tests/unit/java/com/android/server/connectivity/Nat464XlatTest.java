@@ -47,6 +47,7 @@ import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.test.TestLooper;
+import android.system.OsConstants;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -192,6 +193,12 @@ public class Nat464XlatTest {
                 assertShouldStartClat(false, mNai);
 
                 mNai.linkProperties.addLinkAddress(new LinkAddress("2001:db8::1/64"));
+                assertRequiresClat(true, mNai);
+                assertShouldStartClat(true, mNai);
+
+                mNai.linkProperties.removeLinkAddress(new LinkAddress("2001:db8::1/64"));
+                mNai.linkProperties.addLinkAddress(new LinkAddress("2001:db8::2/64",
+                        OsConstants.IFA_F_DEPRECATED, OsConstants.RT_SCOPE_UNIVERSE));
                 assertRequiresClat(true, mNai);
                 assertShouldStartClat(true, mNai);
 
