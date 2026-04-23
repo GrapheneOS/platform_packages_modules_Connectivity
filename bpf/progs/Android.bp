@@ -82,6 +82,29 @@ cc_library_headers {
     ],
 }
 
+cc_genrule {
+    name: "bpf_prog_verification",
+    // Not including @funcs version as they are loaded on 6.6.118+ kernel where
+    // there are no known issues that verify_btf.py can verify.
+    srcs: [
+        ":clatd.o",
+        ":dscpPolicy.o",
+        ":netd.o",
+        ":offload.o",
+        ":test.o",
+    ],
+    out: ["bpf_verification_sentinel.h"],
+    tools: ["bpftool"],
+    tool_files: ["verify_btf.py"],
+    cmd: "for f in $(in); do " +
+        " $(location bpftool) btf dump file $$f --json | $(location verify_btf.py) ||" +
+        " { echo \"$$f has BTF information that fails to be loaded\"; exit 1; }" +
+        " done && touch $(out)",
+    apex_available: [
+        "com.android.tethering",
+    ],
+}
+
 //
 // bpf kernel programs
 //

@@ -60,6 +60,9 @@ cc_binary {
         "bpf_headers",
         "bpf_prog_mainline_headers",
     ],
+    generated_headers: [
+        "bpf_prog_verification",
+    ],
     shared_libs: [
         "libbase",
         "liblog",
