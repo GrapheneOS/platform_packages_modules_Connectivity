@@ -1,5 +1,3 @@
-#!/usr/bin/python3
-#
 # Copyright (C) 2026 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,14 +15,15 @@
 import json
 import sys
 
-data = json.loads(sys.stdin.read())
-types = data['types']
+if __name__ == '__main__':
+  data = json.loads(sys.stdin.read())
+  types = data['types']
 
-for t in types:
-  # Kernels 5.10 and older reject BTF if there is a DATASEC with vlen=0. See b/441436401
-  if t['kind'] == 'DATASEC' and t['vlen'] == 0:
-    sys.stderr.write(
-        f'BTF loading will fail on kernels <= 5.10: '
-        f'{t.get('name', 'Unknown')} is a DATASEC with vlen=0. See b/441436401\n'
-    )
-    sys.exit(1)
+  for t in types:
+    # Kernels 5.10 and older reject BTF if there is a DATASEC with vlen=0. See b/441436401
+    if t['kind'] == 'DATASEC' and t['vlen'] == 0:
+      sys.stderr.write(
+          f'BTF loading will fail on kernels <= 5.10: '
+          f'{t.get("name", "Unknown")} is a DATASEC with vlen=0. See b/441436401\n'
+      )
+      sys.exit(1)

@@ -82,6 +82,13 @@ cc_library_headers {
     ],
 }
 
+python_binary_host {
+    name: "verify_btf",
+    srcs: [
+        "verify_btf.py",
+    ],
+}
+
 cc_genrule {
     name: "bpf_prog_verification",
     // Not including @funcs version as they are loaded on 6.6.118+ kernel where
@@ -94,10 +101,12 @@ cc_genrule {
         ":test.o",
     ],
     out: ["bpf_verification_sentinel.h"],
-    tools: ["bpftool"],
-    tool_files: ["verify_btf.py"],
+    tools: [
+        "bpftool",
+        "verify_btf",
+    ],
     cmd: "for f in $(in); do " +
-        " $(location bpftool) btf dump file $$f --json | $(location verify_btf.py) ||" +
+        " $(location bpftool) btf dump file $$f --json | $(location verify_btf) ||" +
         " { echo \"$$f has BTF information that fails to be loaded\"; exit 1; }" +
         " done && touch $(out)",
     apex_available: [
