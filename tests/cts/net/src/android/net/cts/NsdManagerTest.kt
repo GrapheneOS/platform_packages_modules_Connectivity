@@ -3623,7 +3623,7 @@ class NsdManagerTest {
             cancelButton.click()
 
             // Expect DiscoveryStopped callback
-            discoveryRecord.expectCallback<DiscoveryStopped>()
+            discoveryRecord.expectCallback<DiscoveryStopped>(UI_TIMEOUT_MS)
         } cleanup {
             handlerThread.waitForIdle(TIMEOUT_MS)
             // If discovery is already stopped, this is a no-op; otherwise it ensures discovery
@@ -4015,10 +4015,14 @@ class NsdManagerTest {
             // Select the service
             service2Text.click()
 
-            if (useServiceInfoCallback) {
-                return@tryTest serviceInfoCallback.expectCallback<ServiceUpdated>().serviceInfo
+            return@tryTest if (useServiceInfoCallback) {
+                serviceInfoCallback
+                    .expectCallback<ServiceUpdated>(UI_TIMEOUT_MS)
+                    .serviceInfo
             } else {
-                return@tryTest discoveryRecord.expectCallback<ServiceFound>().serviceInfo
+                discoveryRecord
+                    .expectCallback<ServiceFound>(UI_TIMEOUT_MS)
+                    .serviceInfo
             }
         } cleanup {
             packetReader.handler.post { packetReader.stop() }
