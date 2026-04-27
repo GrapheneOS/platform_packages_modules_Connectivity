@@ -26,7 +26,7 @@ import android.system.ErrnoException;
  *    ConnectivityService module
  *      - libandroid_net_connectivity_com_android_net_module_util_jni_CommonConnectivityJni
  *    Tethering apex
- *      - libcom_android_networkstack_tethering_util_jni_CommonConnectivityJni
+ *      - libandroid_net_tethering_com_android_net_module_util_jni_CommonConnectivityJni
  *    NetworkStack module
  *      - libcom_android_networkstack_com_android_net_module_util_jni_CommonConnectivityJni
  */

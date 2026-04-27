@@ -82,7 +82,7 @@ java_defaults {
         // For mockito extended
         "libdexmakerjvmtiagent",
         "libstaticjvmtiagent",
-        "libcom_android_networkstack_tethering_util_jni",
+        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
 }
 
@@ -96,6 +96,40 @@ android_library {
         "TetheringApiStableLib",
     ],
     target_sdk_version: "33",
+    visibility: [
+        "//packages/modules/Connectivity/tests:__subpackages__",
+        "//packages/modules/Connectivity/Tethering/tests:__subpackages__",
+    ],
+}
+
+java_genrule {
+    name: "TetheringTestsLibJarJarGen",
+    tool_files: [
+        ":TetheringTestsLatestSdkLib{.jar}",
+    ],
+    srcs: [
+        ":net-tests-jarjar-excludes",
+    ],
+    tools: [
+        "jarjar-rules-generator",
+    ],
+    out: ["TetheringTestsLibJarJarRules.txt"],
+    cmd: "$(location jarjar-rules-generator) " +
+        "$(location :TetheringTestsLatestSdkLib{.jar}) " +
+        "--prefix android.net.tethering " +
+        "--excludes $(location :net-tests-jarjar-excludes) " +
+        "--output $(out)",
+    visibility: ["//visibility:private"],
+}
+
+java_genrule {
+    name: "TetheringTestsJarJarRules",
+    defaults: ["jarjar-rules-combine-defaults"],
+    srcs: [
+        ":TetheringTestsLibJarJarGen",
+        ":connectivity-jarjar-rules",
+    ],
+    out: ["TetheringTestsJarJarRules.txt"],
     visibility: [
         "//packages/modules/Connectivity/tests:__subpackages__",
         "//packages/modules/Connectivity/Tethering/tests:__subpackages__",
