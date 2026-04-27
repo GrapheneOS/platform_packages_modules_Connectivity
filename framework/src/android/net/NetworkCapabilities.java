@@ -2431,7 +2431,7 @@ public final class NetworkCapabilities implements Parcelable {
                 + Objects.hashCode(mSSID) * 43
                 + Objects.hashCode(mTransportInfo) * 47
                 + Boolean.hashCode(mPrivateDnsBroken) * 53
-                + Objects.hashCode(mRequestorUid) * 59
+                + mRequestorUid * 59
                 + Objects.hashCode(mRequestorPackageName) * 61
                 + Arrays.hashCode(mAdministratorUids) * 67
                 + Objects.hashCode(mSubIds) * 71
