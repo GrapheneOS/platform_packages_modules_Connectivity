@@ -144,6 +144,10 @@ bootclasspath_fragment {
             module: "art-bootclasspath-fragment",
         },
         {
+            // This APEX was added in minor SDK 36.1, so its boot classpath fragment needs
+            // min_sdk_version 36, but we can only depend on it from 37. Hence the build
+            // script packages/modules/common/build/mainline_modules_sdks.py has a
+            // special case to remove this dependency for SDKs targeting 36.
             apex: "com.android.telephonycore",
             module: "com.android.telephony-bootclasspath-fragment",
         },
