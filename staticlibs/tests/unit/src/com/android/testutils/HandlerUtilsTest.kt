@@ -16,6 +16,7 @@
 
 package com.android.testutils
 
+import android.os.ConditionVariable
 import android.os.Handler
 import android.os.HandlerThread
 import com.android.testutils.FunctionalUtils.ThrowingSupplier
@@ -62,6 +63,53 @@ class HandlerUtilsTest {
                 assertEquals(tempRunnable.memory.toString(), "ab".repeat(i + 1))
             }
         } cleanup {
+            handlerThread.quitSafely()
+            handlerThread.join()
+        }
+    }
+
+    @Test
+    fun testWaitForIdle_waitsForSubsequentPosts() {
+        val handlerThread = HandlerThread("testHandler").apply { start() }
+        tryTest {
+            val handler = handlerThread.threadHandler
+            var step = 0
+            // Post a message that posts another message, which in turn posts another.
+            // waitForIdle should wait until the queue is completely empty, meaning
+            // all subsequent posts are processed.
+            handler.post {
+                step = 1
+                handler.post {
+                    step = 2
+                    handler.post {
+                        step = 3
+                    }
+                }
+            }
+            handler.waitForIdle(TIMEOUT_MS)
+            assertEquals(3, step, "waitForIdle did not wait for messages posted by other messages")
+        } cleanup {
+            handlerThread.quitSafely()
+            handlerThread.join()
+        }
+    }
+
+    @Test
+    fun testWaitForIdle_timeout() {
+        val handlerThread = HandlerThread("testHandler").apply { start() }
+        val blockHandlerCv = ConditionVariable()
+        tryTest {
+            val handler = handlerThread.threadHandler
+            // Post a message that blocks the handler thread.
+            handler.post {
+                blockHandlerCv.block()
+            }
+            // Verify that waitForIdle times out and throws an AssertionError.
+            assertFailsWith<AssertionError> {
+                handler.waitForIdle(1)
+            }
+        } cleanup {
+            blockHandlerCv.open()
             handlerThread.quitSafely()
             handlerThread.join()
         }
