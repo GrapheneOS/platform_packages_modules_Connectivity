@@ -824,7 +824,12 @@ public class NetworkRequest implements Parcelable {
     }
 
     public int hashCode() {
-        return Objects.hash(requestId, legacyType, networkCapabilities, type);
+        int result = 1;
+        result = 31 * result + requestId;
+        result = 31 * result + legacyType;
+        result = 31 * result + networkCapabilities.hashCode();
+        result = 31 * result + Objects.hashCode(type);
+        return result;
     }
 
     /**
