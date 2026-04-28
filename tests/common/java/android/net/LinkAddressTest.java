@@ -37,7 +37,6 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import android.os.Build;
 import android.os.SystemClock;
 
 import androidx.test.filters.SmallTest;
@@ -426,6 +425,82 @@ public class LinkAddressTest {
 
     private void assertNotGlobalPreferred(LinkAddress l, String msg) {
         assertFalse(msg, l.isGlobalPreferred());
+    }
+
+    @Test
+    public void testIsValid() {
+        LinkAddress l;
+
+        // No flags: valid
+        l = new LinkAddress(V6_ADDRESS, 64, 0, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_PERMANENT: valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_PERMANENT, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_TEMPORARY: valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TEMPORARY, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_DEPRECATED: valid (isValid does not check deprecation)
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DEPRECATED, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_DADFAILED: not valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DADFAILED, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isGlobalValid());
+
+        // IFA_F_TENTATIVE: not valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isGlobalValid());
+
+        // IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: valid
+        l = new LinkAddress(V6_ADDRESS, 64,
+                IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+    }
+
+    @Test
+    public void testIsPreferred() {
+        LinkAddress l;
+
+        // No flags: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, 0, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_PERMANENT: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_PERMANENT, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_TEMPORARY: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TEMPORARY, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_DEPRECATED: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DEPRECATED, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
+
+        // IFA_F_DADFAILED: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DADFAILED, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
+
+        // IFA_F_TENTATIVE: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
+
+        // IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64,
+                IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
     }
 
     @Test

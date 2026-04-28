@@ -1086,7 +1086,7 @@ public final class LinkProperties implements Parcelable {
      */
     public boolean hasAnyGlobalIpv6Address() {
         for (LinkAddress address : mLinkAddresses) {
-            if (address.getAddress() instanceof Inet6Address && address.isGlobal()) {
+            if (address.getAddress() instanceof Inet6Address && address.isGlobalValid()) {
                 return true;
             }
         }
