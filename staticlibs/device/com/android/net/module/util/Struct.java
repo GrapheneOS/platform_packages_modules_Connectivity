@@ -541,6 +541,32 @@ public class Struct {
         }
     }
 
+    private int getFieldHashCode(@NonNull FieldInfo fieldInfo) {
+        final java.lang.reflect.Field field = fieldInfo.field;
+        try {
+            return switch (fieldInfo.annotationType) {
+                case Bool -> Boolean.hashCode(field.getBoolean(this));
+                // U8 is parsed from bytes by getFieldValue() as a byte and cast to a short.
+                case U8, S16 -> Short.hashCode(field.getShort(this));
+                // U16 is parsed from bytes by getFieldValue() as a short and cast to an int.
+                case U16, S32, UBE16 -> Integer.hashCode(field.getInt(this));
+                // U32 and UBE32 are parsed from bytes by getFieldValue() as ints and cast to a
+                // long.
+                case U32, U63, S64, UBE32, UBE63 -> Long.hashCode(field.getLong(this));
+                case S8 -> Byte.hashCode(field.getByte(this));
+                // For array fields, use the hash code generated based on the array content instead
+                // of the reference to the primitive array, which might change and cause a different
+                // hash code even with the exact same elements.
+                case S64Array -> Arrays.hashCode((long[]) field.get(this));
+                case ByteArray -> Arrays.hashCode((byte[]) field.get(this));
+                case U64, UBE64, EUI48, Ipv4Address, Ipv6Address, IpAddress ->
+                        Objects.hashCode(field.get(this));
+            };
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot access field: " + field, e);
+        }
+    }
+
     private static void putFieldValue(final ByteBuffer output, final FieldInfo fieldInfo,
             final Object value) throws BufferUnderflowException {
         switch (fieldInfo.annotationType) {
@@ -880,19 +906,7 @@ public class Struct {
         final FieldInfo[] fieldInfos = mClassInfo.fields;
         int result = 1;
         for (int i = 0; i < fieldInfos.length; i++) {
-            final Object value = getFieldValue(fieldInfos[i].field);
-            int fieldHash;
-            if (value == null) {
-                fieldHash = 0;
-            } else if (fieldInfos[i].annotationType == Type.ByteArray) {
-                // For byte array field, use the hash code generated based on the array content
-                // instead of the reference to byte array, which might change and cause a different
-                // hash code even with the exact same elements.
-                fieldHash = Arrays.hashCode((byte[]) value);
-            } else {
-                fieldHash = value.hashCode();
-            }
-            result = 31 * result + fieldHash;
+            result = 31 * result + getFieldHashCode(fieldInfos[i]);
         }
         return result;
     }
