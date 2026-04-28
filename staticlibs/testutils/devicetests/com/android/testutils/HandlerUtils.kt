@@ -21,6 +21,8 @@ package com.android.testutils
 import android.os.ConditionVariable
 import android.os.Handler
 import android.os.HandlerThread
+import android.util.Log
+import android.util.LogPrinter
 import com.android.testutils.FunctionalUtils.ThrowingRunnable
 import com.android.testutils.FunctionalUtils.ThrowingSupplier
 import java.util.concurrent.Executor
@@ -46,6 +48,9 @@ fun Handler.waitForIdle(timeoutMs: Long) {
     // at least once after this point.
     post {}
     if (!cv.block(timeoutMs)) {
+        val printer = LogPrinter(Log.WARN, TAG)
+        looper.dump(printer, "")
+
         queue.removeIdleHandler(idleHandler)
         fail("Handler did not become idle after ${timeoutMs}ms")
     }
