@@ -104,6 +104,10 @@ android_test {
         "general-tests",
         "mts-tethering",
     ],
+    data: [
+        // The jarjar rules need to be in the build outputs for the coverage infra to pick it up.
+        ":ConnectivityCoverageJarJarRules",
+    ],
     defaults: [
         "ConnectivityTestsLatestSdkDefaults",
         "framework-connectivity-internal-test-defaults",
