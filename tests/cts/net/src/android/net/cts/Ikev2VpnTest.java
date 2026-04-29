@@ -618,7 +618,7 @@ public class Ikev2VpnTest {
                         && c.hasCapability(NET_CAPABILITY_INTERNET)
                         && !c.hasCapability(NET_CAPABILITY_VALIDATED)
                         && Process.myUid() == c.getOwnerUid()
-                        && Objects.equals(c.getUids(), expectedRanges));
+                        && isVpnUidRangeAsExpected(c.getUids(), expectedRanges));
         cb.expect(Event.LINK_PROPERTIES_CHANGED, vpnNetwork);
         cb.expect(Event.BLOCKED_STATUS, vpnNetwork);
 
@@ -642,6 +642,27 @@ public class Ikev2VpnTest {
         // callbacks such as linkproperties change.
         cb.eventuallyExpect(Event.LOST, TIMEOUT_MS,
                 lost -> vpnNetwork.equals(lost.getNetwork()));
+    }
+
+    /**
+     * Checks if the provided actual UID ranges are consistent with the expected allowed UID ranges
+     * for the VPN.
+     *
+     * <p>For SDK versions older than {@link com.android.net.module.util.SdkUtil#isAtLeast26Q2()},
+     * this check is bypassed and always returns {@code true}. This is because this test never take
+     * UID range into consideration. Enforcing this check on older versions could potentially cause
+     * OEM to fail the MTS.
+     *
+     * @param actualRanges The set of actual UID ranges reported by the network capabilities.
+     * @param expectedRanges The set of expected allowed UID ranges for the VPN.
+     * @return {@code true} if the UID ranges are consistent (either matching or bypassed due to
+     *         older SDK version), {@code false} otherwise.
+     */
+    private boolean isVpnUidRangeAsExpected(
+            @Nullable Set<Range<Integer>> actualRanges,
+            @NonNull Set<Range<Integer>> expectedRanges
+    ) {
+        return !SdkUtil.isAtLeast26Q2() || Objects.equals(actualRanges, expectedRanges);
     }
 
     private void registerNetworkCallback(NetworkRequest request, TestableNetworkCallback callback) {
