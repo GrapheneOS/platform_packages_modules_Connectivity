@@ -30,7 +30,7 @@ int libnetd_updatable_init(const char* cg2_path) {
     LOG(INFO) << __func__ << ": Initializing";
 
     android::base::Result<void> ret = sBpfHandler.init(cg2_path);
-    if (!ret.ok()) {
+    if (!ret.has_value()) {
         LOG(ERROR) << __func__ << ": Failed: " << ret.error().message();
         abort();
     }

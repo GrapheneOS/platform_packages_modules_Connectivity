@@ -62,7 +62,7 @@ static_assert(STATS_MAP_SIZE - TOTAL_UID_STATS_ENTRIES_LIMIT > 100,
               "The limit for stats map is to high, stats data may be lost due to overflow");
 
 #define RETURN_IF_NOT_OK(expr) \
-    if (auto _res = (expr); !_res.ok()) return _res.error();
+    if (auto _res = (expr); !_res.has_value()) return _res.error();
 
 static Result<void> attachProgramToCgroup(const char* programPath, const unique_fd& cgroupFd,
                                           bpf_attach_type type) {
@@ -510,18 +510,18 @@ bool BpfHandler::hasUpdateDeviceStatsPermission(uid_t uid) {
     uint32_t appId = uid % AID_USER_OFFSET;
     uint32_t mapKey = 0;
     auto isUidMigrationEnabled = mUidMigrationEnabledMap.readValue(mapKey);
-    if (isUidMigrationEnabled.ok() && isUidMigrationEnabled.value()) {
+    if (isUidMigrationEnabled.has_value() && isUidMigrationEnabled.value()) {
         uint32_t chunkId = uid / CHUNK_UID_COUNT;
         uint32_t index = uid / UIDS_PER_INT64 % CHUNK_INT64_COUNT;
         int shift = (uid % UIDS_PER_INT64 * PERMISSION_COUNT) & 63;
         auto chunk = mUidPermissionChunkMap.readValue(chunkId);
-        if (chunk.ok() && (chunk.value().block[index] >> shift) &
-                              PERMISSION_BIT_UPDATE_DEVICE_STATS) {
+        if (chunk.has_value() && (chunk.value().block[index] >> shift) &
+                                     PERMISSION_BIT_UPDATE_DEVICE_STATS) {
             return true;
         }
     } else {
         auto permission = mUidPermissionMap.readValue(appId);
-        if (permission.ok() &&
+        if (permission.has_value() &&
             (permission.value() & BPF_PERMISSION_UPDATE_DEVICE_STATS)) {
             return true;
         }
@@ -580,7 +580,7 @@ int BpfHandler::tagSocket(int sockFd, uint32_t tag, uid_t chargeUid, uid_t realU
     if (!sock_cookie) return -errno;
 
     auto configuration = mConfigurationMap.readValue(CURRENT_STATS_MAP_CONFIGURATION_KEY);
-    if (!configuration.ok()) {
+    if (!configuration.has_value()) {
         ALOGE("Failed to get current configuration: %s",
               configuration.error().message().c_str());
         return -configuration.error().code();
@@ -606,7 +606,7 @@ int BpfHandler::tagSocket(int sockFd, uint32_t tag, uid_t chargeUid, uid_t realU
             totalEntryCount++;
         }
     );
-    if (!res.ok()) {
+    if (!res.has_value()) {
         ALOGE("Failed to count the stats entry in map: %s",
               res.error().message().c_str());
         return -res.error().code();
@@ -626,7 +626,7 @@ int BpfHandler::tagSocket(int sockFd, uint32_t tag, uid_t chargeUid, uid_t realU
     // should be fine to concurrently update the map while eBPF program is running.
     UidTagValue newKey = {.uid = (uint32_t)chargeUid, .tag = tag};
     res = mCookieTagMap.writeValue(sock_cookie, newKey, BPF_ANY);
-    if (!res.ok()) {
+    if (!res.has_value()) {
         ALOGE("Failed to tag the socket: %s", res.error().message().c_str());
         return -res.error().code();
     }
@@ -641,7 +641,7 @@ int BpfHandler::untagSocket(int sockFd) {
 
     if (!mCookieTagMap.isValid()) return -EPERM;
     Result<void> res = mCookieTagMap.deleteValue(sock_cookie);
-    if (!res.ok()) {
+    if (!res.has_value()) {
         const int err = res.error().code();
         if (err != ENOENT) ALOGE("Failed to untag socket: %s", res.error().message().c_str());
         return -err;

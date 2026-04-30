@@ -62,13 +62,13 @@ bool NetworkTracePoller::Start(uint32_t pollMs) {
   }
 
   auto status = mConfigurationMap.init(PACKET_TRACE_ENABLED_MAP_PATH);
-  if (!status.ok()) {
+  if (!status.has_value()) {
     ALOGW("Failed to bind config map: %s", status.error().message().c_str());
     return false;
   }
 
   auto rb = BpfRingbuf<PacketTrace>::Create(PACKET_TRACE_RINGBUF_PATH);
-  if (!rb.ok()) {
+  if (!rb.has_value()) {
     ALOGW("Failed to create ringbuf: %s", rb.error().message().c_str());
     return false;
   }
@@ -79,7 +79,7 @@ bool NetworkTracePoller::Start(uint32_t pollMs) {
   }
 
   auto res = mConfigurationMap.writeValue(0, true, BPF_ANY);
-  if (!res.ok()) {
+  if (!res.has_value()) {
     ALOGW("Failed to enable tracing: %s", res.error().message().c_str());
     return false;
   }
@@ -103,7 +103,7 @@ bool NetworkTracePoller::Stop() {
   if (--mSessionCount > 0) return true;
 
   auto res = mConfigurationMap.writeValue(0, false, BPF_ANY);
-  if (!res.ok()) {
+  if (!res.has_value()) {
     ALOGW("Failed to disable tracing: %s", res.error().message().c_str());
   }
 
@@ -123,7 +123,7 @@ bool NetworkTracePoller::Stop() {
     mRingBuffer.reset();
   }
 
-  return res.ok();
+  return res.has_value();
 }
 
 void NetworkTracePoller::TraceIfaces(const std::vector<PacketTrace>& packets) {
@@ -159,7 +159,7 @@ bool NetworkTracePoller::ConsumeAll() {
 
     base::Result<int> ret = mRingBuffer->ConsumeAll(
         [&](const PacketTrace& pkt) { packets.push_back(pkt); });
-    if (!ret.ok()) {
+    if (!ret.has_value()) {
       ALOGW("Failed to poll ringbuf: %s", ret.error().message().c_str());
       return false;
     }

@@ -175,7 +175,7 @@ template <typename T> void RingbufEventPoller<T>::RunEventLoop() {
         std::vector<T> rb_events;
         base::Result<int> ret = mRingBuffer->ConsumeAll(
             [&](const T &event) { rb_events.push_back(event); });
-        if (!ret.ok()) {
+        if (!ret.has_value()) {
             ALOGW("Failed to poll ringbuf: %s", ret.error().message().c_str());
         }
         mCallback(rb_events);

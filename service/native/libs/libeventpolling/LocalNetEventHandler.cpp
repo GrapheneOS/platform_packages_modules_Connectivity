@@ -51,7 +51,7 @@ std::vector<uint32_t> LocalNetEventHandler::ConsumeAll() {
             uids_pids.push_back(event.uid);
             uids_pids.push_back(event.pid);
         });
-    if (!ret.ok()) {
+    if (!ret.has_value()) {
         ALOGW("Failed to poll ringbuf: %s", ret.error().message().c_str());
         return {};
     }

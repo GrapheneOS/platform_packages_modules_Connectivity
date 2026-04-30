@@ -45,8 +45,8 @@ class [[nodiscard]] Status {
     explicit Status(std::string msg) : Status(std::numeric_limits<int>::max(), std::move(msg)) {}
 
     Status(android::base::Result<void> result)
-        : mCode(result.ok() ? 0 : static_cast<int>(result.error().code())),
-          mMsg(result.ok() ? "" : result.error().message()) {}
+        : mCode(result.has_value() ? 0 : static_cast<int>(result.error().code())),
+          mMsg(result.has_value() ? "" : result.error().message()) {}
 
     int code() const { return mCode; }
 
