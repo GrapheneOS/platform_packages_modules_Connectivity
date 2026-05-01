@@ -39,6 +39,7 @@ class ApfTestBase(multi_devices_test_base.MultiDevicesTestBase):
       adb_utils.adb_shell(ad, f'rm -f {src_path}')
 
   def setup_class(self):
+    self.setup_done = False
     super().setup_class()
 
     # Check test preconditions.
@@ -100,23 +101,28 @@ class ApfTestBase(multi_devices_test_base.MultiDevicesTestBase):
         '/data/local/tmp/server_capture.pcap',
     )
 
+    self.setup_done = True
+
   def teardown_class(self):
-    self._stop_tcpdump(
-        self.clientDevice,
-        self.client_iface_name,
-        'client_capture',
-        '/data/local/tmp/client_capture.pcap',
-    )
-    self._stop_tcpdump(
-        self.serverDevice,
-        self.server_iface_name,
-        'server_capture',
-        '/data/local/tmp/server_capture.pcap',
-    )
-    adb_utils.set_doze_mode(self.clientDevice, False)
-    tether_utils.cleanup_tethering_for_upstream_type(
-        self.serverDevice, UpstreamType.NONE
-    )
+    if self.setup_done:
+        self._stop_tcpdump(
+            self.clientDevice,
+            self.client_iface_name,
+            'client_capture',
+            '/data/local/tmp/client_capture.pcap',
+        )
+        self._stop_tcpdump(
+            self.serverDevice,
+            self.server_iface_name,
+            'server_capture',
+            '/data/local/tmp/server_capture.pcap',
+        )
+        adb_utils.set_doze_mode(self.clientDevice, False)
+        tether_utils.cleanup_tethering_for_upstream_type(
+            self.serverDevice, UpstreamType.NONE
+        )
+
+    super().teardown_class()
 
   def get_and_expect_ipv4_addresses_exist(self):
     self.server_ipv4_addresses = apf_utils.get_ipv4_addresses(
