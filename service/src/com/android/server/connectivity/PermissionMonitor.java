@@ -21,33 +21,30 @@ import static android.Manifest.permission.ACCESS_NETWORK_STATE;
 import static android.Manifest.permission.CHANGE_NETWORK_STATE;
 import static android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS;
 import static android.Manifest.permission.FORCE_USE_LOOPBACK_INTERFACE;
-import static android.Manifest.permission.INTERNET;
-import static android.Manifest.permission.NEARBY_WIFI_DEVICES;
-import static android.Manifest.permission.NETWORK_STACK;
 import static android.Manifest.permission.INTERACT_ACROSS_PROFILES;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+import static android.Manifest.permission.INTERNET;
+import static android.Manifest.permission.NETWORK_STACK;
 import static android.Manifest.permission.UPDATE_DEVICE_STATS;
 import static android.Manifest.permission.USE_LOOPBACK_INTERFACE;
 import static android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED;
 import static android.content.pm.PackageManager.GET_PERMISSIONS;
 import static android.net.ConnectivitySettingsManager.UIDS_ALLOWED_ON_RESTRICTED_NETWORKS;
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
-import static android.net.connectivity.ConnectivityCompatChanges.RESTRICT_LOCAL_NETWORK;
 import static android.os.Process.INVALID_UID;
 import static android.os.Process.SYSTEM_UID;
 import static android.permission.flags.Flags.accessLocalNetworkPermissionEnabled;
 
-import static com.android.modules.utils.build.SdkLevel.isAtLeastB;
 import static com.android.net.module.util.CollectionUtils.toIntArray;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_ACCESS_LOCAL_NETWORK;
+import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE;
+import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
+import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NONE;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NO_INTERNET;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_UPDATE_DEVICE_STATS;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
-import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE;
-import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
-import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES;
 import static com.android.server.ConnectivityStatsLog.CONNECTIVITY_PERMISSION_CHANGE_LISTENER_LATENCY_REPORTED;
 import static com.android.server.connectivity.ConnectivityFlags.USE_BROADCAST_RECEIVE_HELPER_FOR_PERMISSION_MONITOR;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NETWORK;
@@ -60,8 +57,6 @@ import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISS
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.app.compat.CompatChanges;
-import android.content.AttributionSource;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -128,7 +123,6 @@ public class PermissionMonitor {
     private final UserManager mUserManager;
     private final SystemConfigManager mSystemConfigManager;
     private final PermissionManager mPermissionManager;
-    private final PermissionChangeListener mPermissionChangeListener;
     private final INetd mNetd;
     private final Dependencies mDeps;
     private final Context mContext;
@@ -341,15 +335,6 @@ public class PermissionMonitor {
         }
 
         /**
-         * Check whether the UID is opted-in to the RESTRICT_LOCAL_NETWORK compat flag.
-         */
-        public boolean isOptedInToLocalNetworkRestrictions(int uid) {
-            // TODO(b/394567896): Update compat change checks for enforcement
-            return isAtLeastB()
-                    && CompatChanges.isChangeEnabled(RESTRICT_LOCAL_NETWORK, uid);
-        }
-
-        /**
          * @see DeviceConfigUtils#isTetheringFeatureNotChickenedOut
          */
         public boolean isFeatureNotChickenedOut(Context context, String name) {
@@ -364,7 +349,6 @@ public class PermissionMonitor {
             ConnectivityStatsLog.write(CONNECTIVITY_PERMISSION_CHANGE_LISTENER_LATENCY_REPORTED,
                     durationMicros);
         }
-
 
         /**
          * Wrapper to get the process stable flag and to allow injection for unit testing.
@@ -413,11 +397,6 @@ public class PermissionMonitor {
         }
     }
 
-    private boolean shouldEnforceLocalNetRestrictions(int uid) {
-        return mDeps.isOptedInToLocalNetworkRestrictions(uid)
-            || mDeps.isAccessLocalNetworkPermissionEnabled();
-    }
-
     private static class MultiSet<T> {
         private final Map<T, Integer> mMap = new ArrayMap<>();
 
@@ -463,20 +442,12 @@ public class PermissionMonitor {
         mPackageManager = context.getPackageManager();
         mSystemConfigManager = context.getSystemService(SystemConfigManager.class);
         mPermissionManager = context.getSystemService(PermissionManager.class);
-        mPermissionChangeListener = new PermissionChangeListener();
         mNetd = netd;
         mDeps = deps;
         mContext = context;
         mBpfNetMaps = bpfNetMaps;
         mThread = thread;
         mIsLoopbackPermissionEnabled = mDeps.isLoopbackPermissionEnabled();
-        if (isAtLeastB() && !mBpfNetMaps.isPermissionPropagationEnabled()) {
-            // Local net restrictions is supported as a developer opt-in starting in Android B.
-            // This listener should finish registration by the time the system has completed
-            // boot setup such that any changes to runtime permissions for local network
-            // restrictions can only occur after this registration has completed.
-            mPackageManager.addOnPermissionsChangeListener(mPermissionChangeListener);
-        }
 
         if (mBpfNetMaps.isPermissionPropagationEnabled()) {
             mDeps.registerBpfMap(
@@ -528,36 +499,6 @@ public class PermissionMonitor {
             mUserManager = context.getSystemService(UserManager.class);
         } else {
             mUserManager = null;
-        }
-    }
-
-    @VisibleForTesting
-    void setLocalNetworkPermissions(final int uid, @Nullable final String packageName) {
-        if (!shouldEnforceLocalNetRestrictions(uid)
-                || mBpfNetMaps.isPermissionPropagationEnabled()) {
-            return;
-        }
-
-        final AttributionSource attributionSource =
-                new AttributionSource.Builder(uid).setPackageName(packageName).build();
-        final String permission = mDeps.isAccessLocalNetworkPermissionEnabled()
-                ? ACCESS_LOCAL_NETWORK
-                : NEARBY_WIFI_DEVICES;
-        final int permissionState = mPermissionManager.checkPermissionForPreflight(
-                permission, attributionSource);
-        // Note this does not check PERMISSION_MAINLINE_NETWORK_STACK, because
-        // isPermissionPropagationEnabled is always enabled after B, so this code path is only for
-        // apps that opted in to the local network permission on B, and apps that have
-        // MAINLINE_NETWORK_STACK did not opt in.
-        if (permissionState == PermissionManager.PERMISSION_GRANTED) {
-            mBpfNetMaps.removeUidFromLocalNetBlockMap(attributionSource.getUid());
-        } else {
-            mBpfNetMaps.addUidToLocalNetBlockMap(attributionSource.getUid());
-        }
-        if (hasSdkSandbox(uid)){
-            // SDKs in the SDK RT cannot hold runtime permissions
-            final int sdkSandboxUid = Process.toSdkSandboxUid(uid);
-            mBpfNetMaps.addUidToLocalNetBlockMap(sdkSandboxUid);
         }
     }
 
@@ -617,7 +558,6 @@ public class PermissionMonitor {
                     uidsPerm.put(sdkSandboxUid, permission);
                 }
             }
-            setLocalNetworkPermissions(uid, app.packageName);
         }
         return uidsPerm;
     }
@@ -983,12 +923,6 @@ public class PermissionMonitor {
             final int uid = allUids.keyAt(i);
             if (user.equals(UserHandle.getUserHandleForUid(uid))) {
                 mUidToNetworkPerm.delete(uid);
-                if (shouldEnforceLocalNetRestrictions(uid)
-                        && !mBpfNetMaps.isPermissionPropagationEnabled()) {
-                    mBpfNetMaps.removeUidFromLocalNetBlockMap(uid);
-                    if (hasSdkSandbox(uid)) mBpfNetMaps.removeUidFromLocalNetBlockMap(
-                            Process.toSdkSandboxUid(uid));
-                }
                 removedUids.put(uid, allUids.valueAt(i));
             }
         }
@@ -1255,7 +1189,6 @@ public class PermissionMonitor {
             }
             sendUidsNetworkPermission(apps, true /* add */);
         }
-        setLocalNetworkPermissions(uid, packageName);
 
         // If the newly-installed package falls within some VPN's uid range, update Netd with it.
         // This needs to happen after the mUidToNetworkPerm update above, since
@@ -1315,12 +1248,6 @@ public class PermissionMonitor {
 
             mPermissionUpdateLogs.log("Package remove: uid=" + uid
                     + ", tPerm=" + permissionToString(trafficPermission));
-        }
-
-        if (isAtLeastB() && !mBpfNetMaps.isPermissionPropagationEnabled()) {
-            mBpfNetMaps.removeUidFromLocalNetBlockMap(uid);
-            if (hasSdkSandbox(uid)) mBpfNetMaps.removeUidFromLocalNetBlockMap(
-                    Process.toSdkSandboxUid(uid));
         }
 
         // If the newly-removed package falls within some VPN's uid range, update Netd with it.
@@ -1835,30 +1762,5 @@ public class PermissionMonitor {
 
     private static void loge(String s, Throwable e) {
         Log.e(TAG, s, e);
-    }
-
-    private class PermissionChangeListener implements PackageManager.OnPermissionsChangedListener {
-        @Override
-        public void onPermissionsChanged(int uid) {
-            long startTimeNanos = SystemClock.elapsedRealtimeNanos();
-            try {
-                setLocalNetworkPermissions(uid, null);
-            } finally {
-                long durationNanos = SystemClock.elapsedRealtimeNanos() - startTimeNanos;
-                int durationMicros = (int) TimeUnit.NANOSECONDS.toMicros(durationNanos);
-                if (DBG) {
-                    Log.d(TAG,
-                            "setLocalNetworkPermissions in onPermissionsChanged took "
-                                    + durationMicros + " microseconds.");
-                }
-                //The ConnectivityStatsLog#write method is only available on Android T
-                //and higher. The surrounding logic in logPermissionChangeListenerLatency
-                //ensures this code path is only executed on compatible platform versions, this
-                //explicit SDK version check is necessary to suppress the NewApi lint warning.
-                if (isAtLeastB()) {
-                    mDeps.logPermissionChangeListenerLatency(durationMicros);
-                }
-            }
-        }
     }
 }

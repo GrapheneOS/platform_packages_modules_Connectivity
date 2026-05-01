@@ -737,7 +737,6 @@ open class CSTest {
     }
 
     inner class PermDeps : PermissionMonitor.Dependencies() {
-        override fun isOptedInToLocalNetworkRestrictions(uid: Int) = false
         override fun isFeatureNotChickenedOut(context: Context?, name: String?) = true
     }
 
