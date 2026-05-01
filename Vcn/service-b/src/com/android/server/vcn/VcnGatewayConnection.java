@@ -2177,11 +2177,15 @@ public class VcnGatewayConnection extends StateMachine {
 
             logMigrationMetrics();
 
-            updateNetworkAgent(mTunnelIface, mNetworkAgent, mChildConfig, mIkeConnectionInfo);
+            if (mNetworkAgent != null) {
+                updateNetworkAgent(mTunnelIface, mNetworkAgent, mChildConfig, mIkeConnectionInfo);
 
-            // Trigger re-validation after migration events.
-            mConnectivityManager.reportNetworkConnectivity(
-                    mNetworkAgent.getNetwork(), false /* hasConnectivity */);
+                // Trigger re-validation after migration events.
+                mConnectivityManager.reportNetworkConnectivity(
+                        mNetworkAgent.getNetwork(), false /* hasConnectivity */);
+            } else {
+                mNetworkAgent = buildNetworkAgent(mTunnelIface, mChildConfig, mIkeConnectionInfo);
+            }
         }
 
         private void logMigrationMetrics() {
