@@ -241,8 +241,6 @@ public final class BpfNetMapsTest {
     private final IBpfMap<S32, UidOwnerValue> mUidOwnerMap =
             new TestBpfMap<>(S32.class, UidOwnerValue.class);
     private final IBpfMap<S32, U8> mUidPermissionMap = new TestBpfMap<>(S32.class, U8.class);
-    private final IBpfMap<U32, Bool> mLocalNetBlockedUidMap =
-            new TestBpfMap<>(U32.class, Bool.class);
     private final IBpfMap<LocalNetAccessKey, Bool> mLocalNetAccessMap =
             spy(new TestBpfMap<>(LocalNetAccessKey.class, Bool.class));
     private final IBpfMap<LocalNetUidHostAllowlistKey, Bool> mLocalNetUidHostAllowlistMap =
@@ -298,7 +296,6 @@ public final class BpfNetMapsTest {
         BpfNetMaps.setUidOwnerMapForTest(mUidOwnerMap);
         BpfNetMaps.setUidPermissionMapForTest(mUidPermissionMap);
         BpfNetMaps.setLocalNetAccessMapForTest(mLocalNetAccessMap);
-        BpfNetMaps.setLocalNetBlockedUidMapForTest(mLocalNetBlockedUidMap);
         BpfNetMaps.setLocalNetUidHostAllowlistMapForTest(mLocalNetUidHostAllowlistMap);
         BpfNetMaps.setLocalNetCacheGenerationIdMapForTest(mLocalNetCacheGenerationIdMap);
         BpfNetMaps.setCookieTagMapForTest(mCookieTagMap);
@@ -605,81 +602,6 @@ public final class BpfNetMapsTest {
         // Ensure the generation ID is incremented
         long genId = mLocalNetCacheGenerationIdMap.getValue(new U32(0)).val;
         assertEquals(2, genId);
-    }
-
-    @Test
-    @IgnoreAfter(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testAddUidToLocalNetBlockMapBeforeV() {
-        assertThrows(UnsupportedOperationException.class, () ->
-                mBpfNetMaps.addUidToLocalNetBlockMap(0));
-    }
-
-    @Test
-    @IgnoreAfter(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testIsUidBlockedFromUsingLocalNetworkBeforeV() {
-        assertThrows(UnsupportedOperationException.class, () ->
-                mBpfNetMaps.isUidBlockedFromUsingLocalNetwork(0));
-    }
-
-    @Test
-    @IgnoreAfter(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testRemoveUidFromLocalNetBlockMapBeforeV() {
-        assertThrows(UnsupportedOperationException.class, () ->
-                mBpfNetMaps.removeUidFromLocalNetBlockMap(0));
-    }
-
-    @Test
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testAddUidFromLocalNetBlockMapAfterV() throws Exception {
-        final int uid0 = TEST_UIDS[0];
-        final int uid1 = TEST_UIDS[1];
-
-        assertTrue(mLocalNetAccessMap.isEmpty());
-
-        mBpfNetMaps.addUidToLocalNetBlockMap(uid0);
-        assertTrue(mLocalNetBlockedUidMap.getValue(new U32(uid0)).val);
-        assertNull(mLocalNetBlockedUidMap.getValue(new U32(uid1)));
-
-        mBpfNetMaps.addUidToLocalNetBlockMap(uid1);
-        assertTrue(mLocalNetBlockedUidMap.getValue(new U32(uid1)).val);
-    }
-
-    @Test
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testIsUidBlockedFromUsingLocalNetworkAfterV() throws Exception {
-        final int uid0 = TEST_UIDS[0];
-        final int uid1 = TEST_UIDS[1];
-
-        assertTrue(mLocalNetAccessMap.isEmpty());
-
-        mLocalNetBlockedUidMap.updateEntry(new U32(uid0), new Bool(true));
-        assertTrue(mBpfNetMaps.isUidBlockedFromUsingLocalNetwork(uid0));
-        assertFalse(mBpfNetMaps.isUidBlockedFromUsingLocalNetwork(uid1));
-
-        mLocalNetBlockedUidMap.updateEntry(new U32(uid1), new Bool(true));
-        assertTrue(mBpfNetMaps.isUidBlockedFromUsingLocalNetwork(uid1));
-    }
-
-    @Test
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testRemoveUidFromLocalNetBlockMapAfterV() throws Exception {
-        final int uid0 = TEST_UIDS[0];
-        final int uid1 = TEST_UIDS[1];
-
-        assertTrue(mLocalNetAccessMap.isEmpty());
-
-        mLocalNetBlockedUidMap.updateEntry(new U32(uid0), new Bool(true));
-        mLocalNetBlockedUidMap.updateEntry(new U32(uid1), new Bool(true));
-
-        assertTrue(mLocalNetBlockedUidMap.getValue(new U32(uid0)).val);
-        assertTrue(mLocalNetBlockedUidMap.getValue(new U32(uid1)).val);
-
-        mBpfNetMaps.removeUidFromLocalNetBlockMap(uid0);
-        assertNull(mLocalNetBlockedUidMap.getValue(new U32(uid0)));
-        assertTrue(mLocalNetBlockedUidMap.getValue(new U32(uid1)).val);
-
-        mBpfNetMaps.removeUidFromLocalNetBlockMap(uid1);
-        assertNull(mLocalNetBlockedUidMap.getValue(new U32(uid1)));
     }
 
     @Test
