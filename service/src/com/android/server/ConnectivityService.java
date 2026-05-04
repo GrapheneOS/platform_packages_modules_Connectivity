@@ -1223,7 +1223,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     private final boolean mIngressToVpnAddressFiltering;
 
     // Flag to close QUIC connection for registered sockets when apps lose network access.
-    private final boolean mCloseQuicConnection;
+    private final boolean mCloseQuicConnection = false;
 
     // Flag to enable support for multiple private DNS configurations
     private final boolean mMultiPrivateDnsConfig;
@@ -2608,10 +2608,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         mL2capNetworkProvider = mDeps.makeL2capNetworkProvider(mContext);
 
-        // QUIC connection close is triggered by freezer (U+) or background firewall chain (V+).
-        // TODO: Allow other firewall chains to close QUIC connection and enable this flag on T+
-        mCloseQuicConnection = mDeps.isAtLeastU()
-                && mDeps.isFeatureNotChickenedOut(context, CLOSE_QUIC_CONNECTION);
         if (mCloseQuicConnection) {
             mQuicConnectionCloser = mDeps.makeQuicConnectionCloser(mNetworkAgentInfos, mHandler);
         } else {
