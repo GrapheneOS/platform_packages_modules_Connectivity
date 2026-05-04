@@ -1050,7 +1050,6 @@ public class NsdService extends INsdManager.Stub {
         if (SdkLevel.isAtLeastB() && accessLocalNetworkPermissionEnabled()) {
             return Manifest.permission.ACCESS_LOCAL_NETWORK;
         } else if (isAtLeastB()
-                && com.android.tethering.mainline.beta.Flags.lnpDeveloperOptIn()
                 && CompatChanges.isChangeEnabled(RESTRICT_LOCAL_NETWORK, uid)) {
             return Manifest.permission.NEARBY_WIFI_DEVICES;
         }

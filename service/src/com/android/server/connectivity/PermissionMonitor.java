@@ -365,12 +365,6 @@ public class PermissionMonitor {
                     durationMicros);
         }
 
-        /**
-         * @see com.android.tethering.mainline.beta.Flags#lnpDeveloperOptIn()
-         */
-        public boolean isLnpDeveloperOptInEnabled() {
-            return com.android.tethering.mainline.beta.Flags.lnpDeveloperOptIn();
-        }
 
         /**
          * Wrapper to get the process stable flag and to allow injection for unit testing.
@@ -1861,7 +1855,7 @@ public class PermissionMonitor {
                 //and higher. The surrounding logic in logPermissionChangeListenerLatency
                 //ensures this code path is only executed on compatible platform versions, this
                 //explicit SDK version check is necessary to suppress the NewApi lint warning.
-                if (mDeps.isLnpDeveloperOptInEnabled() && isAtLeastB()) {
+                if (isAtLeastB()) {
                     mDeps.logPermissionChangeListenerLatency(durationMicros);
                 }
             }

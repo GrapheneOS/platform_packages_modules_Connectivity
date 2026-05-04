@@ -2060,31 +2060,20 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    public void testOnPermissionsChanged_logsLatency_lnpDeveloperOptInEnabled() {
+    public void testOnPermissionsChanged_logsLatency() {
         PackageManager.OnPermissionsChangedListener listener =
-                setupMocksAndCaptureRegisteredListener(/* isLnpDeveloperOptInEnabled */ true);
+                setupMocksAndCaptureRegisteredListener();
 
         listener.onPermissionsChanged(MOCK_UID11);
 
         verify(mDeps).logPermissionChangeListenerLatency(anyInt());
     }
 
-    @Test
-    public void testOnPermissionsChanged_logsLatency_lnpDeveloperOptInDisabled() {
-        PackageManager.OnPermissionsChangedListener listener =
-                setupMocksAndCaptureRegisteredListener(/* isLnpDeveloperOptInEnabled */ false);
-
-        listener.onPermissionsChanged(MOCK_UID11);
-
-        verify(mDeps, never()).logPermissionChangeListenerLatency(anyInt());
-    }
-
     /**
      * Sets up mock dependencies, verifies that a permissions listener was registered,
      * and returns the captured listener for further testing.
      */
-    private PackageManager.OnPermissionsChangedListener setupMocksAndCaptureRegisteredListener(
-            boolean isLnpDeveloperOptInEnabled) {
+    private PackageManager.OnPermissionsChangedListener setupMocksAndCaptureRegisteredListener() {
         assumeTrue(isAtLeastB());
         ArgumentCaptor<PackageManager.OnPermissionsChangedListener> listenerCaptor =
                 ArgumentCaptor.forClass(PackageManager.OnPermissionsChangedListener.class);
@@ -2092,7 +2081,6 @@ public class PermissionMonitorTest {
         PackageManager.OnPermissionsChangedListener listener = listenerCaptor.getValue();
 
         when(mDeps.isOptedInToLocalNetworkRestrictions(anyInt())).thenReturn(true);
-        when(mDeps.isLnpDeveloperOptInEnabled()).thenReturn(isLnpDeveloperOptInEnabled);
         when(mPermissionManager.checkPermissionForPreflight(
                 anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
         return listener;
