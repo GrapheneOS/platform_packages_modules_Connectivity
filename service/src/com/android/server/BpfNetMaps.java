@@ -2015,7 +2015,11 @@ public class BpfNetMaps {
                 sLocalNetUidHostAllowlistMap.forEach((key, value) -> {
                     if (key.ifIndex == ifIndex) {
                         try {
-                            sLocalNetUidHostAllowlistMap.deleteEntry(key);
+                            // Errorprone can't tell that the lock is already held.
+                            // https://errorprone.info/bugpattern/GuardedBy#limitations
+                            synchronized (sLocalNetAccessLock) {
+                                sLocalNetUidHostAllowlistMap.deleteEntry(key);
+                            }
                         } catch (ErrnoException e) {
                             Log.wtf(TAG, "Failed removing local net allowlist entries for ifIndex "
                                     + ifIndex, e);
