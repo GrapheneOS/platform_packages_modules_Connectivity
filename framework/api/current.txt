@@ -700,12 +700,12 @@ package android.net.http {
     method @Nullable public java.time.Instant getConnectingStart();
     method @Nullable public java.time.Instant getDnsEnd();
     method @Nullable public java.time.Instant getDnsStart();
-    method public long getReceivedByteCount();
+    method @IntRange(from=0) public long getReceivedByteCount();
     method @Nullable public java.time.Instant getRequestEnd();
     method @Nullable public java.time.Instant getRequestStart();
     method @Nullable public java.time.Instant getSendingEnd();
     method @Nullable public java.time.Instant getSendingStart();
-    method public long getSentByteCount();
+    method @IntRange(from=0) public long getSentByteCount();
     method @Nullable public java.time.Instant getTlsHandshakeEnd();
     method @Nullable public java.time.Instant getTlsHandshakeStart();
     method public boolean wasSocketReused();
