@@ -2024,7 +2024,7 @@ public class BpfNetMaps {
                 });
                 incrementLnpGenerationId(false);
             } catch (ErrnoException e) {
-                Log.wtf("Failed to iterate over sLocalNetUidHostAllowlistMap", e);
+                Log.wtf(TAG, "Failed to iterate over sLocalNetUidHostAllowlistMap", e);
             }
         }
     }
@@ -2331,7 +2331,7 @@ public class BpfNetMaps {
             sLocalNetCacheGenerationIdMap.updateEntry(GENERATION_ID_KEY,
                     new S64(++sLnpGenerationID));
         } catch (ErrnoException e) {
-            Log.wtf("Failed to increment LNP generation ID to: " + sLnpGenerationID, e);
+            Log.wtf(TAG, "Failed to increment LNP generation ID to: " + sLnpGenerationID, e);
         }
     }
 
