@@ -432,27 +432,6 @@ function uint8_t get_chunk_permissions(const uint32_t uid) {
 
 #define NS_PER_MINUTE (60ULL * 1000ULL * 1000ULL * 1000ULL)
 
-function bool is_local_network_access_blocked(const uint32_t uid) {
-    uint32_t mapKey = 0;
-    bool *permissionPropagationEnabled =
-        bpf_permission_propagation_enabled_map_lookup_elem(&mapKey);
-    if (permissionPropagationEnabled && *permissionPropagationEnabled) {
-        if (is_system_or_root(uid)) return false;
-        if (get_chunk_permissions(uid) & PERMISSION_BIT_ACCESS_LOCAL_NETWORK)
-            return false;
-    } else {
-        // Continue exempting system UIDs for the old map. This branch will be
-        // deprecated soon.
-        if (is_system_uid(uid)) return false;
-
-        // Uid that is not in the blocked uid map has access to restricted local network
-        bool* block_local_net = bpf_local_net_blocked_uid_map_lookup_elem(&uid);
-        if (!block_local_net) return false; // uid not found in map
-        if (!*block_local_net) return false; // lookup returned 'bool false'
-    }
-    return true;
-}
-
 function bool should_block_local_network_packets(const SkbIpPacketData *const packet,
                                                  struct __sk_buff *skb,
                                                  const uint32_t uid,
@@ -498,8 +477,9 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
         }
     }
 
-    if (!is_local_network_access_blocked(uid)) {
-        return false;
+    if (is_system_or_root(uid)) return false; // allow
+    if (get_chunk_permissions(uid) & PERMISSION_BIT_ACCESS_LOCAL_NETWORK) {
+        return false; // allow
     }
 
     if (!reportLocalAccess) {
@@ -965,7 +945,7 @@ function long bpf_traffic_account(struct __sk_buff* skb,
         }
     }
 
-    if (API_IS_AT_LEAST(lvl, 25Q2) && parsed && (match != DROP) && !dns) {
+    if (API_IS_AT_LEAST(lvl, 26Q2) && parsed && (match != DROP) && !dns) {
         if (should_block_local_network_packets(&packet_data, skb, sock_uid,
                                                skb->ifindex, egress, kver)) {
             if (KVER_IS_AT_LEAST(kver, 5, 10) && skb->sk && egress.egress) {
@@ -1054,13 +1034,13 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, 25Q4, 26Q2)
     return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(25Q4));
 }
 
-// Android 25Q2/25Q3 5.10+ (localnet protection + tracing)
+// Android 25Q2/25Q3 5.10+ (tracing)
 DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, 25Q2, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(25Q2));
 }
 
-// Android 25Q2/25Q3 5.4 (localnet protection)
+// Android 25Q2/25Q3 5.4
 DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, 5_10, 25Q2, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, INGRESS, KVER_5_4, API(25Q2));
@@ -1122,13 +1102,13 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, 25Q4, 26Q2)
     return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(25Q4));
 }
 
-// Android 25Q2/25Q3 5.10+ (localnet protection + tracing)
+// Android 25Q2/25Q3 5.10+ (tracing)
 DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, 25Q2, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(25Q2));
 }
 
-// Android 25Q2/25Q3 5.4 (localnet protection)
+// Android 25Q2/25Q3 5.4
 DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, 5_10, 25Q2, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, EGRESS, KVER_5_4, API(25Q2));
