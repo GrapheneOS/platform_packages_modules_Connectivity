@@ -278,6 +278,13 @@ public class MdnsServiceInfoTest {
     }
 
     @Test
+    public void textEntry_fromEmptyBytes_returnsNull() {
+        TextEntry entry = TextEntry.fromBytes(new byte[] {});
+
+        assertNull(entry);
+    }
+
+    @Test
     public void textEntry_equals() {
         assertEquals(new TextEntry("AA", "xxyyzz"), new TextEntry("AA", "xxyyzz"));
         assertEquals(new TextEntry("BB", "xxyyzz"), new TextEntry("BB", "xxyyzz"));

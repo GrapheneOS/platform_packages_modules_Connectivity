@@ -427,6 +427,9 @@ public class MdnsServiceInfo implements Parcelable {
         /** Creates a new {@link TextEntry} instance from a '=' separated byte array. */
         @Nullable
         public static TextEntry fromBytes(byte[] textBytes) {
+            if (textBytes.length == 0) {
+                return null;
+            }
             int delimitPos = ByteUtils.indexOf(textBytes, (byte) '=');
 
             // Per https://datatracker.ietf.org/doc/html/rfc6763#section-6.4:
