@@ -56,8 +56,6 @@ import java.util.Map;
  *     normal hangup, an application crash, or an application uninstall while a call is active.
  *     This service does not independently track application lifecycle events.</li>
  * </ul>
- *
- * @hide
  */
 // All methods on this class are called on the same thread.
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

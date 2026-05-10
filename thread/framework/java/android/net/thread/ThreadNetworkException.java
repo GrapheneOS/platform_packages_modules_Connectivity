@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents a Thread network specific failure.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi

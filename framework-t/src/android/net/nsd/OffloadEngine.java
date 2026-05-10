@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
  * offload some of mDns network traffic before it reached android OS. This can improve the
  * power consumption performance of the host system by not always waking up the OS to handle
  * the mDns packet when the device is in low power mode.
- *
- * @hide
  */
 @SystemApi
 public interface OffloadEngine {

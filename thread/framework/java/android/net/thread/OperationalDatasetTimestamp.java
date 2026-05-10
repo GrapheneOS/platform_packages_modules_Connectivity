@@ -37,7 +37,6 @@ import java.util.Objects;
  *
  * @see ActiveOperationalDataset
  * @see PendingOperationalDataset
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi

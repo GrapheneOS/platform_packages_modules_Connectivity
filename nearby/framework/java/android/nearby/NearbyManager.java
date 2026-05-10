@@ -54,8 +54,6 @@ import java.util.stream.Collectors;
  *
  * <p> To get a {@link NearbyManager} instance, call the
  * <code>Context.getSystemService(NearbyManager.class)</code>.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.NEARBY_SERVICE)

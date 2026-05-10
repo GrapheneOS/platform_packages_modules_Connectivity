@@ -22,8 +22,6 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Thrown when a previously bound socket becomes unbound.
- *
- * @hide
  */
 @SystemApi
 public class SocketNotBoundException extends Exception {

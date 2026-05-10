@@ -714,8 +714,6 @@ public final class NsdManager {
      * @param executor The Executor on which the {@link OffloadEngine} callbacks will be invoked.
      * @param engine The {@link OffloadEngine} instance being registered.
      * @throws IllegalStateException if the provided {@code engine} instance is already registered.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_REGISTER_NSD_OFFLOAD_ENGINE_API)
     @SystemApi
@@ -883,8 +881,6 @@ public final class NsdManager {
      * or if it has already been unregistered, calling this method is a no-op.
      *
      * @param engine OffloadEngine object to be removed from NsdService.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_REGISTER_NSD_OFFLOAD_ENGINE_API)
     @SystemApi

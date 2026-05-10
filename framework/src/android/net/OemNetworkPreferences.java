@@ -35,8 +35,6 @@ import java.util.Objects;
  * preference to {@link #OEM_NETWORK_PREFERENCE_OEM_PAID_NO_FALLBACK} which would have the default
  * network for that application set to an unmetered network first if available and if not, it then
  * set that application's default network to an OEM managed network if available.
- *
- * @hide
  */
 @SystemApi
 public final class OemNetworkPreferences implements Parcelable {

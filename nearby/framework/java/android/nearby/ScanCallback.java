@@ -30,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
  * as fast as the underlying medium supports, whereas background
  * use cases will be rate limited to improve performance (ie, only on
  * found/lost/significant changes).
- *
- * @hide
  */
 @SystemApi
 public interface ScanCallback {

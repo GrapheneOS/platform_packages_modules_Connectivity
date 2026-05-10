@@ -136,10 +136,9 @@ public final class NetworkCapabilities implements Parcelable {
      * Mechanism to support redaction of fields in NetworkCapabilities that are guarded by specific
      * app permissions.
      **/
+
     /**
      * Don't redact any fields since the receiving app holds all the necessary permissions.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final long REDACT_NONE = 0;
@@ -150,7 +149,6 @@ public final class NetworkCapabilities implements Parcelable {
      * is off.
      *
      * @see android.Manifest.permission#ACCESS_FINE_LOCATION
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final long REDACT_FOR_ACCESS_FINE_LOCATION = 1 << 0;
@@ -160,7 +158,6 @@ public final class NetworkCapabilities implements Parcelable {
      * permission since the receiving app does not hold this permission.
      *
      * @see android.Manifest.permission#LOCAL_MAC_ADDRESS
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final long REDACT_FOR_LOCAL_MAC_ADDRESS = 1 << 1;
@@ -171,7 +168,6 @@ public final class NetworkCapabilities implements Parcelable {
      * permission since the receiving app does not hold this permission.
      *
      * @see android.Manifest.permission#NETWORK_SETTINGS
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final long REDACT_FOR_NETWORK_SETTINGS = 1 << 2;
@@ -187,7 +183,6 @@ public final class NetworkCapabilities implements Parcelable {
 
     /**
      * Redact all fields in this object that require any relevant permission.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final long REDACT_ALL = -1L;
@@ -624,7 +619,6 @@ public final class NetworkCapabilities implements Parcelable {
     /**
      * Indicates that traffic that goes through this network is paid by oem. For example,
      * this network can be used by system apps to upload telemetry data.
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_OEM_PAID = 22;
@@ -637,7 +631,6 @@ public final class NetworkCapabilities implements Parcelable {
 
     /**
      * Indicates that this network was tested to only provide partial connectivity.
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_PARTIAL_CONNECTIVITY = 24;
@@ -656,7 +649,6 @@ public final class NetworkCapabilities implements Parcelable {
 
     /**
      * Indicates that this network is private to the OEM and meant only for OEM use.
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_OEM_PRIVATE = 26;
@@ -664,8 +656,6 @@ public final class NetworkCapabilities implements Parcelable {
     /**
      * Indicates this is an internal vehicle network, meant to communicate with other
      * automotive systems.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_VEHICLE_INTERNAL = 27;
@@ -680,7 +670,6 @@ public final class NetworkCapabilities implements Parcelable {
      * Applications that want to know about a Virtual Carrier Network's underlying networks,
      * for example to use them for multipath purposes, should remove this bit from their network
      * requests ; the system will not add it back once removed.
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_NOT_VCN_MANAGED = 28;
@@ -696,14 +685,12 @@ public final class NetworkCapabilities implements Parcelable {
 
     /**
      * Indicates that this network has ability to access the carrier's Virtual Sim service.
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_VSIM = 30;
 
     /**
      * Indicates that this network has ability to support Bearer Independent Protol.
-     * @hide
      */
     @SystemApi
     public static final int NET_CAPABILITY_BIP = 31;
@@ -1123,8 +1110,6 @@ public final class NetworkCapabilities implements Parcelable {
      *         networks or it doesn't run on any of the available networks.</li>
      *         <li>The list can contain multiple underlying networks, e.g. a VPN running over
      *         multiple networks at the same time.</li>
-     *
-     * @hide
      */
     @SuppressLint("NullableCollection")
     @Nullable
@@ -1153,7 +1138,6 @@ public final class NetworkCapabilities implements Parcelable {
      *
      * @param capability the capability to be tested for.
      * @return {@code true} if this capability is set forbidden on this instance.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     // TODO : @FlaggedApi(Flags.FLAG_FORBIDDEN_CAPABILITY) and public
@@ -1177,7 +1161,6 @@ public final class NetworkCapabilities implements Parcelable {
      *
      * @param capability The capability to get the carrier-name of.
      * @return The carrier-name of the capability, or null if it doesn't exist.
-     * @hide
      */
     @SystemApi
     public static @Nullable String getCapabilityCarrierName(@NetCapability int capability) {
@@ -1399,8 +1382,6 @@ public final class NetworkCapabilities implements Parcelable {
 
     /**
      * Indicates this network uses a Test-only virtual interface as a transport.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int TRANSPORT_TEST = 7;
@@ -1518,7 +1499,6 @@ public final class NetworkCapabilities implements Parcelable {
      * Gets all the transports set on this {@code NetworkCapability} instance.
      *
      * @return an array of transport type values for this instance.
-     * @hide
      */
     @SystemApi
     @NonNull public @Transport int[] getTransportTypes() {
@@ -1734,7 +1714,6 @@ public final class NetworkCapabilities implements Parcelable {
      *
      * @return the int[] of UIDs that are administrators of this Network
      * @see #mAdministratorUids
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -2050,7 +2029,6 @@ public final class NetworkCapabilities implements Parcelable {
      *
      * @return the list of UIDs this network applies to. If {@code null}, then the network applies
      *         to all UIDs.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("NullableCollection")
@@ -2193,8 +2171,6 @@ public final class NetworkCapabilities implements Parcelable {
      * The UIDs are only visible to network factories and the system server, since the system
      * server makes sure to redact them before sending a NetworkCapabilities to a process
      * that doesn't hold the permission.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
@@ -2249,7 +2225,6 @@ public final class NetworkCapabilities implements Parcelable {
 
     /**
      * Gets the SSID of this network, or null if none or unknown.
-     * @hide
      */
     @SystemApi
     public @Nullable String getSsid() {
@@ -2301,8 +2276,6 @@ public final class NetworkCapabilities implements Parcelable {
      * Check if our requirements are satisfied by the given {@code NetworkCapabilities}.
      *
      * @param nc the {@code NetworkCapabilities} that may or may not satisfy our requirements.
-     *
-     * @hide
      */
     @SystemApi
     public boolean satisfiedByNetworkCapabilities(@Nullable NetworkCapabilities nc) {
@@ -2773,7 +2746,6 @@ public final class NetworkCapabilities implements Parcelable {
      * Check if private dns is broken.
      *
      * @return {@code true} if private DNS is broken on this network.
-     * @hide
      */
     @SystemApi
     public boolean isPrivateDnsBroken() {
@@ -3088,8 +3060,6 @@ public final class NetworkCapabilities implements Parcelable {
      *
      * Apps don't use this builder directly. Instead, they use {@link NetworkRequest} via
      * its builder object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -3459,7 +3429,6 @@ public final class NetworkCapabilities implements Parcelable {
          *
          * @param subIds a set that represent the subscription IDs. Empty if clean up.
          * @return this builder.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -3474,7 +3443,6 @@ public final class NetworkCapabilities implements Parcelable {
          * @param uids the list of UIDs this network applies to, or {@code null} if this network
          *             applies to all UIDs.
          * @return this builder
-         * @hide
          */
         @NonNull
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -3510,7 +3478,6 @@ public final class NetworkCapabilities implements Parcelable {
          *
          * @param uids the list of UIDs that can always access this network
          * @return this builder
-         * @hide
          */
         @NonNull
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

@@ -31,8 +31,6 @@ import java.util.Objects;
 /**
  * Allows a network transport to provide the system with policy and configuration information about
  * a particular network when registering a {@link NetworkAgent}. This information cannot change once the agent is registered.
- *
- * @hide
  */
 @SystemApi
 public final class NetworkAgentConfig implements Parcelable {
@@ -69,8 +67,6 @@ public final class NetworkAgentConfig implements Parcelable {
 
     /**
      * @return whether this VPN connection can be bypassed by the apps.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean isBypassableVpn() {
@@ -140,7 +136,6 @@ public final class NetworkAgentConfig implements Parcelable {
 
     /**
      * @return the subscriber ID, or null if none.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @Nullable
@@ -265,7 +260,6 @@ public final class NetworkAgentConfig implements Parcelable {
      * if set.
      * If this network is a VPN, false means this network should always be considered validated;
      * true means it follows the same validation semantics as general internet networks.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean isVpnValidationRequired() {
@@ -343,7 +337,6 @@ public final class NetworkAgentConfig implements Parcelable {
          * Sets the subscriber ID for this network.
          *
          * @return this builder, to facilitate chaining.
-         * @hide
          */
         @NonNull
         @SystemApi(client = MODULE_LIBRARIES)
@@ -445,7 +438,6 @@ public final class NetworkAgentConfig implements Parcelable {
          *
          * @param vpnRequiresValidation whether this VPN requires validation.
          *                              Default is {@code false}.
-         * @hide
          */
         @NonNull
         @SystemApi(client = MODULE_LIBRARIES)
@@ -458,7 +450,6 @@ public final class NetworkAgentConfig implements Parcelable {
          * Sets whether the apps can bypass the VPN connection.
          *
          * @return this builder, to facilitate chaining.
-         * @hide
          */
         @NonNull
         @SystemApi(client = MODULE_LIBRARIES)
@@ -471,7 +462,6 @@ public final class NetworkAgentConfig implements Parcelable {
          * Sets whether the local traffic is exempted from VPN.
          *
          * @return this builder, to facilitate chaining.
-         * @hide
          */
         @NonNull
         @SystemApi(client = MODULE_LIBRARIES)

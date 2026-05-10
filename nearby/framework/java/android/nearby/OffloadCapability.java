@@ -25,8 +25,6 @@ import java.util.Objects;
 
 /**
  * A class that can describe what offload functions are available.
- *
- * @hide
  */
 @SystemApi
 public final class OffloadCapability implements Parcelable {

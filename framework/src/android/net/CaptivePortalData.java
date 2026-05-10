@@ -29,7 +29,6 @@ import java.util.Objects;
 
 /**
  * Metadata sent by captive portals, see https://www.ietf.org/id/draft-ietf-capport-api-03.txt.
- * @hide
  */
 @SystemApi
 public final class CaptivePortalData implements Parcelable {

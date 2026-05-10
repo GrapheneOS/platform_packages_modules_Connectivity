@@ -28,8 +28,6 @@ import java.util.Objects;
  * Represents a request to update an existing Ethernet interface.
  *
  * @see EthernetManager#updateConfiguration
- *
- * @hide
  */
 @SystemApi
 public final class EthernetNetworkUpdateRequest implements Parcelable {

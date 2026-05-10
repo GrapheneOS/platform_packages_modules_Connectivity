@@ -29,7 +29,6 @@ import android.os.ResultReceiver;
  * build time.
  * TODO: investigate changing the tethering build rules so that Tethering can reference hidden
  * symbols from framework-tethering even when they are in a non-hidden class.
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class TetheringConstants {

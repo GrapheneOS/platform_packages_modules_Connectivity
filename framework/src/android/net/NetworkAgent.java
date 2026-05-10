@@ -88,8 +88,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * per radio technology, and the specific number of slots for each
  * technology is specified in configuration files.
  * See {@link SocketKeepalive} for details.
- *
- * @hide
  */
 @SystemApi
 public abstract class NetworkAgent {
@@ -111,7 +109,7 @@ public abstract class NetworkAgent {
     private final String LOG_TAG;
     private static final boolean DBG = true;
     private static final boolean VDBG = false;
-    /** @hide */
+
     @TestApi
     public static final int MIN_LINGER_TIMER_MS = 2000;
     private final ArrayList<RegistryAction> mPreConnectedQueue = new ArrayList<>();
@@ -1215,7 +1213,6 @@ public abstract class NetworkAgent {
      *
      * @deprecated this is for backward compatibility only.
      * @param legacySubtype the legacy subtype.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1361,7 +1358,6 @@ public abstract class NetworkAgent {
     /**
      * Called when ConnectivityService request a bandwidth update. The parent factory
      * shall try to overwrite this method and produce a bandwidth update if capable.
-     * @hide
      */
     @SystemApi
     public void onBandwidthUpdateRequested() {

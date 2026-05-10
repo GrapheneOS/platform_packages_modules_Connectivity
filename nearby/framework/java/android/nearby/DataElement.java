@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Represents a data element in Nearby Presence.
- *
- * @hide
  */
 @SystemApi
 public final class DataElement implements Parcelable {

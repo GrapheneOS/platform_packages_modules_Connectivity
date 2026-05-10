@@ -39,8 +39,6 @@ import java.util.Objects;
  *
  * @see android.net.TransportInfo
  * @see NetworkCapabilities#getTransportInfo()
- *
- * @hide
  */
 @SystemApi(client = PRIVILEGED_APPS)
 public final class VpnTransportInfo implements TransportInfo, Parcelable {
@@ -57,7 +55,6 @@ public final class VpnTransportInfo implements TransportInfo, Parcelable {
     // TODO: Refer to Build.VERSION_CODES when it's available in every branch.
     private static final int UPSIDE_DOWN_CAKE = 34;
 
-    /** @hide */
     @SystemApi(client = MODULE_LIBRARIES)
     @Override
     public @RedactionType long getApplicableRedactions() {
@@ -66,7 +63,6 @@ public final class VpnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * Create a copy of a {@link VpnTransportInfo} with the sessionId redacted if necessary.
-     * @hide
      */
     @NonNull
     @SystemApi(client = MODULE_LIBRARIES)
@@ -78,7 +74,6 @@ public final class VpnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * @deprecated please use {@link VpnTransportInfo(int,String,boolean,boolean)}.
-     * @hide
      */
     @Deprecated
     @SystemApi(client = MODULE_LIBRARIES)
@@ -152,7 +147,6 @@ public final class VpnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * Returns the session Id of this VpnTransportInfo.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @Nullable

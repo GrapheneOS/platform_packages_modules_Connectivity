@@ -29,8 +29,6 @@ import java.util.List;
 
 /**
  * Represents a {@link BroadcastRequest}.
- *
- * @hide
  */
 @SystemApi
 public abstract class BroadcastRequest {

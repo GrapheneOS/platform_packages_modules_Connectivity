@@ -29,8 +29,6 @@ import java.util.Objects;
 
 /**
  * Represents an element in {@link PresenceCredential}.
- *
- * @hide
  */
 @SystemApi
 public final class CredentialElement implements Parcelable {

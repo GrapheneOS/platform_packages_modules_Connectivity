@@ -51,8 +51,6 @@ import java.util.function.Consumer;
  *
  * <p>For example, join this device to a Thread network with given Thread Operational Dataset, or
  * migrate an existing network.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi

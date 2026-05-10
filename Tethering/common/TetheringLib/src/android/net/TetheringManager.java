@@ -97,7 +97,6 @@ public class TetheringManager {
      * {@code TetheringManager.EXTRA_ERRORED_TETHER} to indicate
      * the current state of tethering.  Each include a list of
      * interface names in that state (may be empty).
-     * @hide
      *
      * @deprecated New client should use TetheringEventCallback instead.
      */
@@ -109,7 +108,6 @@ public class TetheringManager {
     /**
      * gives a String[] listing all the interfaces configured for
      * tethering and currently available for tethering.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_AVAILABLE_TETHER = "availableArray";
@@ -117,7 +115,6 @@ public class TetheringManager {
     /**
      * gives a String[] listing all the interfaces currently in local-only
      * mode (ie, has DHCPv4+IPv6-ULA support and no packet forwarding)
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACTIVE_LOCAL_ONLY = "android.net.extra.ACTIVE_LOCAL_ONLY";
@@ -125,7 +122,6 @@ public class TetheringManager {
     /**
      * gives a String[] listing all the interfaces currently tethered
      * (ie, has DHCPv4 support and packets potentially forwarded/NATed)
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACTIVE_TETHER = "tetherArray";
@@ -134,7 +130,6 @@ public class TetheringManager {
      * gives a String[] listing all the interfaces we tried to tether and
      * failed.  Use {@link #getLastTetherError} to find the error code
      * for any interfaces listed here.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ERRORED_TETHER = "erroredArray";
@@ -156,7 +151,6 @@ public class TetheringManager {
     /**
      * Invalid tethering type.
      * @see #startTethering
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_INVALID   = -1;
@@ -171,7 +165,6 @@ public class TetheringManager {
     /**
      * USB tethering type.
      * @see #startTethering
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_USB       = 1;
@@ -179,7 +172,6 @@ public class TetheringManager {
     /**
      * Bluetooth tethering type.
      * @see #startTethering
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_BLUETOOTH = 2;
@@ -188,7 +180,6 @@ public class TetheringManager {
      * Wifi P2p tethering type.
      * Wifi P2p tethering is set through events automatically, and don't
      * need to start from #startTethering.
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_WIFI_P2P = 3;
@@ -196,7 +187,6 @@ public class TetheringManager {
     /**
      * Ncm local tethering type.
      * @see #startTethering(TetheringRequest, Executor, StartTetheringCallback)
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_NCM = 4;
@@ -204,7 +194,6 @@ public class TetheringManager {
     /**
      * Ethernet tethering type.
      * @see #startTethering(TetheringRequest, Executor, StartTetheringCallback)
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_ETHERNET = 5;
@@ -223,7 +212,6 @@ public class TetheringManager {
      * This tethering type is for providing external network to virtual machines
      * running on top of Android devices, which are created and managed by
      * AVF(Android Virtualization Framework).
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_TETHERING_REQUEST_VIRTUAL)
     @SystemApi
@@ -358,19 +346,18 @@ public class TetheringManager {
 
     /**
      * Tethering offload status is stopped.
-     * @hide
      */
     @SystemApi
     public static final int TETHER_HARDWARE_OFFLOAD_STOPPED = 0;
+
     /**
      * Tethering offload status is started.
-     * @hide
      */
     @SystemApi
     public static final int TETHER_HARDWARE_OFFLOAD_STARTED = 1;
+
     /**
      * Fail to start tethering offload.
-     * @hide
      */
     @SystemApi
     public static final int TETHER_HARDWARE_OFFLOAD_FAILED = 2;
@@ -381,7 +368,6 @@ public class TetheringManager {
      * @param context Context for the manager.
      * @param connectorSupplier Supplier for the manager connector; may return null while the
      *                          service is not connected.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public TetheringManager(@NonNull final Context context,
@@ -573,8 +559,6 @@ public class TetheringManager {
      * 1. To consistency with the existing EthernetManager.TetheredInterfaceRequest, which is
      * already released.
      * 2. This is not synchronous, so it's not useful to use try-with-resources.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @SuppressLint("NotCloseable")
@@ -587,8 +571,6 @@ public class TetheringManager {
 
     /**
      * Callback for requestTetheredInterface.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public interface TetheredInterfaceCallback {
@@ -693,8 +675,6 @@ public class TetheringManager {
      *
      * @param iface the interface name to tether.
      * @return error a {@code TETHER_ERROR} value indicating success or failure type
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi(client = MODULE_LIBRARIES)
@@ -728,8 +708,6 @@ public class TetheringManager {
      *             {@link #stopTethering(int)}.
      *             On SDK versions after {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}, this will
      *             throw an UnsupportedOperationException.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi(client = MODULE_LIBRARIES)
@@ -757,8 +735,6 @@ public class TetheringManager {
      * #startTethering or #stopTethering which encapsulate proper entitlement logic. If the API is
      * used and an entitlement check is needed, downstream USB tethering will be enabled but will
      * not have any upstream.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi(client = MODULE_LIBRARIES)
@@ -787,7 +763,6 @@ public class TetheringManager {
 
     /**
      * Indicates that this tethering connection will only provide local connectivity.
-     * @hide
      */
     @SystemApi
     public static final int CONNECTIVITY_SCOPE_LOCAL = 2;
@@ -929,7 +904,6 @@ public class TetheringManager {
              *
              * @param localIPv4Address The preferred local IPv4 link address to use.
              * @param clientAddress The static client address.
-             * @hide
              */
             @SystemApi
             @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
@@ -949,7 +923,6 @@ public class TetheringManager {
 
             /**
              * Start tethering without entitlement checks.
-             * @hide
              */
             @SystemApi
             @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
@@ -962,7 +935,6 @@ public class TetheringManager {
             /**
              * If an entitlement check is needed, sets whether to show the entitlement UI or to
              * perform a silent entitlement check. By default, the entitlement UI is shown.
-             * @hide
              */
             @SystemApi
             @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
@@ -977,7 +949,6 @@ public class TetheringManager {
              * - {@link #TETHERING_VIRTUAL}.
              * - {@link #TETHERING_WIFI} (for Local-only Hotspot)
              * - {@link #TETHERING_WIFI_P2P}
-             * @hide
              */
             @FlaggedApi(Flags.FLAG_TETHERING_WITH_SOFT_AP_CONFIG)
             @RequiresPermission(anyOf = {
@@ -1003,7 +974,6 @@ public class TetheringManager {
 
             /**
              * Sets the connectivity scope to be provided by this tethering downstream.
-             * @hide
              */
             @SystemApi
             @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
@@ -1054,7 +1024,6 @@ public class TetheringManager {
         /**
          * Get the local IPv4 address, if one was configured with
          * {@link Builder#setStaticIpv4Addresses}.
-         * @hide
          */
         @SystemApi
         @Nullable
@@ -1065,7 +1034,6 @@ public class TetheringManager {
         /**
          * Get the static IPv4 address of the client, if one was configured with
          * {@link Builder#setStaticIpv4Addresses}.
-         * @hide
          */
         @SystemApi
         @Nullable
@@ -1075,7 +1043,6 @@ public class TetheringManager {
 
         /**
          * Get tethering type.
-         * @hide
          */
         @SystemApi
         @TetheringType
@@ -1085,7 +1052,6 @@ public class TetheringManager {
 
         /**
          * Get connectivity type
-         * @hide
          */
         @SystemApi
         @ConnectivityScope
@@ -1095,7 +1061,6 @@ public class TetheringManager {
 
         /**
          * Check if exempt from entitlement check.
-         * @hide
          */
         @SystemApi
         public boolean isExemptFromEntitlementCheck() {
@@ -1104,7 +1069,6 @@ public class TetheringManager {
 
         /**
          * Check if show entitlement ui.
-         * @hide
          */
         @SystemApi
         public boolean getShouldShowEntitlementUi() {
@@ -1113,7 +1077,6 @@ public class TetheringManager {
 
         /**
          * Get interface name.
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_TETHERING_WITH_SOFT_AP_CONFIG)
         @Nullable
@@ -1185,7 +1148,6 @@ public class TetheringManager {
         /**
          * Gets the UID of the app that sent this request. This defaults to
          * {@link Process#INVALID_UID} if unset.
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_TETHERING_WITH_SOFT_AP_CONFIG)
         @SystemApi(client = MODULE_LIBRARIES)
@@ -1196,7 +1158,6 @@ public class TetheringManager {
         /**
          * Gets the package name of the app that sent this request. This defaults to {@code null} if
          * unset.
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_TETHERING_WITH_SOFT_AP_CONFIG)
         @SystemApi(client = MODULE_LIBRARIES)
@@ -1223,7 +1184,6 @@ public class TetheringManager {
 
         /**
          * String of TetheringRequest detail.
-         * @hide
          */
         @SystemApi
         public String toString() {
@@ -1302,9 +1262,6 @@ public class TetheringManager {
             return true;
         }
 
-        /**
-         * @hide
-         */
         @SystemApi
         @Override
         public boolean equals(Object obj) {
@@ -1336,9 +1293,6 @@ public class TetheringManager {
                     && Objects.equals(parcel.interfaceName, otherParcel.interfaceName);
         }
 
-        /**
-         * @hide
-         */
         @SystemApi
         @Override
         public int hashCode() {
@@ -1428,7 +1382,6 @@ public class TetheringManager {
      * @param type The tethering type, on of the {@code TetheringManager#TETHERING_*} constants.
      * @param executor {@link Executor} to specify the thread upon which the callback of
      *         TetheringRequest will be invoked.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -1440,8 +1393,6 @@ public class TetheringManager {
     /**
      * Stops tethering for the given type. Also cancels any provisioning rechecks for that type if
      * applicable.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
     @SystemApi
@@ -1493,7 +1444,6 @@ public class TetheringManager {
     /**
      * Callback for use with {@link #getLatestTetheringEntitlementResult} to find out whether
      * entitlement succeeded.
-     * @hide
      */
     @SystemApi
     public interface OnTetheringEntitlementResultListener  {
@@ -1523,7 +1473,6 @@ public class TetheringManager {
      * @param listener an {@link OnTetheringEntitlementResultListener} which will be called to
      *         notify the caller of the result of entitlement check. The listener may be called zero
      *         or one time.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)
@@ -1552,8 +1501,6 @@ public class TetheringManager {
     /**
      * Helper function of #requestLatestTetheringEntitlementResult to remain backwards compatible
      * with ConnectivityManager#getLatestTetheringEntitlementResult
-     *
-     * @hide
      */
     // TODO: improve the usage of ResultReceiver, b/145096122
     @SystemApi(client = MODULE_LIBRARIES)
@@ -1572,6 +1519,7 @@ public class TetheringManager {
      */
     @SuppressLint("UnflaggedApi")
     public interface TetheringEventCallback {
+
         /**
          * Called when tethering supported status changed.
          *
@@ -1582,7 +1530,6 @@ public class TetheringManager {
          * policy restrictions.
          *
          * @param supported whether any tethering type is supported.
-         * @hide
          */
         @SystemApi
         default void onTetheringSupported(boolean supported) {}
@@ -1609,7 +1556,6 @@ public class TetheringManager {
          *
          * @param network the {@link Network} of tethering upstream. Null means tethering doesn't
          * have any upstream.
-         * @hide
          */
         @SystemApi
         default void onUpstreamChanged(@Nullable Network network) {}
@@ -1624,8 +1570,6 @@ public class TetheringManager {
          * @deprecated New clients should use the callbacks with {@link TetheringInterface} which
          * has the mapping between tethering type and interface. InterfaceRegex is no longer needed
          * to determine the mapping of tethering type and interface.
-         *
-         * @hide
          */
         @Deprecated
         @SystemApi(client = MODULE_LIBRARIES)
@@ -1638,7 +1582,6 @@ public class TetheringManager {
          * <p>This will be called immediately after the callback is registered, and may be called
          * multiple times later upon changes.
          * @param interfaces The list of tetherable interface names.
-         * @hide
          */
         @SystemApi
         default void onTetherableInterfacesChanged(@NonNull List<String> interfaces) {}
@@ -1650,7 +1593,6 @@ public class TetheringManager {
          * <p>This will be called immediately after the callback is registered, and may be called
          * multiple times later upon changes.
          * @param interfaces The set of TetheringInterface of currently tetherable interface.
-         * @hide
          */
         @SystemApi
         default void onTetherableInterfacesChanged(@NonNull Set<TetheringInterface> interfaces) {
@@ -1665,7 +1607,6 @@ public class TetheringManager {
          * <p>This will be called immediately after the callback is registered, and may be called
          * multiple times later upon changes.
          * @param interfaces The lit of 0 or more String of currently tethered interface names.
-         * @hide
          */
         @SystemApi
         default void onTetheredInterfacesChanged(@NonNull List<String> interfaces) {}
@@ -1691,7 +1632,6 @@ public class TetheringManager {
          * <p>This will be called immediately after the callback is registered, and may be called
          * multiple times later upon changes.
          * @param interfaces The list of 0 or more String of active local-only interface names.
-         * @hide
          */
         @SystemApi
         default void onLocalOnlyInterfacesChanged(@NonNull List<String> interfaces) {}
@@ -1703,7 +1643,6 @@ public class TetheringManager {
          * multiple times later upon changes.
          * @param interfaces The set of 0 or more TetheringInterface of active local-only
          * interface.
-         * @hide
          */
         @SystemApi
         default void onLocalOnlyInterfacesChanged(@NonNull Set<TetheringInterface> interfaces) {
@@ -1719,7 +1658,6 @@ public class TetheringManager {
          * on the interface is an error, and may be called multiple times later upon changes.
          * @param ifName Name of the interface.
          * @param error One of {@code TetheringManager#TETHER_ERROR_*}.
-         * @hide
          */
         @SystemApi
         default void onError(@NonNull String ifName, @TetheringIfaceError int error) {}
@@ -1731,7 +1669,6 @@ public class TetheringManager {
          * on the interface is an error, and may be called multiple times later upon changes.
          * @param iface The interface that experienced the error.
          * @param error One of {@code TetheringManager#TETHER_ERROR_*}.
-         * @hide
          */
         @SystemApi
         default void onError(@NonNull TetheringInterface iface, @TetheringIfaceError int error) {
@@ -1750,7 +1687,6 @@ public class TetheringManager {
          * clients may still be reported by this callback after disconnection as the system cannot
          * determine if they are still connected.
          * @param clients The new set of tethered clients; the collection is not ordered.
-         * @hide
          */
         @SystemApi
         default void onClientsChanged(@NonNull Collection<TetheredClient> clients) {}
@@ -1760,7 +1696,6 @@ public class TetheringManager {
          *
          * <p>This will be called immediately after the callback is registered.
          * @param status The offload status.
-         * @hide
          */
         @SystemApi
         default void onOffloadStatusChanged(@TetherOffloadStatus int status) {}
@@ -1795,7 +1730,6 @@ public class TetheringManager {
      *
      * @deprecated Instead of using regex to determine tethering type. New client could use the
      * callbacks with {@link TetheringInterface} which has the mapping of type and interface.
-     * @hide
      */
     @Deprecated
     @SystemApi(client = MODULE_LIBRARIES)
@@ -2039,7 +1973,6 @@ public class TetheringManager {
      * @param iface The name of the interface of interest
      * @return error The error code of the last error tethering or untethering the named
      *               interface
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public int getLastTetherError(@NonNull final String iface) {
@@ -2062,7 +1995,6 @@ public class TetheringManager {
      *
      * @return an array of 0 or more regular expression Strings defining
      *        what interfaces are considered tetherable usb interfaces.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public @NonNull String[] getTetherableUsbRegexs() {
@@ -2077,7 +2009,6 @@ public class TetheringManager {
      *
      * @return an array of 0 or more regular expression Strings defining
      *        what interfaces are considered tetherable wifi interfaces.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public @NonNull String[] getTetherableWifiRegexs() {
@@ -2092,7 +2023,6 @@ public class TetheringManager {
      *
      * @return an array of 0 or more regular expression Strings defining
      *        what interfaces are considered tetherable bluetooth interfaces.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public @NonNull String[] getTetherableBluetoothRegexs() {
@@ -2105,7 +2035,6 @@ public class TetheringManager {
      * device configuration and current interface existence.
      *
      * @return an array of 0 or more Strings of tetherable interface names.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public @NonNull String[] getTetherableIfaces() {
@@ -2119,7 +2048,6 @@ public class TetheringManager {
      * Get the set of tethered interfaces.
      *
      * @return an array of 0 or more String of currently tethered interface names.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public @NonNull String[] getTetheredIfaces() {
@@ -2139,7 +2067,6 @@ public class TetheringManager {
      *
      * @return an array of 0 or more String indicating the interface names
      *        which failed to tether.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public @NonNull String[] getTetheringErroredIfaces() {
@@ -2167,7 +2094,6 @@ public class TetheringManager {
      * due to device configuration.
      *
      * @return a boolean - {@code true} indicating Tethering is supported.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean isTetheringSupported() {
@@ -2187,7 +2113,6 @@ public class TetheringManager {
      * @param callerPkg The caller package name, if it is not matching the calling uid,
      *       SecurityException would be thrown.
      * @return a boolean - {@code true} indicating Tethering is supported.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean isTetheringSupported(@NonNull final String callerPkg) {
@@ -2206,7 +2131,6 @@ public class TetheringManager {
 
     /**
      * Stop all active tethering.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TETHER_PRIVILEGED)

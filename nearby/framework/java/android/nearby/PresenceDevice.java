@@ -32,8 +32,6 @@ import java.util.Objects;
 
 /**
  * Represents a Presence device from nearby scans.
- *
- * @hide
  */
 @SystemApi
 public final class PresenceDevice extends NearbyDevice implements Parcelable {

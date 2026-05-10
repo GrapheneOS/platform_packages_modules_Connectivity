@@ -121,9 +121,6 @@ public class Network implements Parcelable {
         this.mPrivateDnsBypass = privateDnsBypass;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public Network(@NonNull Network that) {
         this(that.netId, that.mPrivateDnsBypass);
@@ -158,8 +155,6 @@ public class Network implements Parcelable {
      * Obtain a Network object for which Private DNS is to be bypassed when attempting
      * to use {@link #getAllByName(String)}/{@link #getByName(String)} methods on the given
      * instance for hostname resolution.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull Network getPrivateDnsBypassingCopy() {
@@ -180,8 +175,6 @@ public class Network implements Parcelable {
 
     /**
      * Get the unique id of the network.
-     *
-     * @hide
      */
     @SystemApi
     public int getNetId() {

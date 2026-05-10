@@ -51,8 +51,6 @@ import java.util.Objects;
  *
  * <p>Receipt of a VcnTransportInfo requires the NETWORK_SETTINGS permission; else the entire
  * VcnTransportInfo instance will be redacted.
- *
- * @hide
  */
 // TODO: Do not store WifiInfo and subscription ID in VcnTransportInfo anymore
 @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
@@ -127,7 +125,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
      * @return the minimum duration that the VCN Gateway guarantees to preserve a NAT mapping, or
      *     VcnGatewayConnectionConfig.MIN_UDP_PORT_4500_NAT_TIMEOUT_UNSET if not set.
      * @see VcnGatewayConnectionConfig.Builder#setMinUdpPort4500NatTimeoutSeconds(int)
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -151,8 +148,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -167,7 +162,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
      *
      * @param redactions bitmask of redactions that needs to be performed on this instance.
      * @return the copy of this instance with the necessary redactions.
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -185,7 +179,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
                 mMinUdpPort4500NatTimeoutSeconds);
     }
 
-    /** @hide */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @Override
@@ -202,8 +195,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * {@inheritDoc}
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -221,8 +212,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * Implement the Parcelable interface
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -254,8 +243,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
 
     /**
      * This class can be used to construct a {@link VcnTransportInfo}.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -264,8 +251,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
 
         /**
          * Construct Builder
-         *
-         * @hide
          */
         @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -284,7 +269,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
          *     being cleared and connection termination.
          * @return this {@link Builder} instance, for chaining
          * @see VcnGatewayConnectionConfig.Builder#setMinUdpPort4500NatTimeoutSeconds(int)
-         * @hide
          */
         @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -304,8 +288,6 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
 
         /**
          * Build a VcnTransportInfo instance
-         *
-         * @hide
          */
         @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

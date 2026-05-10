@@ -33,8 +33,6 @@ import java.util.List;
 
 /**
  * Provides the primary API for managing app aspects of Thread network connectivity.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi

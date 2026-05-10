@@ -34,7 +34,6 @@ import java.util.Objects;
  * See documentation at hardware/google/apf/apf.h
  *
  * This class is immutable.
- * @hide
  */
 @SystemApi
 public final class ApfCapabilities implements Parcelable {

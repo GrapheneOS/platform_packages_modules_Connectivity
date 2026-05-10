@@ -32,8 +32,6 @@ import java.util.Objects;
 
 /**
  * Snapshot of network state.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class NetworkStateSnapshot implements Parcelable {

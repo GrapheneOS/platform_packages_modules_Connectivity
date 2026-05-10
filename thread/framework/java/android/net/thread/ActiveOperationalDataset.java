@@ -67,8 +67,6 @@ import java.util.Arrays;
  * <pre>{@code
  * ActiveOperationalDataset activeDataset = ActiveOperationalDataset.fromThreadTlvs(datasetTlvs);
  * }</pre>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi

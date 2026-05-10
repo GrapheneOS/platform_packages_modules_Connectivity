@@ -35,8 +35,6 @@ import java.lang.annotation.RetentionPolicy;
  * 2. {@link SocketNotBoundException}
  * 3. {@link UnsupportedOperationException}
  * 4. {@link SocketLocalAddressChangedException}
- *
- * @hide
  */
 @SystemApi
 public final class QosCallbackException extends Exception {

@@ -31,8 +31,6 @@ import java.net.SocketException;
  *
  * TestNetworkInterfaces are created by TestNetworkService and provide a
  * wrapper around a tun/tap interface that can be used in integration tests.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class TestNetworkInterface implements Parcelable {

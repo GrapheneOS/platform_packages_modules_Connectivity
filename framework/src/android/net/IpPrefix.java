@@ -102,8 +102,6 @@ public final class IpPrefix implements Parcelable {
      * is silently converted to {@code 192.0.2.0/24}.
      *
      * @param prefix the prefix to parse
-     *
-     * @hide
      */
     @SystemApi
     public IpPrefix(@NonNull String prefix) {

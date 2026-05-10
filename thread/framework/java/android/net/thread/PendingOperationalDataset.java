@@ -42,7 +42,6 @@ import java.util.Objects;
  * Channel) to all devices in the network.
  *
  * @see ThreadNetworkController#scheduleMigration
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi

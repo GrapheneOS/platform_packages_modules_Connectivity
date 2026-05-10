@@ -32,8 +32,6 @@ import android.os.SystemProperties;
 
 /**
  * Class for performing registration for VCN service.
- *
- * @hide
  */
 @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -89,7 +87,6 @@ public final class ConnectivityFrameworkInitializerBaklava {
      *
      * @throws IllegalStateException if this is called anywhere besides {@link
      *     SystemServiceRegistry}.
-     * @hide
      */
     @FlaggedApi(FLAG_MAINLINE_VCN_MODULE_API)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

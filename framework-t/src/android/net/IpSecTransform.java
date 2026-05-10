@@ -411,7 +411,6 @@ public final class IpSecTransform implements AutoCloseable {
          * @throws IpSecManager.SpiUnavailableException indicating the rare case where an SPI
          *     collides with an existing transform
          * @throws IOException indicating other errors
-         * @hide
          */
         @SystemApi
         @NonNull

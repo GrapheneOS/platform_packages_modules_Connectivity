@@ -25,8 +25,6 @@ import android.os.Parcelable;
 
 /**
  * A class representing an option in the DHCP protocol.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class DhcpOption implements Parcelable {

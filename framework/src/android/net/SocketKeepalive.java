@@ -59,7 +59,6 @@ public abstract class SocketKeepalive implements AutoCloseable {
 
     /**
      * Success. It indicates there is no error.
-     * @hide
      */
     @SystemApi
     public static final int SUCCESS = 0;
@@ -150,7 +149,6 @@ public abstract class SocketKeepalive implements AutoCloseable {
 
     /**
      * There was no such slot, or no keepalive running on this slot.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NO_SUCH_SLOT = -33;
@@ -188,7 +186,6 @@ public abstract class SocketKeepalive implements AutoCloseable {
      * turn on the keepalives to make sure functionality is preserved.
      *
      * This only works with {@link NattSocketKeepalive}.
-     * @hide
      */
     @SystemApi
     public static final int FLAG_AUTOMATIC_ON_OFF = 1 << 0;
@@ -376,7 +373,6 @@ public abstract class SocketKeepalive implements AutoCloseable {
      * @param underpinnedNetwork an optional network running over mNetwork that this
      *                           keepalive is intended to keep up, e.g. an IPSec
      *                           tunnel running over mNetwork.
-     * @hide
      */
     @SystemApi(client = PRIVILEGED_APPS)
     public final void start(@IntRange(from = MIN_INTERVAL_SEC, to = MAX_INTERVAL_SEC)

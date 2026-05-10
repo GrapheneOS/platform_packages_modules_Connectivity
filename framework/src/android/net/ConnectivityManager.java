@@ -296,7 +296,6 @@ public class ConnectivityManager {
     /**
      * Key for passing a {@link android.net.captiveportal.CaptivePortalProbeSpec} to the captive
      * portal login activity.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CAPTIVE_PORTAL_PROBE_SPEC =
@@ -304,7 +303,6 @@ public class ConnectivityManager {
 
     /**
      * Key for passing a user agent string to the captive portal login activity.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CAPTIVE_PORTAL_USER_AGENT =
@@ -442,8 +440,6 @@ public class ConnectivityManager {
      *
      * This action includes a {@link Network} typed extra which is called
      * {@link ConnectivityManager#EXTRA_NETWORK} that represents the network which is unvalidated.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final String ACTION_PROMPT_UNVALIDATED = "android.net.action.PROMPT_UNVALIDATED";
@@ -455,8 +451,6 @@ public class ConnectivityManager {
      * This action includes a {@link Network} typed extra which is called
      * {@link ConnectivityManager#EXTRA_NETWORK} that represents the network which is no longer
      * validated.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final String ACTION_PROMPT_LOST_VALIDATION =
@@ -470,8 +464,6 @@ public class ConnectivityManager {
      * This action includes a {@link Network} typed extra which is called
      * {@link ConnectivityManager#EXTRA_NETWORK} that represents the network which has partial
      * connectivity.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final String ACTION_PROMPT_PARTIAL_CONNECTIVITY =
@@ -480,7 +472,6 @@ public class ConnectivityManager {
     /**
      * Clear DNS Cache Action: This is broadcast when networks have changed and old
      * DNS entries should be cleared.
-     * @hide
      */
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -496,7 +487,6 @@ public class ConnectivityManager {
     /**
      * Wifi tethering type.
      * @see #startTethering(int, boolean, OnStartTetheringCallback)
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_WIFI      = 0;
@@ -504,7 +494,6 @@ public class ConnectivityManager {
     /**
      * USB tethering type.
      * @see #startTethering(int, boolean, OnStartTetheringCallback)
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_USB       = 1;
@@ -512,7 +501,6 @@ public class ConnectivityManager {
     /**
      * Bluetooth tethering type.
      * @see #startTethering(int, boolean, OnStartTetheringCallback)
-     * @hide
      */
     @SystemApi
     public static final int TETHERING_BLUETOOTH = 2;
@@ -562,7 +550,6 @@ public class ConnectivityManager {
 
     /**
      * The absence of a connection type.
-     * @hide
      */
     @SystemApi
     public static final int TYPE_NONE        = -1;
@@ -706,7 +693,6 @@ public class ConnectivityManager {
      * A Wi-Fi p2p connection. Only requesting processes will have access to
      * the peers connected.
      * @deprecated Use {@link NetworkCapabilities#NET_CAPABILITY_WIFI_P2P} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -734,7 +720,6 @@ public class ConnectivityManager {
     /**
      * The network that uses proxy to achieve connectivity.
      * @deprecated Use {@link NetworkCapabilities} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -839,8 +824,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is not subject to any restrictions that could result in its
      * network access blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_NONE = 0;
@@ -848,8 +831,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to Battery saver restrictions that would
      * result in its network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_BATTERY_SAVER = 1 << 0;
@@ -857,8 +838,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to Doze restrictions that would
      * result in its network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_DOZE = 1 << 1;
@@ -866,8 +845,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to App Standby restrictions that would
      * result in its network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_APP_STANDBY = 1 << 2;
@@ -875,8 +852,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to Restricted mode restrictions that would
      * result in its network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_RESTRICTED_MODE = 1 << 3;
@@ -886,8 +861,6 @@ public class ConnectivityManager {
      * is not currently connected.
      *
      * @see DevicePolicyManager#setAlwaysOnVpnPackage(ComponentName, String, boolean)
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_LOCKDOWN_VPN = 1 << 4;
@@ -895,8 +868,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to Low Power Standby restrictions that would
      * result in its network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_REASON_LOW_POWER_STANDBY = 1 << 5;
@@ -904,8 +875,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to default background restrictions that would
      * result in its network access being blocked.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_BASIC_BACKGROUND_RESTRICTIONS_ENABLED)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -918,7 +887,6 @@ public class ConnectivityManager {
      * @see #FIREWALL_CHAIN_OEM_DENY_1
      * @see #FIREWALL_CHAIN_OEM_DENY_2
      * @see #FIREWALL_CHAIN_OEM_DENY_3
-     * @hide
      */
     @FlaggedApi(FLAG_NETSTATS_PER_QUERY_FLAGS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -928,8 +896,6 @@ public class ConnectivityManager {
      * Flag to indicate that an app does not have permission to access the specified network,
      * for example, because it does not have the {@link android.Manifest.permission#INTERNET}
      * permission.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_BLOCKED_REASON_NETWORK_RESTRICTED)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -938,8 +904,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to Data saver restrictions that would
      * result in its metered network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_METERED_REASON_DATA_SAVER = 1 << 16;
@@ -947,8 +911,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to user restrictions that would
      * result in its metered network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_METERED_REASON_USER_RESTRICTED = 1 << 17;
@@ -956,8 +918,6 @@ public class ConnectivityManager {
     /**
      * Flag to indicate that an app is subject to Device admin restrictions that would
      * result in its metered network access being blocked.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_METERED_REASON_ADMIN_DISABLED = 1 << 18;
@@ -985,8 +945,6 @@ public class ConnectivityManager {
 
     /**
      * Set of blocked reasons that are only applicable on metered networks.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_METERED_REASON_MASK = 0xffff0000;
@@ -997,7 +955,6 @@ public class ConnectivityManager {
     /**
      * Firewall chain for device idle (doze mode).
      * Allowlist of apps that have network access in device idle.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_DOZABLE = 1;
@@ -1005,7 +962,6 @@ public class ConnectivityManager {
     /**
      * Firewall chain used for app standby.
      * Denylist of apps that do not have network access.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_STANDBY = 2;
@@ -1013,7 +969,6 @@ public class ConnectivityManager {
     /**
      * Firewall chain used for battery saver.
      * Allowlist of apps that have network access when battery saver is on.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_POWERSAVE = 3;
@@ -1021,7 +976,6 @@ public class ConnectivityManager {
     /**
      * Firewall chain used for restricted networking mode.
      * Allowlist of apps that have access in restricted networking mode.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_RESTRICTED = 4;
@@ -1029,7 +983,6 @@ public class ConnectivityManager {
     /**
      * Firewall chain used for low power standby.
      * Allowlist of apps that have access in low power standby.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_LOW_POWER_STANDBY = 5;
@@ -1038,7 +991,6 @@ public class ConnectivityManager {
      * Firewall chain used for always-on default background restrictions.
      * Allowlist of apps that have access because either they are in the foreground or they are
      * exempted for specific situations while in the background.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_BASIC_BACKGROUND_RESTRICTIONS_ENABLED)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -1056,7 +1008,6 @@ public class ConnectivityManager {
      *
      * @see #FIREWALL_CHAIN_OEM_DENY_2
      * @see #FIREWALL_CHAIN_OEM_DENY_3
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_OEM_DENY_1 = 7;
@@ -1073,7 +1024,6 @@ public class ConnectivityManager {
      *
      * @see #FIREWALL_CHAIN_OEM_DENY_1
      * @see #FIREWALL_CHAIN_OEM_DENY_3
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_OEM_DENY_2 = 8;
@@ -1090,7 +1040,6 @@ public class ConnectivityManager {
      *
      * @see #FIREWALL_CHAIN_OEM_DENY_1
      * @see #FIREWALL_CHAIN_OEM_DENY_2
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_OEM_DENY_3 = 9;
@@ -1104,8 +1053,6 @@ public class ConnectivityManager {
      *
      * Note that this chain is used from a separate bpf program that is triggered by iptables and
      * can not be controlled by {@link ConnectivityManager#setFirewallChainEnabled}.
-     *
-     * @hide
      */
     // TODO: Merge this chain with data saver and support setFirewallChainEnabled
     @FlaggedApi(Flags.FLAG_METERED_NETWORK_FIREWALL_CHAINS)
@@ -1123,8 +1070,6 @@ public class ConnectivityManager {
      *
      * Note that this chain is used from a separate bpf program that is triggered by iptables and
      * can not be controlled by {@link ConnectivityManager#setFirewallChainEnabled}.
-     *
-     * @hide
      */
     // TODO: Support setFirewallChainEnabled to control this chain
     @FlaggedApi(Flags.FLAG_METERED_NETWORK_FIREWALL_CHAINS)
@@ -1142,8 +1087,6 @@ public class ConnectivityManager {
      *
      * Note that this chain is used from a separate bpf program that is triggered by iptables and
      * can not be controlled by {@link ConnectivityManager#setFirewallChainEnabled}.
-     *
-     * @hide
      */
     // TODO: Support setFirewallChainEnabled to control this chain
     @FlaggedApi(Flags.FLAG_METERED_NETWORK_FIREWALL_CHAINS)
@@ -1172,7 +1115,6 @@ public class ConnectivityManager {
      * A firewall rule which allows or drops packets depending on existing policy.
      * Used by {@link #setUidFirewallRule(int, int, int)} to follow existing policy to handle
      * specific uid's packets in specific firewall chain.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_RULE_DEFAULT = 0;
@@ -1180,7 +1122,6 @@ public class ConnectivityManager {
     /**
      * A firewall rule which allows packets. Used by {@link #setUidFirewallRule(int, int, int)} to
      * allow specific uid's packets in specific firewall chain.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_RULE_ALLOW = 1;
@@ -1188,7 +1129,6 @@ public class ConnectivityManager {
     /**
      * A firewall rule which drops packets. Used by {@link #setUidFirewallRule(int, int, int)} to
      * drop specific uid's packets in specific firewall chain.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_RULE_DENY = 2;
@@ -1350,9 +1290,6 @@ public class ConnectivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = MODULE_LIBRARIES)
     public void systemReady() {
         try {
@@ -1414,7 +1351,6 @@ public class ConnectivityManager {
      * applications in the profile designated by the UserHandle behave like any
      * other application and use the system default network as their default
      * network. Compare other PROFILE_NETWORK_PREFERENCE_* settings.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int PROFILE_NETWORK_PREFERENCE_DEFAULT = 0;
@@ -1425,7 +1361,6 @@ public class ConnectivityManager {
      * Specify that the traffic for this user should by default go on a network with
      * {@link NetworkCapabilities#NET_CAPABILITY_ENTERPRISE}, and on the system default network
      * if no such network is available.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int PROFILE_NETWORK_PREFERENCE_ENTERPRISE = 1;
@@ -1441,7 +1376,6 @@ public class ConnectivityManager {
      * The apps can still use a non-enterprise network if they request it explicitly
      * provided that specific network doesn't require any specific permission they
      * do not hold.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int PROFILE_NETWORK_PREFERENCE_ENTERPRISE_NO_FALLBACK = 2;
@@ -1458,7 +1392,6 @@ public class ConnectivityManager {
      * blocked from using any non-enterprise network even if they specify it
      * explicitly, unless they hold specific privilege overriding this (see
      * {@link android.Manifest.permission#CONNECTIVITY_USE_RESTRICTED_NETWORKS}).
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int PROFILE_NETWORK_PREFERENCE_ENTERPRISE_BLOCKING = 3;
@@ -1619,8 +1552,6 @@ public class ConnectivityManager {
      *
      * @param ranges the UID ranges to restrict
      * @param requireVpn whether the specified UID ranges must use a VPN
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -1658,8 +1589,6 @@ public class ConnectivityManager {
      *
      * @param session The VPN session which manages the passed UIDs.
      * @param ranges The uid ranges which will treat VPN as their only default network.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -1716,8 +1645,6 @@ public class ConnectivityManager {
      * </ul>
      *
      * @param enabled whether legacy lockdown VPN is enabled or disabled
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -1835,7 +1762,6 @@ public class ConnectivityManager {
     /**
      * Return a list of {@link NetworkStateSnapshot}s, one for each network that is currently
      * connected.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -1985,7 +1911,6 @@ public class ConnectivityManager {
      * @param packageName The name of the package, for appops logging.
      * @return A redacted {@link LinkProperties} which is appropriate to send to the given uid,
      *         or null if the uid lacks the ACCESS_NETWORK_STATE permission.
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -2044,7 +1969,6 @@ public class ConnectivityManager {
      * @param packageName The name of the package, for appops logging.
      * @return A redacted {@link NetworkCapabilities} which is appropriate to send to the given uid,
      *         or null if the uid lacks the ACCESS_NETWORK_STATE permission.
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -2073,8 +1997,6 @@ public class ConnectivityManager {
      * The system network validation may be using different strategies to detect captive portals,
      * so this method does not necessarily return a URL used by the system. It only returns a URL
      * that may be relevant for other components trying to detect captive portals.
-     *
-     * @hide
      * @deprecated This API returns a URL which is not guaranteed to be one of the URLs used by the
      *             system.
      */
@@ -2652,7 +2574,6 @@ public class ConnectivityManager {
      *
      * @return A {@link SocketKeepalive} object that can be used to control the keepalive on the
      *         given socket.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.PACKET_KEEPALIVE_OFFLOAD)
@@ -2691,7 +2612,6 @@ public class ConnectivityManager {
      *
      * @return A {@link SocketKeepalive} object that can be used to control the keepalive on the
      *         given socket.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.PACKET_KEEPALIVE_OFFLOAD)
@@ -2771,7 +2691,6 @@ public class ConnectivityManager {
      * host is to be routed
      * @param hostAddress the IP address of the host to which the route is desired
      * @return {@code true} on success, {@code false} on failure
-     * @hide
      * @deprecated Deprecated in favor of the {@link #requestNetwork} and
      *             {@link #bindProcessToNetwork} API.
      */
@@ -3151,7 +3070,6 @@ public class ConnectivityManager {
      * @return a boolean - {@code true} indicating Tethering is supported.
      *
      * @deprecated Use {@link TetheringEventCallback#onTetheringSupported(boolean)} instead.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.TETHER_PRIVILEGED,
@@ -3164,7 +3082,6 @@ public class ConnectivityManager {
      * Callback for use with {@link #startTethering} to find out whether tethering succeeded.
      *
      * @deprecated Use {@link TetheringManager.StartTetheringCallback} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3186,7 +3103,6 @@ public class ConnectivityManager {
      * handler to run on the current thread's {@link Looper}.
      *
      * @deprecated Use {@link TetheringManager#startTethering} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3215,7 +3131,6 @@ public class ConnectivityManager {
      * @param handler {@link Handler} to specify the thread upon which the callback will be invoked.
      *
      * @deprecated Use {@link TetheringManager#startTethering} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3263,7 +3178,6 @@ public class ConnectivityManager {
      *         {@link ConnectivityManager#TETHERING_BLUETOOTH}.
      *
      * @deprecated Use {@link TetheringManager#stopTethering} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3277,7 +3191,6 @@ public class ConnectivityManager {
      * upstream status.
      *
      * @deprecated Use {@link TetheringManager#OnTetheringEventCallback} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3307,7 +3220,6 @@ public class ConnectivityManager {
      * @param callback the callback to be called when tethering has change events.
      *
      * @deprecated Use {@link TetheringManager#registerTetheringEventCallback} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3338,7 +3250,6 @@ public class ConnectivityManager {
      * @param callback previously registered callback.
      *
      * @deprecated Use {@link TetheringManager#unregisterTetheringEventCallback} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3435,7 +3346,6 @@ public class ConnectivityManager {
 
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_NO_ERROR}.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3509,9 +3419,9 @@ public class ConnectivityManager {
     @Deprecated
     public static final int TETHER_ERROR_IFACE_CFG_ERROR =
             TetheringManager.TETHER_ERROR_IFACE_CFG_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_PROVISIONING_FAILED}.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3523,9 +3433,9 @@ public class ConnectivityManager {
     @Deprecated
     public static final int TETHER_ERROR_DHCPSERVER_ERROR =
             TetheringManager.TETHER_ERROR_DHCPSERVER_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_ENTITLEMENT_UNKNOWN}.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3571,7 +3481,6 @@ public class ConnectivityManager {
      * entitlement succeeded.
      *
      * @deprecated Use {@link TetheringManager#OnTetheringEntitlementResultListener} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3605,7 +3514,6 @@ public class ConnectivityManager {
      *         notify the caller of the result of entitlement check. The listener may be called zero
      *         or one time.
      * @deprecated Use {@link TetheringManager#requestLatestTetheringEntitlementResult} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -3712,7 +3620,6 @@ public class ConnectivityManager {
      *
      * @param p A {@link ProxyInfo} object defining the new global HTTP proxy. Calling this
      *          method with a {@code null} value will clear the global HTTP proxy.
-     * @hide
      */
     // Used by Device Policy Manager to set the global proxy.
     @SystemApi(client = MODULE_LIBRARIES)
@@ -3730,7 +3637,6 @@ public class ConnectivityManager {
      *
      * @return {@link ProxyInfo} for the current global HTTP proxy or {@code null}
      *        if no global HTTP proxy is set.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @Nullable
@@ -3841,8 +3747,6 @@ public class ConnectivityManager {
      * Set the value for enabling/disabling airplane mode
      *
      * @param enable whether to enable airplane mode or not
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_AIRPLANE_MODE,
@@ -3866,7 +3770,6 @@ public class ConnectivityManager {
      * @param provider the provider to register
      * @return the ID of the provider. This ID must be used by the provider when registering
      *         {@link android.net.NetworkAgent}s.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -3891,7 +3794,6 @@ public class ConnectivityManager {
      * Unregisters the specified NetworkProvider.
      *
      * @param provider the provider to unregister
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -4448,7 +4350,6 @@ public class ConnectivityManager {
          *
          * @param network The {@link Network} whose blocked status has changed.
          * @param blocked The blocked status of this {@link Network}.
-         * @hide
          */
         @FilteredCallback(methodId = METHOD_ONBLOCKEDSTATUSCHANGED_INT,
                 calledByCallbackId = CALLBACK_BLK_CHANGED,
@@ -4928,8 +4829,6 @@ public class ConnectivityManager {
      * @param handler {@link Handler} to specify the thread upon which the callback will be invoked.
      * @param networkCallback The {@link NetworkCallback} to be utilized for this request. Note
      *                        the callback must not be shared - it uniquely specifies this request.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK)
@@ -5456,7 +5355,6 @@ public class ConnectivityManager {
      *                        UID's default network changes.
      * @param handler {@link Handler} to specify the thread upon which the callback will be invoked.
      * @throws RuntimeException if the app already has too many callbacks registered.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @SuppressLint({"ExecutorRegistration", "PairedRegistration"})
@@ -5496,8 +5394,6 @@ public class ConnectivityManager {
      *                        system default network changes.
      * @param handler {@link Handler} to specify the thread upon which the callback will be invoked.
      * @throws RuntimeException if the app already has too many callbacks registered.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @SuppressLint({"ExecutorRegistration", "PairedRegistration"})
@@ -5632,8 +5528,6 @@ public class ConnectivityManager {
      * @param network The network to accept.
      * @param accept Whether to accept the network even if unvalidated.
      * @param always Whether to remember this choice in the future.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -5660,8 +5554,6 @@ public class ConnectivityManager {
      * @param accept Whether to consider the network as validated even if it has partial
      *               connectivity.
      * @param always Whether to remember this choice in the future.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -5685,8 +5577,6 @@ public class ConnectivityManager {
      * NETWORK_AVOID_BAD_WIFI setting is unset}.
      *
      * @param network The network to accept.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -5725,8 +5615,6 @@ public class ConnectivityManager {
      * {@link NetworkCapabilities#NET_CAPABILITY_CAPTIVE_PORTAL}.
      *
      * @param network The network to log into.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -5749,7 +5637,6 @@ public class ConnectivityManager {
      * corresponding permission.
      * @param network Network on which the captive portal was detected.
      * @param appExtras Extras to include in the app start intent.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK)
@@ -5763,7 +5650,6 @@ public class ConnectivityManager {
 
     /**
      * Determine whether the device is configured to avoid bad Wi-Fi.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -5846,7 +5732,6 @@ public class ConnectivityManager {
 
     /**
      * Resets all connectivity manager settings back to factory defaults.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -6158,7 +6043,6 @@ public class ConnectivityManager {
      * @param network The Network for which a Data Stall is being simluated.
      * @param extras The PersistableBundle of extras included in the Data Stall notification.
      * @throws SecurityException if the caller is not the owner of the given network.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_TEST_NETWORKS,
@@ -6201,8 +6085,6 @@ public class ConnectivityManager {
      *                 {@link Executor} must run callback sequentially, otherwise the order of
      *                 callbacks cannot be guaranteed.onQosCallbackRegistered
      * @param callback receives qos events that satisfy socketInfo
-     *
-     * @hide
      */
     @SystemApi
     public void registerQosCallback(@NonNull final QosSocketInfo socketInfo,
@@ -6246,8 +6128,6 @@ public class ConnectivityManager {
      * If the {@link QosCallback} does not have an active registration, it is a no-op.
      *
      * @param callback the callback being unregistered
-     *
-     * @hide
      */
     @SystemApi
     public void unregisterQosCallback(@NonNull final QosCallback callback) {
@@ -6357,8 +6237,6 @@ public class ConnectivityManager {
      * @throws IllegalArgumentException if {@code request} contains invalid network capabilities.
      * @throws SecurityException if missing the appropriate permissions.
      * @throws RuntimeException if the app already has too many callbacks registered.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @SuppressLint("ExecutorRegistration")
@@ -6391,7 +6269,6 @@ public class ConnectivityManager {
      * @throws IllegalArgumentException if {@code preference} contains invalid preference values.
      * @throws SecurityException if missing the appropriate permissions.
      * @throws UnsupportedOperationException if called on a non-automotive device.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CONTROL_OEM_PAID_NETWORK_PREFERENCE)
@@ -6432,7 +6309,6 @@ public class ConnectivityManager {
      * @throws SecurityException if missing the appropriate permissions.
      * @deprecated Use {@link #setProfileNetworkPreferences(UserHandle, List, Executor, Runnable)}
      * instead as it provides a more flexible API with more options.
-     * @hide
      */
     // This function is for establishing per-profile default networking and can only be called by
     // the device policy manager, running as the system server. It would make no sense to call it
@@ -6476,7 +6352,6 @@ public class ConnectivityManager {
      * @param listener an optional listener to listen for completion of the operation.
      * @throws IllegalArgumentException if {@code profile} is not a valid user profile.
      * @throws SecurityException if missing the appropriate permissions.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(android.Manifest.permission.NETWORK_STACK)
@@ -6515,7 +6390,6 @@ public class ConnectivityManager {
      * Get the network ID range reserved for IPSec tunnel interfaces.
      *
      * @return A Range which indicates the network ID range of IPSec tunnel interface.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @NonNull
@@ -6535,7 +6409,6 @@ public class ConnectivityManager {
      *
      * @param enable True if enable.
      * @throws IllegalStateException if failed.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SET_DATA_SAVER_VIA_CM)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -6558,7 +6431,6 @@ public class ConnectivityManager {
      *
      * @param uid uid of target app
      * @throws IllegalStateException if updating allow list failed.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -6581,7 +6453,6 @@ public class ConnectivityManager {
      *
      * @param uid uid of target app
      * @throws IllegalStateException if updating allow list failed.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -6609,7 +6480,6 @@ public class ConnectivityManager {
      *
      * @param uid uid of target app
      * @throws IllegalStateException if updating deny list failed.
-     * @hide
      */
     // TODO(b/332649177): Deprecate this API after V
     @SystemApi(client = MODULE_LIBRARIES)
@@ -6639,7 +6509,6 @@ public class ConnectivityManager {
      *
      * @param uid uid of target app
      * @throws IllegalStateException if updating deny list failed.
-     * @hide
      */
     // TODO(b/332649177): Deprecate this API after V
     @SystemApi(client = MODULE_LIBRARIES)
@@ -6664,7 +6533,6 @@ public class ConnectivityManager {
      * @param rule firewall rule to allow/drop packets.
      * @throws IllegalStateException if updating firewall rule failed.
      * @throws IllegalArgumentException if {@code rule} is not a valid rule.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -6716,7 +6584,6 @@ public class ConnectivityManager {
      * @param enable whether the chain should be enabled.
      * @throws UnsupportedOperationException if called on pre-T devices.
      * @throws IllegalStateException if enabling or disabling the firewall chain failed.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -6762,7 +6629,6 @@ public class ConnectivityManager {
      * @param uids The list of UIDs to be placed into chain.
      * @throws UnsupportedOperationException if called on pre-T devices.
      * @throws IllegalArgumentException if {@code chain} is not a valid chain.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @RequiresPermission(anyOf = {
@@ -6791,7 +6657,6 @@ public class ConnectivityManager {
      * @return True if all networking with the given condition is blocked. Otherwise, false.
      * @throws IllegalStateException if the map cannot be opened.
      * @throws ServiceSpecificException if the read fails.
-     * @hide
      */
     // This isn't protected by a standard Android permission since it can't
     // afford to do IPC for performance reasons. Instead, the access control
@@ -6939,8 +6804,6 @@ public class ConnectivityManager {
      * avoid impacting application launch times.
      *
      * <p>Currently, it only initializes the process-level HTTP proxy settings.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

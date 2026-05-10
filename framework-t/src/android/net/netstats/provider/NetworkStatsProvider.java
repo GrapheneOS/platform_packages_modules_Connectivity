@@ -24,7 +24,6 @@ import android.os.RemoteException;
 
 /**
  * A base class that allows external modules to implement a custom network statistics provider.
- * @hide
  */
 @SystemApi
 public abstract class NetworkStatsProvider {

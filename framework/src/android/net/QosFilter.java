@@ -30,8 +30,6 @@ import java.net.InetAddress;
  *
  * Used by the {@link com.android.server.ConnectivityService} to validate a {@link QosCallback}
  * is still able to receive a {@link QosSession}.
- *
- * @hide
  */
 @SystemApi
 public abstract class QosFilter {
