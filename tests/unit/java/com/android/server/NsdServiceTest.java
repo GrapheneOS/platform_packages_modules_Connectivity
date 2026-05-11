@@ -106,6 +106,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import android.app.ActivityManager;
 import android.app.ActivityManager.OnUidImportanceListener;
+import android.app.ActivityOptions;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.AttributionSource;
 import android.content.ContentResolver;
@@ -138,6 +139,7 @@ import android.net.nsd.OffloadSession;
 import android.net.wifi.WifiManager;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -152,6 +154,7 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.ArraySet;
 import android.util.Pair;
+import android.view.Display;
 
 import androidx.annotation.NonNull;
 import androidx.test.filters.SmallTest;
@@ -1384,7 +1387,7 @@ public class NsdServiceTest {
 
         startDiscoveryWithPicker(client);
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(mContext).startActivityAsUser(intentCaptor.capture(), any());
+        verify(mContext).startActivityAsUser(intentCaptor.capture(), any(), any());
 
         final Intent intent = intentCaptor.getValue();
         assertEquals(NsdPickerConnector.ACTION_PICKER, intent.getAction());
@@ -1406,7 +1409,7 @@ public class NsdServiceTest {
 
         startDiscoveryWithPicker(client);
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(mContext).startActivityAsUser(intentCaptor.capture(), any());
+        verify(mContext).startActivityAsUser(intentCaptor.capture(), any(), any());
 
         final Intent intent = intentCaptor.getValue();
         assertEquals(NsdPickerConnector.ACTION_PICKER, intent.getAction());
@@ -1426,7 +1429,28 @@ public class NsdServiceTest {
                 .build(), Runnable::run, mock(DiscoveryListener.class));
         waitForIdle();
 
-        verify(mContext).startActivityAsUser(any(), eq(user));
+        verify(mContext).startActivityAsUser(any(), any(), eq(user));
+    }
+
+    @Test
+    public void testPickerStart_OpensOnDisplayFromContext() {
+        setMdnsDiscoveryManagerEnabled();
+        final NsdManager client = connectClient(mService);
+
+        final int displayId = 123;
+        final Display display = mock(Display.class);
+        doReturn(displayId).when(display).getDisplayId();
+        doReturn(display).when(mContext).getDisplay();
+
+        client.discoverServices(new DiscoveryRequest.Builder(SERVICE_TYPE)
+                .setFlags(FLAG_SHOW_PICKER)
+                .build(), Runnable::run, mock(DiscoveryListener.class));
+        waitForIdle();
+
+        final ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(mContext).startActivityAsUser(any(), bundleCaptor.capture(), any());
+        final ActivityOptions options = new ActivityOptions(bundleCaptor.getValue());
+        assertEquals(displayId, options.getLaunchDisplayId());
     }
 
     private void setMdnsDiscoveryManagerEnabled() {
@@ -1719,7 +1743,7 @@ public class NsdServiceTest {
 
         verify(discListener, timeout(TIMEOUT_MS)).onStartDiscoveryFailed(SERVICE_TYPE,
                 FAILURE_PERMISSION_DENIED);
-        verify(mContext, never()).startActivityAsUser(any(), any());
+        verify(mContext, never()).startActivityAsUser(any(), any(), any());
     }
 
     @Test
@@ -1745,7 +1769,7 @@ public class NsdServiceTest {
         startDiscoveryWithPicker(client, request);
 
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(mContext).startActivityAsUser(intentCaptor.capture(), any());
+        verify(mContext).startActivityAsUser(intentCaptor.capture(), any(), any());
         final Intent intent = intentCaptor.getValue();
         final DiscoveryRequest sentRequest =
                 intent.getParcelableExtra(NsdPickerConnector.EXTRA_REQUEST, DiscoveryRequest.class);
@@ -3797,7 +3821,8 @@ public class NsdServiceTest {
 
     private NsdPickerConnector verifyPickerStarted(int startedTimes) {
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(mContext, times(startedTimes)).startActivityAsUser(intentCaptor.capture(), any());
+        verify(mContext, times(startedTimes)).startActivityAsUser(
+                intentCaptor.capture(), any(), any());
         final List<Intent> intents = intentCaptor.getAllValues();
         final Intent lastIntent = intents.get(startedTimes - 1);
         assertEquals(TEST_APP_NAME, lastIntent.getStringExtra(NsdPickerConnector.EXTRA_APP_NAME));

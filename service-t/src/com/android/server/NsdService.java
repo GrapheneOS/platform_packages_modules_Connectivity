@@ -78,6 +78,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresApi;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
+import android.app.ActivityOptions;
 import android.app.compat.CompatChanges;
 import android.content.AttributionSource;
 import android.content.Context;
@@ -480,6 +481,7 @@ public class NsdService extends INsdManager.Stub {
         private final ClientInfo mClientInfo;
         private final boolean mIsServiceInfoCallback;
         private final DiscoveryRequest mDiscoveryRequest;
+        private final int mDisplayId;
         // Accumulate onServiceFound/onServiceLost callbacks until the picker receiver is registered
         private final ArrayList<PendingCallback> mPendingServiceCallbacks = new ArrayList<>();
         private final boolean mUseCompleteServiceInfo;
@@ -521,11 +523,12 @@ public class NsdService extends INsdManager.Stub {
 
         private PickerListener(int clientRequestId, int transactionId, String listenedServiceType,
                 ClientInfo clientInfo, boolean isServiceInfoCallback,
-                DiscoveryRequest discoveryRequest) {
+                DiscoveryRequest discoveryRequest, int displayId) {
             super(clientRequestId, transactionId, listenedServiceType);
             mClientInfo = clientInfo;
             mIsServiceInfoCallback = isServiceInfoCallback;
             mDiscoveryRequest = discoveryRequest;
+            mDisplayId = displayId;
             mUseCompleteServiceInfo = isServiceInfoCallback
                     || isCompleteServiceInfoRequired(discoveryRequest);
         }
@@ -540,7 +543,10 @@ public class NsdService extends INsdManager.Stub {
             bundle.putString(NsdPickerConnector.EXTRA_APP_NAME, getAppName());
             bundle.putParcelable(NsdPickerConnector.EXTRA_REQUEST, mDiscoveryRequest);
             intent.putExtras(bundle);
-            mContext.startActivityAsUser(intent, UserHandle.getUserHandleForUid(mClientInfo.mUid));
+            final ActivityOptions activityOptions = ActivityOptions.makeBasic();
+            activityOptions.setLaunchDisplayId(mDisplayId);
+            mContext.startActivityAsUser(intent, activityOptions.toBundle(),
+                    UserHandle.getUserHandleForUid(mClientInfo.mUid));
         }
 
         private String getAppName() {
@@ -1526,7 +1532,7 @@ public class NsdService extends INsdManager.Stub {
             if (usePicker) {
                 final PickerListener pickerListener = new PickerListener(clientRequestId,
                         transactionId, listenServiceType, clientInfo, isServiceInfoCallback,
-                        discoveryRequest);
+                        discoveryRequest, discoveryArgs.displayId);
                 listener = pickerListener;
                 pickerListener.startPicker();
                 clientInfo.log("Register a PickerListener " + transactionId
@@ -3503,11 +3509,14 @@ public class NsdService extends INsdManager.Stub {
     }
 
     private static final class DiscoveryArgs {
-        public final NsdServiceConnector connector;
-        public final DiscoveryRequest discoveryRequest;
-        DiscoveryArgs(NsdServiceConnector connector, DiscoveryRequest discoveryRequest) {
+        final NsdServiceConnector connector;
+        final DiscoveryRequest discoveryRequest;
+        final int displayId;
+        DiscoveryArgs(NsdServiceConnector connector, DiscoveryRequest discoveryRequest,
+                int displayId) {
             this.connector = connector;
             this.discoveryRequest = discoveryRequest;
+            this.displayId = displayId;
         }
     }
 
@@ -3583,10 +3592,11 @@ public class NsdService extends INsdManager.Stub {
         }
 
         @Override
-        public void discoverServices(int listenerKey, DiscoveryRequest discoveryRequest) {
+        public void discoverServices(int listenerKey, DiscoveryRequest discoveryRequest,
+                int displayId) {
             mHandler.sendMessage(
                     NsdManager.DISCOVER_SERVICES, 0, listenerKey,
-                    new DiscoveryArgs(this, discoveryRequest));
+                    new DiscoveryArgs(this, discoveryRequest, displayId));
         }
 
         @Override
@@ -3617,10 +3627,10 @@ public class NsdService extends INsdManager.Stub {
 
         @Override
         public void registerServiceInfoCallbackWithRequest(int listenerKey,
-                DiscoveryRequest request) {
+                DiscoveryRequest request, int displayId) {
             mHandler.sendMessage(
                     NsdManager.DISCOVER_SERVICES, ARG_IS_SERVICE_INFO_CALLBACK, listenerKey,
-                    new DiscoveryArgs(this, request));
+                    new DiscoveryArgs(this, request, displayId));
         }
 
         @Override
@@ -4150,7 +4160,8 @@ public class NsdService extends INsdManager.Stub {
         private boolean mIsOffloadEngine = false;
 
         private ClientInfo(INsdManagerCallback cb, int uid, int pid, @NonNull String packageName,
-                boolean useJavaBackend, SharedLog sharedLog, NetworkNsdReportedMetrics metrics) {
+                boolean useJavaBackend, SharedLog sharedLog,
+                NetworkNsdReportedMetrics metrics) {
             mCb = cb;
             mUid = uid;
             mPid = pid;
