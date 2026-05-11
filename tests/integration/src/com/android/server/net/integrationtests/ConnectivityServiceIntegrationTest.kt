@@ -250,7 +250,7 @@ class ConnectivityServiceIntegrationTest {
         log,
         netd,
         deps,
-        PermissionMonitorDependencies()
+        PermissionMonitor.Dependencies()
     )
 
     private inner class TestDependencies : ConnectivityService.Dependencies() {
@@ -330,10 +330,6 @@ class ConnectivityServiceIntegrationTest {
         )
 
         override fun makeL2capNetworkProvider(context: Context) = null
-    }
-
-    private inner class PermissionMonitorDependencies : PermissionMonitor.Dependencies() {
-        override fun isOptedInToLocalNetworkRestrictions(uid: Int) = false
     }
 
     @After

@@ -16,13 +16,11 @@
 
 package com.android.server.connectivity;
 
-import static android.Manifest.permission.ACCESS_LOCAL_NETWORK;
 import static android.Manifest.permission.CHANGE_NETWORK_STATE;
 import static android.Manifest.permission.CHANGE_WIFI_STATE;
 import static android.Manifest.permission.CONNECTIVITY_INTERNAL;
 import static android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS;
 import static android.Manifest.permission.INTERNET;
-import static android.Manifest.permission.NEARBY_WIFI_DEVICES;
 import static android.Manifest.permission.NETWORK_STACK;
 import static android.Manifest.permission.OBSERVE_GRANT_REVOKE_PERMISSIONS;
 import static android.Manifest.permission.READ_DEVICE_CONFIG;
@@ -43,7 +41,6 @@ import static android.net.INetd.PERMISSION_SYSTEM;
 import static android.net.INetd.PERMISSION_UNINSTALLED;
 import static android.net.INetd.PERMISSION_UPDATE_DEVICE_STATS;
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
-import static android.net.connectivity.ConnectivityCompatChanges.RESTRICT_LOCAL_NETWORK;
 import static android.os.Process.SYSTEM_UID;
 import static android.permission.flags.Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED;
 import static android.permission.flags.Flags.FLAG_USE_LOOPBACK_INTERFACE_PERMISSION_ENABLED;
@@ -80,7 +77,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -101,7 +97,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.content.AttributionSource;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -122,7 +117,6 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.permission.PermissionManager;
 import android.provider.Settings;
-import android.util.ArraySet;
 import android.util.SparseIntArray;
 
 import androidx.annotation.NonNull;
@@ -139,8 +133,6 @@ import com.android.testutils.DevSdkIgnoreRunner;
 import com.android.testutils.HandlerUtils;
 import com.android.testutils.com.android.testutils.SetFeatureFlagsRule;
 import com.android.testutils.com.android.testutils.SetFeatureFlagsRule.FeatureFlag;
-
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.After;
 import org.junit.Before;
@@ -726,7 +718,6 @@ public class PermissionMonitorTest {
     private class BpfMapMonitor {
         private final SparseIntArray mAppIdsTrafficPermission = new SparseIntArray();
         private final SparseIntArray mUidsTrafficPermission = new SparseIntArray();
-        private final ArraySet<Integer> mLocalNetBlockedUids = new ArraySet<>();
         private static final int DOES_NOT_EXIST = -2;
 
         BpfMapMonitor(BpfNetMaps mockBpfmap) throws Exception {
@@ -749,18 +740,6 @@ public class PermissionMonitorTest {
                 }
                 return null;
             }).when(mockBpfmap).setPermListForUids(any(SparseIntArray.class));
-            doAnswer((InvocationOnMock invocation) -> {
-                final Object[] args = invocation.getArguments();
-                final int uid = (int) args[0];
-                mLocalNetBlockedUids.add(uid);
-                return null;
-            }).when(mockBpfmap).addUidToLocalNetBlockMap(anyInt());
-            doAnswer((InvocationOnMock invocation) -> {
-                final Object[] args = invocation.getArguments();
-                final int uid = (int) args[0];
-                mLocalNetBlockedUids.remove(uid);
-                return null;
-            }).when(mockBpfmap).removeUidFromLocalNetBlockMap(anyInt());
         }
 
         public void expectAppIdsTrafficPerm(int permission, Integer... appIds) {
@@ -793,18 +772,6 @@ public class PermissionMonitorTest {
                     }
                 }
             }
-        }
-
-        public boolean hasLocalNetPermissions(int uid) {
-            return !mLocalNetBlockedUids.contains(uid);
-        }
-
-        public boolean isUidPresentInLocalNetBlockMap(int uid) {
-            return mLocalNetBlockedUids.contains(uid);
-        }
-
-        public boolean hasBlockedLocalNetForSandboxUid(int sandboxUid) {
-            return mLocalNetBlockedUids.contains(sandboxUid);
         }
     }
 
@@ -974,42 +941,6 @@ public class PermissionMonitorTest {
         onUserRemoved(MOCK_USER2);
         mNetdMonitor.expectNoNetworkPerm(new UserHandle[]{MOCK_USER1, MOCK_USER2}, SYSTEM_APPID1,
                 MOCK_APPID1);
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onUserAdded() throws Exception {
-        assumeTrue(isAtLeastB());
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        final PackageInfo packageInfo = buildAndMockPackageInfoWithPermissions(
-                MOCK_PACKAGE1, MOCK_UID11, CHANGE_NETWORK_STATE);
-        // Set package for all users on devices
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of(packageInfo));
-
-        assertFalse(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-        if (hasSdkSandbox(MOCK_UID11)) {
-            assertTrue(mBpfMapMonitor.hasBlockedLocalNetForSandboxUid(
-                    Process.toSdkSandboxUid(MOCK_UID11)));
-        }
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onUserRemoved() throws Exception {
-        assumeTrue(isAtLeastB());
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        final PackageInfo packageInfo = buildAndMockPackageInfoWithPermissions(
-                MOCK_PACKAGE1, MOCK_UID11, CHANGE_NETWORK_STATE);
-        // Set package for all users on devices
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of(packageInfo));
-        assertFalse(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-
-        onUserRemoved(MOCK_USER1);
-        assertFalse(mBpfMapMonitor.isUidPresentInLocalNetBlockMap(MOCK_UID11));
     }
 
     private void doTestUidFilteringDuringVpnConnectDisconnectAndUidUpdates(@Nullable String ifName)
@@ -1426,22 +1357,6 @@ public class PermissionMonitorTest {
         mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID2);
     }
 
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onPackageInstall() throws Exception {
-        assumeTrue(isAtLeastB());
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-        assertFalse(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-
-        addPackage(MOCK_PACKAGE2, MOCK_UID12, ACCESS_LOCAL_NETWORK);
-        assertTrue(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID12));
-        if (hasSdkSandbox(MOCK_UID12)) assertTrue(mBpfMapMonitor.hasBlockedLocalNetForSandboxUid(
-                Process.toSdkSandboxUid(MOCK_UID12)));
-    }
-
     @Test
     public void testPackageInstallSharedUid() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
@@ -1465,62 +1380,6 @@ public class PermissionMonitorTest {
         mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UNINSTALLED, MOCK_APPID1);
     }
 
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onPackageUninstall() throws Exception {
-        assumeTrue(isAtLeastB());
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, ACCESS_LOCAL_NETWORK);
-        assertTrue(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-
-        when(mPackageManager.getPackagesForUid(MOCK_UID11)).thenReturn(new String[]{});
-        onPackageRemoved(MOCK_PACKAGE1, MOCK_UID11);
-        assertFalse(mBpfMapMonitor.isUidPresentInLocalNetBlockMap(MOCK_UID11));
-    }
-
-    @EnableCompatChanges(RESTRICT_LOCAL_NETWORK)
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onUserChanged_skipBlockMap_lnpPermissionEnabled()
-            throws Exception {
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        final PackageInfo packageInfo = buildAndMockPackageInfoWithPermissions(
-                MOCK_PACKAGE1, MOCK_UID11, CHANGE_NETWORK_STATE);
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of(packageInfo));
-
-        verify(mBpfNetMaps, never()).addUidToLocalNetBlockMap(anyInt());
-        verify(mBpfNetMaps, never()).removeUidFromLocalNetBlockMap(anyInt());
-
-        onUserRemoved(MOCK_USER1);
-
-        verify(mBpfNetMaps, never()).addUidToLocalNetBlockMap(anyInt());
-        verify(mBpfNetMaps, never()).removeUidFromLocalNetBlockMap(anyInt());
-    }
-
-    @EnableCompatChanges(RESTRICT_LOCAL_NETWORK)
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onPackageChanged_skipBlockMap_lnpPermissionEnabled()
-            throws Exception {
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-
-        verify(mBpfNetMaps, never()).addUidToLocalNetBlockMap(anyInt());
-        verify(mBpfNetMaps, never()).removeUidFromLocalNetBlockMap(anyInt());
-
-        when(mPackageManager.getPackagesForUid(MOCK_UID11)).thenReturn(new String[]{});
-        onPackageRemoved(MOCK_PACKAGE1, MOCK_UID11);
-
-        verify(mBpfNetMaps, never()).addUidToLocalNetBlockMap(anyInt());
-        verify(mBpfNetMaps, never()).removeUidFromLocalNetBlockMap(anyInt());
-    }
-
     @Test
     public void testPackageRemoveThenAdd() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
@@ -1533,27 +1392,6 @@ public class PermissionMonitorTest {
 
         addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
         mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_onPackageRemoveThenAdd() throws Exception {
-        assumeTrue(isAtLeastB());
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, ACCESS_LOCAL_NETWORK);
-
-        assertTrue(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-        if (hasSdkSandbox(MOCK_UID12)) assertTrue(mBpfMapMonitor.hasBlockedLocalNetForSandboxUid(
-                Process.toSdkSandboxUid(MOCK_UID11)));
-
-        removePackage(MOCK_PACKAGE1, MOCK_UID11);
-        assertFalse(mBpfMapMonitor.isUidPresentInLocalNetBlockMap(MOCK_UID11));
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-        assertFalse(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-        if (hasSdkSandbox(MOCK_UID12)) assertTrue(mBpfMapMonitor.hasBlockedLocalNetForSandboxUid(
-                Process.toSdkSandboxUid(MOCK_UID11)));
     }
 
     @Test
@@ -1933,100 +1771,6 @@ public class PermissionMonitorTest {
         return listenerCaptor.getValue();
     }
 
-    private void doTestLocalNetRestrictionsPermGrant(String permission) throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        mockCheckPermissionForPreflight(permission, MOCK_UID11, PERMISSION_DENIED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-        assertFalse(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-
-        mockCheckPermissionForPreflight(permission, MOCK_UID11, PERMISSION_GRANTED);
-        getPermissionsChangedListener().onPermissionsChanged(MOCK_UID11);
-
-        assertTrue(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-        if (hasSdkSandbox(MOCK_UID11)) {
-            // The SDK sandbox never gets runtime permissions
-            assertTrue(mBpfMapMonitor.hasBlockedLocalNetForSandboxUid(
-                    Process.toSdkSandboxUid(MOCK_UID11)));
-        }
-    }
-
-    private void doTestLocalNetRestrictionsPermDeny(String permission) throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        mockCheckPermissionForPreflight(permission, MOCK_UID11, PERMISSION_GRANTED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-        assertTrue(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-
-        mockCheckPermissionForPreflight(permission, MOCK_UID11, PERMISSION_DENIED);
-        getPermissionsChangedListener().onPermissionsChanged(MOCK_UID11);
-
-        assertFalse(mBpfMapMonitor.hasLocalNetPermissions(MOCK_UID11));
-        if (hasSdkSandbox(MOCK_UID11)) {
-            assertTrue(mBpfMapMonitor.hasBlockedLocalNetForSandboxUid(
-                    Process.toSdkSandboxUid(MOCK_UID11)));
-        }
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    @EnableCompatChanges(RESTRICT_LOCAL_NETWORK)
-    public void testLocalNetRestrictions_nearbyWifiDevicesPermGrant() throws Exception {
-        doReturn(false).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        doReturn(true).when(mDeps).isOptedInToLocalNetworkRestrictions(anyInt());
-        doTestLocalNetRestrictionsPermGrant(NEARBY_WIFI_DEVICES);
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    @EnableCompatChanges(RESTRICT_LOCAL_NETWORK)
-    public void testLocalNetRestrictions_nearbyWifiDevicesPermDeny() throws Exception {
-        doReturn(false).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        doReturn(true).when(mDeps).isOptedInToLocalNetworkRestrictions(anyInt());
-        doTestLocalNetRestrictionsPermDeny(NEARBY_WIFI_DEVICES);
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_restrictLocalNetworkPermGrant() throws Exception {
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        doTestLocalNetRestrictionsPermGrant(ACCESS_LOCAL_NETWORK);
-    }
-
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_restrictLocalNetworkPermDeny() throws Exception {
-        doReturn(true).when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        doTestLocalNetRestrictionsPermDeny(ACCESS_LOCAL_NETWORK);
-    }
-
-    @EnableCompatChanges(RESTRICT_LOCAL_NETWORK)
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @Test
-    public void testLocalNetRestrictions_setPermChanges_skipBlockMap_lnpPermissionEnabled()
-            throws Exception {
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-
-        // Mock permission grant
-        when(mPermissionManager.checkPermissionForPreflight(
-                eq(ACCESS_LOCAL_NETWORK),
-                argThat(attributionSource -> attributionSource.getUid() == MOCK_UID11)))
-                .thenReturn(PERMISSION_GRANTED);
-        mPermissionMonitor.setLocalNetworkPermissions(MOCK_UID11, null);
-        verify(mBpfNetMaps, never()).addUidToLocalNetBlockMap(anyInt());
-        verify(mBpfNetMaps, never()).removeUidFromLocalNetBlockMap(anyInt());
-
-        // Mock permission denied
-        when(mPermissionManager.checkPermissionForPreflight(
-                eq(ACCESS_LOCAL_NETWORK),
-                argThat(attributionSource -> attributionSource.getUid() == MOCK_UID11)))
-                .thenReturn(PERMISSION_DENIED);
-        mPermissionMonitor.setLocalNetworkPermissions(MOCK_UID11, null);
-        verify(mBpfNetMaps, never()).addUidToLocalNetBlockMap(anyInt());
-        verify(mBpfNetMaps, never()).removeUidFromLocalNetBlockMap(anyInt());
-    }
-
     private void addUserAndVerifyAppIdsPermissions(UserHandle user, List<PackageInfo> pkgs,
             int appId1Perm, int appId2Perm, int appId3Perm) {
         onUserAddedWithInstalledPackageList(user, pkgs);
@@ -2057,33 +1801,6 @@ public class PermissionMonitorTest {
         mBpfMapMonitor.expectUidsTrafficPerm(uid1Perm, MOCK_UID11);
         mBpfMapMonitor.expectUidsTrafficPerm(uid2Perm, MOCK_UID12);
         mBpfMapMonitor.expectUidsTrafficPerm(uid3Perm, MOCK_UID13);
-    }
-
-    @Test
-    public void testOnPermissionsChanged_logsLatency() {
-        PackageManager.OnPermissionsChangedListener listener =
-                setupMocksAndCaptureRegisteredListener();
-
-        listener.onPermissionsChanged(MOCK_UID11);
-
-        verify(mDeps).logPermissionChangeListenerLatency(anyInt());
-    }
-
-    /**
-     * Sets up mock dependencies, verifies that a permissions listener was registered,
-     * and returns the captured listener for further testing.
-     */
-    private PackageManager.OnPermissionsChangedListener setupMocksAndCaptureRegisteredListener() {
-        assumeTrue(isAtLeastB());
-        ArgumentCaptor<PackageManager.OnPermissionsChangedListener> listenerCaptor =
-                ArgumentCaptor.forClass(PackageManager.OnPermissionsChangedListener.class);
-        verify(mPackageManager).addOnPermissionsChangeListener(listenerCaptor.capture());
-        PackageManager.OnPermissionsChangedListener listener = listenerCaptor.getValue();
-
-        when(mDeps.isOptedInToLocalNetworkRestrictions(anyInt())).thenReturn(true);
-        when(mPermissionManager.checkPermissionForPreflight(
-                anyString(), any(AttributionSource.class))).thenReturn(PERMISSION_DENIED);
-        return listener;
     }
 
     @Test

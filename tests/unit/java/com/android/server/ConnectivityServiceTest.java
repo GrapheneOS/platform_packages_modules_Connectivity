@@ -2506,11 +2506,6 @@ public class ConnectivityServiceTest {
 
     static class PermissionMonitorDependencies extends PermissionMonitor.Dependencies {
         @Override
-        public boolean isOptedInToLocalNetworkRestrictions(int uid) {
-            return false;
-        }
-
-        @Override
         public boolean isFeatureNotChickenedOut(Context context, String name) {
             return true;
         }
