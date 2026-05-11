@@ -2200,13 +2200,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         /**
-         * @see com.android.tethering.mainline.beta.Flags#lnpDeveloperOptIn()
-         */
-        public boolean isLnpDeveloperOptInEnabled() {
-            return com.android.tethering.mainline.beta.Flags.lnpDeveloperOptIn();
-        }
-
-        /**
          * @see DnsManager.Dependencies
          */
         public DnsManager.Dependencies makeDnsManagerDeps() {
@@ -11208,7 +11201,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
      * otherwise.
      */
     private List<IpPrefix> getLocalNetworkPrefixes(final LinkProperties lp) {
-        if (lp == null || !mDeps.isLnpDeveloperOptInEnabled()) {
+        if (lp == null) {
             return new ArrayList<>();
         }
 

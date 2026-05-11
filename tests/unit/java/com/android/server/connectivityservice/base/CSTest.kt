@@ -299,7 +299,6 @@ open class CSTest {
     @Target(FUNCTION)
     annotation class BoolConfig(val index: Int, val value: Boolean)
 
-
     @Retention(RUNTIME)
     @Target(FUNCTION)
     annotation class SystemFeature(val name: String, val supported: Boolean)
@@ -731,8 +730,6 @@ open class CSTest {
         fun expectNoAttachBpfProgram(timeoutMs: Long = HANDLER_SHORT_TIMEOUT_MS) {
             assertNull(orderedL4sEgressProgramHistory.poll(timeoutMs))
         }
-
-        override fun isLnpDeveloperOptInEnabled() = true
 
         override fun makeDnsManagerDeps() = object : DnsManager.Dependencies() {
             override fun shouldSetBaseTimeout() = true
