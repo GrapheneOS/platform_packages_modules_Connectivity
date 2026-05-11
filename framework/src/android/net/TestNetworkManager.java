@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * Class that allows creation and management of per-app, test-only networks
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class TestNetworkManager {
@@ -74,7 +72,6 @@ public class TestNetworkManager {
      * Teardown the capability-limited, testing-only network for a given interface
      *
      * @param network The test network that should be torn down
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -120,7 +117,6 @@ public class TestNetworkManager {
      *
      * @param iface the name of the interface to be used for the Network LinkProperties.
      * @param binder A binder object guarding the lifecycle of this test network.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -163,7 +159,6 @@ public class TestNetworkManager {
      * @param linkAddrs an array of LinkAddresses to assign to the TUN interface
      * @return A ParcelFileDescriptor of the underlying TUN interface. Close this to tear down the
      *     TUN interface.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -183,7 +178,6 @@ public class TestNetworkManager {
      *
      * @return A ParcelFileDescriptor of the underlying TAP interface. Close this to tear down the
      *     TAP interface.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

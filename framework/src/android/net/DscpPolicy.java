@@ -32,7 +32,6 @@ import java.util.Objects;
 
 /**
  * DSCP policy to be set on the requesting NetworkAgent.
- * @hide
  */
 @SystemApi
 public final class DscpPolicy implements Parcelable {

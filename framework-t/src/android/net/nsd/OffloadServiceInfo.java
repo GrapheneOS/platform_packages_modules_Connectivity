@@ -38,8 +38,6 @@ import java.util.Objects;
  * The OffloadServiceInfo class contains all the necessary information the OffloadEngine needs to
  * know about how to offload an mDns service. The OffloadServiceInfo is keyed on
  * {@link OffloadServiceInfo.Key} which is a (serviceName, serviceType) pair.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_REGISTER_NSD_OFFLOAD_ENGINE_API)
 @SystemApi

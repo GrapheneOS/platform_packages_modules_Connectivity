@@ -59,8 +59,6 @@ import java.util.function.Predicate;
  * as a large table, closely matching {@code /proc/} data format. This structure
  * optimizes for rapid in-memory comparison, but consider using
  * {@link NetworkStatsHistory} when persisting.
- *
- * @hide
  */
 // @NotThreadSafe
 @SystemApi
@@ -250,8 +248,6 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * Basic element of network statistics. Contains the number of packets and number of bytes
      * transferred on both directions in a given set of conditions. See
      * {@link Entry#Entry(String, int, int, int, int, int, int, long, long, long, long, long)}.
-     *
-     * @hide
      */
     @SystemApi
     public static class Entry {
@@ -727,7 +723,6 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * iteration is in progress, either inside the loop or in another thread, then behavior is
      * undefined.
      * The remove() method is not implemented and will throw UnsupportedOperationException.
-     * @hide
      */
     @SystemApi
     @NonNull public Iterator<Entry> iterator() {

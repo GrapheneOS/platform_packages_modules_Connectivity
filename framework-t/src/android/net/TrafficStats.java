@@ -114,10 +114,10 @@ public class TrafficStats {
      * running as UID {@link android.os.Process.NETWORK_STACK_UID} when in the mainline
      * module separate process, and as the system UID otherwise.
      */
-    /** @hide */
+
     @SystemApi
     public static final int TAG_NETWORK_STACK_RANGE_START = 0xFFFFFD00;
-    /** @hide */
+
     @SystemApi
     public static final int TAG_NETWORK_STACK_RANGE_END = 0xFFFFFEFF;
 
@@ -127,10 +127,10 @@ public class TrafficStats {
      */
     // Please note there is no enforcement of these constants, so do not rely on them to
     // determine that the caller is a system caller.
-    /** @hide */
+
     @SystemApi
     public static final int TAG_SYSTEM_IMPERSONATION_RANGE_START = 0xFFFFFF00;
-    /** @hide */
+
     @SystemApi
     public static final int TAG_SYSTEM_IMPERSONATION_RANGE_END = 0xFFFFFF0F;
 
@@ -138,10 +138,10 @@ public class TrafficStats {
      * Tag values between these ranges are reserved for the network stack to do traffic
      * on behalf of applications. It is a subrange of the range above.
      */
-    /** @hide */
+
     @SystemApi
     public static final int TAG_NETWORK_STACK_IMPERSONATION_RANGE_START = 0xFFFFFF80;
-    /** @hide */
+
     @SystemApi
     public static final int TAG_NETWORK_STACK_IMPERSONATION_RANGE_END = 0xFFFFFF8F;
 
@@ -295,7 +295,6 @@ public class TrafficStats {
      *
      * @param context a long-lived context, such as the application context or system
      *                server context.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @SuppressLint("VisiblySynchronized")
@@ -406,8 +405,6 @@ public class TrafficStats {
      * Attach the socket tagger implementation to the current process, to
      * get notified when a socket's {@link FileDescriptor} is assigned to
      * a thread. See {@link SocketTagger#set(SocketTagger)}.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static void attachSocketTagger() {
@@ -514,8 +511,6 @@ public class TrafficStats {
      * Set active tag to use when accounting {@link Socket} traffic originating
      * from the current thread. The tag used internally is well-defined to
      * distinguish all backup-related traffic.
-     *
-     * @hide
      */
     @SystemApi
     public static void setThreadStatsTagBackup() {
@@ -526,8 +521,6 @@ public class TrafficStats {
      * Set active tag to use when accounting {@link Socket} traffic originating
      * from the current thread. The tag used internally is well-defined to
      * distinguish all restore-related traffic.
-     *
-     * @hide
      */
     @SystemApi
     public static void setThreadStatsTagRestore() {
@@ -539,8 +532,6 @@ public class TrafficStats {
      * from the current thread. The tag used internally is well-defined to
      * distinguish all code (typically APKs) downloaded by an app store on
      * behalf of the app, such as updates.
-     *
-     * @hide
      */
     @SystemApi
     public static void setThreadStatsTagApp() {
@@ -551,8 +542,6 @@ public class TrafficStats {
      * Set active tag to use when accounting {@link Socket} traffic originating
      * from the current thread. The tag used internally is well-defined to
      * distinguish all download provider traffic.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static void setThreadStatsTagDownload() {
@@ -970,25 +959,21 @@ public class TrafficStats {
         return getIfaceStats(iface, TYPE_RX_BYTES);
     }
 
-    /** @hide */
     @TestApi
     public static long getLoopbackTxPackets() {
         return getIfaceStats(LOOPBACK_IFACE, TYPE_TX_PACKETS);
     }
 
-    /** @hide */
     @TestApi
     public static long getLoopbackRxPackets() {
         return getIfaceStats(LOOPBACK_IFACE, TYPE_RX_PACKETS);
     }
 
-    /** @hide */
     @TestApi
     public static long getLoopbackTxBytes() {
         return getIfaceStats(LOOPBACK_IFACE, TYPE_TX_BYTES);
     }
 
-    /** @hide */
     @TestApi
     public static long getLoopbackRxBytes() {
         return getIfaceStats(LOOPBACK_IFACE, TYPE_RX_BYTES);

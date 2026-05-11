@@ -39,7 +39,6 @@ import java.util.Objects;
  * @see ThreadNetworkController#setConfiguration
  * @see ThreadNetworkController#registerConfigurationCallback
  * @see ThreadNetworkController#unregisterConfigurationCallback
- * @hide
  */
 @FlaggedApi(Flags.FLAG_CONFIGURATION_ENABLED)
 @SystemApi
@@ -151,8 +150,6 @@ public final class ThreadConfiguration implements Parcelable {
 
     /**
      * The builder for creating {@link ThreadConfiguration} objects.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SET_NAT64_CONFIGURATION_ENABLED)
     @SystemApi
@@ -166,8 +163,6 @@ public final class ThreadConfiguration implements Parcelable {
 
         /**
          * Creates a new {@link Builder} object with all features disabled.
-         *
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_SET_NAT64_CONFIGURATION_ENABLED)
         @SystemApi
@@ -177,7 +172,6 @@ public final class ThreadConfiguration implements Parcelable {
          * Creates a new {@link Builder} object from a {@link ThreadConfiguration} object.
          *
          * @param config the Border Router configurations to be copied
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_SET_NAT64_CONFIGURATION_ENABLED)
         @SystemApi
@@ -208,8 +202,6 @@ public final class ThreadConfiguration implements Parcelable {
          *
          * <p>Enabling this feature will allow Thread devices to connect to the internet/cloud over
          * IPv4.
-         *
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_SET_NAT64_CONFIGURATION_ENABLED)
         @SystemApi
@@ -235,8 +227,6 @@ public final class ThreadConfiguration implements Parcelable {
 
         /**
          * Creates a new {@link ThreadConfiguration} object.
-         *
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_SET_NAT64_CONFIGURATION_ENABLED)
         @SystemApi

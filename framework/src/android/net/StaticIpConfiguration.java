@@ -53,13 +53,11 @@ public final class StaticIpConfiguration implements Parcelable {
     @Nullable
     public String domains;
 
-    /** @hide */
     @SystemApi
     public StaticIpConfiguration() {
         dnsServers = new ArrayList<>();
     }
 
-    /** @hide */
     @SystemApi
     public StaticIpConfiguration(@Nullable StaticIpConfiguration source) {
         this();
@@ -72,7 +70,6 @@ public final class StaticIpConfiguration implements Parcelable {
         }
     }
 
-    /** @hide */
     @SystemApi
     public void clear() {
         ipAddress = null;
@@ -195,7 +192,6 @@ public final class StaticIpConfiguration implements Parcelable {
 
     /**
      * Add a DNS server to this configuration.
-     * @hide
      */
     @SystemApi
     public void addDnsServer(@NonNull InetAddress server) {
@@ -206,7 +202,6 @@ public final class StaticIpConfiguration implements Parcelable {
      * Returns the network routes specified by this object. Will typically include a
      * directly-connected route for the IP address's local subnet and a default route.
      * @param iface Interface to include in the routes.
-     * @hide
      */
     @SystemApi
     public @NonNull List<RouteInfo> getRoutes(@Nullable String iface) {

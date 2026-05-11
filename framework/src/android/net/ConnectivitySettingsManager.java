@@ -61,8 +61,6 @@ import java.util.StringJoiner;
 
 /**
  * A manager class for connectivity module settings.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class ConnectivitySettingsManager {

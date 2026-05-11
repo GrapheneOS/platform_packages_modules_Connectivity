@@ -22,8 +22,6 @@ import android.content.Context;
 
 /**
  * Class for performing registration for all Nearby services.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class NearbyFrameworkInitializer {

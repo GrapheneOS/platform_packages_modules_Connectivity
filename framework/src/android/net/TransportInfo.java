@@ -55,7 +55,6 @@ public interface TransportInfo {
      *
      * @param redactions bitmask of redactions that needs to be performed on this instance.
      * @return Copy of this instance with the necessary redactions.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -69,7 +68,6 @@ public interface TransportInfo {
      *
      * @return bitmask of redactions applicable on this instance.
      * @see #makeCopy(long)
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     default @NetworkCapabilities.RedactionType long getApplicableRedactions() {

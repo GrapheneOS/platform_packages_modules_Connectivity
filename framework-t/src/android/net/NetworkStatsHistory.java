@@ -71,8 +71,6 @@ import java.util.TreeMap;
  * Each bucket is defined by a {@link #bucketStart} timestamp, and lasts for
  * {@link #bucketDuration}. Internally assumes that {@link #bucketStart} is
  * sorted at all times.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class NetworkStatsHistory implements Parcelable {

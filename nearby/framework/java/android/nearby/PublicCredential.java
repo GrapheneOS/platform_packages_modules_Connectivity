@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * Represents a public credential.
- *
- * @hide
  */
 @SystemApi
 public final class PublicCredential extends PresenceCredential implements Parcelable {

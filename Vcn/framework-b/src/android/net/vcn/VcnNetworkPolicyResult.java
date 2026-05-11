@@ -31,8 +31,6 @@ import java.util.Objects;
  * <p>Bearers that are bringing up networks capable of acting as a VCN's underlying network should
  * query for Network policy results upon any capability changes (e.g. changing of TRUSTED bit), and
  * when prompted by VcnManagementService via {@link VcnManager.VcnNetworkPolicyListener}.
- *
- * @hide
  */
 @SystemApi
 public final class VcnNetworkPolicyResult implements Parcelable {

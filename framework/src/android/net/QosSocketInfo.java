@@ -39,8 +39,6 @@ import java.util.Objects;
  * {@link ConnectivityManager#registerQosCallback}
  * in order to receive Qos Sessions related to the local address and port of a bound {@link Socket}
  * and/or remote address and port of a connected {@link Socket}.
- *
- * @hide
  */
 @SystemApi
 public final class QosSocketInfo implements Parcelable {

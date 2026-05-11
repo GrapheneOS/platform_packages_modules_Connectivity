@@ -33,8 +33,6 @@ import java.util.Set;
 
 /**
  * A class represents a device that can be discovered by multiple mediums.
- *
- * @hide
  */
 @SystemApi
 public abstract class NearbyDevice {

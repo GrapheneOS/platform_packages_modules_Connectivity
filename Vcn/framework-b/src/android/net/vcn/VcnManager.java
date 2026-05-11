@@ -485,8 +485,6 @@ public class VcnManager {
      * notify the registrant when VCN Network policies change. Upon receiving this signal, the
      * listener must check {@link VcnManager} for the current Network policy result for each of its
      * Networks via {@link #applyVcnNetworkPolicy(NetworkCapabilities, LinkProperties)}.
-     *
-     * @hide
      */
     @SystemApi
     public interface VcnNetworkPolicyChangeListener {
@@ -512,7 +510,6 @@ public class VcnManager {
      * @throws SecurityException if the caller does not have the required permission
      * @throws IllegalStateException if the specified VcnNetworkPolicyChangeListener is already
      *     registered
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
@@ -542,7 +539,6 @@ public class VcnManager {
      *
      * @param listener the VcnNetworkPolicyChangeListener that will be removed
      * @throws SecurityException if the caller does not have the required permission
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
@@ -577,7 +573,6 @@ public class VcnManager {
      *     for this Network.
      * @throws SecurityException if the caller does not have the required permission
      * @return the {@link VcnNetworkPolicyResult} to be used for this Network.
-     * @hide
      */
     @NonNull
     @SystemApi

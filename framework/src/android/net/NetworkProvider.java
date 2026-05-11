@@ -43,8 +43,6 @@ import java.util.concurrent.Executor;
  * to receive {@link NetworkRequest}s sent by the system and by apps. A network that is not the
  * best (highest-scoring) network for any request is generally not used by the system, and torn
  * down.
- *
- * @hide
  */
 @SystemApi
 public class NetworkProvider {
@@ -78,8 +76,6 @@ public class NetworkProvider {
      * @param looper the Looper on which to run {@link #onNetworkRequested} and
      *               {@link #onNetworkRequestWithdrawn}.
      * @param name the name of the listener, used only for debugging.
-     *
-     * @hide
      */
     @SystemApi
     public NetworkProvider(@NonNull Context context, @NonNull Looper looper, @NonNull String name) {
@@ -138,8 +134,6 @@ public class NetworkProvider {
      * @param score the score of the network currently satisfying the request, or 0 if none.
      * @param providerId the ID of the provider that created the network currently satisfying this
      *                   request, or {@link #ID_NONE} if none.
-     *
-     *  @hide
      */
     @SystemApi
     public void onNetworkRequested(@NonNull NetworkRequest request,
@@ -147,7 +141,6 @@ public class NetworkProvider {
 
     /**
      *  Called when a NetworkRequest is withdrawn.
-     *  @hide
      */
     @SystemApi
     public void onNetworkRequestWithdrawn(@NonNull NetworkRequest request) {}
@@ -159,7 +152,6 @@ public class NetworkProvider {
      * request will receive an {@link NetworkCallback#onUnavailable()} callback.
      *
      * @param request the request that permanently cannot be fulfilled
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
@@ -173,8 +165,6 @@ public class NetworkProvider {
      * This is used with {@link ConnectivityManager#offerNetwork}. When offering a network,
      * the system will use this callback to inform the caller that a network corresponding to
      * this offer is needed or unneeded.
-     *
-     * @hide
      */
     @SystemApi
     public interface NetworkOfferCallback {
@@ -279,8 +269,6 @@ public class NetworkProvider {
      * bring up a network with or without INTERNET, then it should file two offers : this will
      * let it know precisely what networks are needed, so it can avoid bringing up networks that
      * won't actually satisfy requests and remove the risk for bring-up-bring-down loops.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
@@ -323,8 +311,6 @@ public class NetworkProvider {
      * receiving onNetworkNeeded and onNetworkUnneeded callbacks even after this method has
      * returned. In this case, it is on the caller to take appropriate steps in order to prevent
      * bringing up a network.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)

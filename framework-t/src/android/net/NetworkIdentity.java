@@ -51,8 +51,6 @@ import java.util.Set;
 /**
  * Network definition that includes strong identity. Analogous to combining
  * {@link NetworkCapabilities} and an IMSI.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public class NetworkIdentity {

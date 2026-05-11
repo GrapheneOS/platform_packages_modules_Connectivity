@@ -89,8 +89,6 @@ import java.util.TreeSet;
 /**
  * Predicate used to match {@link NetworkIdentity}, usually when collecting
  * statistics. (It should probably have been named {@code NetworkPredicate}.)
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class NetworkTemplate implements Parcelable {
@@ -811,8 +809,6 @@ public final class NetworkTemplate implements Parcelable {
 
     /**
      * Test if given {@link NetworkIdentity} matches this template.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean matches(@NonNull NetworkIdentity ident) {

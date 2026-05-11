@@ -104,8 +104,6 @@ public class IpSecManager {
      * forwarding between interfaces.
      *
      * <p>See {@link #applyTransportModeTransform(Socket, int, IpSecTransform)}.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int DIRECTION_FWD = 2;
@@ -119,8 +117,6 @@ public class IpSecManager {
      * The Security Parameter Index (SPI) 0 indicates an unknown or invalid index.
      *
      * <p>No IPsec packet may contain an SPI of 0.
-     *
-     * @hide
      */
     @TestApi public static final int INVALID_SECURITY_PARAMETER_INDEX = 0;
 
@@ -666,7 +662,6 @@ public class IpSecManager {
             close();
         }
 
-        /** @hide */
         @SystemApi(client = MODULE_LIBRARIES)
         public int getResourceId() {
             return mResourceId;
@@ -753,7 +748,6 @@ public class IpSecManager {
      * applied to provide IPsec security to packets sent through the tunnel. While a tunnel
      * cannot be used in standalone mode within Android, the higher layers may use the tunnel
      * to create Network objects which are accessible to the Android system.
-     * @hide
      */
     @SystemApi
     public static final class IpSecTunnelInterface implements AutoCloseable {
@@ -780,7 +774,6 @@ public class IpSecManager {
          *
          * @param address the local address for traffic inside the tunnel
          * @param prefixLen length of the InetAddress prefix
-         * @hide
          */
         @SystemApi
         @RequiresFeature(PackageManager.FEATURE_IPSEC_TUNNELS)
@@ -803,7 +796,6 @@ public class IpSecManager {
          *
          * @param address to be removed
          * @param prefixLen length of the InetAddress prefix
-         * @hide
          */
         @SystemApi
         @RequiresFeature(PackageManager.FEATURE_IPSEC_TUNNELS)
@@ -958,7 +950,6 @@ public class IpSecManager {
      * @return a new {@link IpSecManager#IpSecTunnelInterface} with the specified properties
      * @throws IOException indicating that the socket could not be opened or bound
      * @throws ResourceUnavailableException indicating that too many encapsulation sockets are open
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -989,7 +980,6 @@ public class IpSecManager {
      * @param transform an {@link IpSecTransform} created in tunnel mode
      * @throws IOException indicating that the transform could not be applied due to a lower
      *         layer failure.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_IPSEC_TUNNELS)
@@ -1032,7 +1022,6 @@ public class IpSecManager {
      * @param transform a tunnel mode {@link IpSecTransform}
      * @param newSourceAddress the new source address
      * @param newDestinationAddress the new destination address
-     * @hide
      */
     @SystemApi
     @RequiresFeature(FEATURE_IPSEC_TUNNEL_MIGRATION)

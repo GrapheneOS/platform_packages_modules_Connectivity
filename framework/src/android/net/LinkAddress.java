@@ -65,14 +65,12 @@ public class LinkAddress implements Parcelable {
 
     /**
      * Indicates the deprecation or expiration time is unknown
-     * @hide
      */
     @SystemApi
     public static final long LIFETIME_UNKNOWN = -1;
 
     /**
      * Indicates this address is permanent.
-     * @hide
      */
     @SystemApi
     public static final long LIFETIME_PERMANENT = Long.MAX_VALUE;
@@ -153,7 +151,6 @@ public class LinkAddress implements Parcelable {
 
     /**
      * @return true if the address is IPv6.
-     * @hide
      */
     @SystemApi
     public boolean isIpv6() {
@@ -174,7 +171,6 @@ public class LinkAddress implements Parcelable {
 
     /**
      * @return true if the address is IPv4 or is a mapped IPv4 address.
-     * @hide
      */
     @SystemApi
     public boolean isIpv4() {
@@ -235,7 +231,6 @@ public class LinkAddress implements Parcelable {
      * @param flags A bitmask of {@code IFA_F_*} values representing properties of the address.
      * @param scope An integer defining the scope in which the address is unique (e.g.,
      *              {@link OsConstants#RT_SCOPE_LINK} or {@link OsConstants#RT_SCOPE_SITE}).
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull InetAddress address, @IntRange(from = 0, to = 128) int prefixLength,
@@ -266,7 +261,6 @@ public class LinkAddress implements Parcelable {
      *                       {@link #LIFETIME_UNKNOWN} indicates this information is not available.
      *                       {@link #LIFETIME_PERMANENT} indicates this {@link LinkAddress} will
      *                       never expire.
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull InetAddress address, @IntRange(from = 0, to = 128) int prefixLength,
@@ -279,7 +273,6 @@ public class LinkAddress implements Parcelable {
      * The flags are set to zero and the scope is determined from the address.
      * @param address The IP address.
      * @param prefixLength The prefix length. Must be &gt;= 0 and &lt;= (32 or 128) (IPv4 or IPv6).
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull InetAddress address,
@@ -303,7 +296,6 @@ public class LinkAddress implements Parcelable {
      * Constructs a new {@code LinkAddress} from a string such as "192.0.2.5/24" or
      * "2001:db8::1/64". The flags are set to zero and the scope is determined from the address.
      * @param address The string to parse.
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull String address) {
@@ -317,7 +309,6 @@ public class LinkAddress implements Parcelable {
      * @param address The string to parse.
      * @param flags The address flags.
      * @param scope The address scope.
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull String address, int flags, int scope) {
@@ -377,7 +368,6 @@ public class LinkAddress implements Parcelable {
      * @param other the {@code LinkAddress} to compare to.
      * @return {@code true} if both objects have the same address and prefix length, {@code false}
      * otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isSameAddressAs(@Nullable LinkAddress other) {
@@ -454,8 +444,6 @@ public class LinkAddress implements Parcelable {
      * @return The deprecation time in milliseconds. {@link #LIFETIME_UNKNOWN} indicates this
      * information is not available. {@link #LIFETIME_PERMANENT} indicates this {@link LinkAddress}
      * will never be deprecated.
-     *
-     * @hide
      */
     @SystemApi
     public long getDeprecationTime() {
@@ -469,8 +457,6 @@ public class LinkAddress implements Parcelable {
      * @return The expiration time in milliseconds. {@link #LIFETIME_UNKNOWN} indicates this
      * information is not available. {@link #LIFETIME_PERMANENT} indicates this {@link LinkAddress}
      * will never expire.
-     *
-     * @hide
      */
     @SystemApi
     public long getExpirationTime() {
@@ -506,8 +492,6 @@ public class LinkAddress implements Parcelable {
     /**
      * Returns true if this {@code LinkAddress} is global scope and preferred (i.e., not currently
      * deprecated).
-     *
-     * @hide
      */
     @SystemApi
     public boolean isGlobalPreferred() {

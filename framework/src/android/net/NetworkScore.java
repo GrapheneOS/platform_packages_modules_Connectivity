@@ -32,7 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * A NetworkScore object represents the characteristics of a network that affects how good the
  * network is considered for a particular use.
- * @hide
  */
 @SystemApi
 public final class NetworkScore implements Parcelable {
@@ -172,8 +171,6 @@ public final class NetworkScore implements Parcelable {
      * When multiple networks of the same transport are active, the device prefers the ones that
      * are primary. This is meant in particular for DS-DA devices with a user setting to choose the
      * default SIM card, or for WiFi STA+STA and make-before-break cases.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isTransportPrimary() {
@@ -189,8 +186,6 @@ public final class NetworkScore implements Parcelable {
      * This is useful in particular when a good cellular network is available and WiFi is getting
      * weak and risks disconnecting soon. The WiFi network should be marked as exiting so that
      * the device will prefer the reliable mobile network over this soon-to-be-lost WiFi.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isExiting() {
@@ -296,7 +291,6 @@ public final class NetworkScore implements Parcelable {
          * the default SIM card, or for WiFi STA+STA and make-before-break cases.
          *
          * @return this builder
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -321,7 +315,6 @@ public final class NetworkScore implements Parcelable {
          * WiFi.
          *
          * @return this builder
-         * @hide
          */
         @SystemApi
         @NonNull

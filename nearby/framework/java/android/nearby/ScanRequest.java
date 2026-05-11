@@ -39,8 +39,6 @@ import java.util.function.Consumer;
 
 /**
  * An encapsulation of various parameters for requesting nearby scans.
- *
- * @hide
  */
 @SystemApi
 public final class ScanRequest implements Parcelable {
@@ -190,8 +188,6 @@ public final class ScanRequest implements Parcelable {
 
     /**
      * Returns the work source used for power attribution of this request.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -354,7 +350,6 @@ public final class ScanRequest implements Parcelable {
          * this method is invoked.
          *
          * @param workSource identifying the application(s) for which to blame for the scan.
-         * @hide
          */
         @RequiresPermission(Manifest.permission.UPDATE_DEVICE_STATS)
         @NonNull

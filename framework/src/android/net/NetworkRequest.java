@@ -415,7 +415,6 @@ public class NetworkRequest implements Parcelable {
          *
          * @param uids The UIDs as a set of {@code Range<Integer>}, or null for everything.
          * @return The builder to facilitate chaining.
-         * @hide
          */
         @NonNull
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -436,8 +435,6 @@ public class NetworkRequest implements Parcelable {
          *
          * @param capability The capability to add to forbidden capability list.
          * @return The builder to facilitate chaining.
-         *
-         * @hide
          */
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -453,8 +450,6 @@ public class NetworkRequest implements Parcelable {
          *
          * @param capability The forbidden capability to remove.
          * @return The builder to facilitate chaining.
-         *
-         * @hide
          */
         @NonNull
         @SuppressLint("BuilderSetStyle")
@@ -599,7 +594,6 @@ public class NetworkRequest implements Parcelable {
          * {@link android.Manifest.permission#NETWORK_SIGNAL_STRENGTH_WAKEUP} permission
          *
          * @param signalStrength the bearer-specific signal strength.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.NETWORK_SIGNAL_STRENGTH_WAKEUP)
@@ -748,8 +742,6 @@ public class NetworkRequest implements Parcelable {
 
     /**
      * @see Builder#addForbiddenCapability(int)
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     // TODO : @FlaggedApi(Flags.FLAG_FORBIDDEN_CAPABILITY) and public instead of @SystemApi
@@ -788,7 +780,6 @@ public class NetworkRequest implements Parcelable {
      *
      * Note: This could return {@link Process#INVALID_UID} if the {@link NetworkRequest} object was
      * not obtained from {@link ConnectivityManager}.
-     * @hide
      */
     @SystemApi
     public int getRequestorUid() {
@@ -800,7 +791,6 @@ public class NetworkRequest implements Parcelable {
      *
      * Note: This could return {@code null} if the {@link NetworkRequest} object was not obtained
      * from {@link ConnectivityManager}.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -849,7 +839,6 @@ public class NetworkRequest implements Parcelable {
      *
      * Get all the enterprise identifiers set on this {@code NetworkCapability}
      * @return array of all the enterprise identifiers.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public @NonNull @NetworkCapabilities.EnterpriseId int[] getEnterpriseIds() {
@@ -863,7 +852,6 @@ public class NetworkRequest implements Parcelable {
      *
      * @param enterpriseId the enterprise capability identifier to be tested for.
      * @return {@code true} if set on this instance.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean hasEnterpriseId(
@@ -875,8 +863,6 @@ public class NetworkRequest implements Parcelable {
      * Gets all the forbidden capabilities set on this {@code NetworkRequest} instance.
      *
      * @return an array of forbidden capability values for this instance.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

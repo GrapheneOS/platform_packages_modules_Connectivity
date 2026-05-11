@@ -23,7 +23,6 @@ import android.annotation.SystemApi;
 
 /**
  * OffloadSession is an interface for injecting response from the OffloadEngine.
- * @hide
  */
 @FlaggedApi(com.android.tethering.flags.Flags.FLAG_NSD_MDNS_SCAN_OFFLOAD)
 @SystemApi

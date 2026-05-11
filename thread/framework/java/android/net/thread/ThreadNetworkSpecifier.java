@@ -42,8 +42,6 @@ import java.util.Objects;
  *
  * <p>Using this class with {@link NetworkRequest} requires the app holding {@link
  * THREAD_NETWORK_PRIVILEGED} permission.
- *
- * @hide
  */
 @FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
 @SystemApi

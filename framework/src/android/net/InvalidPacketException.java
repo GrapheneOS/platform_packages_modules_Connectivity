@@ -24,7 +24,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Thrown when a packet is invalid.
- * @hide
  */
 @SystemApi
 public final class InvalidPacketException extends Exception {

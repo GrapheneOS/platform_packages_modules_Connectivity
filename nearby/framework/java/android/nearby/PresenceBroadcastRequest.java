@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Request for Nearby Presence Broadcast.
- *
- * @hide
  */
 @SystemApi
 public final class PresenceBroadcastRequest extends BroadcastRequest implements Parcelable {

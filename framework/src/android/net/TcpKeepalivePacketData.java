@@ -26,7 +26,6 @@ import java.util.Objects;
 
 /**
  * Represents the actual tcp keep alive packets which will be used for hardware offload.
- * @hide
  */
 @SystemApi
 public final class TcpKeepalivePacketData extends KeepalivePacketData implements Parcelable {

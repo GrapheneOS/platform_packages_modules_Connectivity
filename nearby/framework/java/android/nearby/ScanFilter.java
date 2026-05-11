@@ -23,8 +23,6 @@ import android.os.Parcel;
 
 /**
  * Filter for scanning a nearby device.
- *
- * @hide
  */
 @SystemApi
 public abstract class ScanFilter {

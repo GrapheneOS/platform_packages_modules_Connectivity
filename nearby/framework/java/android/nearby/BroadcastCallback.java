@@ -24,8 +24,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Callback when broadcasting request using nearby specification.
- *
- * @hide
  */
 @SystemApi
 public interface BroadcastCallback {

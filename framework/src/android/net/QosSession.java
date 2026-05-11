@@ -28,8 +28,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Provides identifying information of a QoS session.  Sent to an application through
  * {@link QosCallback}.
- *
- * @hide
  */
 @SystemApi
 public final class QosSession implements Parcelable {

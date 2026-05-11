@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Represents a credential for Nearby Presence.
- *
- * @hide
  */
 @SystemApi
 public abstract class PresenceCredential {

@@ -30,7 +30,6 @@ import java.util.Objects;
 
 /**
  * Information on a tethered downstream client.
- * @hide
  */
 @SystemApi
 public final class TetheredClient implements Parcelable {

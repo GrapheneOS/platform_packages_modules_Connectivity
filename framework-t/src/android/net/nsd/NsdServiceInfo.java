@@ -230,8 +230,6 @@ public final class NsdServiceInfo implements Parcelable {
      *
      * @param hostname the host name to be associated with this service.
      * @see #getHostname() for the usage.
-     *
-     * @hide
      */
     @FlaggedApi(com.android.tethering.flags.Flags.FLAG_NSD_MDNS_SCAN_OFFLOAD)
     @SystemApi

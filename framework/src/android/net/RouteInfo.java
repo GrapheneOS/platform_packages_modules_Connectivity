@@ -139,8 +139,6 @@ public final class RouteInfo implements Parcelable {
      * @param gateway the IP address to route packets through
      * @param iface the interface name to send packets on
      * @param type the type of this route
-     *
-     * @hide
      */
     @SystemApi
     public RouteInfo(@Nullable IpPrefix destination, @Nullable InetAddress gateway,
@@ -164,8 +162,6 @@ public final class RouteInfo implements Parcelable {
      * @param iface the interface name to send packets on
      * @param type the type of this route
      * @param mtu the maximum transmission unit size for this route
-     *
-     * @hide
      */
     @SystemApi
     public RouteInfo(@Nullable IpPrefix destination, @Nullable InetAddress gateway,
@@ -411,7 +407,6 @@ public final class RouteInfo implements Parcelable {
      * Retrieves the MTU size for this route.
      *
      * @return The MTU size, or 0 if it has not been set.
-     * @hide
      */
     @SystemApi
     public int getMtu() {
