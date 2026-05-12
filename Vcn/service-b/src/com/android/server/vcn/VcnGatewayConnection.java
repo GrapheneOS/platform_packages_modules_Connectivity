@@ -126,6 +126,7 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -1919,11 +1920,15 @@ public class VcnGatewayConnection extends StateMachine {
                                 // than _NETWORK_AGENT_UNWANTED.
                                 teardownAsynchronously();
                             } /* networkUnwantedCallback */,
-                            (status) -> {
+                            (agentRef, status) -> {
                                 if (mIsQuitting.getValue()) {
                                     return; // Ignore; VcnGatewayConnection quitting or already quit
                                 }
-                                // TODO(b/443831229): check if mNetworkAgent is stale first.
+
+                                if (mNetworkAgent != agentRef) {
+                                    logDbg("validation status called on stale NetworkAgent");
+                                    return;
+                                }
 
                                 switch (status) {
                                     case NetworkAgent.VALIDATION_STATUS_VALID:
@@ -2977,7 +2982,7 @@ public class VcnGatewayConnection extends StateMachine {
                 @NonNull NetworkAgentConfig nac,
                 @NonNull NetworkProvider provider,
                 @NonNull Consumer<VcnNetworkAgent> networkUnwantedCallback,
-                @NonNull Consumer<Integer> validationStatusCallback) {
+                @NonNull BiConsumer<VcnNetworkAgent, Integer> validationStatusCallback) {
             return new VcnNetworkAgent(
                     vcnContext,
                     tag,
@@ -3163,7 +3168,7 @@ public class VcnGatewayConnection extends StateMachine {
                 @NonNull NetworkAgentConfig nac,
                 @NonNull NetworkProvider provider,
                 @NonNull Consumer<VcnNetworkAgent> networkUnwantedCallback,
-                @NonNull Consumer<Integer> validationStatusCallback) {
+                @NonNull BiConsumer<VcnNetworkAgent, Integer> validationStatusCallback) {
             mImpl =
                     new NetworkAgent(
                             vcnContext.getContext(),
@@ -3181,7 +3186,7 @@ public class VcnGatewayConnection extends StateMachine {
 
                         @Override
                         public void onValidationStatus(int status, @Nullable Uri redirectUri) {
-                            validationStatusCallback.accept(status);
+                            validationStatusCallback.accept(VcnNetworkAgent.this, status);
                         }
                     };
             mId = System.identityHashCode(this);

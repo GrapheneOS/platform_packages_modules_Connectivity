@@ -98,6 +98,7 @@ import java.net.UnknownHostException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 @RunWith(AndroidJUnit4.class)
@@ -501,8 +502,12 @@ public class VcnGatewayConnectionConnectedStateTest extends VcnGatewayConnection
     }
 
     private void triggerValidation(int status) {
-        final ArgumentCaptor<Consumer<Integer>> validationCallbackCaptor =
-                ArgumentCaptor.forClass(Consumer.class);
+        triggerValidation(mNetworkAgent, status);
+    }
+
+    private void triggerValidation(VcnNetworkAgent agent, int status) {
+        final ArgumentCaptor<BiConsumer<VcnNetworkAgent, Integer>> validationCallbackCaptor =
+                ArgumentCaptor.forClass(BiConsumer.class);
         verify(mDeps)
                 .newNetworkAgent(
                         any(),
@@ -515,7 +520,7 @@ public class VcnGatewayConnectionConnectedStateTest extends VcnGatewayConnection
                         any(),
                         validationCallbackCaptor.capture());
 
-        validationCallbackCaptor.getValue().accept(status);
+        validationCallbackCaptor.getValue().accept(agent, status);
     }
 
     @Test
@@ -760,6 +765,24 @@ public class VcnGatewayConnectionConnectedStateTest extends VcnGatewayConnection
                         anyInt(),
                         eq(VcnMetrics.VALIDATION_STATUS_VALID),
                         eq(VcnMetrics.VALIDATION_STATUS_NOT_VALID));
+    }
+
+    @Test
+    public void testValidationTriggeredkWithStaleNetworkAgentIgnored() throws Exception {
+        triggerChildOpened();
+        mTestLooper.dispatchAll();
+        clearInvocations(mNetworkAgent, mSafeModeTimeoutAlarm);
+
+        final VcnNetworkAgent staleAgent = mock(VcnNetworkAgent.class);
+
+        // Trigger validation on the stale agent
+        triggerValidation(staleAgent, NetworkAgent.VALIDATION_STATUS_VALID);
+        mTestLooper.dispatchAll();
+
+        // Verify that the validation was ignored
+        verify(mSafeModeTimeoutAlarm, never()).cancel();
+        verify(staleAgent, never()).logAndUpdateValidationStatus(any(), anyInt());
+        verify(mNetworkAgent, never()).logAndUpdateValidationStatus(any(), anyInt());
     }
 
     @Test
