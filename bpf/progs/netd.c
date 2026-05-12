@@ -1446,7 +1446,8 @@ DEFINE_NETD_BPF_PROG_RANGES(sendmsg6, udp6_sendmsg, 4_19, INF, V, MAXAPI)
 function long inet_getsockopt(struct bpf_sockopt *ctx,
                               const struct kver_uint kver,
                               const struct sdk_level_uint lvl) {
-    if (isnt_root_netns(ctx, kver)) {
+    // bpf_get_netns_cookie support for CGROUP_SOCKOPT was added in 5.15
+    if (KVER_IS_AT_LEAST(kver, 5, 15) && isnt_root_netns(ctx, kver)) {
         ctx->optlen = 0;
         return BPF_ALLOW;
     }
@@ -1525,7 +1526,8 @@ DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_4, 5_10, V, MAXAPI)
 function long inet_setsockopt(struct bpf_sockopt *ctx,
                               const struct kver_uint kver,
                               const struct sdk_level_uint lvl) {
-    if (isnt_root_netns(ctx, kver)) {
+    // bpf_get_netns_cookie support for CGROUP_SOCKOPT was added in 5.15
+    if (KVER_IS_AT_LEAST(kver, 5, 15) && isnt_root_netns(ctx, kver)) {
         ctx->optlen = 0;
         return BPF_ALLOW;
     }
