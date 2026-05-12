@@ -32,17 +32,6 @@
 
     <issue
         id="NewApi"
-        message="Call requires API level 37 (current min is 33): `getLocalNetBlockedUidMap`"
-        errorLine1="                sLocalNetBlockedUidMap = getLocalNetBlockedUidMap();"
-        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/BpfNetMaps.java"
-            line="393"
-            column="42"/>
-    </issue>
-
-    <issue
-        id="NewApi"
         message="Call requires API level 33 (current min is 31): `android.content.ContentResolver#registerContentObserverAsUser`"
         errorLine1="            cr.registerContentObserverAsUser(uri, notifyForDescendants, observer, userHandle);"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -281,83 +270,6 @@
             file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
             line="353"
             column="56"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 30): `removeUidFromLocalNetBlockMap`"
-        errorLine1="            mBpfNetMaps.removeUidFromLocalNetBlockMap(attributionSource.getUid());"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="356"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 30): `addUidToLocalNetBlockMap`"
-        errorLine1="            mBpfNetMaps.addUidToLocalNetBlockMap(attributionSource.getUid());"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="358"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 33): `addUidToLocalNetBlockMap`"
-        errorLine1="            mBpfNetMaps.addUidToLocalNetBlockMap(sdkSandboxUid);"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="363"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 30): `removeUidFromLocalNetBlockMap`"
-        errorLine1="                    mBpfNetMaps.removeUidFromLocalNetBlockMap(uid);"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="737"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 33): `removeUidFromLocalNetBlockMap`"
-        errorLine1="                    if (hasSdkSandbox(uid)) mBpfNetMaps.removeUidFromLocalNetBlockMap("
-        errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="738"
-            column="57"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 30): `removeUidFromLocalNetBlockMap`"
-        errorLine1="            mBpfNetMaps.removeUidFromLocalNetBlockMap(uid);"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="977"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 37 (current min is 33): `removeUidFromLocalNetBlockMap`"
-        errorLine1="            if (hasSdkSandbox(uid)) mBpfNetMaps.removeUidFromLocalNetBlockMap("
-        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
-            line="978"
-            column="49"/>
     </issue>
 
     <issue

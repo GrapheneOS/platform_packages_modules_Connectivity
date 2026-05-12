@@ -28,7 +28,6 @@ import static android.net.BpfNetMapsConstants.INGRESS_DISCARD_MAP_PATH;
 import static android.net.BpfNetMapsConstants.L4S_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.L4S_SOCKOPS_PROGRAM_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_ACCESS_MAP_PATH;
-import static android.net.BpfNetMapsConstants.LOCAL_NET_BLOCKED_UID_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_CACHE_GENERATION_ID_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_NOTE_OP_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_UID_HOST_ALLOWLIST_MAP_PATH;
@@ -211,7 +210,6 @@ public class BpfNetMaps {
 
     @GuardedBy("sLocalNetAccessLock")
     private static IBpfMap<LocalNetAccessKey, Bool> sLocalNetAccessMap = null;
-    private static IBpfMap<U32, Bool> sLocalNetBlockedUidMap = null;
     // The allowlist map is accessed on different threads in ConnectivityService#allowLocalNetAccess
     @GuardedBy("sLocalNetAccessLock")
     private static IBpfMap<LocalNetUidHostAllowlistKey, Bool> sLocalNetUidHostAllowlistMap = null;
@@ -403,15 +401,6 @@ public class BpfNetMaps {
     }
 
     /**
-     * Set localNetBlockedUidMap for test.
-     */
-    @VisibleForTesting
-    public static void setLocalNetBlockedUidMapForTest(
-            IBpfMap<U32, Bool> localNetBlockedUidMap) {
-        sLocalNetBlockedUidMap = localNetBlockedUidMap;
-    }
-
-    /**
      * Set l4sEnabledMap for test.
      */
     @VisibleForTesting
@@ -518,16 +507,6 @@ public class BpfNetMaps {
                     IngressDiscardKey.class, IngressDiscardValue.class);
         } catch (ErrnoException e) {
             throw new IllegalStateException("Cannot open ingress discard map", e);
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private static IBpfMap<U32, Bool> getLocalNetBlockedUidMap() {
-        try {
-            return SingleWriterBpfMap.getSingleton(LOCAL_NET_BLOCKED_UID_MAP_PATH,
-                    U32.class, Bool.class);
-        } catch (ErrnoException e) {
-            throw new IllegalStateException("Cannot open local_net_blocked_uid map", e);
         }
     }
 
@@ -678,16 +657,6 @@ public class BpfNetMaps {
                 } catch (ErrnoException e) {
                     throw new IllegalStateException("Failed to initialize local_net_access map", e);
                 }
-            }
-
-            if (sLocalNetBlockedUidMap == null) {
-                sLocalNetBlockedUidMap = getLocalNetBlockedUidMap();
-            }
-            try {
-                sLocalNetBlockedUidMap.clear();
-            } catch (ErrnoException e) {
-                throw new IllegalStateException("Failed to initialize local_net_blocked_uid map",
-                        e);
             }
 
             synchronized (sLocalNetAccessLock) {
@@ -1896,51 +1865,6 @@ public class BpfNetMaps {
     }
 
     /**
-     * Add uid to local_net_blocked_uid map.
-     * @param uid application uid that needs to block local network calls.
-     */
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    public void addUidToLocalNetBlockMap(final int uid) {
-        throwIfPre25Q2("addUidToLocalNetBlockMap is not available on pre-B devices");
-        try {
-            sLocalNetBlockedUidMap.updateEntry(new U32(uid), new Bool(true));
-        } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to add local network blocked for uid : " + uid, e);
-        }
-    }
-
-    /**
-     * True if local network calls are blocked for application.
-     * @param uid application uid that needs check if local network calls are blocked.
-     */
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    public boolean isUidBlockedFromUsingLocalNetwork(final int uid) {
-        throwIfPre25Q2("isUidBlockedFromUsingLocalNetwork is not available on pre-B devices");
-        try {
-            final Bool value = sLocalNetBlockedUidMap.getValue(new U32(uid));
-            return value == null ? false : value.val;
-        } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to find uid(" + uid
-                    + ") is present in local network blocked map", e);
-        }
-        return false;
-    }
-
-    /**
-     * Remove uid from local_net_blocked_uid map(if present).
-     * @param uid application uid that needs check if local network calls are blocked.
-     */
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    public void removeUidFromLocalNetBlockMap(final int uid) {
-        throwIfPre25Q2("removeUidFromLocalNetBlockMap is not available on pre-B devices");
-        try {
-            sLocalNetBlockedUidMap.deleteEntry(new U32(uid));
-        } catch (ErrnoException e) {
-            Log.e(TAG, "Failed to remove uid(" + uid + ") from local network blocked map", e);
-        }
-    }
-
-    /**
      * Add an entry to map_netd_local_net_uid_host_allowlist_map.
      */
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -2507,10 +2431,6 @@ public class BpfNetMaps {
                             "sLocalNetAccessMap (default is true meaning global)",
                             (key, value) -> " " + key + ": " + value.val);
                 }
-            }
-            if (sLocalNetBlockedUidMap != null) {
-                BpfDump.dumpMap(sLocalNetBlockedUidMap, pw, "sLocalNetBlockedUidMap",
-                        (key, value) -> " " + key + ": " + value.val);
             }
             synchronized (sLocalNetAccessLock) {
                 if (sLocalNetUidHostAllowlistMap != null) {
