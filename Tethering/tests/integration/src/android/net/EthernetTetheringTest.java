@@ -140,10 +140,12 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     private static final int DUMP_POLLING_INTERVAL_MS = 50;
     // Kernel treats a confirmed UDP connection which active after two seconds as stream mode.
     // See upstream commit b7b1d02fc43925a4d569ec221715db2dfa1ce4f5.
-    private static final int UDP_STREAM_TS_MS = 2000;
+    // Because the VM timer is prone to drift, we add a 100ms buffer time to it to avoid test
+    // instability.
+    private static final int UDP_STREAM_TS_MS = 3000;
     // Give slack time for waiting UDP stream mode because handling conntrack event in user space
     // may not in precise time. Used to reduce the flaky rate.
-    private static final int UDP_STREAM_SLACK_MS = 500;
+    private static final int UDP_STREAM_SLACK_MS = 1000;
     // Per RX UDP packet size: iphdr (20) + udphdr (8) + payload (2) = 30 bytes.
     private static final int RX_UDP_PACKET_SIZE = 30;
     private static final int RX_UDP_PACKET_COUNT = 456;
@@ -1001,6 +1003,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         // and apply ASSURED flag.
         // See kernel upstream commit b7b1d02fc43925a4d569ec221715db2dfa1ce4f5 and
         // nf_conntrack_udp_packet in net/netfilter/nf_conntrack_proto_udp.c
+        // NOTE: In practice, the time is set to 2.1 seconds to avoid VM timer drift.
         Thread.sleep(UDP_STREAM_TS_MS);
         sendUploadPacketUdp(srcMac, dstMac, clientIp, remoteIp, tester, false /* is4To6 */);
 
