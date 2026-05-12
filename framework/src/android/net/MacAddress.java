@@ -260,8 +260,7 @@ public final class MacAddress implements Parcelable {
         if (!isMacAddress(addr)) {
             return null;
         }
-        return String.format("%02x:%02x:%02x:%02x:%02x:%02x",
-                addr[0], addr[1], addr[2], addr[3], addr[4], addr[5]);
+        return stringAddrFromBytes(addr[0], addr[1], addr[2], addr[3], addr[4], addr[5]);
     }
 
     private static byte[] byteAddrFromLongAddr(long addr) {
@@ -294,13 +293,13 @@ public final class MacAddress implements Parcelable {
     // Internal conversion function equivalent to stringAddrFromByteAddr(byteAddrFromLongAddr(addr))
     // that avoids the allocation of an intermediary byte[].
     private static @NonNull String stringAddrFromLongAddr(long addr) {
-        return String.format("%02x:%02x:%02x:%02x:%02x:%02x",
-                (addr >> 40) & 0xff,
-                (addr >> 32) & 0xff,
-                (addr >> 24) & 0xff,
-                (addr >> 16) & 0xff,
-                (addr >> 8) & 0xff,
-                addr & 0xff);
+        return stringAddrFromBytes(
+                (byte) (addr >> 40),
+                (byte) (addr >> 32),
+                (byte) (addr >> 24),
+                (byte) (addr >> 16),
+                (byte) (addr >> 8),
+                (byte) addr);
     }
 
     /**
@@ -396,5 +395,49 @@ public final class MacAddress implements Parcelable {
         } catch (UnknownHostException e) {
             return null;
         }
+    }
+
+    private static @NonNull String stringAddrFromBytes(
+            byte b0, byte b1, byte b2, byte b3, byte b4, byte b5) {
+        final StringBuilder sb = new StringBuilder(17);
+        appendHexDigits(sb, b0);
+        sb.append(':');
+        appendHexDigits(sb, b1);
+        sb.append(':');
+        appendHexDigits(sb, b2);
+        sb.append(':');
+        appendHexDigits(sb, b3);
+        sb.append(':');
+        appendHexDigits(sb, b4);
+        sb.append(':');
+        appendHexDigits(sb, b5);
+        return sb.toString();
+    }
+
+    /**
+     * Appends two hexadecimal characters for the byte value to the {@link StringBuilder}.
+     *
+     * @param sb a StringBuilder to append to, non-null
+     * @param b a byte value
+     */
+    private static void appendHexDigits(@NonNull StringBuilder sb, byte b) {
+        sb.append(toLowHexDigit((byte) (b >> 4)));
+        sb.append(toLowHexDigit(b));
+    }
+
+    /**
+     * Returns the hexadecimal character for the low 4 bits of the byte value. The values in the
+     * range {@code 10-15} are returned as {@code "a-f"}, The values in the range {@code 0-9} are
+     * returned as {@code "0-9"}.
+     *
+     * @param b a value, only the low 4 bits {@code 0-3} of the value are used
+     * @return the hexadecimal character for the low 4 bits {@code 0-3} of the value
+     */
+    private static char toLowHexDigit(byte b) {
+        int i = 0xf & b;
+        if (i < 10) {
+            return (char) ('0' + i);
+        }
+        return (char) ('a' - 10 + i);
     }
 }
