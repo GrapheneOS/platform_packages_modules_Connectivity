@@ -251,8 +251,8 @@ public final class DscpPolicy implements Parcelable {
         }
     }
 
-    /** @hide */
-    public @SystemApi static final @NonNull Parcelable.Creator<DscpPolicy> CREATOR =
+    @SystemApi
+    public static final @NonNull Parcelable.Creator<DscpPolicy> CREATOR =
             new Parcelable.Creator<DscpPolicy>() {
                 @Override
                 public DscpPolicy[] newArray(int size) {
