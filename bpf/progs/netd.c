@@ -195,10 +195,35 @@ function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver
 
 #include "tcpAccECN.h"
 
+procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
+    struct bpf_sock *sk = skops->sk;
+    if (!sk) return;
+    SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
+    if (!sks) return;
+    switch (skops->op) {
+    case BPF_SOCK_OPS_TCP_CONNECT_CB:
+        sks->tcp_syn_sent_timestamp_ns = bpf_ktime_get_boot_ns();
+        break;
+    case BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB:
+        if (sks->tcp_syn_sent_timestamp_ns) {
+            sks->tcp_connect_duration_ns = bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
+        }
+        break;
+    }
+}
+
 DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 7_3)
 (struct bpf_sock_ops *skops) {
     if (isnt_root_netns(skops, KVER_6_1)) return 1;
     do_sockops_accecn(skops);
+    do_sockops_tcp_metrics(skops);
+    return 1;
+}
+
+DEFINE_BPF_PROG_KVER(sockops, accecn_option, AID_SYSTEM, 7_3)
+(struct bpf_sock_ops *skops) {
+    if (isnt_root_netns(skops, KVER_7_3)) return 1;
+    do_sockops_tcp_metrics(skops);
     return 1;
 }
 
