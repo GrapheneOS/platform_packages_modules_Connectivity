@@ -165,6 +165,16 @@ typedef struct {
 } LoopbackAccessEvent;
 STRUCT_SIZE(LoopbackAccessEvent, 4 + 4 + 4);
 
+typedef struct {
+    uint32_t uid;
+    struct in6_addr daddr;
+    uint32_t latencyMs;
+    uint32_t ret;
+    uint16_t netId;
+    uint16_t port;
+} TcpConnectEvent;
+STRUCT_SIZE(TcpConnectEvent, 4 + 16 + 4 + 4 + 2 + 2); // 32
+
 #define STATS_MAP_SIZE 5000
 #define CONFIGURATION_MAP_SIZE 2
 

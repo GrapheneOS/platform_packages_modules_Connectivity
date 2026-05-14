@@ -152,6 +152,10 @@ DEFINE_BPF_MAP_NO_NETD_API(loopback_access_cache_map, LRU_HASH, LoopbackAccessEv
 DEFINE_BPF_MAP_RO_NETD(loopback_access_metrics_enabled_map, ARRAY, uint32_t, bool, 1)
 DEFINE_BPF_MAP_RO_NETD(loopback_checks_enabled_map, ARRAY, uint32_t, bool, 1)
 
+// A ring buffer on which TCP connection timings metrics events are pushed.
+DEFINE_BPF_RINGBUF_EXT(tcp_metrics_ringbuf, TcpConnectEvent, 16 * 512, AID_ROOT, AID_SYSTEM, 0060,
+                       "net_shared", DEFAULT_BPF_PIN_SUBDIR, 26Q2, MAXAPI);
+
 // iptables xt_bpf programs need to be usable by both netd and netutils_wrappers
 // selinux contexts, because even non-xt_bpf iptables mutations are implemented as
 // a full table dump, followed by an update in userspace, and then a reload into the kernel,
@@ -207,6 +211,23 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
     case BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB:
         if (sks->tcp_syn_sent_timestamp_ns) {
             sks->tcp_connect_duration_ns = bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
+            TcpConnectEvent *event = bpf_tcp_metrics_ringbuf_reserve();
+            if (!event) break;
+
+            event->uid = sks->uid;
+            event->latencyMs = sks->tcp_connect_duration_ns / 1000000ULL;
+            event->ret = 0; // Success
+            event->netId = sk->mark & 0xFFFF;
+            event->port = ntohs(sk->dst_port);
+            if (sk->family == AF_INET6) {
+                __builtin_memcpy(&event->daddr, sk->dst_ip6, sizeof(sk->dst_ip6));
+            } else {
+                event->daddr.s6_addr32[0] = 0;
+                event->daddr.s6_addr32[1] = 0;
+                event->daddr.s6_addr32[2] = htonl(0x0000ffff);
+                event->daddr.s6_addr32[3] = sk->dst_ip4;
+            }
+            bpf_tcp_metrics_ringbuf_submit(event);
         }
         break;
     }
