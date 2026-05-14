@@ -53,7 +53,7 @@ public class FeatureVersions {
     // DDR is a feature implemented across NetworkStack, ConnectivityService and DnsResolver.
     // The flag that enables this feature is in NetworkStack.
     public static final long FEATURE_DDR_IN_CONNECTIVITY =
-            CONNECTIVITY_MODULE_ID + 35_11_00_000L;
+            CONNECTIVITY_MODULE_ID + 37_06_00_000L;
     // DnsResolver needs to support RESOLV_TRY_ALL_SERVERS when querying the SVCB record for
     // the feature to behave properly.
     public static final long FEATURE_DDR_IN_DNSRESOLVER =
