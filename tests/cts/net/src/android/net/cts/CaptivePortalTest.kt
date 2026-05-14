@@ -56,6 +56,7 @@ import com.android.testutils.TestHttpServer.Request
 import com.android.testutils.TestableNetworkCallback
 import com.android.testutils.TestableNetworkCallback.Event.CapabilitiesChanged
 import com.android.testutils.runAsShell
+import com.android.testutils.runCommandInShell
 import fi.iki.elonen.NanoHTTPD.Response.Status
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -133,6 +134,16 @@ class CaptivePortalTest {
     @Before
     fun setUp() {
         server.start()
+
+        // Skip Chrome first run experience (FRE) to prevent the captive portal page from being
+        // blocked by the setup page.
+        // For other browsers, please reach out and tell us how the FRE should be skipped.
+
+        // Set Chrome as a debug app so that it reads the override file from /data/local/tmp.
+        runCommandInShell("am set-debug-app --persistent com.android.chrome")
+        // Create the override file to skip default browser check and FRE.
+        runCommandInShell("echo 'chrome --no-default-browser-check --no-first-run --disable-fre' > /data/local/tmp/chrome-command-line")
+        runCommandInShell("chmod 644 /data/local/tmp/chrome-command-line")
     }
 
     @After
@@ -141,6 +152,9 @@ class CaptivePortalTest {
             deviceConfigRule.runAfterNextCleanup { reconnectWifi() }
         }
         server.stop()
+        // Remove the override file after the test is done.
+        runCommandInShell("rm /data/local/tmp/chrome-command-line")
+        runCommandInShell("am clear-debug-app")
     }
 
     // TODO(489948127): The captive portal app doesn't come up on the secondary display currently,
