@@ -702,7 +702,7 @@ class NsdManagerTest {
 
     @Test
     @CtsNetTestCasesLocalNetNoPermissions
-    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     @RequiresFlagsEnabled(
         FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED,
         FLAG_NSD_SERVICE_PICKER
