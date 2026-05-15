@@ -32,7 +32,6 @@ import android.util.Log;
 
 import com.android.commercial.PacKey;
 import com.android.multipacprocessor.IMultiPacService;
-import com.android.multiproxyhandler.IMultiProxyService;
 import com.android.net.module.util.HandlerUtils;
 
 import java.util.ArrayList;
@@ -40,10 +39,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * This class is responsible for coordinating the PAC script download and managing the
- * MultiPacService and MultiProxyService services. It keeps track of the PAC scripts that are
- * currently in use and ensures that the corresponding PAC components serving these scripts are
- * running.
+ * This class is responsible for coordinating the PAC script download and managing
+ * the MultiPacService service. It keeps track of the PAC scripts that are currently in use and
+ * ensures that the corresponding PAC components serving these scripts are running.
  *
  * @hide
  */
@@ -55,11 +53,6 @@ public class PacCoordinator {
     private static final String MULTI_PAC_SERVICE_NAME =
             "com.android.multipacprocessor.MultiPacService";
 
-    private static final String MULTI_PROXY_INTENT_ACTION =
-            "com.android.server.connectivity.intent.service.MULTI_PROXY_SERVICE";
-    private static final String MULTI_PROXY_SERVICE_NAME =
-            "com.android.multiproxyhandler.MultiProxyService";
-
     private static final String CONNECTIVITY_RES_PKG_DIR = "/apex/" + TETHERING_MODULE_NAME + "/";
 
     private final Context mContext;
@@ -67,13 +60,11 @@ public class PacCoordinator {
     private final PacDownloader mPacDownloader;
 
     private IMultiPacService mMultiPacService;
-    private IMultiProxyService mMultiProxyService;
 
     private ServiceConnection mMultiPacServiceConnection;
-    private ServiceConnection mMultiProxyServiceConnection;
 
-    // The listener (MultiProxyTracker) that should be notified when the proxy server is running AND
-    // the PAC script is downloaded and set in PacProcessor for a certain entity.
+    // The listener (MultiProxyTracker) that should be notified when the PAC script is downloaded
+    // and set in PacProcessor for a certain entity.
     private final MultiPacProxyInstalledListener mListener;
 
     public PacCoordinator(
@@ -85,23 +76,20 @@ public class PacCoordinator {
     }
 
     /**
-     * Binds to MultiProxyService and MultiPacService instances (if not bound yet). Schedules PAC
-     * script download, notifies MultiProxyService and MultiPacService to start a pair of
-     * {ProxyServer; PacProcessor} for the given PAC script. Note that if the {ProxyServer;
-     * PacProcessor} is already running for the current key, this is noop. mListener will be
+     * Binds to a MultiPacService instance (if not bound yet). Schedules PAC script download,
+     * notifies MultiPacService to start a PacProcessor for the given PAC script. mListener will be
      * notified when the PAC setup is complete.
      */
     public void startServingPacScript(ProxyInfo proxy, Optional<Integer> netId) {
         ensureRunningOnHandlerThread();
-        bindToPacComponentsIfNeeded();
+        bindToMultiPacServiceIfNeeded();
         mPacDownloader.downloadPacScript(
                 new PacKey(proxy.getPacFileUrl(), netId), this::onPacScriptDownloaded);
     }
 
     /**
-     * Notifies MultiProxyService and MultiPacService to stop the pair of {ProxyServer;
-     * PacProcessor} for the given PAC script and (optionally) network. Invoked by MultiProxyTracker
-     * when the PAC script is no longer be used.
+     * Notifies MultiPacService to stop the PacProcessor for the given PAC script and (optionally)
+     * network. Invoked by MultiProxyTracker when the PAC script is no longer be used.
      */
     public void stopServingPacScript(ProxyInfo proxy, Optional<Integer> netId) {
         ensureRunningOnHandlerThread();
@@ -113,16 +101,12 @@ public class PacCoordinator {
     }
 
     /**
-     * Get the name of the package that handles the given intent. The service name of the found
-     * service should match the given service name. This is used to locate packages of
-     * MultiPacService and MultiProxyService.
+     * Get the name of the package that contains MultiPacService.
      *
-     * @param intentAction the intent action to match.
-     * @param serviceName the service name to match.
      * @return the package name if exactly one matching package is found, otherwise empty.
      */
-    private Optional<String> findPackageNameByIntent(String intentAction, String serviceName) {
-        final Intent intent = new Intent(intentAction);
+    private Optional<String> findMultiPacServicePackage() {
+        final Intent intent = new Intent(MULTI_PAC_INTENT_ACTION);
         final List<ResolveInfo> pkgs =
                 new ArrayList<>(
                         mContext.getPackageManager()
@@ -136,7 +120,7 @@ public class PacCoordinator {
                     TAG,
                     String.format(
                             "More than one package found for intent %s with service %s",
-                            intentAction, serviceName));
+                            MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
             return Optional.empty();
         }
         if (pkgs.isEmpty()) {
@@ -144,7 +128,7 @@ public class PacCoordinator {
                     TAG,
                     String.format(
                             "No package found for intent %s with service %s",
-                            intentAction, serviceName));
+                            MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
             return Optional.empty();
         }
 
@@ -184,78 +168,27 @@ public class PacCoordinator {
                 mMultiPacServiceConnection);
     }
 
-    /**
-     * Binds to MultiProxyService instance.
-     *
-     * @param multiProxyServiceIntent the intent to bind to MultiProxyService.
-     */
-    private void startMultiProxyService(Intent multiProxyServiceIntent) {
-        mMultiProxyServiceConnection =
-                new ServiceConnection() {
-                    @Override
-                    public void onServiceDisconnected(ComponentName component) {
-                        ensureRunningOnHandlerThread();
-                        Log.d(TAG, "MultiProxyService is disconnected");
-                    }
-
-                    @Override
-                    public void onServiceConnected(ComponentName component, IBinder binder) {
-                        ensureRunningOnHandlerThread();
-                        Log.d(TAG, "MultiProxyService is connected");
-                        mMultiProxyService = IMultiProxyService.Stub.asInterface(binder);
-                        if (mMultiProxyService == null) {
-                            Log.e(TAG, "MultiProxyService is null");
-                        }
-                    }
-                };
-        mContext.bindService(
-                multiProxyServiceIntent,
-                // BIND_NOT_FOREGOUND is required to prevent PAC script from affecting the
-                // system performance (for example, in a scenario where a script loops forever).
-                // Even though PAC scripts are run in MultiPacService, MultiProxyService makes
-                // a blocking call to MultiPacService when resolving a URL, so this flag is also
-                // required here.
-                Context.BIND_AUTO_CREATE | Context.BIND_NOT_FOREGROUND,
-                mConnectivityServiceHandler::post,
-                mMultiProxyServiceConnection);
-    }
-
-    /** Binds to MultiPacService and MultiProxyService instances (if not bound yet). */
-    private void bindToPacComponentsIfNeeded() {
-        if (mMultiPacServiceConnection != null && mMultiProxyServiceConnection != null) {
-            // bindService was already called for both services.
+    /** Binds to a MultiPacService instance (if not bound yet). */
+    private void bindToMultiPacServiceIfNeeded() {
+        if (mMultiPacServiceConnection != null) {
+            // bindService was already called for MultiPacService.
             return;
         }
 
-        Optional<String> multiPacPackageName =
-                findPackageNameByIntent(MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME);
+        Optional<String> multiPacPackageName = findMultiPacServicePackage();
         if (multiPacPackageName.isEmpty()) {
             throw new IllegalStateException("MultiPacService can't be found");
         }
 
-        Optional<String> multiProxyPackageName =
-                findPackageNameByIntent(MULTI_PROXY_INTENT_ACTION, MULTI_PROXY_SERVICE_NAME);
-        if (multiProxyPackageName.isEmpty()) {
-            throw new IllegalStateException("MultiProxyService can't be found");
-        }
-
-        if (mMultiPacServiceConnection == null) {
-            Intent intent = new Intent();
-            intent.setClassName(multiPacPackageName.get(), MULTI_PAC_SERVICE_NAME);
-            startMultiPacService(intent);
-        }
-
-        if (mMultiProxyServiceConnection == null) {
-            Intent intent = new Intent();
-            intent.setClassName(multiProxyPackageName.get(), MULTI_PROXY_SERVICE_NAME);
-            startMultiProxyService(intent);
-        }
+        Intent intent = new Intent();
+        intent.setClassName(multiPacPackageName.get(), MULTI_PAC_SERVICE_NAME);
+        startMultiPacService(intent);
     }
 
     /**
      * Invoked by PacDownloader when a PAC script is downloaded.
      *
-     * @param pacKey PAC script identifier (URL and optional network ID).
+     * @param pacKey    PAC script identifier (URL and optional network ID).
      * @param pacScript the PAC script.
      */
     private void onPacScriptDownloaded(PacKey pacKey, String pacScript) {
