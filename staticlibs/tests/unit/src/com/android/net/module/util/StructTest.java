@@ -826,24 +826,26 @@ public class StructTest {
     }
 
     public static class FullTypeMessage extends LegacyStruct {
-        @Field(order = 0, type = Type.U8) public final short u8;
-        @Field(order = 1, type = Type.U16) public final int u16;
-        @Field(order = 2, type = Type.U32) public final long u32;
-        @Field(order = 3, type = Type.U63) public final long u63;
-        @Field(order = 4, type = Type.U64) public final BigInteger u64;
-        @Field(order = 5, type = Type.S8) public final byte s8;
-        @Field(order = 6, type = Type.S16) public final short s16;
-        @Field(order = 7, type = Type.S32) public final int s32;
-        @Field(order = 8, type = Type.S64) public final long s64;
-        @Field(order = 9, type = Type.UBE16) public final int ube16;
-        @Field(order = 10, type = Type.UBE32) public final long ube32;
-        @Field(order = 11, type = Type.UBE63) public final long ube63;
-        @Field(order = 12, type = Type.UBE64) public final BigInteger ube64;
-        @Field(order = 13, type = Type.ByteArray, arraysize = 12) public final byte[] bytes;
-        @Field(order = 14, type = Type.EUI48) public final MacAddress eui48;
-        @Field(order = 15, type = Type.Ipv4Address) public final Inet4Address ipv4Address;
-        @Field(order = 16, type = Type.Ipv6Address) public final Inet6Address ipv6Address;
-        @Field(order = 17, type = Type.IpAddress) public final InetAddress ipAddress;
+        @Field(order = 0, type = Type.U8) public short u8;
+        @Field(order = 1, type = Type.U16) public int u16;
+        @Field(order = 2, type = Type.U32) public long u32;
+        @Field(order = 3, type = Type.U63) public long u63;
+        @Field(order = 4, type = Type.U64) public BigInteger u64;
+        @Field(order = 5, type = Type.S8) public byte s8;
+        @Field(order = 6, type = Type.S16) public short s16;
+        @Field(order = 7, type = Type.S32) public int s32;
+        @Field(order = 8, type = Type.S64) public long s64;
+        @Field(order = 9, type = Type.UBE16) public int ube16;
+        @Field(order = 10, type = Type.UBE32) public long ube32;
+        @Field(order = 11, type = Type.UBE63) public long ube63;
+        @Field(order = 12, type = Type.UBE64) public BigInteger ube64;
+        @Field(order = 13, type = Type.ByteArray, arraysize = 12) public byte[] bytes;
+        @Field(order = 14, type = Type.EUI48) public MacAddress eui48;
+        @Field(order = 15, type = Type.Ipv4Address) public Inet4Address ipv4Address;
+        @Field(order = 16, type = Type.Ipv6Address) public Inet6Address ipv6Address;
+        @Field(order = 17, type = Type.IpAddress) public InetAddress ipAddress;
+
+        FullTypeMessage() {}
 
         FullTypeMessage(final short u8, final int u16, final long u32, final long u63,
                 final BigInteger u64, final byte s8, final short s16, final int s32, final long s64,
@@ -918,24 +920,7 @@ public class StructTest {
         final FullTypeMessage msg = doParsingMessageTest(FULL_TYPE_DATA, FullTypeMessage.class,
                 ByteOrder.BIG_ENDIAN);
 
-        assertEquals(255, msg.u8);
-        assertEquals(65535, msg.u16);
-        assertEquals(4294967295L, msg.u32);
-        assertEquals(9223372036854775807L, msg.u63);
-        assertEquals(new BigInteger("18446744073709551615"), msg.u64);
-        assertEquals(127, msg.s8);
-        assertEquals(32767, msg.s16);
-        assertEquals(2147483647, msg.s32);
-        assertEquals(9223372036854775807L, msg.s64);
-        assertEquals(32767, msg.ube16);
-        assertEquals(2147483647, msg.ube32);
-        assertEquals(9223372036854775807L, msg.ube63);
-        assertEquals(new BigInteger("18446744073709551615"), msg.ube64);
-        assertArrayEquals(TEST_PREFIX64, msg.bytes);
-        assertEquals(MacAddress.fromString("00:11:22:33:44:55"), msg.eui48);
-        assertEquals(TEST_IPV4_ADDRESS, msg.ipv4Address);
-        assertEquals(TEST_IPV6_ADDRESS, msg.ipv6Address);
-        assertEquals(TEST_IPV4_ADDRESS, msg.ipAddress);
+        verifyFullTypeMessage(msg);
 
         assertEquals(114, msg.getSize(FullTypeMessage.class));
         assertArrayEquals(toByteBuffer(FULL_TYPE_DATA).array(),
@@ -1197,5 +1182,52 @@ public class StructTest {
         final ByteBuffer buf = toByteBuffer(LONG_ARRAY_DATA);
         assertThrows(IllegalArgumentException.class,
                 () -> Struct.parse(LongArrayMessageWithZeroLengthArray.class, buf));
+    }
+    private void verifyFullTypeMessage(FullTypeMessage msg) {
+        assertEquals(255, msg.u8);
+        assertEquals(65535, msg.u16);
+        assertEquals(4294967295L, msg.u32);
+        assertEquals(9223372036854775807L, msg.u63);
+        assertEquals(new BigInteger("18446744073709551615"), msg.u64);
+        assertEquals(127, msg.s8);
+        assertEquals(32767, msg.s16);
+        assertEquals(2147483647, msg.s32);
+        assertEquals(9223372036854775807L, msg.s64);
+        assertEquals(32767, msg.ube16);
+        assertEquals(2147483647, msg.ube32);
+        assertEquals(9223372036854775807L, msg.ube63);
+        assertEquals(new BigInteger("18446744073709551615"), msg.ube64);
+        assertArrayEquals(TEST_PREFIX64, msg.bytes);
+        assertEquals(MacAddress.fromString("00:11:22:33:44:55"), msg.eui48);
+        assertEquals(TEST_IPV4_ADDRESS, msg.ipv4Address);
+        assertEquals(TEST_IPV6_ADDRESS, msg.ipv6Address);
+        assertEquals(TEST_IPV4_ADDRESS, msg.ipAddress);
+    }
+
+    @Test
+    public void testParseFrom_ByteBuffer() {
+        final FullTypeMessage target = new FullTypeMessage();
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        target.parseFrom(buf);
+        verifyFullTypeMessage(target);
+    }
+
+    @Test
+    public void testParseFrom_ImmutableStruct_Throws() {
+        final HeaderMsgWithConstructor msg = new HeaderMsgWithConstructor(
+                (short) 0, 0, 0, (short) 0, (short) 0);
+        final ByteBuffer buf = toByteBuffer(HDR_EMPTY);
+        assertThrows(IllegalArgumentException.class, () -> msg.parseFrom(buf));
+    }
+
+    @Test
+    public void testParseFrom_ByteArray() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+
+        final byte[] bytes = original.writeToBytes();
+        final FullTypeMessage target = new FullTypeMessage();
+        target.parseFrom(bytes);
+        verifyFullTypeMessage(target);
     }
 }
