@@ -487,7 +487,7 @@ public class MdnsUtils {
         final String[] serviceName =
                 splitFullyQualifiedName(serviceInfo, serviceType);
 
-        MdnsResponse response = new MdnsResponse(responseReceiveTime, serviceName,
+        MdnsResponse.Builder builder = new MdnsResponse.Builder(responseReceiveTime, serviceName,
                 socketKey.getInterfaceIndex(), socketKey.getNetwork());
 
         // We have to set the very large expiration time because there is no callback which gets
@@ -496,7 +496,7 @@ public class MdnsUtils {
         long ttlMillis = isServiceLost ? 0 : MdnsRecord.EXPIRATION_MAX;
 
         // add ptr records
-        response.addPointerRecord(new MdnsPointerRecord(
+        builder.addPointerRecord(new MdnsPointerRecord(
                 serviceType,
                 responseReceiveTime /* receiptTimeMillis */,
                 true /* cacheFlush */,
@@ -504,7 +504,7 @@ public class MdnsUtils {
                 serviceName));
 
         for (String subtype : serviceInfo.getSubtypes()) {
-            response.addPointerRecord(new MdnsPointerRecord(
+            builder.addPointerRecord(new MdnsPointerRecord(
                     MdnsUtils.constructFullSubtype(serviceType, subtype),
                     responseReceiveTime /* receiptTimeMillis */,
                     true /* cacheFlush */,
@@ -526,7 +526,7 @@ public class MdnsUtils {
                     0 /* servicePriority */, 0 /* serviceWeight */,
                     serviceInfo.getPort(),
                     hostnameLabels);
-            response.setServiceRecord(srvRecord);
+            builder.setServiceRecord(srvRecord);
 
             MdnsTextRecord txtRecord = new MdnsTextRecord(serviceName,
                     responseReceiveTime /* receiptTimeMillis */,
@@ -534,7 +534,7 @@ public class MdnsUtils {
                     ttlMillis,
                     attrsToTextEntries(
                             serviceInfo.getAttributes(), mdnsFeatureFlags));
-            response.setTextRecord(txtRecord);
+            builder.setTextRecord(txtRecord);
 
             for (InetAddress addr : serviceInfo.getHostAddresses()) {
                 MdnsInetAddressRecord mdnsAddr = new MdnsInetAddressRecord(hostname,
@@ -543,14 +543,14 @@ public class MdnsUtils {
                         ttlMillis,
                         addr);
                 if (addr instanceof Inet6Address) {
-                    response.addInet6AddressRecord(mdnsAddr);
+                    builder.addInet6AddressRecord(mdnsAddr);
                 } else {
-                    response.addInet4AddressRecord(mdnsAddr);
+                    builder.addInet4AddressRecord(mdnsAddr);
                 }
             }
         }
 
-        return response;
+        return builder.build();
     }
 
     /**
