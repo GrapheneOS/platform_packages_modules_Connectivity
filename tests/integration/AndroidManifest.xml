@@ -47,7 +47,8 @@
     <uses-permission android:name="android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS"/>
     <!-- ClatTest sends Multicast packets -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <application android:debuggable="true">
+    <application android:debuggable="true"
+                 android:networkSecurityConfig="@xml/network_security_config">
         <uses-library android:name="android.test.runner"/>
 
         <!-- This manifest is merged with the base manifest of the real NetworkStack app.
