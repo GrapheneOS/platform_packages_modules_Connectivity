@@ -48,6 +48,7 @@ static const int DROP_UNLESS_DNS = 2;  // internal to our program
 
 #define EPERM 1
 #define EINVAL  22
+#define ENOSPC 28
 #define EUNATCH 49
 
 // For maps netd does not need to access
@@ -150,6 +151,10 @@ DEFINE_BPF_MAP_RO_NETD(loopback_checks_enabled_map, ARRAY, uint32_t, bool, 1)
 // A ring buffer on which TCP connection timings metrics events are pushed.
 DEFINE_BPF_RINGBUF_EXT(tcp_metrics_ringbuf, TcpConnectEvent, 8 * 1024, AID_ROOT, AID_SYSTEM, 0060,
                        "net_shared", DEFAULT_BPF_PIN_SUBDIR, 26Q2, MAXAPI);
+
+// A test ring buffer storing ints, used in TetheringPrivilegedTests.
+DEFINE_BPF_RINGBUF_EXT(test_ringbuf, int, 4 * 1024, AID_ROOT, AID_NETWORK_STACK, 0060, "net_shared",
+                       DEFAULT_BPF_PIN_SUBDIR, 26Q2, MAXAPI);
 
 // iptables xt_bpf programs need to be usable by both netd and netutils_wrappers
 // selinux contexts, because even non-xt_bpf iptables mutations are implemented as
@@ -1300,6 +1305,11 @@ function bool is_netd() {
     return tgid == *pid;
 }
 
+function bool is_network_stack_or_root() {
+    uint32_t uid = bpf_get_current_uid_gid();
+    return uid == AID_NETWORK_STACK || uid == AID_ROOT;
+}
+
 function bool is_root_or_shell() {
     uint32_t uid = bpf_get_current_uid_gid();  // low 32 bits is uid
     return (uid == AID_ROOT) || (uid == AID_SHELL);
@@ -1510,6 +1520,45 @@ DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_4, 5_10, V, MAXAPI)
 
 // --- SETSOCKOPT HOOK ---
 
+// TCP_ANDROID_L4S currently requires 26Q2+ and kernel 6.1+.
+// It does not do anything on 7.3+ kernels.
+procedure long setsockopt_tcp_android_l4s(struct bpf_sockopt *ctx) {
+    uint8_t *optval_end = ctx->optval_end;
+    uint8_t *optval = ctx->optval;
+
+    if (!is_netd()) return bpf_disallow_on_61(EPERM);
+
+    if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
+
+    SkStorageValue *sks = bpf_sk_storage_get(ctx->sk, 0, 0);
+    if (!sks) return bpf_disallow_on_61(EUNATCH);
+
+    sks->l4s.enabled = !!*optval;
+    WRITE_ONCE(ctx->optlen, -1);
+    return BPF_ALLOW;
+}
+
+// SO_ANDROID_SUBMIT_RINGBUF_TEST_EVENT requires 26Q2+ and kernel 6.1+.
+procedure long setsockopt_so_android_submit_ringbuf_test_event(struct bpf_sockopt *ctx) {
+    uint8_t *optval_end = ctx->optval_end;
+    uint8_t *optval = ctx->optval;
+
+    // Only allow use in TetheringPrivilegedTests and possibly native tests running as root.
+    if (!is_network_stack_or_root()) return bpf_disallow_on_61(EPERM);
+
+    if (optval + sizeof(int) > optval_end) return bpf_disallow_on_61(EINVAL);
+    if (ctx->optlen != sizeof(int)) return bpf_disallow_on_61(EINVAL);
+
+    int *event = bpf_test_ringbuf_reserve();
+    if (!event) return bpf_disallow_on_61(ENOSPC);
+
+    *event = *(int *)optval;
+    bpf_test_ringbuf_submit(event);
+
+    WRITE_ONCE(ctx->optlen, -1);
+    return BPF_ALLOW;
+}
+
 function long inet_setsockopt(struct bpf_sockopt *ctx,
                               const struct kver_uint kver,
                               const struct sdk_level_uint lvl) {
@@ -1519,26 +1568,20 @@ function long inet_setsockopt(struct bpf_sockopt *ctx,
         return BPF_ALLOW;
     }
 
-    SkStorageValue *sks = KVER_IS_AT_LEAST(kver, 5, 10) ? bpf_sk_storage_get(ctx->sk, 0, 0) : NULL;
-    uint8_t *optval_end = ctx->optval_end;
-    uint8_t *optval = ctx->optval;
-
     if (API_IS_AT_LEAST(lvl, 26Q2)
         && KVER_IS_BETWEEN(6, 1, kver, 7, 3)
         && ctx->level == SOL_TCP
         && ctx->optname == TCP_ANDROID_L4S
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
+        return setsockopt_tcp_android_l4s(ctx);
+    }
 
-        if (!is_netd()) return bpf_disallow_on_61(EPERM);
-
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
-
-        if (!sks) return bpf_disallow_on_61(EUNATCH);
-
-        sks->l4s.enabled = !!*optval;
-        WRITE_ONCE(ctx->optlen, -1);
-        return BPF_ALLOW;
+    if (API_IS_AT_LEAST(lvl, 26Q2)
+        && KVER_IS_AT_LEAST(kver, 6, 1)
+        && ctx->level == SOL_SOCKET
+        && ctx->optname == SO_ANDROID_SUBMIT_RINGBUF_TEST_EVENT) {
+        return setsockopt_so_android_submit_ringbuf_test_event(ctx);
     }
 
     // Tell kernel to use/process original buffer provided by userspace.
