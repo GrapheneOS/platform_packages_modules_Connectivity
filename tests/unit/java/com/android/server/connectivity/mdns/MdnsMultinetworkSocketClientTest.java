@@ -196,7 +196,7 @@ public class MdnsMultinetworkSocketClientTest {
     }
 
     @Test
-    public void testReceivePacket() {
+    public void testReceivePacket() throws Exception {
         final SocketCallback callback = expectSocketCallback();
         final byte[] data = HexDump.hexStringToByteArray(
                 // scapy.raw(scapy.dns_compress(
@@ -222,7 +222,8 @@ public class MdnsMultinetworkSocketClientTest {
 
         // Send the data and verify the received records.
         final PacketHandler handler = handlerCaptor.getValue();
-        handler.handlePacket(data, data.length, null /* src */);
+        handler.handlePacket(
+                MdnsPacket.parse(new MdnsPacketReader(data, data.length)), null /* src */);
         final ArgumentCaptor<MdnsPacket> responseCaptor =
                 ArgumentCaptor.forClass(MdnsPacket.class);
         verify(mCallback).onResponseReceived(responseCaptor.capture(), any());

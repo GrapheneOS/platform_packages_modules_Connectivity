@@ -101,11 +101,17 @@ public class MdnsPacket {
             throw new ParseException(MdnsResponseErrorCode.ERROR_END_OF_FILE,
                     "Reached the end of the mDNS response unexpectedly.", e);
         }
-        if (responseOnly
-                && (flags & MdnsConstants.FLAGS_RESPONSE_MASK) != MdnsConstants.FLAGS_RESPONSE) {
+        if (responseOnly && !isResponse(flags)) {
             return null;
         }
         return parseRecordsSection(reader, flags, transactionId);
+    }
+
+    /**
+     * @return whether the given DNS header flags show that the packet is a response.
+     */
+    public static boolean isResponse(int flags) {
+        return (flags & MdnsConstants.FLAGS_RESPONSE_MASK) == MdnsConstants.FLAGS_RESPONSE;
     }
 
     /**

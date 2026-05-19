@@ -21,10 +21,12 @@ import static com.android.net.module.util.HandlerUtils.ensureRunningOnHandlerThr
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.os.ParcelFileDescriptor;
-import android.system.Os;
 
+import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.FdEventsReader;
+import com.android.net.module.util.HexDump;
 import com.android.net.module.util.OsNoThrowCompat;
+import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.mdns.util.MdnsUtils;
 
 import java.io.FileDescriptor;
@@ -41,16 +43,24 @@ public class MulticastPacketReader extends FdEventsReader<MulticastPacketReader.
     @NonNull
     private final Handler mHandler;
     @NonNull
+    private final SharedLog mSharedLog;
+    @NonNull
     private final Set<PacketHandler> mPacketHandlers = MdnsUtils.newSet();
 
     interface PacketHandler {
         /**
          * Handle an incoming packet.
          *
-         * The recvbuf and src <b>will be reused and modified</b> after this method returns, so
-         * implementers must ensure that they are not accessed after handlePacket returns.
+         * src <b>will be reused and modified</b> after this method returns, so implementers must
+         * ensure that it is not accessed after handlePacket returns.
          */
-        void handlePacket(byte[] recvbuf, int length, InetSocketAddress src);
+        void handlePacket(MdnsPacket packet, InetSocketAddress src);
+
+        default void onParseFailed(int errorCode) {}
+
+        default void onPacketReceived() {}
+
+        boolean acceptResponsesOnly();
     }
 
     public static final class RecvBuffer {
@@ -71,13 +81,14 @@ public class MulticastPacketReader extends FdEventsReader<MulticastPacketReader.
      */
     protected MulticastPacketReader(@NonNull String interfaceTag,
             @NonNull ParcelFileDescriptor socket, @NonNull Handler handler,
-            @NonNull byte[] buffer) {
+            @NonNull byte[] buffer, @NonNull SharedLog sharedLog) {
         // Set the port to zero as placeholder as the recvfrom() call will fill the actual port
         // value later.
         super(handler, new RecvBuffer(buffer, new InetSocketAddress(0 /* port */)));
         mLogTag = MulticastPacketReader.class.getSimpleName() + "/" + interfaceTag;
         mSocket = socket;
         mHandler = handler;
+        mSharedLog = sharedLog;
     }
 
     @Override
@@ -105,8 +116,45 @@ public class MulticastPacketReader extends FdEventsReader<MulticastPacketReader.
 
     @Override
     protected void handlePacket(@NonNull RecvBuffer recvbuf, int length) {
+        if (mPacketHandlers.isEmpty()) {
+            // Skip parsing if there is no handler
+            return;
+        }
         for (PacketHandler handler : mPacketHandlers) {
-            handler.handlePacket(recvbuf.data, length, recvbuf.src);
+            handler.onPacketReceived();
+        }
+        final MdnsPacket packet;
+        try {
+            final boolean responsesOnly =
+                    CollectionUtils.all(mPacketHandlers, PacketHandler::acceptResponsesOnly);
+            packet = MdnsPacket.parse(new MdnsPacketReader(recvbuf.data, length), responsesOnly);
+        } catch (MdnsPacket.ParseException e) {
+            mSharedLog.e("Error parsing mDNS packet", e);
+            if (MdnsDiscoveryManager.DBG) {
+                mSharedLog.v("Packet: " + HexDump.toHexString(recvbuf.data, 0, length));
+            }
+            for (PacketHandler handler : mPacketHandlers) {
+                handler.onParseFailed(e.code);
+            }
+            return;
+        }
+        if (packet == null) {
+            return;
+        }
+
+        for (PacketHandler handler : mPacketHandlers) {
+            if (handler.acceptResponsesOnly()) {
+                if (!MdnsPacket.isResponse(packet.flags)) {
+                    continue;
+                }
+                if (packet.answers.isEmpty()) {
+                    // This may be logged for several handlers but should be infrequent
+                    mSharedLog.e("Ignoring response packet with no answers");
+                    handler.onParseFailed(MdnsResponseErrorCode.ERROR_NO_ANSWERS);
+                    continue;
+                }
+            }
+            handler.handlePacket(packet, recvbuf.src);
         }
     }
 
