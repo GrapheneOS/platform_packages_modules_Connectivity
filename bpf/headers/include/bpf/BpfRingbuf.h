@@ -22,10 +22,10 @@
 #include <poll.h>
 #include <sys/epoll.h>
 #include <sys/mman.h>
-#include <utils/Log.h>
+#include <android/log.h>
 
 #include "BpfSyscallWrappers.h"
-#include "bpf/BpfUtils.h"
+#include "bpf/KernelUtils.h"
 
 #include <atomic>
 
@@ -94,7 +94,8 @@ class BpfRingbufBase {
   BpfRingbufBase(const char *path, size_t value_size)
     : mValueSize(value_size) {
     if (auto status = Init(path); !status.has_value()) {
-      ALOGE("BpfRingbuf init failed: %s", status.error().message().c_str());
+      __android_log_print(ANDROID_LOG_ERROR, "BpfRingbuf", "BpfRingbuf init failed: %s",
+                          status.error().message().c_str());
       abort();
     }
   }
