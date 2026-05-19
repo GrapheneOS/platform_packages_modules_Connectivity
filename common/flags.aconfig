@@ -140,6 +140,13 @@ flag {
     bug: "500252905"
 }
 
+flag {
+    name: "use_quiche_0_24"
+    namespace: "com_android_tethering"
+    description: "Use quiche 0.24.8 instead of 0.17.1"
+    bug: "513078214"
+}
+
 #
 # NetworkStats flags
 #
