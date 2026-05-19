@@ -1015,29 +1015,8 @@ public class AutomaticOnOffKeepaliveTrackerTest {
                 .checkPermission(eq(SCHEDULE_PRIORITIZED_ALARM),
                         anyInt(), anyInt());
 
-        final InetAddress srcAddress = InetAddress.getByAddress(V4_SRC_ADDR);
-        final int srcPort = 12345;
-        final InetAddress dstAddress = InetAddress.getByAddress(new byte[]{8, 8, 8, 8});
-        final int dstPort = 12345;
-
-        mNai.linkProperties.addLinkAddress(new LinkAddress(srcAddress, 24));
-
-        final NattKeepalivePacketData kpd = new NattKeepalivePacketData(srcAddress, srcPort,
-                dstAddress, dstPort, new byte[]{1});
-
-        final TestKeepaliveInfo testInfo = new TestKeepaliveInfo(kpd);
-
-        final KeepaliveInfo ki = mKeepaliveTracker.new KeepaliveInfo(
-                testInfo.socketKeepaliveCallback, mNai, kpd, TEST_KEEPALIVE_INTERVAL_SEC,
-                KeepaliveInfo.TYPE_NATT, testInfo.fd);
-        mKeepaliveTracker.setReturnedKeepaliveInfo(ki);
-
-        mAOOKeepaliveTracker.startNattKeepalive(mNai, testInfo.fd, TEST_KEEPALIVE_INTERVAL_SEC,
-                testInfo.socketKeepaliveCallback, srcAddress.toString(), srcPort,
-                dstAddress.toString(), dstPort, true /* automaticOnOffKeepalives */,
-                testInfo.underpinnedNetwork);
-        verify(mCtx, timeout(TIMEOUT_MS)).checkPermission(eq(KeepaliveTracker.PERMISSION), anyInt(),
-                anyInt());
+        TestKeepaliveInfo testInfo = doStartNattKeepalive();
+        verify(mCtx).checkPermission(eq(KeepaliveTracker.PERMISSION), anyInt(), anyInt());
         if (SdkUtil.isAtLeast26Q2()) {
             // on 26Q2+, SCHEDULE_PRIORITIZED_ALARM permission will not allow start the keepalive
             // offload
@@ -1046,9 +1025,7 @@ public class AutomaticOnOffKeepaliveTrackerTest {
             verify(testInfo.socketKeepaliveCallback, timeout(TIMEOUT_MS)).onError(
                     ERROR_INSUFFICIENT_RESOURCES);
         } else {
-            verify(mCtx, timeout(TIMEOUT_MS)).checkPermission(eq(SCHEDULE_PRIORITIZED_ALARM),
-                    anyInt(),
-                    anyInt());
+            verify(mCtx).checkPermission(eq(SCHEDULE_PRIORITIZED_ALARM), anyInt(), anyInt());
 
             checkAndProcessKeepaliveStart(testInfo.kpd);
 
