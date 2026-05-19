@@ -224,7 +224,6 @@ java_library {
         "jsr305",
         "commercial-common",
         "MultiPacProcessor-api",
-        "MultiProxyHandler-api",
     ],
     apex_available: ["com.android.tethering"],
     lint: {
