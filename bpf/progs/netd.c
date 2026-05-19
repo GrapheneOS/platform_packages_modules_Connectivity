@@ -195,6 +195,13 @@ function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver
 
 #include "tcpAccECN.h"
 
+DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 7_3)
+(struct bpf_sock_ops *skops) {
+    if (isnt_root_netns(skops, KVER_6_1)) return 1;
+    do_sockops_accecn(skops);
+    return 1;
+}
+
 // reset back to T+ minimum for the rest of the file
 #undef NETBPFLOAD_MINAPI_VER
 // Reset PROG_USEFUL_MINAPI_MINAPI to its original value for T+.
