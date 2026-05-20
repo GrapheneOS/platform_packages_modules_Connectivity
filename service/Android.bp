@@ -223,7 +223,7 @@ java_library {
         "service-connectivity-stats-protos",
         "jsr305",
         "commercial-common",
-        "MultiPacProcessor-api",
+        "MultiPacProcessor-aidl",
     ],
     apex_available: ["com.android.tethering"],
     lint: {

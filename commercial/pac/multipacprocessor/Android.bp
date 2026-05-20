@@ -31,7 +31,7 @@ android_app {
     manifest: "AndroidManifest.xml",
     package_name: "com.android.multipacprocessor",
     static_libs: [
-        "MultiPacProcessor-api",
+        "MultiPacProcessor-aidl",
         "MultiPacProcessor-impl",
     ],
 }
@@ -43,12 +43,11 @@ android_library {
     srcs: ["src/com/android/multipacprocessor/MultiPacService.java"],
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
     apex_available: ["com.android.tethering"],
-    static_libs: ["MultiPacProcessor-api"],
+    static_libs: ["MultiPacProcessor-aidl"],
 }
 
-// TODO: b/472280623 - rename this library to MultiPacProcessor-aidl.
 android_library {
-    name: "MultiPacProcessor-api",
+    name: "MultiPacProcessor-aidl",
     min_sdk_version: "31",
     sdk_version: "module_current",
     srcs: [
