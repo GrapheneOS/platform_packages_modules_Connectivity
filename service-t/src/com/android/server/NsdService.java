@@ -945,11 +945,10 @@ public class NsdService extends INsdManager.Stub {
     }
 
     @NonNull
-    private Set<String> getOffloadedInterfaces() {
-        final ArraySet<String> offloadedInterfaces = new ArraySet<>();
+    private ArrayMap<String, Long> getInterfaceOffloadTypes() {
+        final ArrayMap<String, Long> interfaceOffloadTypes = new ArrayMap<>();
         final int count = mOffloadEngines.beginBroadcast();
         try {
-            final ArrayMap<String, Long> interfaceOffloadTypes = new ArrayMap<>();
             for (int i = 0; i < count; i++) {
                 final OffloadEngineInfo engineInfo =
                         (OffloadEngineInfo) mOffloadEngines.getBroadcastCookie(i);
@@ -963,26 +962,10 @@ public class NsdService extends INsdManager.Stub {
                             currentOffloadType | engineInfo.mOffloadType);
                 }
             }
-
-            for (int i = 0; i < interfaceOffloadTypes.size(); i++) {
-                final String interfaceName = interfaceOffloadTypes.keyAt(i);
-                final long offloadType = interfaceOffloadTypes.valueAt(i);
-
-                final boolean matchQueryOffload =
-                        (offloadType & OFFLOAD_TYPE_FILTER_REPLIES) != 0
-                        || (offloadType & OFFLOAD_TYPE_QUERY) != 0;
-                final boolean matchReplyOffload =
-                        (offloadType & OFFLOAD_TYPE_FILTER_QUERIES) != 0
-                        || (offloadType & OFFLOAD_TYPE_REPLY) != 0;
-
-                if (matchQueryOffload && matchReplyOffload) {
-                    offloadedInterfaces.add(interfaceName);
-                }
-            }
         } finally {
             mOffloadEngines.finishBroadcast();
         }
-        return offloadedInterfaces;
+        return interfaceOffloadTypes;
     }
 
     /**
@@ -1019,19 +1002,12 @@ public class NsdService extends INsdManager.Stub {
      * @return The UID of an app requiring the multicast lock, or -1 if none.
      */
     private int getMulticastLockNeededUid() {
-        if (mWifiLockRequiredNetworks.size() == 0) {
+        if (mWifiLockRequiredNetworks.isEmpty()) {
             // Return early if NSD is not active, or not on any relevant network
             return -1;
         }
 
-        // Get Wi-Fi networks that require multicast lock
-        final Set<String> offloadedInterfaces = getOffloadedInterfaces();
-        final Set<Network> networksRequiringLock = new ArraySet<>();
-        mWifiLockRequiredNetworks.forEach((key, value) -> {
-            if (!offloadedInterfaces.contains(value)) {
-                networksRequiringLock.add(key);
-            }
-        });
+        final ArrayMap<String, Long> interfaceOffloadTypes = getInterfaceOffloadTypes();
 
         for (int i = 0; i < mTransactionIdToClientInfoMap.size(); i++) {
             final ClientInfo clientInfo = mTransactionIdToClientInfoMap.valueAt(i);
@@ -1040,7 +1016,8 @@ public class NsdService extends INsdManager.Stub {
                 continue;
             }
 
-            if (clientInfo.hasAnyJavaBackendRequestForNonOffloadedNetworks(networksRequiringLock)) {
+            if (clientInfo.hasAnyUncoveredJavaBackendRequest(
+                    mWifiLockRequiredNetworks, interfaceOffloadTypes)) {
                 return clientInfo.mUid;
             }
         }
@@ -4324,20 +4301,50 @@ public class NsdService extends INsdManager.Stub {
         }
 
         /**
-         * Returns true if this client has any Java backend request that requests one of the given
-         * networks.
+         * Returns true if this client has any Java backend request that is not covered by offload
+         * on the required networks.
          */
-        boolean hasAnyJavaBackendRequestForNonOffloadedNetworks(@NonNull Set<Network> networks) {
+        boolean hasAnyUncoveredJavaBackendRequest(
+                @NonNull ArrayMap<Network, String> wifiLockRequiredNetworks,
+                @NonNull ArrayMap<String, Long> interfaceOffloadTypes) {
             for (int i = 0; i < mClientRequests.size(); i++) {
                 final ClientRequest req = mClientRequests.valueAt(i);
                 if (!(req instanceof JavaBackendClientRequest)) {
                     continue;
                 }
-                final Network reqNetwork = ((JavaBackendClientRequest) mClientRequests.valueAt(i))
-                        .getRequestedNetwork();
-                if (MdnsUtils.isAnyNetworkMatched(reqNetwork, networks)) {
-                    return true;
+                final JavaBackendClientRequest javaReq = (JavaBackendClientRequest) req;
+                final Network reqNetwork = javaReq.getRequestedNetwork();
+
+                if (reqNetwork == null) {
+                    for (int j = 0; j < wifiLockRequiredNetworks.size(); j++) {
+                        final String iface = wifiLockRequiredNetworks.valueAt(j);
+                        if (!isRequestCoveredByOffload(javaReq, iface, interfaceOffloadTypes)) {
+                            return true;
+                        }
+                    }
+                } else {
+                    final String iface = wifiLockRequiredNetworks.get(reqNetwork);
+                    if (iface != null
+                            && !isRequestCoveredByOffload(javaReq, iface, interfaceOffloadTypes)) {
+                        return true;
+                    }
                 }
+            }
+            return false;
+        }
+
+        private boolean isRequestCoveredByOffload(
+                @NonNull JavaBackendClientRequest req,
+                @NonNull String iface,
+                @NonNull ArrayMap<String, Long> interfaceOffloadTypes) {
+            final long offloadType = interfaceOffloadTypes.getOrDefault(iface, 0L);
+
+            if (req instanceof DiscoveryManagerRequest) {
+                return (offloadType & OFFLOAD_TYPE_FILTER_REPLIES) != 0
+                        || (offloadType & OFFLOAD_TYPE_QUERY) != 0;
+            } else if (req instanceof AdvertiserClientRequest) {
+                return (offloadType & OFFLOAD_TYPE_FILTER_QUERIES) != 0
+                        || (offloadType & OFFLOAD_TYPE_REPLY) != 0;
             }
             return false;
         }

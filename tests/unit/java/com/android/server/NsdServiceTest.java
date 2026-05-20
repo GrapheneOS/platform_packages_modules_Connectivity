@@ -3030,6 +3030,7 @@ public class NsdServiceTest {
     @Test
     @EnableCompatChanges(ENABLE_PLATFORM_MDNS_BACKEND)
     public void testTakeMulticastLockOnBehalfOfClient_ForForegroundAppsOnly() {
+        doReturn("wlan0").when(mDeps).getSocketInterfaceName(any());
         final int uid1 = 12;
         final int uid2 = 34;
         final int uid3 = 56;
@@ -3608,30 +3609,30 @@ public class NsdServiceTest {
         lockOrder.verify(mWifiManager).createMulticastLock(any());
         lockOrder.verify(mMulticastLock).acquire();
 
-        // Register an offload engine with only one of the required types (Reply).
+        // Register an offload engine with only one of the types (reply).
         final OffloadEngine offloadEngineReply = mock(OffloadEngine.class);
         client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_REPLY,
                 OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineReply);
         waitForIdle();
 
-        // The lock is still held.
-        lockOrder.verify(mMulticastLock, never()).release();
+        // The lock is released because the request is only advertising.
+        lockOrder.verify(mMulticastLock).release();
 
-        // Register another engine with the other required type (Query).
-        // OFFLOAD_TYPE_FILTER_REPLIES is considered a query offload type in NsdService.
+        // Register another engine with the other type (filter replies, for offloading querying).
         final OffloadEngine offloadEngineFilter = mock(OffloadEngine.class);
         client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_FILTER_REPLIES,
                 OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngineFilter);
         waitForIdle();
 
-        // The lock is now released as the combination of engines has both types.
-        lockOrder.verify(mMulticastLock).release();
+        // The lock is still released.
+        lockOrder.verify(mMulticastLock, never()).release();
 
-        // Unregister one of the engines.
+        // Unregister the first engine (reply).
         client.unregisterOffloadEngine(offloadEngineReply);
         waitForIdle();
 
-        // The lock is taken again.
+        // The lock is taken again because we only have filter replies offload, but we need reply
+        // offload for advertising.
         lockOrder.verify(mWifiManager).createMulticastLock(any());
         lockOrder.verify(mMulticastLock).acquire();
 
@@ -3716,6 +3717,73 @@ public class NsdServiceTest {
         waitForIdle();
 
         // The lock is released.
+        lockOrder.verify(mMulticastLock).release();
+    }
+
+    @Test
+    @EnableCompatChanges(ENABLE_PLATFORM_MDNS_BACKEND)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    public void testTakeMulticastLock_GranularOffload() {
+        final InOrder lockOrder = inOrder(mMulticastLock, mWifiManager);
+        final String interfaceName = "iface";
+        doReturn(PERMISSION_GRANTED).when(mContext).checkCallingOrSelfPermission(
+                REGISTER_NSD_OFFLOAD_ENGINE);
+        doReturn(interfaceName).when(mDeps).getSocketInterfaceName(any());
+
+        // A foreground client makes an advertising request.
+        mUidImportanceListener.onUidImportance(123, IMPORTANCE_FOREGROUND);
+        doReturn(123).when(mDeps).getCallingUid();
+        final NsdManager client = connectClient(mService);
+        final RegistrationListener regListener = mock(RegistrationListener.class);
+        final NsdServiceInfo regInfo = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        regInfo.setPort(12345);
+        regInfo.setNetwork(null);
+        client.registerService(regInfo, NsdManager.PROTOCOL_DNS_SD, Runnable::run, regListener);
+
+        // When a Wi-Fi network is used, the lock is taken.
+        final Network wifiNetwork = new Network(456);
+        final MdnsInterfaceSocket wifiSocket = mock(MdnsInterfaceSocket.class);
+        mHandler.post(() -> mSocketRequestMonitor.onSocketRequestFulfilled(
+                wifiNetwork, wifiSocket, new int[]{TRANSPORT_WIFI}));
+        waitForIdle();
+        lockOrder.verify(mWifiManager).createMulticastLock(any());
+        lockOrder.verify(mMulticastLock).acquire();
+
+        // Register an offload engine with only advertising offload (Reply).
+        final OffloadEngine offloadEngine = mock(OffloadEngine.class);
+        client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_REPLY,
+                OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngine);
+        waitForIdle();
+
+        // The lock is released because the request is only advertising.
+        lockOrder.verify(mMulticastLock).release();
+
+        // Unregister the offload engine.
+        client.unregisterOffloadEngine(offloadEngine);
+        waitForIdle();
+
+        // The lock is taken again.
+        lockOrder.verify(mMulticastLock).acquire();
+
+        // Now the client also starts discovery.
+        final NsdManager.DiscoveryListener discListener = mock(NsdManager.DiscoveryListener.class);
+        client.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discListener);
+
+        // Re-register the offload engine with only advertising offload (reply).
+        client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_REPLY,
+                OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngine);
+        waitForIdle();
+
+        // The lock is NOT released because discovery needs query offload.
+        lockOrder.verify(mMulticastLock, never()).release();
+
+        // Update offload engine to also support query offload.
+        client.unregisterOffloadEngine(offloadEngine);
+        client.registerOffloadEngine(interfaceName, OFFLOAD_TYPE_REPLY | OFFLOAD_TYPE_QUERY,
+                OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK, Runnable::run, offloadEngine);
+        waitForIdle();
+
+        // The lock is now released.
         lockOrder.verify(mMulticastLock).release();
     }
 
