@@ -712,6 +712,38 @@ public class Struct {
         return parse(clazz, buf);
     }
 
+    /**
+     * Parse raw data from ByteBuffer and set the fields of this Struct instance.
+     * The fields of this Struct instance must be mutable (non-final).
+     */
+    public void parseFrom(final ByteBuffer buf) {
+        final FieldInfo[] foundFields = getClassFieldInfo(this.getClass());
+        if (!allFieldsFinal(foundFields, false /* immutable */)) {
+            throw new IllegalArgumentException("parseFrom requires all fields to be mutable");
+        }
+        try {
+            for (FieldInfo fi : foundFields) {
+                // TODO: investigate using VarHandle instead of Field to improve performance.
+                fi.field.set(this, getFieldValue(buf, fi));
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalArgumentException("Fail to set field", e);
+        } catch (BufferUnderflowException e) {
+            throw new IllegalArgumentException("Fail to read raw data from ByteBuffer", e);
+        }
+    }
+
+    /**
+     * Parse raw data from byte array and set the fields of this Struct instance.
+     * The fields of this Struct instance must be mutable (non-final).
+     * This assumes the raw data has the same byte order as the native order.
+     */
+    public void parseFrom(final byte[] bytes) {
+        final ByteBuffer buf = ByteBuffer.wrap(bytes);
+        buf.order(ByteOrder.nativeOrder());
+        parseFrom(buf);
+    }
+
     private static int getSizeInternal(final FieldInfo[] fieldInfos) {
         int size = 0;
         for (FieldInfo fi : fieldInfos) {
