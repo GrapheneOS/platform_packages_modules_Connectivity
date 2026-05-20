@@ -153,6 +153,7 @@ import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.MacAddress;
 import android.net.Network;
+import android.net.NetworkAgent;
 import android.net.NetworkCapabilities;
 import android.net.RouteInfo;
 import android.net.TetherStatesParcel;
@@ -220,6 +221,7 @@ import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.MiscAsserts;
 import com.android.testutils.com.android.testutils.SetFeatureFlagsRule;
+import com.android.testutils.com.android.testutils.SetFeatureFlagsRule.FeatureFlag;
 import com.android.tethering.mainline.beta.Flags;
 
 import org.junit.After;
@@ -237,6 +239,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -296,6 +299,7 @@ public class TetheringTest {
     private static final int TETHER_USB_RNDIS_NCM_FUNCTIONS = 2;
 
     private static final int DHCPSERVER_START_TIMEOUT_MS = 1000;
+    private static final int NETWORK_AGENT_VERIFY_TIMEOUT_MS = 1000;
 
     private static final Network[] NULL_NETWORK = new Network[] {null};
 
@@ -493,6 +497,15 @@ public class TetheringTest {
         @Override
         public boolean isFeatureNotChickenedOut(Context context, String name) {
             return mFeatureFlags.getOrDefault(name, true);
+        }
+
+        @Override
+        public NetworkAgent makeNetworkAgent(@NonNull Context context, @NonNull Looper looper,
+                @NonNull String logTag, int interfaceType, @NonNull LinkProperties lp) {
+            final NetworkAgent agent = mock(NetworkAgent.class);
+            final Network network = mock(Network.class);
+            when(agent.getNetwork()).thenReturn(network);
+            return agent;
         }
     }
 
@@ -925,6 +938,11 @@ public class TetheringTest {
 
     private void sendWifiP2pConnectionChanged(
             boolean isGroupFormed, boolean isGroupOwner, String ifname) {
+        sendWifiP2pConnectionChanged(isGroupFormed, isGroupOwner, ifname, null);
+    }
+
+    private void sendWifiP2pConnectionChanged(
+            boolean isGroupFormed, boolean isGroupOwner, String ifname, Inet4Address gateway) {
         WifiP2pGroup group = null;
         WifiP2pInfo p2pInfo = new WifiP2pInfo();
         p2pInfo.groupFormed = isGroupFormed;
@@ -939,6 +957,10 @@ public class TetheringTest {
         when(intent.getAction()).thenReturn(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION);
         when(intent.getParcelableExtra(WifiP2pManager.EXTRA_WIFI_P2P_INFO)).thenReturn(p2pInfo);
         when(intent.getParcelableExtra(WifiP2pManager.EXTRA_WIFI_P2P_GROUP)).thenReturn(group);
+        if (SdkLevel.isAtLeastC()) {
+            when(intent.getSerializableExtra(Tethering.EXTRA_WIFI_P2P_GATEWAY_IPV4_ADDRESS,
+                    Inet4Address.class)).thenReturn(gateway);
+        }
 
         mServiceContext.sendBroadcastAsUserMultiplePermissions(intent, UserHandle.ALL,
                 P2P_RECEIVER_PERMISSIONS_FOR_BROADCAST);
@@ -3166,6 +3188,53 @@ public class TetheringTest {
         // Asking for the last error after the per-interface state machine
         // has been reaped yields an unknown interface error.
         assertEquals(TETHER_ERROR_UNKNOWN_IFACE, mTethering.getLastErrorForTest(TEST_P2P_IFNAME));
+    }
+
+    @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
+    @Test
+    public void testWifiP2pExternalGatewayIgnoredAtStartup() throws Exception {
+        assumeTrue(SdkLevel.isAtLeastC());
+        initTetheringOnTestThread();
+        final Inet4Address gateway = (Inet4Address) InetAddress.getByName("192.168.49.1");
+
+        sendWifiP2pConnectionChanged(true, true, TEST_P2P_IFNAME, gateway);
+
+        final ArgumentCaptor<LinkProperties> lpCaptor = ArgumentCaptor.forClass(
+                LinkProperties.class);
+        verify(mIpServerDependencies, timeout(NETWORK_AGENT_VERIFY_TIMEOUT_MS).atLeastOnce())
+                .makeNetworkAgent(any(), any(), anyString(), anyInt(), lpCaptor.capture());
+        assertFalse(lpCaptor.getValue().hasIpv4DefaultRoute());
+    }
+
+    @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
+    @Test
+    public void testWifiP2pDynamicExternalGateway() throws Exception {
+        assumeTrue(SdkLevel.isAtLeastC());
+        initTetheringOnTestThread();
+
+        final ArgumentCaptor<LinkProperties> lpCaptor = ArgumentCaptor.forClass(
+                LinkProperties.class);
+
+        // 1. Initial connection without external gateway (no default route)
+        sendWifiP2pConnectionChanged(true, true, TEST_P2P_IFNAME, null);
+        verify(mIpServerDependencies, timeout(NETWORK_AGENT_VERIFY_TIMEOUT_MS).times(1))
+                .makeNetworkAgent(any(), any(), anyString(), anyInt(), lpCaptor.capture());
+        assertFalse(lpCaptor.getValue().hasIpv4DefaultRoute());
+        reset(mIpServerDependencies);
+
+        // 2. Dynamic broadcast update with external gateway (with default route)
+        final Inet4Address gateway = (Inet4Address) InetAddress.getByName("192.168.49.1");
+        sendWifiP2pConnectionChanged(true, true, TEST_P2P_IFNAME, gateway);
+        verify(mIpServerDependencies, timeout(NETWORK_AGENT_VERIFY_TIMEOUT_MS).times(1))
+                .makeNetworkAgent(any(), any(), anyString(), anyInt(), lpCaptor.capture());
+        assertTrue(lpCaptor.getValue().hasIpv4DefaultRoute());
+        reset(mIpServerDependencies);
+
+        // 3. Dynamic broadcast update unsetting external gateway (no default route)
+        sendWifiP2pConnectionChanged(true, true, TEST_P2P_IFNAME, null);
+        verify(mIpServerDependencies, timeout(NETWORK_AGENT_VERIFY_TIMEOUT_MS).times(1))
+                .makeNetworkAgent(any(), any(), anyString(), anyInt(), lpCaptor.capture());
+        assertFalse(lpCaptor.getValue().hasIpv4DefaultRoute());
     }
 
     private void workingWifiP2pGroupClient(
