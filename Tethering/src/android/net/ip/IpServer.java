@@ -17,6 +17,7 @@
 package android.net.ip;
 
 import static android.net.INetd.LOCAL_NET_ID;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED;
@@ -270,15 +271,19 @@ public class IpServer extends SyncStateMachine {
                     .addCapability(NET_CAPABILITY_NOT_CONGESTED)
                     .addCapability(NET_CAPABILITY_NOT_SUSPENDED)
                     .addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
-                    .addCapability(NET_CAPABILITY_LOCAL_NETWORK)
                     .addTransportType(getTransportTypeForTetherableType(interfaceType));
             // LINT.ThenChange(../../../../../service/src/com/android/metrics/SatisfiedByLocalNetworkMetrics.java)
+            final NetworkScore.Builder scoreBuilder = new NetworkScore.Builder();
+            if (lp.hasIpv4DefaultRoute()) {
+                builder.addCapability(NET_CAPABILITY_INTERNET);
+            } else {
+                builder.addCapability(NET_CAPABILITY_LOCAL_NETWORK);
+                scoreBuilder.setKeepConnectedReason(KEEP_CONNECTED_LOCAL_NETWORK);
+            }
             final NetworkCapabilities caps = builder.build();
             final NetworkAgentConfig nac = new NetworkAgentConfig.Builder().build();
             return new NetworkAgent(context, looper, logTag, caps, lp,
-                    new NetworkScore.Builder()
-                            .setKeepConnectedReason(KEEP_CONNECTED_LOCAL_NETWORK)
-                            .build(), nac, null /* provider */) {
+                    scoreBuilder.build(), nac, null /* provider */) {
             };
         }
     }
@@ -332,6 +337,7 @@ public class IpServer extends SyncStateMachine {
     // request from PrivateAddressCoordinator to restart tethering.
     public static final int CMD_NOTIFY_PREFIX_CONFLICT      = BASE_IPSERVER + 12;
     public static final int CMD_SERVICE_FAILED_TO_START     = BASE_IPSERVER + 13;
+    public static final int CMD_SET_AGENT_EXTERNAL_GATEWAY  = BASE_IPSERVER + 14;
 
     private final State mInitialState;
     private final State mLocalHotspotState;
@@ -410,6 +416,7 @@ public class IpServer extends SyncStateMachine {
     // This will be null if the TetheredState is not entered or feature not supported.
     // This will be only accessed from the IpServer handler thread.
     private NetworkAgent mTetheringAgent;
+    private Inet4Address mExternalIpv4Gateway;
 
     private static boolean everRegistered(@NonNull NetworkAgent agent) {
         return agent.getNetwork() != null;
@@ -564,6 +571,11 @@ public class IpServer extends SyncStateMachine {
      */
     public void unwanted() {
         processMessage(CMD_TETHER_UNREQUESTED);
+    }
+
+    /** Set external gateway for NetworkAgent. */
+    public void setNetworkAgentExternalGateway(@Nullable Inet4Address gateway) {
+        processMessage(CMD_SET_AGENT_EXTERNAL_GATEWAY, gateway);
     }
 
     /** Process message in sync state machine. */
@@ -1262,14 +1274,28 @@ public class IpServer extends SyncStateMachine {
         }
 
         @SuppressLint("NewApi")
+        private void registerNetworkAgent() {
+            mTetheringAgent = mDeps.makeNetworkAgent(mContext, Looper.myLooper(), TAG,
+                    mInterfaceType, mLinkProperties);
+            // Entering CONNECTING state, the ConnectivityService will create the
+            // native network.
+            mTetheringAgent.register();
+        }
+
+        @SuppressLint("NewApi")
         private void startServingInterface() {
+            // TODO: ideally, creating the NetworkAgent would be done just before registering it,
+            // at the end of the method. There are two problems with this:
+            // 1. NetworkAgent setup is asynchronous and races with tethering setup, but BPF
+            //    offload will not work if BpfCoordinator#addInterfaceForward is called before CS
+            //    calls maybeModifyQdiscClsact. Keeping agent registration at the beginning of
+            //    the method gives CS more time to win the race.
+            // 2. Failures in startIpv6() can return early without causing tethering setup to
+            //    fail. If agent registration were moved after startIpv6(), then a failure in
+            //    startIpv6 would cause the agent not to be created at all.
             if (mSupportTetheringAndP2pGoLocalAgent) {
                 try {
-                    mTetheringAgent = mDeps.makeNetworkAgent(mContext, Looper.myLooper(), TAG,
-                            mInterfaceType, mLinkProperties);
-                    // Entering CONNECTING state, the ConnectivityService will create the
-                    // native network.
-                    mTetheringAgent.register();
+                    registerNetworkAgent();
                 } catch (RuntimeException e) {
                     mLog.e("Error Creating Local Network", e);
                     // If an exception occurs during the creation or registration of the
@@ -1312,7 +1338,7 @@ public class IpServer extends SyncStateMachine {
                 return;
             }
 
-            if (mTetheringAgent != null && everRegistered(mTetheringAgent)) {
+            if (mTetheringAgent != null) {
                 mTetheringAgent.sendLinkProperties(mLinkProperties);
                 // Mark it connected to notify the applications for
                 // the network availability.
@@ -1350,6 +1376,8 @@ public class IpServer extends SyncStateMachine {
                 mTetheringAgent.unregister();
                 mTetheringAgent = null;
             }
+
+            mExternalIpv4Gateway = null;
 
             resetLinkProperties();
 
@@ -1398,10 +1426,55 @@ public class IpServer extends SyncStateMachine {
                     mLog.e("start serving fail, error: " + message.arg1);
                     transitionTo(mInitialState);
                     break;
+                case CMD_SET_AGENT_EXTERNAL_GATEWAY:
+                    handleSetAgentExternalGateway((Inet4Address) message.obj);
+                    break;
                 default:
                     return false;
             }
             return true;
+        }
+
+        private RouteInfo makeIpv4DefaultRoute(Inet4Address gateway) {
+            return new RouteInfo(new IpPrefix("0.0.0.0/0"), gateway, mIfaceName, RTN_UNICAST);
+        }
+
+        private void reconnectNetworkAgent() {
+            if (mTetheringAgent != null && everRegistered(mTetheringAgent)) {
+                mTetheringAgent.unregister();
+                registerNetworkAgent();
+                mTetheringAgent.markConnected();
+            }
+        }
+
+        @SuppressLint("NewApi")
+        private void handleSetAgentExternalGateway(@Nullable final Inet4Address newGateway) {
+            if (!mSupportTetheringAndP2pGoLocalAgent || mTetheringRequest == null
+                    || mTetheringRequest.getConnectivityScope() != CONNECTIVITY_SCOPE_LOCAL
+                    || mTetheringRequest.getTetheringType() != TETHERING_WIFI_P2P) {
+                return;
+            }
+
+            final Inet4Address oldGateway = mExternalIpv4Gateway;
+            if (Objects.equals(oldGateway, newGateway)) {
+                return;
+            }
+            // IpServer selectively adds/removes individual link addresses and routes
+            // during an active serving session (e.g., on IPv6 updates or DHCP prefix
+            // requests) rather than wiping or rebuilding mLinkProperties. Therefore, the
+            // default route added here will safely persist across normal updates until
+            // explicitly removed or the serving state exits.
+            if (oldGateway != null) {
+                mLinkProperties.removeRoute(makeIpv4DefaultRoute(oldGateway));
+                mLinkProperties.removeDnsServer(oldGateway);
+            }
+            mExternalIpv4Gateway = newGateway;
+            if (newGateway != null) {
+                mLinkProperties.addRoute(makeIpv4DefaultRoute(newGateway));
+                mLinkProperties.addDnsServer(newGateway);
+            }
+            reconnectNetworkAgent();
+            sendLinkProperties();
         }
 
         private void handleNewPrefixRequest(@NonNull final IpPrefix currentPrefix) {

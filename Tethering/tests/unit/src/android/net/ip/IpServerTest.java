@@ -18,6 +18,7 @@ package android.net.ip;
 
 import static android.net.INetd.IF_STATE_DOWN;
 import static android.net.INetd.IF_STATE_UP;
+import static android.net.InetAddresses.parseNumericAddress;
 import static android.net.RouteInfo.RTN_UNICAST;
 import static android.net.TetheringManager.CONNECTIVITY_SCOPE_GLOBAL;
 import static android.net.TetheringManager.CONNECTIVITY_SCOPE_LOCAL;
@@ -71,7 +72,6 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.net.INetd;
-import android.net.InetAddresses;
 import android.net.InterfaceConfigurationParcel;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
@@ -938,7 +938,7 @@ public class IpServerTest {
         linkProp.setInterfaceName(iface);
         linkProp.addLinkAddress(new LinkAddress("2001:db8::1/64"));
         linkProp.addRoute(new RouteInfo(new IpPrefix("::/0"), null, iface, RTN_UNICAST));
-        final InetAddress dns = InetAddresses.parseNumericAddress("2001:4860:4860::8888");
+        final InetAddress dns = parseNumericAddress("2001:4860:4860::8888");
         linkProp.addDnsServer(dns);
 
         return linkProp;
@@ -1031,8 +1031,13 @@ public class IpServerTest {
     }
 
     private TetheringRequest createMockTetheringRequest(int connectivityScope) {
+        return createMockTetheringRequest(connectivityScope, TETHERING_WIFI);
+    }
+
+    private TetheringRequest createMockTetheringRequest(int connectivityScope, int tetheringType) {
         TetheringRequest request = mock(TetheringRequest.class);
         when(request.getConnectivityScope()).thenReturn(connectivityScope);
+        when(request.getTetheringType()).thenReturn(tetheringType);
         return request;
     }
 
@@ -1307,6 +1312,87 @@ public class IpServerTest {
         dispatchCommand(IpServer.CMD_TETHER_UNREQUESTED);
         inOrder.verify(mNetworkAgent).unregister();
         inOrder.verify(mNetd, never()).networkDestroy(anyInt());
+    }
+
+    @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
+    @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @Test
+    public void testSetNetworkAgentExternalGateway() throws Exception {
+        initStateMachine(TETHERING_WIFI_P2P);
+
+        final InOrder inOrder = inOrder(mDependencies, mNetworkAgent, mCallback);
+        dispatchCommand(IpServer.CMD_TETHER_REQUESTED, STATE_TETHERED,
+                0, createMockTetheringRequest(CONNECTIVITY_SCOPE_LOCAL, TETHERING_WIFI_P2P));
+
+        inOrder.verify(mDependencies).makeNetworkAgent(any(), any(), anyString(), anyInt(), any());
+        inOrder.verify(mNetworkAgent).register();
+
+        final ArgumentCaptor<LinkProperties> lpCaptor =
+                ArgumentCaptor.forClass(LinkProperties.class);
+        inOrder.verify(mNetworkAgent).sendLinkProperties(lpCaptor.capture());
+        final RouteInfo expectedIpv4Route = new RouteInfo(PrefixUtils.asIpPrefix(mTestAddress),
+                null, IFACE_NAME, RouteInfo.RTN_UNICAST);
+        assertRoutes(List.of(expectedIpv4Route), lpCaptor.getValue().getRoutes());
+        assertTrue(lpCaptor.getValue().getDnsServers().isEmpty());
+
+        inOrder.verify(mNetworkAgent).markConnected();
+
+        // Set external gateway
+        final Inet4Address gateway = (Inet4Address) parseNumericAddress("192.168.49.1");
+        final RouteInfo expectedDefaultRoute = new RouteInfo(new IpPrefix("0.0.0.0/0"),
+                gateway, IFACE_NAME, RouteInfo.RTN_UNICAST);
+        setExternalGatewayAndVerifyNetworkAgentRecreated(inOrder, gateway, true /* isInternet */,
+                List.of(expectedIpv4Route, expectedDefaultRoute));
+
+        // Unchanged external gateway (same address)
+        mIpServer.setNetworkAgentExternalGateway(gateway);
+        mLooper.dispatchAll();
+        inOrder.verifyNoMoreInteractions();
+
+        // Unset external gateway
+        setExternalGatewayAndVerifyNetworkAgentRecreated(inOrder, null, false /* isInternet */,
+                List.of(expectedIpv4Route));
+    }
+
+    @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
+    @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @Test
+    public void testSetNetworkAgentExternalGateway_GlobalScope() throws Exception {
+        initStateMachine(TETHERING_WIFI);
+
+        dispatchCommand(IpServer.CMD_TETHER_REQUESTED, STATE_TETHERED,
+                0, createMockTetheringRequest(CONNECTIVITY_SCOPE_GLOBAL));
+
+        verify(mDependencies).makeNetworkAgent(any(), any(), anyString(), anyInt(), any());
+
+        // Set external gateway should be ignored in global scope
+        final Inet4Address gateway = (Inet4Address) parseNumericAddress("192.168.49.1");
+        mIpServer.setNetworkAgentExternalGateway(gateway);
+        mLooper.dispatchAll();
+
+        verify(mDependencies, times(1)).makeNetworkAgent(any(), any(), anyString(),
+                anyInt(), any());
+    }
+
+    private void setExternalGatewayAndVerifyNetworkAgentRecreated(InOrder inOrder,
+            Inet4Address gateway, boolean expectedInternet,
+            List<RouteInfo> expectedRoutes) {
+        mIpServer.setNetworkAgentExternalGateway(gateway);
+        mLooper.dispatchAll();
+
+        final ArgumentCaptor<LinkProperties> lpCaptor =
+                ArgumentCaptor.forClass(LinkProperties.class);
+        inOrder.verify(mNetworkAgent).unregister();
+        inOrder.verify(mDependencies).makeNetworkAgent(any(), any(), anyString(), anyInt(),
+                lpCaptor.capture());
+        inOrder.verify(mNetworkAgent).register();
+        inOrder.verify(mNetworkAgent).markConnected();
+
+        assertRoutes(expectedRoutes, lpCaptor.getValue().getRoutes());
+        final List<InetAddress> expectedDns = gateway == null ? List.of() : List.of(gateway);
+        assertEquals(expectedDns, lpCaptor.getValue().getDnsServers());
+        assertEquals(expectedInternet, lpCaptor.getValue().hasIpv4DefaultRoute());
+        inOrder.verify(mCallback).updateLinkProperties(eq(mIpServer), any());
     }
 
     private void assertRoutes(List<RouteInfo> expectedRoutes, List<RouteInfo> actualRoutes) {
