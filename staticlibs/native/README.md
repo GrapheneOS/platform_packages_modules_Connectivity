@@ -17,7 +17,7 @@ This is the guideline to provide JNI library shared with modules:
 
 When you want to use JNI library from frameworks/lib/net:
 
-* Each module includes the java library (e.g. net-utils-device-common-bpf) and applies its jarjar
+* Each module includes the java library (e.g. net-utils-device-common-struct) and applies its jarjar
   rules after build.
 
 * Each module creates a native library in their directory, which statically links against the

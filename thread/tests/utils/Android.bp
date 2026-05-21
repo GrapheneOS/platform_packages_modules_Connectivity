@@ -25,7 +25,6 @@ java_library {
     static_libs: [
         "compatibility-device-util-axt",
         "net-tests-utils",
-        "net-utils-device-common-bpf",
         "net-utils-device-common-struct-base",
     ],
     srcs: [
