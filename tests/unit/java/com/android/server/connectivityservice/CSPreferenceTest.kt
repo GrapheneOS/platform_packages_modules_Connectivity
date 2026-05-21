@@ -55,6 +55,7 @@ import com.android.testutils.TestableNetworkOfferCallback.Event.Needed
 import com.android.testutils.TestableNetworkOfferCallback.Event.Unneeded
 import com.android.testutils.postAndWait
 import com.android.testutils.runAsShell
+import java.util.Collections.emptyList
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -66,7 +67,6 @@ import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.never
-import java.util.Collections.emptyList
 
 const val UID1 = 184
 const val UID2 = 10184
@@ -152,7 +152,8 @@ class CSPreferenceTest : CSTest() {
     private fun <K, V> Map<K, V>.eachValue(what: (V) -> Unit) = forEach { what(it.value) }
 
     private fun updateAppOptInDefaultNetworkPolicies(
-            policies: List<AppOptInDefaultNetworkPolicy>) =
+            policies: List<AppOptInDefaultNetworkPolicy>
+    ) =
             csHandler.postAndWait {
                 deps.appOptInDefaultNetworkPoliciesUpdate.accept(policies)
             }
@@ -168,7 +169,8 @@ class CSPreferenceTest : CSTest() {
         // Now file the preference and make sure no callbacks are sent.
         val policies = listOf(
                 AppOptInDefaultNetworkPolicy(POLICY_SATELLITE_ROLE_SMS, setOf(SMSUID)),
-                AppOptInDefaultNetworkPolicy(POLICY_SATELLITE_OPT_IN, setOf(UID1, UID2)))
+                AppOptInDefaultNetworkPolicy(POLICY_SATELLITE_OPT_IN, setOf(UID1, UID2))
+        )
         updateAppOptInDefaultNetworkPolicies(policies)
         callbacks.eachValue { it.assertNoCallback() }
 
@@ -418,6 +420,10 @@ class CSPreferenceTest : CSTest() {
     // Netd#setNetworkAllowlist was implemented in U.
     @Test @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun testPreferenceWithUnregisterAfterReplacement() {
+        // Ensure ConnectivityService is idle after startup to avoid it
+        // accessing userManager.isManagedProfile while it's being mocked.
+        waitForIdle()
+
         val netdCalls = inOrder(netd)
         val user = UserHandle.getUserHandleForUid(Process.myUid())
         doReturn(true).`when`(userManager).isManagedProfile(user.identifier)
