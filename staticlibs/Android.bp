@@ -69,41 +69,6 @@ filegroup {
     ],
 }
 
-// The net-utils-device-common-bpf library requires the callers to contain
-// net-utils-device-common-struct-base.
-java_library {
-    name: "net-utils-device-common-bpf",
-    srcs: [
-        "device/com/android/net/module/util/BpfBitmap.java",
-        "device/com/android/net/module/util/BpfDump.java",
-        "device/com/android/net/module/util/BpfMap.java",
-        "device/com/android/net/module/util/BpfUtils.java",
-        "device/com/android/net/module/util/IBpfMap.java",
-        "device/com/android/net/module/util/JniUtil.java",
-        "device/com/android/net/module/util/SingleWriterBpfMap.java",
-        "device/com/android/net/module/util/TcUtils.java",
-    ],
-    sdk_version: "module_current",
-    min_sdk_version: "apex_inherit",
-    visibility: [
-        "//packages/modules/Connectivity:__subpackages__",
-        "//packages/modules/NetworkStack:__subpackages__",
-    ],
-    libs: [
-        "androidx.annotation_annotation",
-        "framework-connectivity.stubs.module_lib",
-        "net-utils-device-common-struct-base",
-    ],
-    apex_available: [
-        "com.android.tethering",
-        "//apex_available:platform",
-    ],
-    lint: {
-        strict_updatability_linting: true,
-        error_checks: ["NewApi"],
-    },
-}
-
 java_library {
     name: "net-utils-device-common-struct-base",
     srcs: [

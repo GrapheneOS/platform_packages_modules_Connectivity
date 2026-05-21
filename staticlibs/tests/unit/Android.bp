@@ -23,7 +23,6 @@ android_library {
         "net-tests-utils",
         "net-utils-framework-common",
         "net-utils-device-common-async",
-        "net-utils-device-common-bpf",
         "net-utils-device-common-ip",
         "net-utils-device-common-struct-base",
         "net-utils-device-common-wear",
