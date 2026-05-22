@@ -17,6 +17,12 @@
 package android.net.ip;
 
 import static android.net.INetd.LOCAL_NET_ID;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED;
 import static android.net.RouteInfo.RTN_UNICAST;
 import static android.net.TetheringManager.CONNECTIVITY_SCOPE_GLOBAL;
 import static android.net.TetheringManager.CONNECTIVITY_SCOPE_LOCAL;
@@ -58,10 +64,12 @@ import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.MacAddress;
 import android.net.NetworkAgent;
+import android.net.NetworkAgentConfig;
+import android.net.NetworkCapabilities;
+import android.net.NetworkScore;
 import android.net.RouteInfo;
 import android.net.TetheredClient;
 import android.net.TetheringManager.TetheringRequest;
-import android.net.connectivity.ConnectivityInternalApiUtil;
 import android.net.dhcp.DhcpLeaseParcelable;
 import android.net.dhcp.DhcpServerCallbacks;
 import android.net.dhcp.DhcpServingParamsParcel;
@@ -247,14 +255,31 @@ public class IpServer extends SyncStateMachine {
             return connectivityServiceModifyQdiscClsact();
         }
 
+        private static final int KEEP_CONNECTED_LOCAL_NETWORK = 3;
+
         /** Create a NetworkAgent instance to be used by IpServer. */
         @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-        @SuppressLint("NewApi")
+        @SuppressLint({"NewApi", "WrongConstant"})
         public NetworkAgent makeNetworkAgent(
                 @NonNull Context context, @NonNull Looper looper, @NonNull String logTag,
                 int interfaceType, @NonNull LinkProperties lp) {
-            return ConnectivityInternalApiUtil.buildTetheringNetworkAgent(
-                    context, looper, logTag, getTransportTypeForTetherableType(interfaceType), lp);
+            // LINT.IfChange
+            final NetworkCapabilities.Builder builder = new NetworkCapabilities.Builder()
+                    .addCapability(NET_CAPABILITY_NOT_METERED)
+                    .addCapability(NET_CAPABILITY_NOT_ROAMING)
+                    .addCapability(NET_CAPABILITY_NOT_CONGESTED)
+                    .addCapability(NET_CAPABILITY_NOT_SUSPENDED)
+                    .addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
+                    .addCapability(NET_CAPABILITY_LOCAL_NETWORK)
+                    .addTransportType(getTransportTypeForTetherableType(interfaceType));
+            // LINT.ThenChange(../../../../../service/src/com/android/metrics/SatisfiedByLocalNetworkMetrics.java)
+            final NetworkCapabilities caps = builder.build();
+            final NetworkAgentConfig nac = new NetworkAgentConfig.Builder().build();
+            return new NetworkAgent(context, looper, logTag, caps, lp,
+                    new NetworkScore.Builder()
+                            .setKeepConnectedReason(KEEP_CONNECTED_LOCAL_NETWORK)
+                            .build(), nac, null /* provider */) {
+            };
         }
     }
 
