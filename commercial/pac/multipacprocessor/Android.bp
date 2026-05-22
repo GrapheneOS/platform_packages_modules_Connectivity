@@ -21,7 +21,7 @@ package {
 
 android_app {
     name: "MultiPacProcessor",
-    certificate: "platform",
+    certificate: ":com.android.multipacprocessor.certificate",
     sdk_version: "module_current",
     min_sdk_version: "31",
     updatable: true,
@@ -65,4 +65,9 @@ android_library {
     },
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
     apex_available: ["com.android.tethering"],
+}
+
+android_app_certificate {
+    name: "com.android.multipacprocessor.certificate",
+    certificate: "certs/com.android.multipacprocessor",
 }
