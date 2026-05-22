@@ -228,7 +228,7 @@ public class MdnsServiceCache {
         }
         final CachedService cachedService = findMatchedCachedService(cachedServices, serviceName);
         return cachedService != null && !(excludeExpiredServices && cachedService.mServiceExpired)
-                ? new MdnsResponse(cachedService.mService) : null;
+                ? new MdnsResponse.Builder(cachedService.mService).build() : null;
     }
 
     static void insertServiceAndSortList(
