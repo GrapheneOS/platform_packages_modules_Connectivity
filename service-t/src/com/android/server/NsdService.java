@@ -2869,6 +2869,10 @@ public class NsdService extends INsdManager.Stub {
                 // Thus, check compat change against the system UID is needed.
                 // If this check is not performed, MdnsSocketProvider may fail to learn
                 // local network agent events via network callbacks.
+                // TODO: this check appears to be identical to just SdkLevel.isAtLeastC(), because
+                // the isCompatChangeEnabledForSystem is only @EnabledAfter(BAKLAVA) and the
+                // system_server target SDK only advanced past 37 in 26Q2 (compat flags do not
+                // advance when SDK_INT_FULL advances, only when SDK_INT advances).
                 .setUseNetworkCallbackForLocalNetworksEnabled(
                         mDeps.isSupportTetheringAndP2pGoLocalAgent(mContext)
                                 && mDeps.isAconfigFlagEnabled(
@@ -3013,12 +3017,24 @@ public class NsdService extends INsdManager.Stub {
             //    downstream interfaces.
             // b. IpServer(true), NsdService(false): NsdService learns downstream events from
             //    the tethering callback, so nothing breaks.
-            return SdkLevel.isAtLeastV()
-                    && (SdkUtil.isAtLeast25Q4()
+            if (!SdkLevel.isAtLeastV()) return false;
+
+            // b/481903390: temporarily disable this feature on Honor devices because it breaks
+            // their P2P Internet connection sharing feature. Continue to leave it enabled on 26Q2
+            // for ecosystem consistency:
+            // - 26Q2 is the first yearly release that has the feature enabled everywhere
+            // - Disabling this behaviour in 26Q2 would have app compat implications:
+            //   - Apps targeting SDK 37 will see these networks in callbacks
+            //   - CTS would fail TetheringWifiP2pTest#testWifiP2pGoNetworkAgent_networkCallbacks
+            if ("HONOR".equals(Build.MANUFACTURER) && !SdkLevel.isAtLeastC()) {
+                return false;
+            }
+
+            return SdkUtil.isAtLeast25Q4()
                     ? isTetheringFeatureNotChickenedOut(context,
                             TETHERING_AND_P2P_GO_LOCAL_AGENT)
                     : isAconfigFlagEnabled(com.android.tethering.mainline.beta.Flags
-                            .FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT));
+                            .FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT);
         }
 
         /** Get whether a feature config is enabled. */
