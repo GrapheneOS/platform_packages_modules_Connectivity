@@ -258,6 +258,26 @@ public class IpServer extends SyncStateMachine {
         }
     }
 
+    private boolean shouldEnableTetheringAndP2pGoLocalAgent() {
+        if (!SdkLevel.isAtLeastV()) return false;
+
+        // b/481903390: temporarily disable this feature on Honor devices because it breaks
+        // their P2P Internet connection sharing feature. Continue to leave it enabled on 26Q2
+        // for ecosystem consistency:
+        // - 26Q2 is the first yearly release that has the feature enabled everywhere
+        // - Disabling this behaviour in 26Q2 would have app compat implications:
+        //   - Apps targeting SDK 37 will see these networks in callbacks
+        //   - CTS would fail TetheringWifiP2pTest#testWifiP2pGoNetworkAgent_networkCallbacks
+        if ("HONOR".equals(Build.MANUFACTURER) && !SdkLevel.isAtLeastC()) {
+            return false;
+        }
+
+        return SdkUtil.isAtLeast25Q4()
+                ? mDeps.isTetheringFeatureNotChickenedOut(mContext,
+                        TETHERING_AND_P2P_GO_LOCAL_AGENT)
+                : mDeps.isTetheringAndP2pGoLocalAgentBetaFlagEnabled();
+    }
+
     // request from the user that it wants to tether
     public static final int CMD_TETHER_REQUESTED            = BASE_IPSERVER + 1;
     // request from the user that it wants to untether
@@ -410,11 +430,7 @@ public class IpServer extends SyncStateMachine {
         // For 25Q4+, it is enabled by default with a kill switch to prevent impacting
         // existing devices if issues arise. For older V+ devices, rollout is controlled
         // by a mainline beta flag.
-        mSupportTetheringAndP2pGoLocalAgent = SdkLevel.isAtLeastV()
-                && (SdkUtil.isAtLeast25Q4()
-                ? mDeps.isTetheringFeatureNotChickenedOut(mContext,
-                        TETHERING_AND_P2P_GO_LOCAL_AGENT)
-                : mDeps.isTetheringAndP2pGoLocalAgentBetaFlagEnabled());
+        mSupportTetheringAndP2pGoLocalAgent = shouldEnableTetheringAndP2pGoLocalAgent();
 
         // For post 25Q2 releases always use *RouteParcel methods. For 25Q2 or lower, decide based
         // on kill-switch
