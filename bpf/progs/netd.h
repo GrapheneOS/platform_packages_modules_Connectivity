@@ -148,8 +148,10 @@ typedef struct {
     LnpCache lnp_cache;
     L4SStorage l4s;
     LoopbackCache loopback_cache;
+    uint64_t tcp_syn_sent_timestamp_ns;
+    uint64_t tcp_connect_duration_ns;
 } SkStorageValue;
-STRUCT_SIZE(SkStorageValue, 8 + 4 + 4 + 4 + 4 + 8 + 40 + 32 + 32); // 136
+STRUCT_SIZE(SkStorageValue, 8 + 4 + 4 + 4 + 4 + 8 + 40 + 32 + 32 + 8 + 8); // 152
 
 enum LoopbackAccessResult : uint32_t {
   LOOPBACK_ACCESS_ALLOWED = 0,
@@ -162,6 +164,16 @@ typedef struct {
   enum LoopbackAccessResult result;
 } LoopbackAccessEvent;
 STRUCT_SIZE(LoopbackAccessEvent, 4 + 4 + 4);
+
+typedef struct {
+    uint32_t uid;
+    struct in6_addr daddr;
+    uint32_t latencyMs;
+    uint32_t ret;
+    uint16_t netId;
+    uint16_t port;
+} TcpConnectEvent;
+STRUCT_SIZE(TcpConnectEvent, 4 + 16 + 4 + 4 + 2 + 2); // 32
 
 #define STATS_MAP_SIZE 5000
 #define CONFIGURATION_MAP_SIZE 2
