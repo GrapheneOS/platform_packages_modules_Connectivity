@@ -1,0 +1,2 @@
+# This name is hardcoded in AndroidManfiest.xml
+com\.android\.networkstack\.tethering\.TetheringService(\$.+)?

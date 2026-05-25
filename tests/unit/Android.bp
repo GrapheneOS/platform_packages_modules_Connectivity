@@ -18,6 +18,13 @@ enable_frameworks_net_tests = true
 // Placeholder
 // This is a placeholder comment to minimize merge conflicts, as enable_frameworks_net_tests
 // may have different values depending on the branch
+
+filegroup {
+    name: "net-tests-jarjar-excludes",
+    srcs: ["jarjar-excludes.txt"],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 // Placeholder
 
 java_defaults {

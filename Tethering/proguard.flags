@@ -2,7 +2,7 @@
 -keepclasseswithmembers,includedescriptorclasses class * { native <methods>; }
 
 # Keep class's integer static field for MessageUtils to parsing their name.
--keepclassmembers class com.android.server.**,android.net.**,com.android.networkstack.** {
+-keepclassmembers class android.net.tethering.com.android.server.**,android.net.tethering.android.net.**,android.net.tethering.com.android.networkstack.** {
     static final % POLICY_*;
     static final % NOTIFY_TYPE_*;
     static final % TRANSPORT_*;
@@ -12,15 +12,15 @@
 
 # Ensure runtime-visible field annotations are kept when using R8 full mode.
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
--keep interface com.android.networkstack.tethering.util.Struct$Field {
+-keep interface android.net.tethering.com.android.net.module.util.Struct$Field {
     *;
 }
--keepclassmembers public class * extends com.android.networkstack.tethering.util.Struct {
+-keepclassmembers public class * extends android.net.tethering.com.android.net.module.util.Struct {
     *;
 }
 
 # The lite proto runtime uses reflection to access fields based on the names in
 # the schema, keep all the fields.
--keepclassmembers class * extends com.android.networkstack.tethering.protobuf.MessageLite {
+-keepclassmembers class * extends android.net.tethering.com.google.protobuf.MessageLite {
     <fields>;
 }

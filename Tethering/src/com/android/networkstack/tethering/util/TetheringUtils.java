@@ -36,7 +36,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import com.android.net.module.util.JniUtil;
 import com.android.net.module.util.bpf.TetherStatsValue;
 
 import java.io.FileDescriptor;
@@ -59,9 +58,8 @@ public class TetheringUtils {
         (byte) 0xff, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
     };
 
-    /** The name should be com_android_networkstack_tethering_util_jni. */
     public static String getTetheringJniLibraryName() {
-        return JniUtil.getJniLibraryName(TetheringUtils.class.getPackage());
+        return "android_net_tethering_com_android_net_module_util_jni";
     }
 
     /**

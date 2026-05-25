@@ -23,9 +23,9 @@ public final class JniUtil {
     /**
      * The method to find jni library accroding to the giving package name.
      *
-     * The jni library name would be packageName + _jni.so. E.g.
-     * com_android_networkstack_tethering_util_jni for tethering,
-     * com_android_connectivity_util_jni for connectivity.
+     * The jni library name would be jarjar packageName + _jni.so. E.g.
+     * android_net_tethering_com_android_networkstack_tethering_util_jni for tethering,
+     * android_net_connectivity_com_android_connectivity_util_jni for connectivity.
      */
     public static String getJniLibraryName(final Package pkg) {
         final String libPrefix = pkg.getName().replaceAll("\\.", "_");
@@ -37,7 +37,7 @@ public final class JniUtil {
      * The method to find jni library accroding to the giving class name.
      *
      * The jni library name would be packageName + _jni_ + className .so. E.g.
-     * com_android_networkstack_tethering_util_jni_CommonConnectivityJni
+     * android_net_tethering_com_android_networkstack_tethering_util_jni_CommonConnectivityJni
      * for tethering.
      * android_net_connectivity_com_android_net_module_util_jni_CommonConnectivityJni
      * for connectivity,

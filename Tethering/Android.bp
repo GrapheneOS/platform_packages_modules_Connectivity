@@ -107,7 +107,7 @@ android_library {
 
 // Due to b/143733063, APK can't access a jni lib that is in APEX (but not in the APK).
 cc_library {
-    name: "libcom_android_networkstack_tethering_util_jni",
+    name: "libandroid_net_tethering_com_android_net_module_util_jni",
     sdk_version: "current",
     apex_available: ["com.android.tethering"],
     min_sdk_version: "31",
@@ -152,7 +152,7 @@ java_defaults {
     name: "TetheringAppDefaults",
     privileged: true,
     jni_libs: [
-        "libcom_android_networkstack_tethering_util_jni",
+        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
     resource_dirs: [
         "res",
@@ -169,10 +169,39 @@ java_defaults {
     libs: [
         "framework-tethering.impl",
     ],
-    jarjar_rules: "jarjar-rules.txt",
+    jarjar_rules: ":TetheringJarJarRules",
     optimize: {
         proguard_flags_files: ["proguard.flags"],
     },
+}
+
+java_genrule {
+    name: "TetheringJarJarRules",
+    defaults: ["jarjar-rules-combine-defaults"],
+    srcs: [
+        ":TetheringJarJarRulesIntermediate",
+        ":framework-connectivity-jarjar-rules",
+    ],
+    out: ["TetheringJarJarRules.txt"],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
+java_genrule {
+    name: "TetheringJarJarRulesIntermediate",
+    tool_files: [
+        ":TetheringApiStableLib{.jar}",
+        "jarjar-excludes.txt",
+    ],
+    tools: [
+        "jarjar-rules-generator",
+    ],
+    out: ["TetheringJarJarRulesIntermediate.txt"],
+    cmd: "$(location jarjar-rules-generator) " +
+        "$(location :TetheringApiStableLib{.jar}) " +
+        "--prefix android.net.tethering " +
+        "--excludes $(location jarjar-excludes.txt) " +
+        "--output $(out)",
+    visibility: ["//visibility:private"],
 }
 
 // Updatable tethering packaged for finalized API
