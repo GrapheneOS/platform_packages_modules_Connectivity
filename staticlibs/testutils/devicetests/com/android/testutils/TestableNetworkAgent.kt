@@ -174,7 +174,8 @@ open class TestableNetworkAgent(
                     // To avoid race condition between socket connection succeeding and interface
                     // returning a non-empty address list. Verify that interface returns a non-empty
                     // list, before trying the socket connection.
-                    if (NetworkInterface.getByName(ifaceName).interfaceAddresses.isEmpty()) {
+                    val iface = NetworkInterface.getByName(ifaceName)
+                    if (iface == null || iface.interfaceAddresses.isEmpty()) {
                         return@assertEventuallyTrue false
                     }
 
