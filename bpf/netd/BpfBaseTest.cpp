@@ -49,7 +49,7 @@ using android::base::unique_fd;
 
 #define REQUIRE_KERNEL_6_1                                                                         \
     do {                                                                                           \
-        if (!!isAtLeastKernelVersion(6, 1)) GTEST_SKIP() << "Test requires kernel 6.1+";           \
+        if (!isAtLeastKernelVersion(6, 1)) GTEST_SKIP() << "Test requires kernel 6.1+";            \
     } while (0)
 
 #define EXPECT_BETWEEN(lower, x, upper)                                                            \
