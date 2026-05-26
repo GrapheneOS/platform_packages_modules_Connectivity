@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -107,20 +106,6 @@ public class MdnsResponse {
         return existing >= 0 && recordsAreSame(record, records.get(existing));
     }
 
-    /**
-     * Adds a pointer record.
-     *
-     * @return <code>true</code> if the record was added, or <code>false</code> if a matching
-     * pointer record is already present in the response with the same TTL.
-     */
-    public synchronized boolean addPointerRecord(MdnsPointerRecord pointerRecord) {
-        if (!DnsUtils.equalsDnsLabelIgnoreDnsCase(serviceName, pointerRecord.getPointer())) {
-            throw new IllegalArgumentException(
-                    "Pointer records for different service names cannot be added");
-        }
-        return addOrReplaceRecord(pointerRecord, pointerRecords);
-    }
-
     /** Gets the pointer records. */
     public synchronized List<MdnsPointerRecord> getPointerRecords() {
         // Returns a shallow copy.
@@ -129,20 +114,6 @@ public class MdnsResponse {
 
     public synchronized boolean hasPointerRecords() {
         return !pointerRecords.isEmpty();
-    }
-
-    @VisibleForTesting
-    synchronized void clearPointerRecords() {
-        pointerRecords.clear();
-    }
-
-    public synchronized boolean hasSubtypes() {
-        for (MdnsPointerRecord pointerRecord : pointerRecords) {
-            if (pointerRecord.hasSubtype()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Nullable
@@ -161,30 +132,6 @@ public class MdnsResponse {
         return subtypes;
     }
 
-    @VisibleForTesting
-    public synchronized void removeSubtypes() {
-        Iterator<MdnsPointerRecord> iter = pointerRecords.iterator();
-        while (iter.hasNext()) {
-            MdnsPointerRecord pointerRecord = iter.next();
-            if (pointerRecord.hasSubtype()) {
-                iter.remove();
-            }
-        }
-    }
-
-    /** Sets the service record. */
-    public synchronized boolean setServiceRecord(MdnsServiceRecord serviceRecord) {
-        boolean isSame = recordsAreSame(this.serviceRecord, serviceRecord);
-        if (this.serviceRecord != null) {
-            records.remove(this.serviceRecord);
-        }
-        this.serviceRecord = serviceRecord;
-        if (this.serviceRecord != null) {
-            records.add(this.serviceRecord);
-        }
-        return !isSame;
-    }
-
     /** Gets the service record. */
     public synchronized MdnsServiceRecord getServiceRecord() {
         return serviceRecord;
@@ -194,19 +141,6 @@ public class MdnsResponse {
         return serviceRecord != null;
     }
 
-    /** Sets the text record. */
-    public synchronized boolean setTextRecord(MdnsTextRecord textRecord) {
-        boolean isSame = recordsAreSame(this.textRecord, textRecord);
-        if (this.textRecord != null) {
-            records.remove(this.textRecord);
-        }
-        this.textRecord = textRecord;
-        if (this.textRecord != null) {
-            records.add(this.textRecord);
-        }
-        return !isSame;
-    }
-
     /** Gets the text record. */
     public synchronized MdnsTextRecord getTextRecord() {
         return textRecord;
@@ -214,12 +148,6 @@ public class MdnsResponse {
 
     public synchronized boolean hasTextRecord() {
         return textRecord != null;
-    }
-
-    /** Add the IPv4 address record. */
-    public synchronized boolean addInet4AddressRecord(
-            @NonNull MdnsInetAddressRecord newInet4AddressRecord) {
-        return addOrReplaceRecord(newInet4AddressRecord, inet4AddressRecords);
     }
 
     /** Gets the IPv4 address records. */
@@ -237,20 +165,6 @@ public class MdnsResponse {
     /** Check whether response has IPv4 address record */
     public synchronized boolean hasInet4AddressRecord() {
         return !inet4AddressRecords.isEmpty();
-    }
-
-    /** Clear all IPv4 address records */
-    synchronized void clearInet4AddressRecords() {
-        for (MdnsInetAddressRecord record : inet4AddressRecords) {
-            records.remove(record);
-        }
-        inet4AddressRecords.clear();
-    }
-
-    /** Sets the IPv6 address records. */
-    public synchronized boolean addInet6AddressRecord(
-            @NonNull MdnsInetAddressRecord newInet6AddressRecord) {
-        return addOrReplaceRecord(newInet6AddressRecord, inet6AddressRecords);
     }
 
     /**
@@ -285,14 +199,6 @@ public class MdnsResponse {
         return !inet6AddressRecords.isEmpty();
     }
 
-    /** Clear all IPv6 address records */
-    synchronized void clearInet6AddressRecords() {
-        for (MdnsInetAddressRecord record : inet6AddressRecords) {
-            records.remove(record);
-        }
-        inet6AddressRecords.clear();
-    }
-
     /** Gets all of the records. */
     public synchronized List<MdnsRecord> getRecords() {
         return new LinkedList<>(records);
@@ -303,35 +209,7 @@ public class MdnsResponse {
         return records.size();
     }
 
-    /**
-     * Drop address records if they are for a hostname that does not match the service record.
-     *
-     * @return True if the records were dropped.
-     */
-    public synchronized boolean dropUnmatchedAddressRecords() {
-        if (this.serviceRecord == null) return false;
-        boolean dropAddressRecords = false;
 
-        for (MdnsInetAddressRecord inetAddressRecord : getInet4AddressRecords()) {
-            if (!DnsUtils.equalsDnsLabelIgnoreDnsCase(
-                    this.serviceRecord.getServiceHost(), inetAddressRecord.getName())) {
-                dropAddressRecords = true;
-            }
-        }
-        for (MdnsInetAddressRecord inetAddressRecord : getInet6AddressRecords()) {
-            if (!DnsUtils.equalsDnsLabelIgnoreDnsCase(
-                    this.serviceRecord.getServiceHost(), inetAddressRecord.getName())) {
-                dropAddressRecords = true;
-            }
-        }
-
-        if (dropAddressRecords) {
-            clearInet4AddressRecords();
-            clearInet6AddressRecords();
-            return true;
-        }
-        return false;
-    }
 
     /**
      * Tests if the response is complete. A response is considered complete if it contains SRV,
@@ -447,5 +325,146 @@ public class MdnsResponse {
                 + ", network: " + network
                 + ", lastUpdateTime: " + Instant.now().minusMillis(
                         SystemClock.elapsedRealtime() - lastUpdateTime);
+    }
+
+    /** A builder for {@link MdnsResponse}. */
+    public static class Builder {
+        private final MdnsResponse mResponse;
+
+        /** Construct a new Builder. */
+        public Builder(long now, @NonNull String[] serviceName, int interfaceIndex,
+                @Nullable Network network) {
+            mResponse = new MdnsResponse(now, serviceName, interfaceIndex, network);
+        }
+
+        /** Construct a new Builder from an existing response. */
+        public Builder(@NonNull MdnsResponse base) {
+            mResponse = new MdnsResponse(base);
+        }
+
+        /**
+         * Adds a pointer record.
+         *
+         * @return <code>true</code> if the record was added, or <code>false</code> if a matching
+         * pointer record is already present in the response with the same TTL.
+         */
+        public boolean addPointerRecord(MdnsPointerRecord pointerRecord) {
+            if (!DnsUtils.equalsDnsLabelIgnoreDnsCase(
+                    mResponse.serviceName, pointerRecord.getPointer())) {
+                throw new IllegalArgumentException(
+                        "Pointer records for different service names cannot be added");
+            }
+            return mResponse.addOrReplaceRecord(pointerRecord, mResponse.pointerRecords);
+        }
+
+        /** Clear all pointer records. */
+        @VisibleForTesting
+        public void clearPointerRecords() {
+            mResponse.pointerRecords.clear();
+        }
+
+        /** Sets the service record. */
+        public boolean setServiceRecord(MdnsServiceRecord serviceRecord) {
+            boolean isSame = mResponse.recordsAreSame(mResponse.serviceRecord, serviceRecord);
+            if (mResponse.serviceRecord != null) {
+                mResponse.records.remove(mResponse.serviceRecord);
+            }
+            mResponse.serviceRecord = serviceRecord;
+            if (mResponse.serviceRecord != null) {
+                mResponse.records.add(mResponse.serviceRecord);
+            }
+            return !isSame;
+        }
+
+        /** Sets the text record. */
+        public boolean setTextRecord(MdnsTextRecord textRecord) {
+            boolean isSame = mResponse.recordsAreSame(mResponse.textRecord, textRecord);
+            if (mResponse.textRecord != null) {
+                mResponse.records.remove(mResponse.textRecord);
+            }
+            mResponse.textRecord = textRecord;
+            if (mResponse.textRecord != null) {
+                mResponse.records.add(mResponse.textRecord);
+            }
+            return !isSame;
+        }
+
+        /** Add the IPv4 address record. */
+        public boolean addInet4AddressRecord(@NonNull MdnsInetAddressRecord newInet4AddressRecord) {
+            return mResponse.addOrReplaceRecord(
+                    newInet4AddressRecord, mResponse.inet4AddressRecords);
+        }
+
+        /** Clear all IPv4 address records */
+        public void clearInet4AddressRecords() {
+            for (MdnsInetAddressRecord record : mResponse.inet4AddressRecords) {
+                mResponse.records.remove(record);
+            }
+            mResponse.inet4AddressRecords.clear();
+        }
+
+        /** Sets the IPv6 address records. */
+        public boolean addInet6AddressRecord(@NonNull MdnsInetAddressRecord newInet6AddressRecord) {
+            return mResponse.addOrReplaceRecord(
+                    newInet6AddressRecord, mResponse.inet6AddressRecords);
+        }
+
+        /** Clear all IPv6 address records */
+        public void clearInet6AddressRecords() {
+            for (MdnsInetAddressRecord record : mResponse.inet6AddressRecords) {
+                mResponse.records.remove(record);
+            }
+            mResponse.inet6AddressRecords.clear();
+        }
+
+        /**
+         * Drop address records if they are for a hostname that does not match the service record.
+         *
+         * @return True if the records were dropped.
+         */
+        public boolean dropUnmatchedAddressRecords() {
+            if (mResponse.serviceRecord == null) return false;
+            boolean dropAddressRecords = false;
+
+            for (MdnsInetAddressRecord inetAddressRecord : mResponse.getInet4AddressRecords()) {
+                if (!DnsUtils.equalsDnsLabelIgnoreDnsCase(
+                        mResponse.serviceRecord.getServiceHost(), inetAddressRecord.getName())) {
+                    dropAddressRecords = true;
+                }
+            }
+            for (MdnsInetAddressRecord inetAddressRecord : mResponse.getInet6AddressRecords()) {
+                if (!DnsUtils.equalsDnsLabelIgnoreDnsCase(
+                        mResponse.serviceRecord.getServiceHost(), inetAddressRecord.getName())) {
+                    dropAddressRecords = true;
+                }
+            }
+
+            if (dropAddressRecords) {
+                clearInet4AddressRecords();
+                clearInet6AddressRecords();
+                return true;
+            }
+            return false;
+        }
+
+        /** Get the service name. */
+        public String[] getServiceName() {
+            return mResponse.getServiceName();
+        }
+
+        /** Get the service record. */
+        public MdnsServiceRecord getServiceRecord() {
+            return mResponse.getServiceRecord();
+        }
+
+        /** Get the number of records. */
+        public int getNumRecords() {
+            return mResponse.getNumRecords();
+        }
+
+        /** Build the MdnsResponse instance. */
+        public MdnsResponse build() {
+            return mResponse;
+        }
     }
 }

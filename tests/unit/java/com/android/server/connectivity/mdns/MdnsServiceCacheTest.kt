@@ -616,7 +616,7 @@ class MdnsServiceCacheTest {
                 serviceTypeArray,
                 serviceInstanceName
         )
-        val response = MdnsResponse(
+        val builder = MdnsResponse.Builder(
                 0 /* now */,
                 serviceNameArray,
                 socketKey.interfaceIndex,
@@ -631,7 +631,7 @@ class MdnsServiceCacheTest {
                 ttlTime /* ttlMillis */,
                 serviceNameArray
         )
-        response.addPointerRecord(pointerRecord)
+        builder.addPointerRecord(pointerRecord)
 
         // Set SRV record.
         val serviceRecord = MdnsServiceRecord(
@@ -644,7 +644,7 @@ class MdnsServiceCacheTest {
                 12345 /* port */,
                 arrayOf("hostname")
         )
-        response.serviceRecord = serviceRecord
-        return response
+        builder.setServiceRecord(serviceRecord)
+        return builder.build()
     }
 }
