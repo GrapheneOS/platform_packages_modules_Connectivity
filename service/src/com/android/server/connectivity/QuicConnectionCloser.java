@@ -22,12 +22,22 @@ import static android.system.OsConstants.SO_SNDTIMEO;
 
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_LOST_ACCESS;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_REGISTRATION_FAILED;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_REGISTRATION_SUCCESS;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SEND_PAYLOAD_FAILED;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SKIPPED_NETWORK_GONE;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SKIPPED_SOCKET_GONE;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SKIPPED_SOURCE_ADDR_GONE;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY_FAILED;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_UNREGISTRATION_SUCCESS;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_UNREGISTRATION_FAILED;
 
 import android.annotation.NonNull;
 import android.annotation.TargetApi;
 import android.net.Network;
 import android.net.NetworkUtils;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.ParcelFileDescriptor;
@@ -277,7 +287,13 @@ public class QuicConnectionCloser {
 
         Log.d(TAG, "Close QUIC socket for " + info + ", destroySocket=" + destroySocket);
         final NetworkAgentInfo nai = getNetworkAgentInfoForNetId(info.netId);
-        if (nai == null) return false; // The network has gone away already
+        if (nai == null) {
+            // The network has gone away already
+            mDeps.writeStats(
+                    info.uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SKIPPED_NETWORK_GONE);
+            return false;
+        }
 
         final boolean isLoopbackConnection = info.dst.getAddress().isLoopbackAddress();
         final boolean lpContainsSourceAddress =
@@ -285,6 +301,9 @@ public class QuicConnectionCloser {
         if (!isLoopbackConnection && !lpContainsSourceAddress) {
             // The device should not send a packet with an unused source address.
             // Loopback connections are closed exceptionally to simplify device local testing.
+            mDeps.writeStats(
+                    info.uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SKIPPED_SOURCE_ADDR_GONE);
             return false;
         }
 
@@ -295,9 +314,15 @@ public class QuicConnectionCloser {
                 if (e instanceof ErrnoException && ((ErrnoException) e).errno == ENOENT) {
                     // This can happen if the socket is already closed, but unregister message is
                     // not processed yet.
+                    mDeps.writeStats(
+                            info.uid,
+                            CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SKIPPED_SOCKET_GONE);
                     return false;
                 }
                 Log.e(TAG, "Failed to destroy QUIC socket for " + info + ": " + e);
+                mDeps.writeStats(
+                        info.uid,
+                        CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY_FAILED);
                 return false;
             }
         }
@@ -307,6 +332,9 @@ public class QuicConnectionCloser {
         } catch (ErrnoException | IOException e) {
             Log.e(TAG, "Failed to send registered QUIC connection close payload for "
                     + info + ": " + e);
+            mDeps.writeStats(
+                    info.uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SEND_PAYLOAD_FAILED);
             return false;
         }
         return true;
@@ -350,9 +378,15 @@ public class QuicConnectionCloser {
             Log.e(TAG, "Failed to register QUIC connection close information."
                     + " number of registered information exceeded "
                     + MAX_REGISTERED_QUIC_CONNECTION_CLOSE_INFO);
+            mDeps.writeStats(
+                    info.uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_REGISTRATION_FAILED);
             return;
         }
         mRegisteredQuicConnectionCloseInfos.put(info.cookie, info);
+        mDeps.writeStats(
+                info.uid,
+                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_REGISTRATION_SUCCESS);
     }
 
     // TODO: Use OsConstants.SO_MARK once this API is available
@@ -384,6 +418,9 @@ public class QuicConnectionCloser {
             mHandler.post(() -> handleRegisterQuicConnectionCloseInfo(info));
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to register QUIC connection close information", e);
+            mDeps.writeStats(
+                    uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_REGISTRATION_FAILED);
         } finally {
             // |pfd| must remain open until the message is posted to the handler thread, because
             // doing so ensures that the socket is not closed even if the app calls close().
@@ -407,7 +444,12 @@ public class QuicConnectionCloser {
     private void handleUnregisterQuicConnectionCloseInfo(final long cookie) {
         ensureRunningOnHandlerThread();
 
-        mRegisteredQuicConnectionCloseInfos.remove(cookie);
+        final QuicConnectionCloseInfo info = mRegisteredQuicConnectionCloseInfos.remove(cookie);
+        if (info != null) {
+            mDeps.writeStats(
+                    info.uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_UNREGISTRATION_SUCCESS);
+        }
     }
 
     /**
@@ -421,6 +463,9 @@ public class QuicConnectionCloser {
             mHandler.post(() -> handleUnregisterQuicConnectionCloseInfo(cookie));
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to unregister QUIC connection close information: " + e);
+            mDeps.writeStats(
+                    Binder.getCallingUid(),
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_UNREGISTRATION_FAILED);
         } finally {
             // |pfd| must be closed after posting the message to the handler thread to avoid the
             // threading issue with SkDestroyListener.
