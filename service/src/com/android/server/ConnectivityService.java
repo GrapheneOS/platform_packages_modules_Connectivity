@@ -614,6 +614,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     private final boolean mUseSatelliteReportedSuspendedAndRoaming;
     // Flag for ott network slicing enable status
     private final boolean mIsOttNetworkSlicingEnabled;
+    private final boolean mMultiProxyEnabled;
 
     /**
      * Uids ConnectivityService tracks blocked status of to send blocked status callbacks.
@@ -2308,10 +2309,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mPolicyManager = mContext.getSystemService(NetworkPolicyManager.class);
         mDnsResolver = Objects.requireNonNull(dnsresolver, "missing IDnsResolver");
 
-        boolean multiProxyEnabled =
+        mMultiProxyEnabled =
                 mDeps.isMultiProxyEnabled()
                         && mResources.get().getBoolean(R.bool.config_enable_multi_proxy_system);
-        mProxyTracker = multiProxyEnabled
+        mProxyTracker = mMultiProxyEnabled
                 ? mDeps.makeMultiProxyTracker(mContext, mHandler)
                 : mDeps.makeProxyTracker(mContext, mHandler);
 
@@ -9404,24 +9405,35 @@ public class ConnectivityService extends IConnectivityManager.Stub
         return true;
     }
 
+    private static int clearProxyChangedFlag(int flags) {
+        return flags & ~(1 << CALLBACK_PROXY_CHANGED);
+    }
+
     @Override
     public NetworkRequest requestNetwork(int asUid, NetworkCapabilities networkCapabilities,
             int reqTypeInt, Messenger messenger, int timeoutMs, final IBinder binder,
             int legacyType, int callbackFlags, @NonNull String callingPackageName,
-            @Nullable String callingAttributionTag, int declaredMethodsFlag) {
-        if (declaredMethodsFlag == 0) {
-            // This could happen if raw binder calls are used to call the previous overload of
-            // requestNetwork, as missing int arguments in a binder call end up as 0
-            // (Parcel.readInt returns 0 at the end of a parcel). Such raw calls this would be
-            // really unexpected bad behavior from the caller though.
-            // TODO: remove after verifying this does not happen. This could allow enabling the
-            // optimization for callbacks that do not override any method (right now they use
-            // DECLARED_METHODS_ALL), if it is OK to break NetworkCallbacks created using
-            // dexmaker-mockito-inline and either spy() or MockSettings.useConstructor (see
-            // comment in ConnectivityManager which sets the flag to DECLARED_METHODS_ALL).
-            Log.wtf(TAG, "requestNetwork called without declaredMethodsFlag from "
-                    + callingPackageName);
-            declaredMethodsFlag = DECLARED_METHODS_ALL;
+            @Nullable String callingAttributionTag, int declaredMethodsFlag,
+            boolean isProxyCallback) {
+        if (isProxyCallback) {
+            // For proxy callbacks, only onProxyChanged should be invoked.
+            declaredMethodsFlag = 1 << CALLBACK_PROXY_CHANGED;
+        } else {
+            declaredMethodsFlag = clearProxyChangedFlag(declaredMethodsFlag);
+            if (declaredMethodsFlag == 0) {
+                // This could happen if raw binder calls are used to call the previous overload of
+                // requestNetwork, as missing int arguments in a binder call end up as 0
+                // (Parcel.readInt returns 0 at the end of a parcel). Such raw calls this would be
+                // really unexpected bad behavior from the caller though.
+                // TODO: remove after verifying this does not happen. This could allow enabling the
+                // optimization for callbacks that do not override any method (right now they use
+                // DECLARED_METHODS_ALL), if it is OK to break NetworkCallbacks created using
+                // dexmaker-mockito-inline and either spy() or MockSettings.useConstructor (see
+                // comment in ConnectivityManager which sets the flag to DECLARED_METHODS_ALL).
+                Log.wtf(TAG, "requestNetwork called without declaredMethodsFlag from "
+                        + callingPackageName);
+                declaredMethodsFlag =  clearProxyChangedFlag(DECLARED_METHODS_ALL);
+            }
         }
         if (legacyType != TYPE_NONE && !hasNetworkStackPermission()) {
             if (isTargetSdkAtleast(Build.VERSION_CODES.M, mDeps.getCallingUid(),
@@ -9450,7 +9462,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 // calling app). This allows callers to keep track of the default network.
                 networkCapabilities = copyDefaultNetworkCapabilitiesForUid(
                         defaultNc, asUid, callingUid, callingPackageName);
-                enforceAccessPermission();
+                if (!isProxyCallback) {
+                    // The access network permission check is skipped for proxy callbacks because
+                    // they only receive Network and ProxyInfo objects. This is required for
+                    // per-network proxy support.
+                    enforceAccessPermission();
+                }
                 break;
             case TRACK_SYSTEM_DEFAULT:
                 enforceSettingsOrSetupWizardOrUseRestrictedNetworksPermission();
@@ -9861,10 +9878,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
             @NetworkCallback.Flag int callbackFlags,
             @NonNull String callingPackageName, @NonNull String callingAttributionTag,
             int declaredMethodsFlag) {
+        declaredMethodsFlag = clearProxyChangedFlag(declaredMethodsFlag);
         if (declaredMethodsFlag == 0) {
             Log.wtf(TAG, "listenForNetwork called without declaredMethodsFlag from "
                     + callingPackageName);
-            declaredMethodsFlag = DECLARED_METHODS_ALL;
+            declaredMethodsFlag  = clearProxyChangedFlag(DECLARED_METHODS_ALL);
         }
         final int callingUid = mDeps.getCallingUid();
         if (!hasWifiNetworkListenPermission(networkCapabilities)) {
@@ -16680,6 +16698,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         if (mIsOttNetworkSlicingEnabled) {
             features |= ConnectivityManager.FEATURE_OTT_NETWORK_SLICING;
+        }
+        if (mMultiProxyEnabled) {
+            features |= ConnectivityManager.FEATURE_MULTI_PROXY;
         }
         return features;
     }

@@ -5763,7 +5763,8 @@ public class ConnectivityServiceTest {
             mService.requestNetwork(Process.INVALID_UID, networkCapabilities,
                     NetworkRequest.Type.REQUEST.ordinal(), null, 0, null,
                     ConnectivityManager.TYPE_WIFI, NetworkCallback.FLAG_NONE,
-                    mContext.getPackageName(), getAttributionTag(), ~0 /* declaredMethodsFlag */);
+                    mContext.getPackageName(), getAttributionTag(), ~0 /* declaredMethodsFlag */,
+                    false /* isProxyCallback */);
         });
 
         final NetworkRequest.Builder builder =
@@ -13991,7 +13992,7 @@ public class ConnectivityServiceTest {
                     () -> mService.requestNetwork(Process.INVALID_UID, nc, reqTypeInt, null, 0,
                             null, ConnectivityManager.TYPE_NONE, NetworkCallback.FLAG_NONE,
                             mContext.getPackageName(), getAttributionTag(),
-                            ~0 /* declaredMethodsFlag */)
+                            ~0 /* declaredMethodsFlag */, false /* isProxyCallback */)
             );
         }
     }

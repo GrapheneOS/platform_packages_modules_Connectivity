@@ -18,7 +18,9 @@ package com.android.server
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.ConnectivityManager.FEATURE_MULTI_PROXY
 import android.net.IConnectivityManager
+import android.net.NetworkRequest
 import android.net.ProxyInfo
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -28,12 +30,14 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.Mockito.any
 import org.mockito.Mockito.atLeastOnce
-import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.times
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when` as whenever
 
 @RunWith(JUnit4::class)
 class ConnectivityManagerOnEarlyInitTest {
@@ -49,6 +53,7 @@ class ConnectivityManagerOnEarlyInitTest {
         System.clearProperty("http.proxyHost")
         System.clearProperty("http.proxyPort")
 
+        whenever(mockService.enabledConnectivityManagerFeatures).thenReturn(0L)
         cm = ConnectivityManager(mockContext, mockService)
     }
 
@@ -60,7 +65,7 @@ class ConnectivityManagerOnEarlyInitTest {
 
     @Test
     fun onEarlyInit_noProxy() {
-         doReturn(null).`when`(mockService).getProxyForNetwork(any())
+        whenever(mockService.getProxyForNetwork(any())).thenReturn(null)
 
         cm.onEarlyInit()
 
@@ -71,7 +76,7 @@ class ConnectivityManagerOnEarlyInitTest {
     @Test
     fun onEarlyInit_setsProxy() {
         val testProxy = ProxyInfo.buildDirectProxy("legacy.example.com", 8080)
-        doReturn(testProxy).`when`(mockService).getProxyForNetwork(any())
+        whenever(mockService.getProxyForNetwork(any())).thenReturn(testProxy)
 
         cm.onEarlyInit()
 
@@ -81,10 +86,32 @@ class ConnectivityManagerOnEarlyInitTest {
     }
 
     @Test
+    fun onEarlyInit_multiProxyEnabled() {
+        whenever(mockService.enabledConnectivityManagerFeatures).thenReturn(FEATURE_MULTI_PROXY)
+        whenever(
+            mockService.requestNetwork(
+                anyInt(), any(), anyInt(), any(), anyInt(), any(), anyInt(),
+                anyInt(), any(), any(), anyInt(), eq(true)
+            )
+        ).thenReturn(mock(NetworkRequest::class.java))
+
+        cm.onEarlyInit()
+
+        // Should NOT call getProxyForNetwork synchronously
+        verify(mockService, never()).getProxyForNetwork(any())
+
+        // Should call requestNetwork synchronously with isProxyCallback = true
+        verify(mockService).requestNetwork(
+            anyInt(), any(), anyInt(), any(), anyInt(), any(), anyInt(),
+            anyInt(), any(), any(), anyInt(), eq(true)
+        )
+    }
+
+    @Test
     fun onEarlyInit_calledTwice_throwsException() {
-         doReturn(ProxyInfo.buildDirectProxy("test.example.com", 8080))
-            .`when`(mockService)
-            .getProxyForNetwork(any())
+        whenever(mockService.getProxyForNetwork(any())).thenReturn(
+            ProxyInfo.buildDirectProxy("test.example.com", 8080)
+        )
 
         cm.onEarlyInit() // First call
 

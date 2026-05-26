@@ -1148,12 +1148,15 @@ public class ConnectivityManager {
     public static final long FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER = 1L << 1;
     /** @hide */
     public static final long FEATURE_OTT_NETWORK_SLICING = 1L << 2;
+    /** @hide */
+    public static final long FEATURE_MULTI_PROXY = 1L << 3;
 
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = "FEATURE_", value = {
             FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS,
-            FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
+            FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER,
+            FEATURE_MULTI_PROXY
     })
     public @interface ConnectivityManagerFeature {}
 
@@ -4664,7 +4667,7 @@ public class ConnectivityManager {
 
     private NetworkRequest sendRequestForNetwork(int asUid, NetworkCapabilities need,
             NetworkCallback callback, int timeoutMs, NetworkRequest.Type reqType, int legacyType,
-            CallbackHandler handler) {
+            CallbackHandler handler, boolean isProxyCallback) {
         printStackTrace();
         checkCallbackNotNull(callback);
         if (reqType != TRACK_DEFAULT && reqType != TRACK_SYSTEM_DEFAULT && need == null) {
@@ -4699,7 +4702,7 @@ public class ConnectivityManager {
                     request = mService.requestNetwork(
                             asUid, need, reqType.ordinal(), messenger, timeoutMs, binder,
                             legacyType, callbackFlags, callingPackageName,
-                            mContext.getAttributionTag(), declaredMethodsFlag);
+                            mContext.getAttributionTag(), declaredMethodsFlag, isProxyCallback);
                 }
                 if (request != null) {
                     sCallbacks.put(request, callback);
@@ -4829,6 +4832,13 @@ public class ConnectivityManager {
             }
             return (mEnabledConnectivityManagerFeatures & connectivityManagerFeature) != 0;
         }
+    }
+
+    private NetworkRequest sendRequestForNetwork(int asUid, NetworkCapabilities need,
+            NetworkCallback callback, int timeoutMs, NetworkRequest.Type reqType, int legacyType,
+            CallbackHandler handler) {
+        return sendRequestForNetwork(asUid, need, callback, timeoutMs, reqType,
+                legacyType, handler, false /* isProxyCallback */);
     }
 
     private NetworkRequest sendRequestForNetwork(NetworkCapabilities need, NetworkCallback callback,
@@ -6834,11 +6844,24 @@ public class ConnectivityManager {
         if (sEarlyInitCalled.getAndSet(true)) {
             throw new IllegalStateException("onEarlyInit can only be called once per process.");
         }
-        // Initial proxy setup
-        // TODO(476324244) This flow for setting and updating the proxy information in the app
-        // process relies on system broadcasts. Replace with a more targeted approach by leveraging
-        // NetworkCallback as a delivery mechanism.
-        updateProcessProxyConfigurationInternal();
+        if (isFeatureEnabled(FEATURE_MULTI_PROXY)) {
+            final NetworkCallback proxyUpdateCallback = new NetworkCallback() {
+                @Override
+                public void onProxyChanged(
+                        @NonNull Network network, @Nullable ProxyInfo proxyInfo) {
+                    Proxy.setHttpProxyConfiguration(proxyInfo);
+                }
+            };
+            registerProxyCallback(proxyUpdateCallback, getDefaultHandler());
+        } else {
+            updateProcessProxyConfigurationInternal();
+        }
+    }
+
+    private void registerProxyCallback(
+            @NonNull NetworkCallback callback, @NonNull CallbackHandler handler) {
+        sendRequestForNetwork(Process.INVALID_UID, null /* need */, callback, 0 /* timeoutMs */,
+                TRACK_DEFAULT, TYPE_NONE, handler, true /* isProxyCallback */);
     }
 
     /** @hide */
