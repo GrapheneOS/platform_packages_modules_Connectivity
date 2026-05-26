@@ -217,8 +217,7 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
 
                 event->uid = sks->uid;
                 event->latencyMs = sks->tcp_connect_duration_ns / 1000000ULL;
-                event->ret = 0; // Success
-                event->netId = sk->mark & 0xFFFF;
+                event->fwmark = sk->mark;
                 event->port = ntohs(sk->dst_port);
                 if (sk->family == AF_INET6) {
                     __builtin_memcpy(&event->daddr, sk->dst_ip6, sizeof(sk->dst_ip6));

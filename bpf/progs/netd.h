@@ -166,14 +166,18 @@ typedef struct {
 STRUCT_SIZE(LoopbackAccessEvent, 4 + 4 + 4);
 
 typedef struct {
-    uint32_t uid;
+    // TODO: This sockops program only reports successful connections. Evaluate using some other
+    // type of BPF program (e.g., tracepoint on sys_exit_connect, or kprobe on tcp_v6_connect) to
+    // get connect() errors. These are not present in the ConnectEvent public API or in the
+    // INetdEventCallback, but they are in the low-level INetdEventListener interface.
     struct in6_addr daddr;
+    uint32_t uid;
     uint32_t latencyMs;
-    uint32_t ret;
-    uint16_t netId;
+    uint32_t fwmark;
     uint16_t port;
+    uint8_t padding[2];
 } TcpConnectEvent;
-STRUCT_SIZE(TcpConnectEvent, 4 + 16 + 4 + 4 + 2 + 2); // 32
+STRUCT_SIZE(TcpConnectEvent, 16 + 4 + 4 + 4 + 2 + 2); // 32
 
 #define STATS_MAP_SIZE 5000
 #define CONFIGURATION_MAP_SIZE 2
