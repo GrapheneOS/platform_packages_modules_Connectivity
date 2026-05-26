@@ -20,7 +20,6 @@ import android.net.InetAddresses
 import android.net.LinkAddress
 import android.net.LinkProperties
 import android.net.Network
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -41,7 +40,6 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.InOrder
 import org.mockito.Mockito.any
-import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.anyLong
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.eq
@@ -202,40 +200,19 @@ class QuicConnectionCloserTest {
     @Test
     fun testCloseQuicConnectionByUids_reportMetrics() {
         val inOrder = inOrder(mDeps)
-        doReturn(0L).`when`(mDeps).getElapsedRealtime()
-
-        closeConnectionByUids()
-        inOrder.expectDestroyUdpSocket()
-        inOrder.expectSendQuicConnectionClosePayload()
-        inOrder.verify(
-                mDeps,
-                timeout(TIMEOUT_MS)
-        ).writeStats(
-                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_LOST_ACCESS,
-                1
-        )
 
         repeat(4) {
             closeConnectionByUids()
             inOrder.expectDestroyUdpSocket()
             inOrder.expectSendQuicConnectionClosePayload()
-        }
-
-        // No metrics are reported because the clock has not advanced.
-        inOrder.verify(mDeps, never()).writeStats(anyInt(), anyInt())
-
-        // Advance the clock.
-        doReturn(60_000L).`when`(mDeps).getElapsedRealtime()
-        closeConnectionByUids()
-        inOrder.expectDestroyUdpSocket()
-        inOrder.expectSendQuicConnectionClosePayload()
-        inOrder.verify(
+            inOrder.verify(
                 mDeps,
                 timeout(TIMEOUT_MS)
-        ).writeStats(
+            ).writeStats(
+                TEST_UID,
                 CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_LOST_ACCESS,
-                5
-        )
+            )
+        }
     }
 
     private fun getSkDestroyListenerCallback(): Consumer<InetDiagMessage> {
@@ -302,36 +279,17 @@ class QuicConnectionCloserTest {
     fun testSocketDestroy_reportMetrics() {
         val destroyListenerCallback = getSkDestroyListenerCallback()
         val inOrder = inOrder(mDeps)
-        doReturn(0L).`when`(mDeps).getElapsedRealtime()
-
-        destroySocketAndCloseConnection(destroyListenerCallback)
-        inOrder.expectSendQuicConnectionClosePayload(TIMEOUT_MS)
-        inOrder.verify(
-                mDeps,
-                timeout(TIMEOUT_MS)
-        ).writeStats(
-                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY,
-                1
-        )
 
         repeat(4) {
             destroySocketAndCloseConnection(destroyListenerCallback)
             inOrder.expectSendQuicConnectionClosePayload(TIMEOUT_MS)
-        }
-
-        // No metrics are reported because the clock has not advanced.
-        inOrder.verify(mDeps, never()).writeStats(anyInt(), anyInt())
-
-        // Advance the clock.
-        doReturn(60_000L).`when`(mDeps).getElapsedRealtime()
-        destroySocketAndCloseConnection(destroyListenerCallback)
-        inOrder.expectSendQuicConnectionClosePayload(TIMEOUT_MS)
-        inOrder.verify(
+            inOrder.verify(
                 mDeps,
                 timeout(TIMEOUT_MS)
-        ).writeStats(
-                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY,
-                5
-        )
+            ).writeStats(
+                TEST_UID,
+                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY
+            )
+        }
     }
 }
