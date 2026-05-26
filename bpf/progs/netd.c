@@ -205,31 +205,32 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
     if (!sks) return;
     switch (skops->op) {
-    case BPF_SOCK_OPS_TCP_CONNECT_CB:
-        sks->tcp_syn_sent_timestamp_ns = bpf_ktime_get_boot_ns();
-        break;
-    case BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB:
-        if (sks->tcp_syn_sent_timestamp_ns) {
-            sks->tcp_connect_duration_ns = bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
-            TcpConnectEvent *event = bpf_tcp_metrics_ringbuf_reserve();
-            if (!event) break;
+        case BPF_SOCK_OPS_TCP_CONNECT_CB:
+            sks->tcp_syn_sent_timestamp_ns = bpf_ktime_get_boot_ns();
+            break;
+        case BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB:
+            if (sks->tcp_syn_sent_timestamp_ns) {
+                sks->tcp_connect_duration_ns =
+                    bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
+                TcpConnectEvent *event = bpf_tcp_metrics_ringbuf_reserve();
+                if (!event) break;
 
-            event->uid = sks->uid;
-            event->latencyMs = sks->tcp_connect_duration_ns / 1000000ULL;
-            event->ret = 0; // Success
-            event->netId = sk->mark & 0xFFFF;
-            event->port = ntohs(sk->dst_port);
-            if (sk->family == AF_INET6) {
-                __builtin_memcpy(&event->daddr, sk->dst_ip6, sizeof(sk->dst_ip6));
-            } else {
-                event->daddr.s6_addr32[0] = 0;
-                event->daddr.s6_addr32[1] = 0;
-                event->daddr.s6_addr32[2] = htonl(0x0000ffff);
-                event->daddr.s6_addr32[3] = sk->dst_ip4;
+                event->uid = sks->uid;
+                event->latencyMs = sks->tcp_connect_duration_ns / 1000000ULL;
+                event->ret = 0; // Success
+                event->netId = sk->mark & 0xFFFF;
+                event->port = ntohs(sk->dst_port);
+                if (sk->family == AF_INET6) {
+                    __builtin_memcpy(&event->daddr, sk->dst_ip6, sizeof(sk->dst_ip6));
+                } else {
+                    event->daddr.s6_addr32[0] = 0;
+                    event->daddr.s6_addr32[1] = 0;
+                    event->daddr.s6_addr32[2] = htonl(0x0000ffff);
+                    event->daddr.s6_addr32[3] = sk->dst_ip4;
+                }
+                bpf_tcp_metrics_ringbuf_submit(event);
             }
-            bpf_tcp_metrics_ringbuf_submit(event);
-        }
-        break;
+            break;
     }
 }
 
