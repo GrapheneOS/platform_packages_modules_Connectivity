@@ -108,7 +108,7 @@ class TestNetworkStackService : Service() {
         ) {
             val nm = NetworkMonitor(this@TestNetworkStackService, cb,
                     this.network,
-                    mock(IpConnectivityLog::class.java), mock(SharedLog::class.java),
+                    mock(IpConnectivityLog::class.java), SharedLog("TestNetworkStack"),
                     mock(NetworkStackService.NetworkStackServiceManager::class.java),
                     NetworkMonitorDeps(privateDnsBypassNetwork),
                     mock(TcpSocketTracker::class.java))
