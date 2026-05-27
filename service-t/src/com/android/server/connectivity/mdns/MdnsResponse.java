@@ -106,18 +106,20 @@ public class MdnsResponse {
         return existing >= 0 && recordsAreSame(record, records.get(existing));
     }
 
+
     /** Gets the pointer records. */
-    public synchronized List<MdnsPointerRecord> getPointerRecords() {
+    public List<MdnsPointerRecord> getPointerRecords() {
         // Returns a shallow copy.
         return new LinkedList<>(pointerRecords);
     }
 
-    public synchronized boolean hasPointerRecords() {
+    /** Gets whether there are pointer records */
+    public boolean hasPointerRecords() {
         return !pointerRecords.isEmpty();
     }
 
     @Nullable
-    public synchronized List<String> getSubtypes() {
+    public List<String> getSubtypes() {
         List<String> subtypes = null;
         for (MdnsPointerRecord pointerRecord : pointerRecords) {
             String pointerRecordSubtype = pointerRecord.getSubtype();
@@ -132,40 +134,46 @@ public class MdnsResponse {
         return subtypes;
     }
 
+
     /** Gets the service record. */
-    public synchronized MdnsServiceRecord getServiceRecord() {
+    public MdnsServiceRecord getServiceRecord() {
         return serviceRecord;
     }
 
-    public synchronized boolean hasServiceRecord() {
+    /** Gets whether there is a service record */
+    public boolean hasServiceRecord() {
         return serviceRecord != null;
     }
 
+
     /** Gets the text record. */
-    public synchronized MdnsTextRecord getTextRecord() {
+    public MdnsTextRecord getTextRecord() {
         return textRecord;
     }
 
-    public synchronized boolean hasTextRecord() {
+    /** Gets whether there is a text record */
+    public boolean hasTextRecord() {
         return textRecord != null;
     }
 
+
     /** Gets the IPv4 address records. */
     @NonNull
-    public synchronized List<MdnsInetAddressRecord> getInet4AddressRecords() {
+    public List<MdnsInetAddressRecord> getInet4AddressRecords() {
         return Collections.unmodifiableList(inet4AddressRecords);
     }
 
     /** Return the first IPv4 address record or null if no record. */
     @Nullable
-    public synchronized MdnsInetAddressRecord getInet4AddressRecord() {
+    public MdnsInetAddressRecord getInet4AddressRecord() {
         return inet4AddressRecords.isEmpty() ? null : inet4AddressRecords.get(0);
     }
 
     /** Check whether response has IPv4 address record */
-    public synchronized boolean hasInet4AddressRecord() {
+    public boolean hasInet4AddressRecord() {
         return !inet4AddressRecords.isEmpty();
     }
+
 
     /**
      * Returns the index of the network interface at which this response was received. Can be set to
@@ -184,30 +192,32 @@ public class MdnsResponse {
     }
 
     /** Gets all IPv6 address records. */
-    public synchronized List<MdnsInetAddressRecord> getInet6AddressRecords() {
+    public List<MdnsInetAddressRecord> getInet6AddressRecords() {
         return Collections.unmodifiableList(inet6AddressRecords);
     }
 
     /** Return the first IPv6 address record or null if no record. */
     @Nullable
-    public synchronized MdnsInetAddressRecord getInet6AddressRecord() {
+    public MdnsInetAddressRecord getInet6AddressRecord() {
         return inet6AddressRecords.isEmpty() ? null : inet6AddressRecords.get(0);
     }
 
     /** Check whether response has IPv6 address record */
-    public synchronized boolean hasInet6AddressRecord() {
+    public boolean hasInet6AddressRecord() {
         return !inet6AddressRecords.isEmpty();
     }
 
+
     /** Gets all of the records. */
-    public synchronized List<MdnsRecord> getRecords() {
+    public List<MdnsRecord> getRecords() {
         return new LinkedList<>(records);
     }
 
     /** Gets the number of records. */
-    synchronized int getNumRecords() {
+    int getNumRecords() {
         return records.size();
     }
+
 
 
 
@@ -216,7 +226,7 @@ public class MdnsResponse {
      * TXT, and A (for IPv4) or AAAA (for IPv6) records. The service type->name mapping is always
      * known when constructing a MdnsResponse, so this may return true when there is no PTR record.
      */
-    public synchronized boolean isComplete() {
+    public boolean isComplete() {
         return (serviceRecord != null)
                 && (textRecord != null)
                 && (!inet4AddressRecords.isEmpty() || !inet6AddressRecords.isEmpty());
@@ -255,7 +265,7 @@ public class MdnsResponse {
      * Tests if this response is a goodbye message. This will be true if a service record is present
      * and any of the records have a TTL of 0.
      */
-    public synchronized boolean isGoodbye() {
+    public boolean isGoodbye() {
         if (getServiceInstanceName() != null) {
             for (MdnsRecord record : records) {
                 // Expiring PTR records with subtypes just signal a change in known supported
@@ -283,7 +293,7 @@ public class MdnsResponse {
      * @return The number of records that were written.
      * @throws IOException If an error occurred while writing (typically indicating overflow).
      */
-    public synchronized int write(MdnsPacketWriter writer, long now) throws IOException {
+    public int write(MdnsPacketWriter writer, long now) throws IOException {
         int count = 0;
         for (MdnsPointerRecord pointerRecord : pointerRecords) {
             pointerRecord.write(writer, now);
