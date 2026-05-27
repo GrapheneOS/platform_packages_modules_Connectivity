@@ -16,12 +16,21 @@
 
 package com.android.server.connectivity.proxy;
 
+import com.android.commercial.PacKey;
+
 /**
  * This class is used to notify listeners when the PAC script is downloaded and ready to be used for
  * a certain entity.
  *
  * @hide
  */
-public class MultiPacProxyInstalledListener {
-    private static final String TAG = "MultiPacProxyInstalledListener";
+public interface MultiPacProxyInstalledListener {
+    /**
+     * This method is called when the PAC script is downloaded and ready to be used for the given
+     * pacKey.
+     *
+     * @param pacKey    PAC instance identifier (PAC URL + optional network ID).
+     * @param pacScript PAC script content.
+     */
+    void onPacProxyInstalled(PacKey pacKey, String pacScript);
 }

@@ -20,6 +20,7 @@ import static android.content.pm.PackageManager.MATCH_SYSTEM_ONLY;
 
 import static com.android.net.module.util.DeviceConfigUtils.TETHERING_MODULE_NAME;
 
+import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -28,14 +29,19 @@ import android.content.pm.ResolveInfo;
 import android.net.ProxyInfo;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.RemoteException;
+import android.util.ArrayMap;
 import android.util.Log;
 
 import com.android.commercial.PacKey;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.multipacprocessor.IMultiPacService;
+import com.android.multipacprocessor.IPacProcessorStartedCallback;
 import com.android.net.module.util.HandlerUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -67,12 +73,35 @@ public class PacCoordinator {
     // and set in PacProcessor for a certain entity.
     private final MultiPacProxyInstalledListener mListener;
 
-    public PacCoordinator(
-            Context context, Handler netThreadHandler, MultiPacProxyInstalledListener listener) {
+    /**
+     * Dependencies of PacCoordinator, for injection in tests.
+     */
+    public static class Dependencies {
+        @VisibleForTesting
+        PacDownloader createPacDownloader() {
+            return new PacDownloader();
+        }
+    }
+
+    // A map that stores information about the status of a certain PAC key. An entry for a PAC
+    // script is created in this map when that script is downloaded.
+    // Strictly speaking, this is suboptimal since we may download the same PAC script multiple
+    // times (if it's requested on different networks). However, this doesn't seem to be a common
+    // use case, and we can optimize for it later.
+    private final Map<PacKey, PacData> mPacData = new ArrayMap<>();
+
+    public PacCoordinator(Context context, Handler connectivityServiceHandler,
+            MultiPacProxyInstalledListener listener) {
+        this(context, connectivityServiceHandler, listener, new Dependencies());
+    }
+
+    @VisibleForTesting
+    PacCoordinator(Context context, Handler connectivityServiceHandler,
+            MultiPacProxyInstalledListener listener, Dependencies deps) {
         mContext = context;
-        mConnectivityServiceHandler = netThreadHandler;
+        mConnectivityServiceHandler = connectivityServiceHandler;
         mListener = listener;
-        mPacDownloader = new PacDownloader();
+        mPacDownloader = deps.createPacDownloader();
     }
 
     /**
@@ -83,8 +112,15 @@ public class PacCoordinator {
     public void startServingPacScript(ProxyInfo proxy, Optional<Integer> netId) {
         ensureRunningOnHandlerThread();
         bindToMultiPacServiceIfNeeded();
-        mPacDownloader.downloadPacScript(
-                new PacKey(proxy.getPacFileUrl(), netId), this::onPacScriptDownloaded);
+
+        PacKey pacKey = new PacKey(proxy.getPacFileUrl(), netId);
+
+        if (!mPacData.containsKey(pacKey)) {
+            mPacData.put(pacKey, new PacData());
+            maybeDownloadScript(pacKey);
+        } else {
+            maybeRenotifyListener(pacKey);
+        }
     }
 
     /**
@@ -107,28 +143,18 @@ public class PacCoordinator {
      */
     private Optional<String> findMultiPacServicePackage() {
         final Intent intent = new Intent(MULTI_PAC_INTENT_ACTION);
-        final List<ResolveInfo> pkgs =
-                new ArrayList<>(
-                        mContext.getPackageManager()
-                                .queryIntentServices(intent, MATCH_SYSTEM_ONLY));
-        pkgs.removeIf(
-                pkg ->
-                        !pkg.serviceInfo.applicationInfo.sourceDir.startsWith(
-                                CONNECTIVITY_RES_PKG_DIR));
+        final List<ResolveInfo> pkgs = new ArrayList<>(
+                mContext.getPackageManager().queryIntentServices(intent, MATCH_SYSTEM_ONLY));
+        pkgs.removeIf(pkg -> !pkg.serviceInfo.applicationInfo.sourceDir.startsWith(
+                CONNECTIVITY_RES_PKG_DIR));
         if (pkgs.size() > 1) {
-            Log.wtf(
-                    TAG,
-                    String.format(
-                            "More than one package found for intent %s with service %s",
-                            MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
+            Log.wtf(TAG, String.format("More than one package found for intent %s with service %s",
+                    MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
             return Optional.empty();
         }
         if (pkgs.isEmpty()) {
-            Log.wtf(
-                    TAG,
-                    String.format(
-                            "No package found for intent %s with service %s",
-                            MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
+            Log.wtf(TAG, String.format("No package found for intent %s with service %s",
+                    MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
             return Optional.empty();
         }
 
@@ -141,42 +167,66 @@ public class PacCoordinator {
      * @param multiPacServiceIntent the intent to bind to MultiPacService.
      */
     private void startMultiPacService(Intent multiPacServiceIntent) {
-        mMultiPacServiceConnection =
-                new ServiceConnection() {
-                    @Override
-                    public void onServiceDisconnected(ComponentName component) {
-                        ensureRunningOnHandlerThread();
-                        Log.d(TAG, "MultiPacService is disconnected");
-                    }
+        mMultiPacServiceConnection = new ServiceConnection() {
+            @Override
+            public void onServiceDisconnected(ComponentName component) {
+                ensureRunningOnHandlerThread();
+                Log.d(TAG, "MultiPacService is disconnected");
+            }
 
-                    @Override
-                    public void onServiceConnected(ComponentName component, IBinder binder) {
-                        ensureRunningOnHandlerThread();
-                        Log.d(TAG, "MultiPacService is connected");
-                        mMultiPacService = IMultiPacService.Stub.asInterface(binder);
-                        if (mMultiPacService == null) {
-                            Log.e(TAG, "MultiPacService is null");
-                        }
+            @Override
+            public void onServiceConnected(ComponentName component, IBinder binder) {
+                ensureRunningOnHandlerThread();
+                Log.d(TAG, "MultiPacService is connected");
+                mMultiPacService = IMultiPacService.Stub.asInterface(binder);
+                if (mMultiPacService == null) {
+                    Log.e(TAG, "No MultiPacService binder");
+                    return;
+                }
+
+                // Start a PAC processor for all the PAC scripts that were downloaded while
+                // the service was not connected.
+                // TODO(b/502460840): verify that MultiPacService crashes are correctly handled.
+                for (Map.Entry<PacKey, PacData> entry : mPacData.entrySet()) {
+                    PacKey pacKey = entry.getKey();
+                    PacData pacDataEntry = entry.getValue();
+                    if (pacDataEntry.getState() == PacData.State.INIT
+                            || pacDataEntry.getState() == PacData.State.DOWNLOADING_SCRIPT) {
+                        // The PAC script is not downloaded yet. The PacProcessor will be
+                        // started in the event handler when the script is downloaded.
+                        continue;
                     }
-                };
-        mContext.bindService(
-                multiPacServiceIntent,
+                    try {
+                        PacProcessorStartedCallback callback = new PacProcessorStartedCallback(
+                                pacKey);
+                        mMultiPacService.startPacProcessor(pacKey, pacDataEntry.getPacScript(),
+                                callback);
+                    } catch (RemoteException e) {
+                        Log.e(TAG, "Unable to start a new PacProcessor for PAC key: "
+                                + pacKey.toString(), e);
+                    }
+                }
+            }
+        };
+        mContext.bindService(multiPacServiceIntent,
                 // BIND_NOT_FOREGOUND is required to prevent PAC script from affecting the
                 // system performance (for example, in a scenario where a script loops forever).
                 Context.BIND_AUTO_CREATE | Context.BIND_NOT_FOREGROUND,
-                mConnectivityServiceHandler::post,
-                mMultiPacServiceConnection);
+                mConnectivityServiceHandler::post, mMultiPacServiceConnection);
     }
 
     /** Binds to a MultiPacService instance (if not bound yet). */
     private void bindToMultiPacServiceIfNeeded() {
+        ensureRunningOnHandlerThread();
         if (mMultiPacServiceConnection != null) {
             // bindService was already called for MultiPacService.
             return;
         }
 
         Optional<String> multiPacPackageName = findMultiPacServicePackage();
-        if (multiPacPackageName.isEmpty()) {
+        // TODO (b/473491360): can't use isEmpty here, since it's not support in the Connectivity
+        //  module minimum API version. We can probably get rid of Optionals in general.
+        if (!multiPacPackageName.isPresent()) {
             throw new IllegalStateException("MultiPacService can't be found");
         }
 
@@ -192,6 +242,106 @@ public class PacCoordinator {
      * @param pacScript the PAC script.
      */
     private void onPacScriptDownloaded(PacKey pacKey, String pacScript) {
-        throw new UnsupportedOperationException("not implemented");
+        mConnectivityServiceHandler.post(() -> handleScriptDownloaded(pacKey, pacScript));
+    }
+
+    private class PacProcessorStartedCallback extends IPacProcessorStartedCallback.Stub {
+        private final PacKey mPacKey;
+
+        PacProcessorStartedCallback(PacKey pacKey) {
+            mPacKey = pacKey;
+        }
+
+        @Override
+        @RequiresNoPermission
+        public void onPacProcessorStarted() {
+            mConnectivityServiceHandler.post(() -> handlePacProcessorStarted(mPacKey));
+        }
+    }
+
+    private void maybeDownloadScript(PacKey pacKey) {
+        ensureRunningOnHandlerThread();
+        PacData entry = mPacData.get(pacKey);
+        if (entry == null) {
+            return;
+        }
+
+        if (entry.getState() != PacData.State.INIT) {
+            // TODO(b/502460386): there should be more states allowed when the PAC redownloads
+            // are implemented.
+            logUnexpectedState(PacData.State.INIT, entry.getState());
+            return;
+        }
+
+        // TODO(b/502460386): schedule PAC redownloads both periodically and when the
+        // download failed.
+        entry.setState(PacData.State.DOWNLOADING_SCRIPT);
+        mPacDownloader.downloadPacScript(pacKey, PacCoordinator.this::onPacScriptDownloaded);
+    }
+
+    private void handleScriptDownloaded(PacKey pacKey, String pacScript) {
+        ensureRunningOnHandlerThread();
+        PacData entry = mPacData.get(pacKey);
+        if (entry == null) {
+            return;
+        }
+        if (entry.getState() != PacData.State.DOWNLOADING_SCRIPT) {
+            logUnexpectedState(PacData.State.DOWNLOADING_SCRIPT, entry.getState());
+            return;
+        }
+
+        // Start a new PAC processor when the PAC script is downloaded.
+        entry.setPacScript(pacScript);
+        entry.setState(PacData.State.STARTING_PAC_PROCESSOR);
+
+        if (mMultiPacService == null) {
+            // A PAC processor will be started when the service connects.
+            return;
+        }
+
+        try {
+            PacProcessorStartedCallback callback = new PacProcessorStartedCallback(pacKey);
+            mMultiPacService.startPacProcessor(pacKey, entry.getPacScript(), callback);
+        } catch (RemoteException e) {
+            // TODO (b/514696356): handle PacProcessor creation crashes.
+            Log.e(TAG, "Unable to start a new PacProcessor for PAC script: "
+                    + entry.getPacScript(), e);
+        }
+    }
+
+    private void handlePacProcessorStarted(PacKey pacKey) {
+        ensureRunningOnHandlerThread();
+        PacData entry = mPacData.get(pacKey);
+        if (entry == null) {
+            return;
+        }
+
+        if (entry.getState() != PacData.State.STARTING_PAC_PROCESSOR) {
+            logUnexpectedState(PacData.State.STARTING_PAC_PROCESSOR, entry.getState());
+            return;
+        }
+
+        // Notify listeners when a PAC processor is started for the PAC script.
+        mListener.onPacProxyInstalled(pacKey, entry.getPacScript());
+        entry.setState(PacData.State.DONE);
+    }
+
+    private void maybeRenotifyListener(PacKey pacKey) {
+        ensureRunningOnHandlerThread();
+        PacData entry = mPacData.get(pacKey);
+        if (entry == null) {
+            return;
+        }
+
+        // Only renotify the listener if PAC script is ready to be used.
+        if (entry.getState() != PacData.State.DONE) {
+            return;
+        }
+
+        mListener.onPacProxyInstalled(pacKey, entry.getPacScript());
+    }
+
+    private void logUnexpectedState(PacData.State expectedState, PacData.State realState) {
+        Log.e(TAG, "Unexpected state. Expected " + expectedState + " but got " + realState);
     }
 }
