@@ -520,13 +520,12 @@ public class StructTest {
 
     @Test
     public void testInvalidClass_StaticField() {
-        // TODO: throw a better exception than NPE.
         final byte[] data = new byte[8];
-        assertThrows(NullPointerException.class,
+        assertThrows(IllegalArgumentException.class,
                 () -> Struct.parse(StructWithStaticField.class, data));
 
         StructWithStaticField s = new StructWithStaticField();
-        assertThrows(NullPointerException.class, s::writeToBytes);
+        assertThrows(IllegalArgumentException.class, s::writeToBytes);
     }
 
     public static class StructWithUnannotatedField extends Struct {

@@ -287,7 +287,10 @@ public class Struct {
     private static int getAnnotationFieldCount(final Class clazz) {
         int count = 0;
         for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
-            if (field.isAnnotationPresent(Field.class)) count++;
+            if (field.isAnnotationPresent(Field.class)
+                    && !field.isAnnotationPresent(Computed.class)) {
+                count++;
+            }
         }
         return count;
     }
@@ -632,10 +635,16 @@ public class Struct {
         // ByteBuffer. Store the fields appeared by the order() defined in the Field annotation.
         final FieldInfo[] annotationFields = new FieldInfo[getAnnotationFieldCount(clazz)];
         for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
-            if (Modifier.isStatic(field.getModifiers())) continue;
             if (field.getAnnotation(Computed.class) != null) continue;
 
             final Field annotation = field.getAnnotation(Field.class);
+            if (Modifier.isStatic(field.getModifiers())) {
+                if (annotation != null) {
+                    throw new IllegalArgumentException(
+                            "Struct @Field " + field.getName() + " must not be static");
+                }
+                continue;
+            }
             if (annotation == null) {
                 throw new IllegalArgumentException("Field " + field.getName()
                         + " is missing the " + Field.class.getSimpleName()
