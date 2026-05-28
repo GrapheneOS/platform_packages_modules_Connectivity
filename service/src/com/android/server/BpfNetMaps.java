@@ -847,7 +847,8 @@ public class BpfNetMaps {
          * @see com.android.tethering.flags.Flags#permissionMapUidMigration()
          */
         public boolean isPermissionMapUidMigrationEnabled() {
-            return com.android.tethering.flags.Flags.permissionMapUidMigration();
+            // TODO: Remove permission_map_uid_migration flag and unused code
+            return true;
         }
 
         /**
