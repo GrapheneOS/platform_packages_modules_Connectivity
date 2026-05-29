@@ -524,8 +524,7 @@ public class StructTest {
         assertThrows(IllegalArgumentException.class,
                 () -> Struct.parse(StructWithStaticField.class, data));
 
-        StructWithStaticField s = new StructWithStaticField();
-        assertThrows(IllegalArgumentException.class, s::writeToBytes);
+        assertThrows(IllegalArgumentException.class, StructWithStaticField::new);
     }
 
     public static class StructWithUnannotatedField extends Struct {
@@ -542,8 +541,7 @@ public class StructTest {
         assertThrows(IllegalArgumentException.class,
                 () -> Struct.parse(StructWithUnannotatedField.class, data));
 
-        StructWithUnannotatedField s = new StructWithUnannotatedField();
-        assertThrows(IllegalArgumentException.class, s::writeToBytes);
+        assertThrows(IllegalArgumentException.class, StructWithUnannotatedField::new);
     }
 
     @Test
