@@ -490,7 +490,6 @@ Result<void> BpfHandler::initMaps() {
     RETURN_IF_NOT_OK(mStatsMapA.init(STATS_MAP_A_PATH));
     RETURN_IF_NOT_OK(mStatsMapB.init(STATS_MAP_B_PATH));
     RETURN_IF_NOT_OK(mConfigurationMap.init(CONFIGURATION_MAP_PATH));
-    RETURN_IF_NOT_OK(mUidMigrationEnabledMap.init(UID_MIGRATION_ENABLED_MAP_PATH));
     RETURN_IF_NOT_OK(mUidPermissionChunkMap.init(UID_PERMISSION_CHUNK_MAP_PATH));
     RETURN_IF_NOT_OK(mUidPermissionMap.init(UID_PERMISSION_MAP_PATH));
     RETURN_IF_NOT_OK(mNetdPidMap.init(NETD_PID_MAP_PATH));
@@ -508,23 +507,13 @@ bool BpfHandler::hasUpdateDeviceStatsPermission(uid_t uid) {
     // This implementation is the same logic as method ActivityManager#checkComponentPermission.
     // It implies that real uid can never be same as AID_USER_OFFSET == PER_USER_RANGE == 100000
     uint32_t appId = uid % AID_USER_OFFSET;
-    uint32_t mapKey = 0;
-    auto isUidMigrationEnabled = mUidMigrationEnabledMap.readValue(mapKey);
-    if (isUidMigrationEnabled.has_value() && isUidMigrationEnabled.value()) {
-        uint32_t chunkId = uid / CHUNK_UID_COUNT;
-        uint32_t index = uid / UIDS_PER_INT64 % CHUNK_INT64_COUNT;
-        int shift = (uid % UIDS_PER_INT64 * PERMISSION_COUNT) & 63;
-        auto chunk = mUidPermissionChunkMap.readValue(chunkId);
-        if (chunk.has_value() && (chunk.value().block[index] >> shift) &
-                                     PERMISSION_BIT_UPDATE_DEVICE_STATS) {
-            return true;
-        }
-    } else {
-        auto permission = mUidPermissionMap.readValue(appId);
-        if (permission.has_value() &&
-            (permission.value() & BPF_PERMISSION_UPDATE_DEVICE_STATS)) {
-            return true;
-        }
+    uint32_t chunkId = uid / CHUNK_UID_COUNT;
+    uint32_t index = uid / UIDS_PER_INT64 % CHUNK_INT64_COUNT;
+    int shift = (uid % UIDS_PER_INT64 * PERMISSION_COUNT) & 63;
+    auto chunk = mUidPermissionChunkMap.readValue(chunkId);
+    if (chunk.has_value() && (chunk.value().block[index] >> shift) &
+                                 PERMISSION_BIT_UPDATE_DEVICE_STATS) {
+        return true;
     }
     return ((appId == AID_ROOT) || (appId == AID_SYSTEM) || (appId == AID_DNS));
 }

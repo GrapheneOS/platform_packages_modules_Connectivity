@@ -34,7 +34,6 @@ import static android.net.BpfNetMapsConstants.LOCAL_NET_UID_HOST_ALLOWLIST_MAP_P
 import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_CHECKS_ENABLED_MAP_PATH;
-import static android.net.BpfNetMapsConstants.UID_MIGRATION_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_OWNER_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_CHUNK_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_MAP_PATH;
@@ -203,7 +202,6 @@ public class BpfNetMaps {
     private static IBpfMap<S64, CookieTagMapValue> sCookieTagMap = null;
     // TODO: Add BOOL class and replace U8?
     private static IBpfMap<S32, U8> sDataSaverEnabledMap = null;
-    private static BpfBoolean sUidMigrationEnabledBpfBoolean = null;
     private static IBpfMap<IngressDiscardKey, IngressDiscardValue> sIngressDiscardMap = null;
 
     @GuardedBy("sLocalNetAccessLock")
@@ -330,14 +328,6 @@ public class BpfNetMaps {
         sDataSaverEnabledMap = dataSaverEnabledMap;
     }
 
-    /**
-     * Set uidMigrationEnabledBpfBoolean for test.
-     */
-    @VisibleForTesting
-    public static void setUidMigrationEnabledBpfBooleanForTest(
-            BpfBoolean uidMigrationEnabledBpfBoolean) {
-        sUidMigrationEnabledBpfBoolean = uidMigrationEnabledBpfBoolean;
-    }
 
     /**
      * Set loopbackAccessMetricsEnabledBpfBoolean for test.
@@ -517,15 +507,6 @@ public class BpfNetMaps {
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private static BpfBoolean getUidMigrationEnabledBpfBoolean() {
-        try {
-            return new BpfBoolean(UID_MIGRATION_ENABLED_MAP_PATH, true);
-        } catch (ErrnoException e) {
-            throw new IllegalStateException("Cannot open uid migration enabled map", e);
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static BpfBoolean getLoopbackAccessMetricsEnabledBpfBoolean() {
         try {
             return new BpfBoolean(LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH, true);
@@ -679,16 +660,6 @@ public class BpfNetMaps {
                 throw new IllegalStateException("Failed to initialize l4s_accecn_status map",
                     e);
             }
-        }
-
-        if (sUidMigrationEnabledBpfBoolean == null) {
-            sUidMigrationEnabledBpfBoolean = getUidMigrationEnabledBpfBoolean();
-        }
-
-        try {
-            sUidMigrationEnabledBpfBoolean.set(sPermissionMapUidMigrationEnabled);
-        } catch (ErrnoException e) {
-            throw new IllegalStateException("Failed to set uid migration enabled map", e);
         }
 
         // Local network permission will be supported from Android C+, update this when
@@ -2267,16 +2238,6 @@ public class BpfNetMaps {
         mDeps.writeStats(eventType, 1);
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private void dumpUidMigrationConfig(final IndentingPrintWriter pw) {
-        try {
-            final boolean enabled = sUidMigrationEnabledBpfBoolean.get();
-            pw.println("sUidMigrationEnabledBpfBoolean: " + enabled);
-        } catch (ErrnoException e) {
-            pw.println("Failed to read uid migration enabled map: " + e);
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private void dumpLocalNetNoteOpsConfig(final IndentingPrintWriter pw) {
         try {
@@ -2400,7 +2361,6 @@ public class BpfNetMaps {
                 dumpLoopbackAccessMetricsConfig(pw);
             }
             dumpDataSaverConfig(pw);
-            dumpUidMigrationConfig(pw);
             if (SdkLevel.isAtLeastB()) {
                 dumpLoopbackChecksConfig(pw);
             }

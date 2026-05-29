@@ -100,7 +100,6 @@ static const set<string> MAINLINE_FOR_T_PLUS = {
     NETD "map_netd_stats_map_A",
     NETD "map_netd_stats_map_B",
     NETD "map_netd_uid_counterset_map",
-    NETD "map_netd_uid_migration_enabled_map",
     NETD "map_netd_uid_owner_map",
     NETD "map_netd_uid_permission_chunk_map",
     NETD "map_netd_uid_permission_map",

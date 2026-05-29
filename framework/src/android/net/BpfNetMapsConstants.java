@@ -68,8 +68,6 @@ public class BpfNetMapsConstants {
             "/sys/fs/bpf/netd_shared/map_netd_local_net_uid_host_allowlist_map";
     public static final String LOCAL_NET_CACHE_GENERATION_ID_MAP_PATH =
             "/sys/fs/bpf/netd_shared/map_netd_local_net_cache_generation_id_map";
-    public static final String UID_MIGRATION_ENABLED_MAP_PATH =
-            "/sys/fs/bpf/netd_shared/map_netd_uid_migration_enabled_map";
     public static final String LOCAL_NET_NOTE_OP_ENABLED_MAP_PATH =
             "/sys/fs/bpf/netd_shared/map_netd_local_net_note_op_enabled_map";
     public static final String UID_PERMISSION_CHUNK_MAP_PATH =

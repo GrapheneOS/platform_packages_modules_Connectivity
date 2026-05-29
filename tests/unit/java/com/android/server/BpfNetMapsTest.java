@@ -254,8 +254,6 @@ public final class BpfNetMapsTest {
             new TestBpfMap<>(IngressDiscardKey.class, IngressDiscardValue.class);
     private final IBpfMap<S32, UidPermissionChunk> mUidPermissionChunkMap =
             new TestBpfMap<>(S32.class, UidPermissionChunk.class);
-    private final BpfBoolean mUidMigrationEnabledBpfBoolean =
-            new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mLocalNetNoteOpsEnabledBpfBoolean =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mL4sEnabledMap =
@@ -301,7 +299,6 @@ public final class BpfNetMapsTest {
         BpfNetMaps.setL4sEnabledMapForTest(mL4sEnabledMap);
         mDataSaverEnabledMap.updateEntry(DATA_SAVER_ENABLED_KEY, new U8(DATA_SAVER_DISABLED));
         BpfNetMaps.setIngressDiscardMapForTest(mIngressDiscardMap);
-        BpfNetMaps.setUidMigrationEnabledBpfBooleanForTest(mUidMigrationEnabledBpfBoolean);
         BpfNetMaps.setLocalNetNoteOpsEnabledBpfBooleanForTest(mLocalNetNoteOpsEnabledBpfBoolean);
         BpfNetMaps.setUidPermissionChunkMapForTest(mUidPermissionChunkMap);
         BpfNetMaps.setLoopbackAccessMetricsEnabledBpfBooleanForTest(
@@ -1925,34 +1922,6 @@ public final class BpfNetMapsTest {
     @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     public void testDumpLoopbackChecksEnabled() throws Exception {
         assertDumpContains(getDump(), "sLoopbackChecksEnabledBpfBoolean: true");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.S_V2)
-    public void testSetUidMigrationDisabled() throws Exception {
-        assertFalse(mUidMigrationEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.S_V2)
-    public void testSetUidMigrationEnabled() throws Exception {
-        assertTrue(mUidMigrationEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.S_V2)
-    public void testDumpUidMigrationMapDisabled() throws Exception {
-        assertDumpContains(getDump(), "sUidMigrationEnabledBpfBoolean: false");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.S_V2)
-    public void testDumpUidMigrationMapEnsabled() throws Exception {
-        assertDumpContains(getDump(), "sUidMigrationEnabledBpfBoolean: true");
     }
 
     @Test
