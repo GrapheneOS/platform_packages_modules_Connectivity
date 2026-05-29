@@ -510,6 +510,43 @@ public class StructTest {
                 () -> Struct.parse(PrefixMessageWithZeroLengthArray.class, buf));
     }
 
+    public static class StructWithStaticField extends Struct {
+        @Field(order = 0, type = Type.S32)
+        int intField;
+
+        @Field(order = 1, type = Type.S32)
+        static int staticIntField;
+    }
+
+    @Test
+    public void testInvalidClass_StaticField() {
+        // TODO: throw a better exception than NPE.
+        final byte[] data = new byte[8];
+        assertThrows(NullPointerException.class,
+                () -> Struct.parse(StructWithStaticField.class, data));
+
+        StructWithStaticField s = new StructWithStaticField();
+        assertThrows(NullPointerException.class, s::writeToBytes);
+    }
+
+    public static class StructWithUnannotatedField extends Struct {
+        @Field(order = 0, type = Type.S32)
+        int intField;
+
+        int unnanotatedIntField;
+    }
+
+    @Test
+    public void testInvalidClass_UnannotatedField() {
+        // TODO: throw a better exception than NPE.
+        final byte[] data = new byte[8];
+        assertThrows(IllegalArgumentException.class,
+                () -> Struct.parse(StructWithUnannotatedField.class, data));
+
+        StructWithUnannotatedField s = new StructWithUnannotatedField();
+        assertThrows(IllegalArgumentException.class, s::writeToBytes);
+    }
+
     @Test
     public void testPrefixArrayField() throws Exception {
         final PrefixMessage msg = doParsingMessageTest(OPT_PREF64, PrefixMessage.class,
