@@ -1214,21 +1214,6 @@ DEFINE_XTBPF_PROG(skfilter, denylist_xtbpf)
 
 // -----
 
-function uint8_t get_app_permissions() {
-    uint64_t gid_uid = bpf_get_current_uid_gid();
-    uint32_t uid = gid_uid & 0xFFFFFFFF;
-    /*
-     * A given app is guaranteed to have the same app ID in all the profiles
-     * in which it is installed, and install permission is granted to app
-     * for all user at install time so we only check the appId part of a
-     * request uid at run time. See UserHandle#isSameApp for detail.
-     */
-    uint32_t appId = uid % AID_USER_OFFSET; // == PER_USER_RANGE == 100000
-    uint8_t *permissions = bpf_uid_permission_map_lookup_elem(&appId);
-    // if UID not in map, then default to just INTERNET permission.
-    return permissions ? *permissions : BPF_PERMISSION_INTERNET;
-}
-
 function long inet_socket_create(struct bpf_sock* sk, const struct kver_uint kver) {
     if (isnt_root_netns(sk, kver)) return BPF_ALLOW;
 
@@ -1252,16 +1237,8 @@ function long inet_socket_create(struct bpf_sock* sk, const struct kver_uint kve
         }
     }
 
-    uint32_t mapKey = 0;
-    bool *uidMigrationEnabled = bpf_uid_migration_enabled_map_lookup_elem(&mapKey);
-    if (uidMigrationEnabled && *uidMigrationEnabled) {
-        uint32_t uid = gid_uid & 0xFFFFFFFF;
-        return (get_chunk_permissions(uid) & PERMISSION_BIT_NO_INTERNET)
-                   ? BPF_DISALLOW
-                   : BPF_ALLOW;
-    } else {
-        return (get_app_permissions() & BPF_PERMISSION_INTERNET) ? BPF_ALLOW : BPF_DISALLOW;
-    }
+    uint32_t uid = gid_uid & 0xFFFFFFFF;
+    return (get_chunk_permissions(uid) & PERMISSION_BIT_NO_INTERNET) ? BPF_DISALLOW : BPF_ALLOW;
 }
 
 DEFINE_NETD_T_BPF_PROG_KVER(cgroupsock, inet_create, 5_10)
