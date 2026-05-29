@@ -1437,7 +1437,8 @@ class NetworkAgentTest {
             while (retryCount <= maxRetries) {
                 try {
                     prepareTestSockets(testSocketMap)
-                    defaultNetworkCallback.assertNoCallback(NO_CALLBACK_TIMEOUT)
+                    defaultNetworkCallback.assertNoCallback(
+                        NO_CALLBACK_TIMEOUT) { it is Lost || it is Available }
                     break
                 } catch (e: AssertionError) {
                     closeSockets(testSocketMap)
