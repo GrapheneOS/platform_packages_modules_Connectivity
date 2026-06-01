@@ -11287,6 +11287,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
         return false;
     }
 
+    private static boolean isInvalidIpv6UnspecifiedSubnet(final IpPrefix prefix) {
+        return prefix.getAddress() instanceof Inet6Address
+                && prefix.getAddress().isAnyLocalAddress()
+                && prefix.getPrefixLength() == 64;
+    }
+
     /**
      * Adds list of prefixes(addresses) to local network access map.
      * @param iface interface name
@@ -11298,6 +11304,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (!mDeps.isAtLeastB()) return;
 
         for (IpPrefix prefix : prefixes) {
+            if (isInvalidIpv6UnspecifiedSubnet(prefix)) {
+                continue;
+            }
             // Add local dnses allow rule To BpfMap before adding the block rule for prefix
             addLocalDnsesToBpfMap(iface, prefix, lp);
             /*
@@ -11328,6 +11337,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (!mDeps.isAtLeastB()) return;
 
         for (IpPrefix prefix : prefixes) {
+            if (isInvalidIpv6UnspecifiedSubnet(prefix)) {
+                continue;
+            }
             // The reasoning for prefix length is explained in addLocalAddressesToBpfMap()
             final int prefixLengthConstant = (prefix.isIPv4() ? (32 + 96) : 32);
             mBpfNetMaps.removeLocalNetAccess(prefixLengthConstant

@@ -1104,4 +1104,19 @@ class CSLocalNetworkProtectionTest : CSTest() {
         verifyAddedToLocal(IpPrefix("10.1.2.0/24"), VPN_IFNAME)
         verifyNeverAddedToLocal(IpPrefix("10.0.0.0/8"), VPN_IFNAME)
     }
+
+    @Test
+    fun testInvalidUnspecifiedIpv6Subnet_ignored() {
+        val lp = lpWithRoutes(
+            WIFI_IFNAME,
+            listOf(
+                RouteInfo(LINK_LOCAL_PREFIX, null, WIFI_IFNAME),
+                RouteInfo(IpPrefix("::/64"), null, WIFI_IFNAME)
+            ),
+            LINK_LOCAL_ADDRESS, LinkAddress("::/64")
+        )
+        doTestExpectedLocalPrefixes(lp, LINK_LOCAL_PREFIX)
+        verifyNeverAddedToLocal(IpPrefix("::/64"))
+        verifyNeverRemovedFromLocal(IpPrefix("::/64"))
+    }
 }
