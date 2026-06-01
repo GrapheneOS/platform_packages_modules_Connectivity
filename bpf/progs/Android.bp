@@ -105,10 +105,7 @@ cc_genrule {
         "bpftool",
         "verify_btf",
     ],
-    cmd: "for f in $(in); do " +
-        " $(location bpftool) btf dump file $$f --json | $(location verify_btf) ||" +
-        " { echo \"$$f has BTF information that fails to be loaded\"; exit 1; }" +
-        " done && touch $(out)",
+    cmd: "$(location verify_btf) $(location bpftool) $(in) && touch $(out)",
     apex_available: [
         "com.android.tethering",
     ],
