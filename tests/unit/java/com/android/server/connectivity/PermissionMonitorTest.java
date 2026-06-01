@@ -32,7 +32,6 @@ import static android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED;
 import static android.content.pm.PackageInfo.REQUESTED_PERMISSION_REQUIRED;
 import static android.content.pm.PackageManager.GET_PERMISSIONS;
 import static android.content.pm.PackageManager.MATCH_ANY_USER;
-import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.net.ConnectivitySettingsManager.UIDS_ALLOWED_ON_RESTRICTED_NETWORKS;
 import static android.net.INetd.PERMISSION_INTERNET;
 import static android.net.INetd.PERMISSION_NETWORK;
@@ -96,9 +95,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -406,20 +403,9 @@ public class PermissionMonitorTest {
     private void onExternalApplicationsAvailable(String [] pkgList) {
         processOnHandlerThread(() -> mPermissionMonitor.onExternalApplicationsAvailable(pkgList));
     }
-
-    private void sendAppIdsTrafficPermission(SparseIntArray netdPermissionsAppIds) {
-        processOnHandlerThread(() ->
-                mPermissionMonitor.sendAppIdsTrafficPermission(netdPermissionsAppIds));
-    }
-
     private void sendUidsTrafficPermission(SparseIntArray netdPermissionsUids) {
         processOnHandlerThread(() ->
                 mPermissionMonitor.sendUidsTrafficPermission(netdPermissionsUids));
-    }
-
-    private void sendPackagePermissionsForAppId(int appId, int permissions) {
-        processOnHandlerThread(() ->
-                mPermissionMonitor.sendPackagePermissionsForAppId(appId, permissions));
     }
 
     private void sendPackagePermissionsForUid(int appId, int permissions) {
@@ -430,23 +416,6 @@ public class PermissionMonitorTest {
     private void addPackage(String packageName, int uid, String... permissions) throws Exception {
         buildAndMockPackageInfoWithPermissions(packageName, uid, permissions);
         onPackageAdded(packageName, uid);
-    }
-
-    private void removePackage(String packageName, int uid) {
-        final String[] oldPackages = mPackageManager.getPackagesForUid(uid);
-        // If the package isn't existed, no need to remove it.
-        if (!CollectionUtils.contains(oldPackages, packageName)) return;
-
-        // Remove the package if this uid is shared with other packages.
-        final String[] newPackages = Arrays.stream(oldPackages).filter(e -> !e.equals(packageName))
-                .toArray(String[]::new);
-        doReturn(newPackages).when(mPackageManager).getPackagesForUid(eq(uid));
-        if (isAtLeastB()) {
-            // Runtime permission checks for local net restrictions were introduced in 25Q2
-            doReturn(PERMISSION_DENIED).when(mPermissionManager).checkPermissionForPreflight(
-                    anyString(), argThat(as -> as.getUid() == uid));
-        }
-        onPackageRemoved(packageName, uid);
     }
 
     @Test
@@ -715,20 +684,11 @@ public class PermissionMonitorTest {
     }
 
     private class BpfMapMonitor {
-        private final SparseIntArray mAppIdsTrafficPermission = new SparseIntArray();
         private final SparseIntArray mUidsTrafficPermission = new SparseIntArray();
         private static final int DOES_NOT_EXIST = -2;
 
         BpfMapMonitor(BpfNetMaps mockBpfmap) throws Exception {
             // Add hook to verify and track result of trafficSetNetPerm.
-            doAnswer((InvocationOnMock invocation) -> {
-                final Object[] args = invocation.getArguments();
-                final int permission = (int) args[0];
-                for (final int appId : (int[]) args[1]) {
-                    mAppIdsTrafficPermission.put(appId, permission);
-                }
-                return null;
-            }).when(mockBpfmap).setNetPermForUids(anyInt(), any(int[].class));
             doAnswer((InvocationOnMock invocation) -> {
                 final Object[] args = invocation.getArguments();
                 final SparseIntArray permissionsUids = (SparseIntArray) args[0];
@@ -739,10 +699,6 @@ public class PermissionMonitorTest {
                 }
                 return null;
             }).when(mockBpfmap).setPermListForUids(any(SparseIntArray.class));
-        }
-
-        public void expectAppIdsTrafficPerm(int permission, Integer... appIds) {
-            expectTrafficPerm(mAppIdsTrafficPermission, permission, appIds);
         }
 
         public void expectUidsTrafficPerm(int permission, Integer... appIds) {
@@ -1304,120 +1260,13 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    public void testPackagePermissionUpdate() throws Exception {
-        // MOCK_APPID1: MOCK_PACKAGE1 only has internet permission.
-        // MOCK_APPID2: MOCK_PACKAGE2 does not have any permission.
-        // SYSTEM_APPID1: SYSTEM_PACKAGE1 has internet permission and update device stats permission
-        // SYSTEM_APPID2: SYSTEM_PACKAGE2 has only update device stats permission.
-        // The SDK sandbox APPIDs must have permissions mirroring the app
-        SparseIntArray netdPermissionsAppIds = new SparseIntArray();
-        netdPermissionsAppIds.put(MOCK_APPID1, PERMISSION_INTERNET);
-        if (hasSdkSandbox(MOCK_APPID1)) {
-            netdPermissionsAppIds.put(Process.toSdkSandboxUid(MOCK_APPID1),
-                    PERMISSION_INTERNET);
-        }
-        netdPermissionsAppIds.put(MOCK_APPID2, PERMISSION_NONE);
-        if (hasSdkSandbox(MOCK_APPID2)) {
-            netdPermissionsAppIds.put(Process.toSdkSandboxUid(MOCK_APPID2),
-                    PERMISSION_NONE);
-        }
-        netdPermissionsAppIds.put(SYSTEM_APPID1, PERMISSION_TRAFFIC_ALL);
-        netdPermissionsAppIds.put(SYSTEM_APPID2, PERMISSION_UPDATE_DEVICE_STATS);
-
-        // Send the permission information to netd, expect permission updated.
-        sendAppIdsTrafficPermission(netdPermissionsAppIds);
-
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_NONE, MOCK_APPID2);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, SYSTEM_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UPDATE_DEVICE_STATS, SYSTEM_APPID2);
-
-        // Update permission of MOCK_APPID1, expect new permission show up.
-        sendPackagePermissionsForAppId(MOCK_APPID1, PERMISSION_TRAFFIC_ALL);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        // Change permissions of SYSTEM_APPID2, expect new permission show up and old permission
-        // revoked.
-        sendPackagePermissionsForAppId(SYSTEM_APPID2, PERMISSION_INTERNET);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, SYSTEM_APPID2);
-
-        // Revoke permission from SYSTEM_APPID1, expect no permission stored.
-        sendPackagePermissionsForAppId(SYSTEM_APPID1, PERMISSION_NONE);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_NONE, SYSTEM_APPID1);
-    }
-
-    @Test
-    public void testPackageInstall() throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        addPackage(MOCK_PACKAGE2, MOCK_UID12, INTERNET);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID2);
-    }
-
-    @Test
-    public void testPackageInstallSharedUid() throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        // Install another package with the same uid and no permissions should not cause the appId
-        // to lose permissions.
-        addPackage(MOCK_PACKAGE2, MOCK_UID11);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-    }
-
-    @Test
-    public void testPackageUninstallBasic() throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        when(mPackageManager.getPackagesForUid(MOCK_UID11)).thenReturn(new String[]{});
-        onPackageRemoved(MOCK_PACKAGE1, MOCK_UID11);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UNINSTALLED, MOCK_APPID1);
-    }
-
-    @Test
-    public void testPackageRemoveThenAdd() throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        when(mPackageManager.getPackagesForUid(MOCK_UID11)).thenReturn(new String[]{});
-        onPackageRemoved(MOCK_PACKAGE1, MOCK_UID11);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UNINSTALLED, MOCK_APPID1);
-
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-    }
-
-    @Test
     public void testPackageUpdate() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
         addPackage(MOCK_PACKAGE1, MOCK_UID11);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_NONE, MOCK_APPID1);
+        mBpfMapMonitor.expectUidsTrafficPerm(PERMISSION_NONE, MOCK_UID11);
 
         addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-    }
-
-    @Test
-    public void testPackageUninstallWithMultiplePackages() throws Exception {
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        // Install another package with the same uid but different permissions.
-        addPackage(MOCK_PACKAGE2, MOCK_UID11, INTERNET);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_UID11);
-
-        // Uninstall MOCK_PACKAGE1 and expect only INTERNET permission left.
-        when(mPackageManager.getPackagesForUid(eq(MOCK_UID11)))
-                .thenReturn(new String[]{MOCK_PACKAGE2});
-        onPackageRemoved(MOCK_PACKAGE1, MOCK_UID11);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
+        mBpfMapMonitor.expectUidsTrafficPerm(PERMISSION_INTERNET, MOCK_UID11);
     }
 
     @Test
@@ -1436,56 +1285,10 @@ public class PermissionMonitorTest {
         assertTrue(monitor.hasPermission(systemInfo, CONNECTIVITY_USE_RESTRICTED_NETWORKS));
     }
 
-    @Test
-    public void testUpdateUidPermissionsFromSystemConfig() throws Exception {
-        when(mSystemConfigManager.getSystemPermissionUids(eq(INTERNET)))
-                .thenReturn(new int[]{ MOCK_UID11, MOCK_UID12 });
-        when(mSystemConfigManager.getSystemPermissionUids(eq(UPDATE_DEVICE_STATS)))
-                .thenReturn(new int[]{ MOCK_UID12 });
-
-        initialize();
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID2);
-    }
-
-    private BroadcastReceiver expectBroadcastReceiver(String... actions) {
-        final ArgumentCaptor<BroadcastReceiver> receiverCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        verify(mContext, times(1)).registerReceiver(receiverCaptor.capture(),
-                argThat(filter -> {
-                    for (String action : actions) {
-                        if (!filter.hasAction(action)) {
-                            return false;
-                        }
-                    }
-                    return true;
-                }), eq(NETWORK_STACK), any());
-        final BroadcastReceiver originalReceiver = receiverCaptor.getValue();
-        return new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                processOnHandlerThread(() -> originalReceiver.onReceive(context, intent));
-            }
-        };
-    }
-
     private void processOnHandlerThread(Runnable function) {
         final Handler handler = mHandlerThread.getThreadHandler();
         handler.post(() -> function.run());
         HandlerUtils.waitForIdle(mHandlerThread, 300_000L);
-    }
-
-    @Test
-    public void testUidPermissionWhenPackageAddedRemoved() throws Exception {
-        initialize();
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-
-        // Add/Remove package and verify uid permissions.
-        addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-        removePackage(MOCK_PACKAGE1, MOCK_UID11);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UNINSTALLED, MOCK_APPID1);
     }
 
     private ContentObserver expectRegisterContentObserver(Uri expectedUri) {
@@ -1620,103 +1423,6 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    public void testOnExternalApplicationsAvailable() throws Exception {
-        // Initial the permission state. MOCK_PACKAGE1 and MOCK_PACKAGE2 are installed on external
-        // and have different uids. There has no permission for both uids.
-        final List<PackageInfo> pkgs = List.of(
-                buildPackageInfo(MOCK_PACKAGE1, MOCK_UID11),
-                buildPackageInfo(MOCK_PACKAGE2, MOCK_UID12));
-        initialize();
-        onUserAddedWithInstalledPackageList(MOCK_USER1, pkgs);
-        mNetdMonitor.expectNoNetworkPerm(new UserHandle[]{MOCK_USER1}, MOCK_APPID1, MOCK_APPID2);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_NONE, MOCK_APPID1, MOCK_APPID2);
-
-        // Call onExternalApplicationsAvailable and verify update permission to netd.
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE1, MOCK_UID11,
-                CONNECTIVITY_USE_RESTRICTED_NETWORKS, INTERNET);
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE2, MOCK_UID12, CHANGE_NETWORK_STATE,
-                UPDATE_DEVICE_STATS);
-        onExternalApplicationsAvailable(new String[] { MOCK_PACKAGE1 , MOCK_PACKAGE2});
-        mNetdMonitor.expectNetworkPerm(PERMISSION_SYSTEM, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID1);
-        mNetdMonitor.expectNetworkPerm(PERMISSION_NETWORK, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID2);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UPDATE_DEVICE_STATS, MOCK_APPID2);
-    }
-
-    @Test
-    public void testOnExternalApplicationsAvailable_AppsNotRegisteredOnInitialize()
-            throws Exception {
-        initialize();
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-
-        // Initial the permission state. MOCK_PACKAGE1 and MOCK_PACKAGE2 are installed on external
-        // and have different uids. There has no permission for both uids.
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE1, MOCK_UID11,
-                CONNECTIVITY_USE_RESTRICTED_NETWORKS, INTERNET);
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE2, MOCK_UID12, CHANGE_NETWORK_STATE,
-                UPDATE_DEVICE_STATS);
-
-        // Call onExternalApplicationsAvailable and verify update permission to netd.
-        onExternalApplicationsAvailable(new String[] { MOCK_PACKAGE1 , MOCK_PACKAGE2});
-        mNetdMonitor.expectNetworkPerm(PERMISSION_SYSTEM, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID1);
-        mNetdMonitor.expectNetworkPerm(PERMISSION_NETWORK, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID2);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UPDATE_DEVICE_STATS, MOCK_APPID2);
-    }
-
-    @Test
-    public void testOnExternalApplicationsAvailableWithSharedUid()
-            throws Exception {
-        // Initial the permission state. MOCK_PACKAGE1 and MOCK_PACKAGE2 are installed on external
-        // storage and shared on MOCK_UID11. There has no permission for MOCK_UID11.
-        final List<PackageInfo> pkgs = List.of(
-                buildPackageInfo(MOCK_PACKAGE1, MOCK_UID11),
-                buildPackageInfo(MOCK_PACKAGE2, MOCK_UID11));
-        initialize();
-        onUserAddedWithInstalledPackageList(MOCK_USER1, pkgs);
-        mNetdMonitor.expectNoNetworkPerm(new UserHandle[]{MOCK_USER1}, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_NONE, MOCK_APPID1);
-
-        // Call onExternalApplicationsAvailable and verify update permission to netd.
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE1, MOCK_UID11, CHANGE_NETWORK_STATE);
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE2, MOCK_UID11, UPDATE_DEVICE_STATS);
-        onExternalApplicationsAvailable(new String[] {MOCK_PACKAGE1});
-        mNetdMonitor.expectNetworkPerm(PERMISSION_NETWORK, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UPDATE_DEVICE_STATS, MOCK_APPID1);
-    }
-
-    @Test
-    public void testOnExternalApplicationsAvailableWithSharedUid_DifferentStorage()
-            throws Exception {
-        // Initial the permission state. MOCK_PACKAGE1 is installed on external storage and
-        // MOCK_PACKAGE2 is installed on device. These two packages are shared on MOCK_UID11.
-        // MOCK_UID11 has NETWORK and INTERNET permissions.
-        final List<PackageInfo> pkgs = List.of(
-                buildPackageInfo(MOCK_PACKAGE1, MOCK_UID11),
-                buildPackageInfo(MOCK_PACKAGE2, MOCK_UID11, CHANGE_NETWORK_STATE, INTERNET));
-        initialize();
-        onUserAddedWithInstalledPackageList(MOCK_USER1, pkgs);
-        mNetdMonitor.expectNetworkPerm(PERMISSION_NETWORK, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_INTERNET, MOCK_APPID1);
-
-        // Call onExternalApplicationsAvailable and verify update permission to netd.
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE1, MOCK_UID11,
-                CONNECTIVITY_USE_RESTRICTED_NETWORKS, UPDATE_DEVICE_STATS);
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE2, MOCK_UID11, CHANGE_NETWORK_STATE,
-                INTERNET);
-        onExternalApplicationsAvailable(new String[] {MOCK_PACKAGE1});
-        mNetdMonitor.expectNetworkPerm(PERMISSION_SYSTEM, new UserHandle[]{MOCK_USER1},
-                MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-    }
-
-    @Test
     public void testIsHigherNetworkPermission() {
         assertFalse(isHigherNetworkPermission(PERMISSION_NONE, PERMISSION_NONE));
         assertFalse(isHigherNetworkPermission(PERMISSION_NONE, PERMISSION_NETWORK));
@@ -1729,42 +1435,12 @@ public class PermissionMonitorTest {
         assertFalse(isHigherNetworkPermission(PERMISSION_SYSTEM, PERMISSION_SYSTEM));
     }
 
-    private void mockCheckPermissionForPreflight(String permission, int uid, int result) {
-        when(mPermissionManager.checkPermissionForPreflight(
-                eq(permission),
-                argThat(attributionSource -> attributionSource.getUid() == uid)))
-                .thenReturn(result);
-    }
-
-    private PackageManager.OnPermissionsChangedListener getPermissionsChangedListener() {
-        ArgumentCaptor<PackageManager.OnPermissionsChangedListener> listenerCaptor =
-                ArgumentCaptor.forClass(PackageManager.OnPermissionsChangedListener.class);
-        verify(mPackageManager).addOnPermissionsChangeListener(listenerCaptor.capture());
-        return listenerCaptor.getValue();
-    }
-
-    private void addUserAndVerifyAppIdsPermissions(UserHandle user, List<PackageInfo> pkgs,
-            int appId1Perm, int appId2Perm, int appId3Perm) {
-        onUserAddedWithInstalledPackageList(user, pkgs);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(appId1Perm, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(appId2Perm, MOCK_APPID2);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(appId3Perm, MOCK_APPID3);
-    }
-
     private void addUserAndVerifyUidsPermissions(UserHandle user, List<PackageInfo> pkgs,
             int uid1Perm, int uid2Perm, int uid3Perm) {
         onUserAddedWithInstalledPackageList(user, pkgs);
         mBpfMapMonitor.expectUidsTrafficPerm(uid1Perm, MOCK_UID11);
         mBpfMapMonitor.expectUidsTrafficPerm(uid2Perm, MOCK_UID12);
         mBpfMapMonitor.expectUidsTrafficPerm(uid3Perm, MOCK_UID13);
-    }
-
-    private void removeUserAndVerifyAppIdsPermissions(UserHandle user, int appId1Perm,
-            int appId2Perm, int appId3Perm) {
-        onUserRemoved(user);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(appId1Perm, MOCK_APPID1);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(appId2Perm, MOCK_APPID2);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(appId3Perm, MOCK_APPID3);
     }
 
     private void removeUserAndVerifyUidsPermissions(UserHandle user, int uid1Perm,
@@ -1776,14 +1452,12 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
     public void testPermissionBpfMap_lnpPermissionDisabled() {
         verify(mDeps, never()).registerBpfMap(any(), any(), any(), any());
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testSetUidsPermissionBits_lnpPermissionEnabled() throws RemoteException {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
@@ -1806,7 +1480,6 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testSetUidsPermissionBits_noInternet_lnpPermissionEnabled() throws RemoteException {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
@@ -1829,7 +1502,6 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testSetUidsPermissionBits_mainlineNetworkStack_lnpPermissionEnabled()
             throws RemoteException {
@@ -1850,7 +1522,6 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testRemoveUser_lnpPermissionEnabled() {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
@@ -1859,7 +1530,6 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testRemoveAppId_lnpPermissionEnabled() {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
@@ -1955,7 +1625,6 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testSetUidsPermissionBits_accessNetworkState() throws RemoteException {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
@@ -2042,188 +1711,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    public void testAppIdsTrafficPermission_UserAddedRemoved() {
-        // MOCK_USER1 has installed 3 packages
-        // mockApp1 has no permission and share MOCK_APPID1.
-        // mockApp2 has INTERNET permission and share MOCK_APPID2.
-        // mockApp3 has UPDATE_DEVICE_STATS permission and share MOCK_APPID3.
-        final List<PackageInfo> pkgs1 = List.of(
-                buildPackageInfo("mockApp1", MOCK_UID11),
-                buildPackageInfo("mockApp2", MOCK_UID12, INTERNET),
-                buildPackageInfo("mockApp3", MOCK_UID13, UPDATE_DEVICE_STATS));
-
-        // MOCK_USER2 has installed 2 packages
-        // mockApp4 has UPDATE_DEVICE_STATS permission and share MOCK_APPID1.
-        // mockApp5 has INTERNET permission and share MOCK_APPID2.
-        final List<PackageInfo> pkgs2 = List.of(
-                buildPackageInfo("mockApp4", MOCK_UID21, UPDATE_DEVICE_STATS),
-                buildPackageInfo("mockApp5", MOCK_UID23, INTERNET));
-
-        // MOCK_USER3 has installed 1 packages
-        // mockApp6 has UPDATE_DEVICE_STATS permission and share MOCK_APPID2.
-        final List<PackageInfo> pkgs3 = List.of(
-                buildPackageInfo("mockApp6", MOCK_UID32, UPDATE_DEVICE_STATS));
-
-        // Add MOCK_USER1 and verify the permissions with each appIds.
-        addUserAndVerifyAppIdsPermissions(MOCK_USER1, pkgs1, PERMISSION_NONE, PERMISSION_INTERNET,
-                PERMISSION_UPDATE_DEVICE_STATS);
-
-        // Add MOCK_USER2 and verify the permissions upgrade on MOCK_APPID1 & MOCK_APPID3.
-        addUserAndVerifyAppIdsPermissions(MOCK_USER2, pkgs2, PERMISSION_UPDATE_DEVICE_STATS,
-                PERMISSION_INTERNET, PERMISSION_TRAFFIC_ALL);
-
-        // Add MOCK_USER3 and verify the permissions upgrade on MOCK_APPID2.
-        addUserAndVerifyAppIdsPermissions(MOCK_USER3, pkgs3, PERMISSION_UPDATE_DEVICE_STATS,
-                PERMISSION_TRAFFIC_ALL, PERMISSION_TRAFFIC_ALL);
-
-        // Remove MOCK_USER2 and verify the permissions downgrade on MOCK_APPID1 & MOCK_APPID3.
-        removeUserAndVerifyAppIdsPermissions(MOCK_USER2, PERMISSION_NONE, PERMISSION_TRAFFIC_ALL,
-                PERMISSION_UPDATE_DEVICE_STATS);
-
-        // Remove MOCK_USER1 and verify the permissions downgrade on all appIds.
-        removeUserAndVerifyAppIdsPermissions(MOCK_USER1, PERMISSION_UNINSTALLED,
-                PERMISSION_UPDATE_DEVICE_STATS, PERMISSION_UNINSTALLED);
-
-        // Add MOCK_USER2 back and verify the permissions upgrade on MOCK_APPID1 & MOCK_APPID3.
-        addUserAndVerifyAppIdsPermissions(MOCK_USER2, pkgs2, PERMISSION_UPDATE_DEVICE_STATS,
-                PERMISSION_UPDATE_DEVICE_STATS, PERMISSION_INTERNET);
-
-        // Remove MOCK_USER3 and verify the permissions downgrade on MOCK_APPID2.
-        removeUserAndVerifyAppIdsPermissions(MOCK_USER3, PERMISSION_UPDATE_DEVICE_STATS,
-                PERMISSION_UNINSTALLED, PERMISSION_INTERNET);
-    }
-
-    @Test
-    public void testAppIdsTrafficPermission_Multiuser_PackageAdded() throws Exception {
-        // Add two users with empty package list.
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        onUserAddedWithInstalledPackageList(MOCK_USER2, List.of());
-
-        final int[] netdPermissions = {PERMISSION_NONE, PERMISSION_INTERNET,
-                PERMISSION_UPDATE_DEVICE_STATS, PERMISSION_TRAFFIC_ALL};
-        final String[][] grantPermissions = {new String[]{}, new String[]{INTERNET},
-                new String[]{UPDATE_DEVICE_STATS}, new String[]{INTERNET, UPDATE_DEVICE_STATS}};
-
-        // Verify that the permission combination is expected when same appId package is installed
-        // on another user. List the expected permissions below.
-        // NONE                + NONE                = NONE
-        // NONE                + INTERNET            = INTERNET
-        // NONE                + UPDATE_DEVICE_STATS = UPDATE_DEVICE_STATS
-        // NONE                + ALL                 = ALL
-        // INTERNET            + NONE                = INTERNET
-        // INTERNET            + INTERNET            = INTERNET
-        // INTERNET            + UPDATE_DEVICE_STATS = ALL
-        // INTERNET            + ALL                 = ALL
-        // UPDATE_DEVICE_STATS + NONE                = UPDATE_DEVICE_STATS
-        // UPDATE_DEVICE_STATS + INTERNET            = ALL
-        // UPDATE_DEVICE_STATS + UPDATE_DEVICE_STATS = UPDATE_DEVICE_STATS
-        // UPDATE_DEVICE_STATS + ALL                 = ALL
-        // ALL                 + NONE                = ALL
-        // ALL                 + INTERNET            = ALL
-        // ALL                 + UPDATE_DEVICE_STATS = ALL
-        // ALL                 + ALL                 = ALL
-        for (int i = 0, num = 0; i < netdPermissions.length; i++) {
-            final int current = netdPermissions[i];
-            final String[] user1Perm = grantPermissions[i];
-            for (int j = 0; j < netdPermissions.length; j++) {
-                final int appId = MOCK_APPID1 + num;
-                final int added = netdPermissions[j];
-                final String[] user2Perm = grantPermissions[j];
-                // Add package on MOCK_USER1 and verify the permission is same as package granted.
-                addPackage(MOCK_PACKAGE1, MOCK_USER1.getUid(appId), user1Perm);
-                mBpfMapMonitor.expectAppIdsTrafficPerm(current, appId);
-
-                // Add package which share the same appId on MOCK_USER2, and verify the permission
-                // has combined.
-                addPackage(MOCK_PACKAGE2, MOCK_USER2.getUid(appId), user2Perm);
-                mBpfMapMonitor.expectAppIdsTrafficPerm((current | added), appId);
-                num++;
-            }
-        }
-    }
-
-    private void verifyAppIdPermissionsAfterPackageRemoved(int appId, int expectedPerm,
-            String[] user1Perm, String[] user2Perm) throws Exception {
-        // Add package on MOCK_USER1 and verify the permission is same as package granted.
-        addPackage(MOCK_PACKAGE1, MOCK_USER1.getUid(appId), user1Perm);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(expectedPerm, appId);
-
-        // Add two packages which share the same appId and don't declare permission on
-        // MOCK_USER2. Verify the permission has no change.
-        addPackage(MOCK_PACKAGE2, MOCK_USER2.getUid(appId));
-        addPackage(MOCK_PACKAGE3, MOCK_USER2.getUid(appId), user2Perm);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(expectedPerm, appId);
-
-        // Remove one packages from MOCK_USER2. Verify the permission has no change too.
-        removePackage(MOCK_PACKAGE2, MOCK_USER2.getUid(appId));
-        mBpfMapMonitor.expectAppIdsTrafficPerm(expectedPerm, appId);
-
-        // Remove last packages from MOCK_USER2. Verify the permission has still no change.
-        removePackage(MOCK_PACKAGE3, MOCK_USER2.getUid(appId));
-        mBpfMapMonitor.expectAppIdsTrafficPerm(expectedPerm, appId);
-    }
-
-    @Test
-    public void testAppIdsTrafficPermission_Multiuser_PackageRemoved() throws Exception {
-        // Add two users with empty package list.
-        onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
-        onUserAddedWithInstalledPackageList(MOCK_USER2, List.of());
-
-        int appId = MOCK_APPID1;
-        // Verify that the permission combination is expected when same appId package is removed on
-        // another user. List the expected permissions below.
-        /***** NONE *****/
-        // NONE + NONE = NONE
-        verifyAppIdPermissionsAfterPackageRemoved(
-                appId++, PERMISSION_NONE, new String[]{}, new String[]{});
-
-        /***** INTERNET *****/
-        // INTERNET + NONE = INTERNET
-        verifyAppIdPermissionsAfterPackageRemoved(
-                appId++, PERMISSION_INTERNET, new String[]{INTERNET}, new String[]{});
-
-        // INTERNET + INTERNET = INTERNET
-        verifyAppIdPermissionsAfterPackageRemoved(
-                appId++, PERMISSION_INTERNET, new String[]{INTERNET}, new String[]{INTERNET});
-
-        /***** UPDATE_DEVICE_STATS *****/
-        // UPDATE_DEVICE_STATS + NONE = UPDATE_DEVICE_STATS
-        verifyAppIdPermissionsAfterPackageRemoved(appId++, PERMISSION_UPDATE_DEVICE_STATS,
-                new String[]{UPDATE_DEVICE_STATS}, new String[]{});
-
-        // UPDATE_DEVICE_STATS + UPDATE_DEVICE_STATS = UPDATE_DEVICE_STATS
-        verifyAppIdPermissionsAfterPackageRemoved(appId++, PERMISSION_UPDATE_DEVICE_STATS,
-                new String[]{UPDATE_DEVICE_STATS}, new String[]{UPDATE_DEVICE_STATS});
-
-        /***** ALL *****/
-        // ALL + NONE = ALL
-        verifyAppIdPermissionsAfterPackageRemoved(appId++, PERMISSION_TRAFFIC_ALL,
-                new String[]{INTERNET, UPDATE_DEVICE_STATS}, new String[]{});
-
-        // ALL + INTERNET = ALL
-        verifyAppIdPermissionsAfterPackageRemoved(appId++, PERMISSION_TRAFFIC_ALL,
-                new String[]{INTERNET, UPDATE_DEVICE_STATS}, new String[]{INTERNET});
-
-        // ALL + UPDATE_DEVICE_STATS = ALL
-        verifyAppIdPermissionsAfterPackageRemoved(appId++, PERMISSION_TRAFFIC_ALL,
-                new String[]{INTERNET, UPDATE_DEVICE_STATS}, new String[]{UPDATE_DEVICE_STATS});
-
-        // ALL + ALL = ALL
-        verifyAppIdPermissionsAfterPackageRemoved(appId++, PERMISSION_TRAFFIC_ALL,
-                new String[]{INTERNET, UPDATE_DEVICE_STATS},
-                new String[]{INTERNET, UPDATE_DEVICE_STATS});
-
-        /***** UNINSTALL *****/
-        // UNINSTALL + UNINSTALL = UNINSTALL
-        verifyAppIdPermissionsAfterPackageRemoved(
-                appId, PERMISSION_NONE, new String[]{}, new String[]{});
-        removePackage(MOCK_PACKAGE1, MOCK_USER1.getUid(appId));
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UNINSTALLED, appId);
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testSendPermission_UidMigrationEnabled() throws Exception {
+    public void testSendPermission() throws Exception {
         SparseIntArray permissionsUids = new SparseIntArray();
         permissionsUids.put(MOCK_UID11, PERMISSION_INTERNET);
         if (hasSdkSandbox(MOCK_UID11)) {
@@ -2250,8 +1738,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testSendPermission_SystemAppUid_UidMigrationEnabled() throws Exception {
+    public void testSendPermission_SystemAppUid() throws Exception {
         SparseIntArray permissionsUids = new SparseIntArray();
         permissionsUids.put(SYSTEM_APP_UID11,
                 PERMISSION_INTERNET | PERMISSION_UPDATE_DEVICE_STATS);
@@ -2276,8 +1763,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testPackageInstall_UidMigrationEnabled() throws Exception {
+    public void testPackageInstall() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
         addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
         mBpfMapMonitor.expectUidsTrafficPerm(
@@ -2288,8 +1774,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testPackageInstall_SharedUid_UidMigrationEnabled() throws Exception {
+    public void testPackageInstall_SharedUid() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
         addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
         mBpfMapMonitor.expectUidsTrafficPerm(
@@ -2303,8 +1788,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testPackageInstall_Uninstall_Reinstall_UidMigrationEnabled() throws Exception {
+    public void testPackageInstall_Uninstall_Reinstall() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
         addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
         mBpfMapMonitor.expectUidsTrafficPerm(
@@ -2319,8 +1803,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testPackageInstall_Uninstall_SharedUid_UidMigrationEnabled() throws Exception {
+    public void testPackageInstall_Uninstall_SharedUid() throws Exception {
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
         addPackage(MOCK_PACKAGE1, MOCK_UID11, INTERNET, UPDATE_DEVICE_STATS);
         mBpfMapMonitor.expectUidsTrafficPerm(
@@ -2339,8 +1822,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testOnExternalApplicationsAvailable_UidMigrationEnabled() throws Exception {
+    public void testOnExternalApplicationsAvailable() throws Exception {
         // Initial the permission state. MOCK_PACKAGE1 and MOCK_PACKAGE2 are installed on external
         // and have different uids. There has no permission for both uids.
         final List<PackageInfo> pkgs = List.of(
@@ -2366,9 +1848,8 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     public void
-            testOnExternalApplicationsAvailable_AppsNotRegisteredOnInitialize_UidMigrationEnabled()
+            testOnExternalApplicationsAvailable_AppsNotRegisteredOnInitialize()
                     throws Exception {
         initialize();
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
@@ -2391,8 +1872,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testOnExternalApplicationsAvailable_SharedUid_UidMigrationEnabled()
+    public void testOnExternalApplicationsAvailable_SharedUid()
             throws Exception {
         // Initial the permission state. MOCK_PACKAGE1 and MOCK_PACKAGE2 are installed on external
         // storage and shared on MOCK_UID11. There has no permission for MOCK_UID11.
@@ -2414,8 +1894,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testOnExternalApplicationsAvailable_SharedUid_DifferentStorage_UidMigrationEnabled()
+    public void testOnExternalApplicationsAvailable_SharedUid_DifferentStorage()
             throws Exception {
         // Initial the permission state. MOCK_PACKAGE1 is installed on external storage and
         // MOCK_PACKAGE2 is installed on device. These two packages are shared on MOCK_UID11.
@@ -2442,8 +1921,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testUserAdded_SystemAppUid_UidMigrationEnabled() throws Exception {
+    public void testUserAdded_SystemAppUid() throws Exception {
         when(mSystemConfigManager.getSystemPermissionUids(eq(INTERNET)))
                 .thenReturn(new int[]{ MOCK_UID11, MOCK_UID12 });
         when(mSystemConfigManager.getSystemPermissionUids(eq(UPDATE_DEVICE_STATS)))
@@ -2457,8 +1935,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    public void testUserAdded_Removed_Added_UidMigrationEnabled() {
+    public void testUserAdded_Removed_Added() {
         final List<PackageInfo> pkgs1 = List.of(
                 buildPackageInfo("mockApp1", MOCK_UID11),
                 buildPackageInfo("mockApp2", MOCK_UID12, INTERNET),
