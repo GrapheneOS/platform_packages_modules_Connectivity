@@ -1564,7 +1564,12 @@ DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 6_1, 7_3, V, 26Q2)
     return inet_getsockopt(ctx, KVER_6_1, API(V));
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_10, 6_1, V, MAXAPI)
+DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_15, 6_1, V, MAXAPI)
+(struct bpf_sockopt *ctx) {
+    return inet_getsockopt(ctx, KVER_5_15, API(V));
+}
+
+DEFINE_NETD_BPF_PROG_RANGES(getsockopt, prog, 5_10, 5_15, V, MAXAPI)
 (struct bpf_sockopt *ctx) {
     return inet_getsockopt(ctx, KVER_5_10, API(V));
 }
@@ -1628,7 +1633,12 @@ DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 6_1, 7_3, V, 26Q2)
     return inet_setsockopt(ctx, KVER_6_1, API(V));
 }
 
-DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 5_10, 6_1, V, MAXAPI)
+DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 5_15, 6_1, V, MAXAPI)
+(struct bpf_sockopt *ctx) {
+    return inet_setsockopt(ctx, KVER_5_15, API(V));
+}
+
+DEFINE_NETD_BPF_PROG_RANGES(setsockopt, prog, 5_10, 5_15, V, MAXAPI)
 (struct bpf_sockopt *ctx) {
     return inet_setsockopt(ctx, KVER_5_10, API(V));
 }
