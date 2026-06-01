@@ -1098,8 +1098,8 @@ public class MdnsServiceTypeClient {
     private MdnsResponse makeResolveResponse(String resolveName) {
         final String[] instanceFullName = prependArray(
                 String.class, serviceTypeLabels, resolveName);
-        return new MdnsResponse(0L /* lastUpdateTime */, instanceFullName,
-                socketKey.getInterfaceIndex(), socketKey.getNetwork());
+        return new MdnsResponse.Builder(0L /* lastUpdateTime */, instanceFullName,
+                socketKey.getInterfaceIndex(), socketKey.getNetwork()).build();
     }
 
     private static boolean needSendDiscoveryQueries(

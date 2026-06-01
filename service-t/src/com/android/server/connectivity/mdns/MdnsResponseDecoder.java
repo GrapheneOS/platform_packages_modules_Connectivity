@@ -220,13 +220,13 @@ public class MdnsResponseDecoder {
         }
 
         final Set<MdnsResponse> modified = new ArraySet<>(modifiedBuilders.size());
-        for (MdnsResponse.Builder builder : modifiedBuilders) {
-            modified.add(builder.build());
-        }
-
         final ArrayList<MdnsResponse> builtResponses = new ArrayList<>(responses.size());
         for (MdnsResponse.Builder builder : responses) {
-            builtResponses.add(builder.build());
+            MdnsResponse built = builder.build();
+            builtResponses.add(built);
+            if (modifiedBuilders.contains(builder)) {
+                modified.add(built);
+            }
         }
 
         return Pair.create(modified, builtResponses);

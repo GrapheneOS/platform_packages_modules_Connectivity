@@ -190,30 +190,30 @@ public class MdnsResponseTests {
 
     @Test
     public void getInterfaceIndex() {
-        final MdnsResponse response1 = new MdnsResponse(/* now= */ 0, TEST_SERVICE_NAME,
-                INTERFACE_INDEX, mNetwork);
+        final MdnsResponse response1 = new MdnsResponse.Builder(/* now= */ 0, TEST_SERVICE_NAME,
+                INTERFACE_INDEX, mNetwork).build();
         assertEquals(INTERFACE_INDEX, response1.getInterfaceIndex());
 
-        final MdnsResponse response2 = new MdnsResponse(/* now= */ 0, TEST_SERVICE_NAME,
-                1234 /* interfaceIndex */, mNetwork);
+        final MdnsResponse response2 = new MdnsResponse.Builder(/* now= */ 0, TEST_SERVICE_NAME,
+                1234 /* interfaceIndex */, mNetwork).build();
         assertEquals(1234, response2.getInterfaceIndex());
     }
 
     @Test
     public void testGetNetwork() {
-        final MdnsResponse response1 = new MdnsResponse(/* now= */ 0, TEST_SERVICE_NAME,
-                INTERFACE_INDEX, null /* network */);
+        final MdnsResponse response1 = new MdnsResponse.Builder(/* now= */ 0, TEST_SERVICE_NAME,
+                INTERFACE_INDEX, null /* network */).build();
         assertNull(response1.getNetwork());
 
-        final MdnsResponse response2 = new MdnsResponse(/* now= */ 0, TEST_SERVICE_NAME,
-                1234 /* interfaceIndex */, mNetwork);
+        final MdnsResponse response2 = new MdnsResponse.Builder(/* now= */ 0, TEST_SERVICE_NAME,
+                1234 /* interfaceIndex */, mNetwork).build();
         assertEquals(mNetwork, response2.getNetwork());
     }
 
     @Test
     public void copyConstructor() {
         final MdnsResponse response = makeCompleteResponse(TEST_TTL_MS, 0 /* receiptTimeMillis */);
-        final MdnsResponse copy = new MdnsResponse(response);
+        final MdnsResponse copy = new MdnsResponse.Builder(response).build();
 
         assertEquals(response.getInet6AddressRecord(), copy.getInet6AddressRecord());
         assertEquals(response.getInet4AddressRecord(), copy.getInet4AddressRecord());
