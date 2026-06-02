@@ -8516,9 +8516,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         updateProfileAllowedNetworks();
         final List<PackageInfo> apps = mContext.getPackageManager()
                 .getInstalledPackagesAsUser(GET_PERMISSIONS, user.getIdentifier());
-        if (mPermissionMonitor.useBroadcastReceiveHelper()) {
-            mPermissionMonitor.onUserAddedWithInstalledPackageList(user, apps);
-        }
+        mPermissionMonitor.onUserAddedWithInstalledPackageList(user, apps);
         if (mAppOptInDefaultNetworkController != null) {
             mAppOptInDefaultNetworkController.onUserAddedWithInstalledPackageList(user, apps);
         }
@@ -8535,9 +8533,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (mOemNetworkPreferences.getNetworkPreferences().size() > 0) {
             handleSetOemNetworkPreference(mOemNetworkPreferences, null);
         }
-        if (mPermissionMonitor.useBroadcastReceiveHelper()) {
-            mPermissionMonitor.onUserRemoved(user);
-        }
+        mPermissionMonitor.onUserRemoved(user);
         if (mAppOptInDefaultNetworkController != null) {
             mAppOptInDefaultNetworkController.onUserRemoved(user);
         }
@@ -8547,9 +8543,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @Override
     public void onPackageAdded(@NonNull final String packageName, final int uid) {
         handlePackageChanged(packageName);
-        if (mPermissionMonitor.useBroadcastReceiveHelper()) {
-            mPermissionMonitor.onPackageAdded(packageName, uid);
-        }
+        mPermissionMonitor.onPackageAdded(packageName, uid);
         if (mAppOptInDefaultNetworkController != null) {
             mAppOptInDefaultNetworkController.onPackageAdded(packageName, uid);
         }
@@ -8558,9 +8552,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @Override
     public void onPackageRemoved(@NonNull final String packageName, final int uid) {
         handlePackageChanged(packageName);
-        if (mPermissionMonitor.useBroadcastReceiveHelper()) {
-            mPermissionMonitor.onPackageRemoved(packageName, uid);
-        }
+        mPermissionMonitor.onPackageRemoved(packageName, uid);
         if (mAppOptInDefaultNetworkController != null) {
             mAppOptInDefaultNetworkController.onPackageRemoved(packageName, uid);
         }
@@ -8573,9 +8565,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     @Override
     public void onExternalApplicationsAvailable(@Nullable String[] pkgList) {
-        if (mPermissionMonitor.useBroadcastReceiveHelper()) {
-            mPermissionMonitor.onExternalApplicationsAvailable(pkgList);
-        }
+        mPermissionMonitor.onExternalApplicationsAvailable(pkgList);
         if (mAppOptInDefaultNetworkController != null) {
             mAppOptInDefaultNetworkController.onExternalApplicationsAvailable((pkgList));
         }
