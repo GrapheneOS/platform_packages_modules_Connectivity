@@ -878,19 +878,23 @@ public class Struct {
     @Override
     public int hashCode() {
         final FieldInfo[] fieldInfos = mClassInfo.fields;
-        final Object[] values = new Object[fieldInfos.length];
+        int result = 1;
         for (int i = 0; i < fieldInfos.length; i++) {
             final Object value = getFieldValue(fieldInfos[i].field);
-            // For byte array field, put the hash code generated based on the array content into
-            // the Object array instead of the reference to byte array, which might change and cause
-            // to get a different hash code even with the exact same elements.
-            if (fieldInfos[i].field.getType() == byte[].class) {
-                values[i] = Arrays.hashCode((byte[]) value);
+            int fieldHash;
+            if (value == null) {
+                fieldHash = 0;
+            } else if (fieldInfos[i].annotationType == Type.ByteArray) {
+                // For byte array field, use the hash code generated based on the array content
+                // instead of the reference to byte array, which might change and cause a different
+                // hash code even with the exact same elements.
+                fieldHash = Arrays.hashCode((byte[]) value);
             } else {
-                values[i] = value;
+                fieldHash = value.hashCode();
             }
+            result = 31 * result + fieldHash;
         }
-        return Objects.hash(values);
+        return result;
     }
 
     @Override

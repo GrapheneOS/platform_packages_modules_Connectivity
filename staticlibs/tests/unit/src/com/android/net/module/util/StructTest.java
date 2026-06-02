@@ -1121,6 +1121,35 @@ public class StructTest {
         assertNotEquals(0, msg1.hashCode());
         assertTrue(msg.equals(msg1));
         assertEquals(msg.hashCode(), msg1.hashCode());
+
+        // Check the cases of a byte[] field
+        final FullTypeMessage msg2 = new FullTypeMessage(msg.u8, msg.u16, msg.u32, msg.u63, msg.u64,
+                msg.s8, msg.s16, msg.s32, msg.s64, msg.ube16, msg.ube32, msg.ube63, msg.ube64,
+                msg.bytes.clone(), msg.eui48, msg.ipv4Address, msg.ipv6Address, msg.ipAddress);
+        assertTrue(msg.equals(msg2));
+        assertEquals(msg.hashCode(), msg2.hashCode());
+
+        // Check the cases of a field where getFieldValue() returns null
+        final FullTypeMessage msgNull1 = new FullTypeMessage((short) 0xff, (int) 0xffff,
+                (long) 0xffffffffL, (long) 0x7fffffffffffffffL,
+                null /* u64 */, (byte) 0x7f, (short) 0x7fff,
+                (int) 0x7fffffff, (long) 0x7fffffffffffffffL, (int) 0x7fff, (long) 0x7fffffffL,
+                (long) 0x7fffffffffffffffL, new BigInteger("18446744073709551615"),
+                null /* bytes */, null /* eui48 */, TEST_IPV4_ADDRESS, null /* ipv6Address */,
+                TEST_IPV4_ADDRESS);
+        final FullTypeMessage msgNull2 = new FullTypeMessage((short) 0xff, (int) 0xffff,
+                (long) 0xffffffffL, (long) 0x7fffffffffffffffL,
+                null /* u64 */, (byte) 0x7f, (short) 0x7fff,
+                (int) 0x7fffffff, (long) 0x7fffffffffffffffL, (int) 0x7fff, (long) 0x7fffffffL,
+                (long) 0x7fffffffffffffffL, new BigInteger("18446744073709551615"),
+                null /* bytes */, null /* eui48 */, TEST_IPV4_ADDRESS, null /* ipv6Address */,
+                TEST_IPV4_ADDRESS);
+
+        assertNotEquals(0, msgNull1.hashCode());
+        assertNotEquals(0, msgNull2.hashCode());
+        assertTrue(msgNull1.equals(msgNull2));
+        assertEquals(msgNull1.hashCode(), msgNull2.hashCode());
+        assertNotEquals(msg.hashCode(), msgNull1.hashCode());
     }
 
     public static class InvalidByteArray extends Struct {
