@@ -55,7 +55,6 @@ import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
-import static com.android.server.connectivity.ConnectivityFlags.USE_BROADCAST_RECEIVE_HELPER_FOR_PERMISSION_MONITOR;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_ACCESS_NETWORK_STATE;
 import static com.android.server.connectivity.PermissionMonitor.isHigherNetworkPermission;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_ACCESS_LOCAL_NETWORK;
@@ -1478,34 +1477,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @FeatureFlag(name = USE_BROADCAST_RECEIVE_HELPER_FOR_PERMISSION_MONITOR, enabled = false)
-    public void testUidPermissionWhenPackageAddedRemovedWithIntent() throws Exception {
-        doReturn(List.of(MOCK_USER1)).when(mUserManager).getUserHandles(eq(true));
-        initialize();
-        assertFalse(mPermissionMonitor.useBroadcastReceiveHelper());
-
-        final BroadcastReceiver receiver = expectBroadcastReceiver(
-                Intent.ACTION_PACKAGE_ADDED, Intent.ACTION_PACKAGE_REMOVED);
-        // Add/Remove package and verify uid permissions.
-        final Intent addedIntent = new Intent(Intent.ACTION_PACKAGE_ADDED,
-                Uri.fromParts("package", MOCK_PACKAGE1, null /* fragment */));
-        addedIntent.putExtra(Intent.EXTRA_UID, MOCK_UID11);
-        buildAndMockPackageInfoWithPermissions(MOCK_PACKAGE1, MOCK_UID11, INTERNET,
-                UPDATE_DEVICE_STATS);
-        receiver.onReceive(mContext, addedIntent);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_TRAFFIC_ALL, MOCK_APPID1);
-
-        when(mPackageManager.getPackagesForUid(MOCK_UID11)).thenReturn(new String[]{});
-        final Intent removedIntent = new Intent(Intent.ACTION_PACKAGE_REMOVED,
-                Uri.fromParts("package", MOCK_PACKAGE1, null /* fragment */));
-        removedIntent.putExtra(Intent.EXTRA_UID, MOCK_UID11);
-        receiver.onReceive(mContext, removedIntent);
-        mBpfMapMonitor.expectAppIdsTrafficPerm(PERMISSION_UNINSTALLED, MOCK_APPID1);
-    }
-
-    @Test
     public void testUidPermissionWhenPackageAddedRemoved() throws Exception {
-        assertTrue(mPermissionMonitor.useBroadcastReceiveHelper());
         initialize();
         onUserAddedWithInstalledPackageList(MOCK_USER1, List.of());
 

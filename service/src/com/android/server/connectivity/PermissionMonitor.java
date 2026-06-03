@@ -46,7 +46,6 @@ import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_UPDATE_DEVICE_STATS;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
 import static com.android.server.ConnectivityStatsLog.CONNECTIVITY_PERMISSION_CHANGE_LISTENER_LATENCY_REPORTED;
-import static com.android.server.connectivity.ConnectivityFlags.USE_BROADCAST_RECEIVE_HELPER_FOR_PERMISSION_MONITOR;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NETWORK;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NONE;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_SYSTEM;
@@ -57,10 +56,7 @@ import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISS
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -79,7 +75,6 @@ import android.os.ServiceSpecificException;
 import android.os.SystemClock;
 import android.os.SystemConfigManager;
 import android.os.UserHandle;
-import android.os.UserManager;
 import android.permission.PermissionManager;
 import android.provider.Settings;
 import android.util.ArrayMap;
@@ -120,7 +115,6 @@ public class PermissionMonitor {
     private static final int VERSION_Q = Build.VERSION_CODES.Q;
 
     private final PackageManager mPackageManager;
-    private final UserManager mUserManager;
     private final SystemConfigManager mSystemConfigManager;
     private final PermissionManager mPermissionManager;
     private final INetd mNetd;
@@ -192,55 +186,7 @@ public class PermissionMonitor {
 
     private static final int MAX_PERMISSION_UPDATE_LOGS = 40;
     private final SharedLog mPermissionUpdateLogs = new SharedLog(MAX_PERMISSION_UPDATE_LOGS, TAG);
-    private final boolean mUseBroadcastReceiveHelper;
     private final boolean mIsLoopbackPermissionEnabled;
-
-    private final BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (mUseBroadcastReceiveHelper) {
-                throw new IllegalStateException(
-                        "This should only be called if UseBroadcastReceiveHelper is false");
-            }
-            final String action = intent.getAction();
-
-            if (Intent.ACTION_PACKAGE_ADDED.equals(action)) {
-                final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
-                final Uri packageData = intent.getData();
-                final String packageName =
-                        packageData != null ? packageData.getSchemeSpecificPart() : null;
-                onPackageAdded(packageName, uid);
-            } else if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
-                final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
-                final Uri packageData = intent.getData();
-                final String packageName =
-                        packageData != null ? packageData.getSchemeSpecificPart() : null;
-                onPackageRemoved(packageName, uid);
-            } else if (Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE.equals(action)) {
-                final String[] pkgList =
-                        intent.getStringArrayExtra(Intent.EXTRA_CHANGED_PACKAGE_LIST);
-                onExternalApplicationsAvailable(pkgList);
-            } else if (Intent.ACTION_USER_ADDED.equals(action)) {
-                final UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
-                // User should be filled for below intents, check the existence.
-                if (user == null) {
-                    Log.wtf(TAG, action + " broadcast without EXTRA_USER");
-                    return;
-                }
-                onUserAdded(user);
-            } else if (Intent.ACTION_USER_REMOVED.equals(action)) {
-                final UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
-                // User should be filled for below intents, check the existence.
-                if (user == null) {
-                    Log.wtf(TAG, action + " broadcast without EXTRA_USER");
-                    return;
-                }
-                onUserRemoved(user);
-            } else {
-                Log.wtf(TAG, "received unexpected intent: " + action);
-            }
-        }
-    };
 
     // Use this list in PermissionManagerLocal#registerBpfMap().
     public static final List<String> PERMISSIONS = List.of(
@@ -493,13 +439,6 @@ public class PermissionMonitor {
                     PERMISSIONS
             );
         }
-        mUseBroadcastReceiveHelper = mDeps.isFeatureNotChickenedOut(
-                mContext, USE_BROADCAST_RECEIVE_HELPER_FOR_PERMISSION_MONITOR);
-        if (!mUseBroadcastReceiveHelper) {
-            mUserManager = context.getSystemService(UserManager.class);
-        } else {
-            mUserManager = null;
-        }
     }
 
     private void ensureRunningOnHandlerThread() {
@@ -654,32 +593,6 @@ public class PermissionMonitor {
         final Handler handler = new Handler(mThread.getLooper());
         final Context userAllContext = mContext.createContextAsUser(UserHandle.ALL, 0 /* flags */);
 
-        if (!mUseBroadcastReceiveHelper) {
-            final IntentFilter intentFilter = new IntentFilter();
-            intentFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
-            intentFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
-            intentFilter.addDataScheme("package");
-            userAllContext.registerReceiver(
-                    mIntentReceiver, intentFilter, NETWORK_STACK, handler);
-
-            // Listen to EXTERNAL_APPLICATIONS_AVAILABLE is that an app becoming
-            // available means it may need to gain a permission. But an app that
-            // becomes unavailable can neither gain nor lose permissions on that
-            // account, it just can no longer run. Thus, doesn't need to listen to
-            // EXTERNAL_APPLICATIONS_UNAVAILABLE.
-            final IntentFilter externalIntentFilter =
-                    new IntentFilter(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
-            userAllContext.registerReceiver(
-                    mIntentReceiver, externalIntentFilter, NETWORK_STACK, handler);
-
-            // Listen for user add/remove.
-            final IntentFilter userIntentFilter = new IntentFilter();
-            userIntentFilter.addAction(Intent.ACTION_USER_ADDED);
-            userIntentFilter.addAction(Intent.ACTION_USER_REMOVED);
-            userAllContext.registerReceiver(
-                    mIntentReceiver, userIntentFilter, NETWORK_STACK, handler);
-        }
-
         // The UIDS_ALLOWED_ON_RESTRICTED_NETWORKS setting is ignored on automotive devices to
         // ensure only privileged apps can access restricted networks.
         if (!isAutomotiveDevice()) {
@@ -713,24 +626,7 @@ public class PermissionMonitor {
                     getSystemTrafficPerm(false /* isUidMigrationEnabled */));
         }
 
-        if (!mUseBroadcastReceiveHelper) {
-            final List<UserHandle> users = mUserManager.getUserHandles(true /* excludeDying */);
-            // Update netd permissions for all users.
-            for (UserHandle user : users) {
-                onUserAdded(user);
-            }
-        }
-
         log("UidToNetworkPerm: " + mUidToNetworkPerm.size());
-    }
-
-    /**
-     * Indicates whether the BroadcastReceiveHelper should be used by PermissionMonitor.
-     *
-     * This flag value is initialized in the constructor, ensuring consistency across sub-modules.
-     */
-    public boolean useBroadcastReceiveHelper() {
-        return mUseBroadcastReceiveHelper;
     }
 
     private boolean isAutomotiveDevice() {
@@ -840,17 +736,6 @@ public class PermissionMonitor {
         } catch (RemoteException e) {
             loge("Exception when updating permissions: " + e);
         }
-    }
-
-    @SuppressLint("MissingPermission")
-    private synchronized void onUserAdded(@NonNull UserHandle user) {
-        if (mUseBroadcastReceiveHelper) {
-            throw new IllegalStateException(
-                    "This should only be called if UseBroadcastReceiveHelper is false");
-        }
-        final List<PackageInfo> apps =  mPackageManager.getInstalledPackagesAsUser(
-                GET_PERMISSIONS, user.getIdentifier());
-        onUserAddedWithInstalledPackageList(user, apps);
     }
 
     /**
