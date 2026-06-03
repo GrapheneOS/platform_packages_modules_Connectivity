@@ -248,7 +248,7 @@ public final class StaticIpConfiguration implements Parcelable {
     @NonNull
     @Override
     public String toString() {
-        StringBuffer str = new StringBuffer();
+        StringBuilder str = new StringBuilder();
 
         str.append("IP address ");
         if (ipAddress != null ) str.append(ipAddress).append(" ");
