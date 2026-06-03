@@ -1033,20 +1033,8 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, 25Q4, 26Q2)
     return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(25Q4));
 }
 
-// Android 25Q2/25Q3 5.10+ (tracing)
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, 25Q2, 25Q4)
-(struct __sk_buff* skb) {
-    return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(25Q2));
-}
-
-// Android 25Q2/25Q3 5.4
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, 5_10, 25Q2, 25Q4)
-(struct __sk_buff* skb) {
-    return bpf_traffic_account(skb, INGRESS, KVER_5_4, API(25Q2));
-}
-
-// Android U/V 5.10+ (tracing)
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, U, 25Q2)
+// Android U/V/25Q2/25Q3 5.10+ (tracing)
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, U, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(U));
 }
@@ -1057,8 +1045,8 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_10, INF, T, U)
     return bpf_traffic_account(skb, INGRESS, KVER_5_10, API(T));
 }
 
-// Android T/U/V 5.4
-DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, 5_10, T, 25Q2)
+// Android T/U/V/25Q2/25Q3 5.4
+DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, 5_10, T, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, INGRESS, KVER_5_4, API(T));
 }
@@ -1066,7 +1054,7 @@ DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 5_4, 5_10, T, 25Q2)
 // Android T/U/V 4.19
 DEFINE_NETD_BPF_PROG_RANGES(ingress, stats, 4_19, 5_4, T, 25Q2)
 (struct __sk_buff* skb) {
-return bpf_traffic_account(skb, INGRESS, KVER_4_19, API(T));
+    return bpf_traffic_account(skb, INGRESS, KVER_4_19, API(T));
 }
 
 // Android T 4.9 & T/U 4.14
@@ -1101,20 +1089,8 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, 25Q4, 26Q2)
     return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(25Q4));
 }
 
-// Android 25Q2/25Q3 5.10+ (tracing)
-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, 25Q2, 25Q4)
-(struct __sk_buff* skb) {
-    return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(25Q2));
-}
-
-// Android 25Q2/25Q3 5.4
-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, 5_10, 25Q2, 25Q4)
-(struct __sk_buff* skb) {
-    return bpf_traffic_account(skb, EGRESS, KVER_5_4, API(25Q2));
-}
-
-// Android U/V 5.10+ (tracing)
-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, U, 25Q2)
+// Android U/V/25Q2/25Q3 5.10+ (tracing)
+DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, U, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(U));
 }
@@ -1125,8 +1101,8 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_10, INF, T, U)
     return bpf_traffic_account(skb, EGRESS, KVER_5_10, API(T));
 }
 
-// Android T/U/V 5.4
-DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, 5_10, T, 25Q2)
+// Android T/U/V/25Q2/25Q3 5.4
+DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, 5_10, T, 25Q4)
 (struct __sk_buff* skb) {
     return bpf_traffic_account(skb, EGRESS, KVER_5_4, API(T));
 }
@@ -1134,7 +1110,7 @@ DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 5_4, 5_10, T, 25Q2)
 // Android T/U/V 4.19
 DEFINE_NETD_BPF_PROG_RANGES(egress, stats, 4_19, 5_4, T, 25Q2)
 (struct __sk_buff* skb) {
-return bpf_traffic_account(skb, EGRESS, KVER_4_19, API(T));
+    return bpf_traffic_account(skb, EGRESS, KVER_4_19, API(T));
 }
 
 // Android T 4.9 & T/U 4.14
