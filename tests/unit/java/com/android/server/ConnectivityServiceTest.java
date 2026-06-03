@@ -2275,7 +2275,6 @@ public class ConnectivityServiceTest {
                 case ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B:
                 case ConnectivityFlags.CLOSE_QUIC_CONNECTION:
                 case ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN:
-                case ConnectivityFlags.CONSTRAINED_DATA_SATELLITE_METRICS:
                 case ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS:
                 case ConnectivityFlags.USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING:
                 case ConnectivityFlags.OTT_NETWORK_SLICING:

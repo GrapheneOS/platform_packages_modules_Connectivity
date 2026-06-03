@@ -176,7 +176,6 @@ import static com.android.server.NetIdManager.MAX_NET_ID;
 import static com.android.server.NetIdManager.MIN_NET_ID;
 import static com.android.server.connectivity.ConnectivityFlags.CELLULAR_DATA_INACTIVITY_TIMEOUT;
 import static com.android.server.connectivity.ConnectivityFlags.CLOSE_QUIC_CONNECTION;
-import static com.android.server.connectivity.ConnectivityFlags.CONSTRAINED_DATA_SATELLITE_METRICS;
 import static com.android.server.connectivity.ConnectivityFlags.DELAY_DESTROY_SOCKETS;
 import static com.android.server.connectivity.ConnectivityFlags.INGRESS_TO_VPN_ADDRESS_FILTERING;
 import static com.android.server.connectivity.ConnectivityFlags.NAMESPACE_TETHERING_BOOT;
@@ -2358,8 +2357,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         mIsOttNetworkSlicingEnabled = (mAppOptInDefaultNetworkController != null)
                 && mDeps.isFeatureNotChickenedOut(context, ConnectivityFlags.OTT_NETWORK_SLICING);
-        mConstrainedDataSatelliteMetrics = (mAppOptInDefaultNetworkController != null)
-                && mDeps.isFeatureNotChickenedOut(mContext, CONSTRAINED_DATA_SATELLITE_METRICS);
+        mConstrainedDataSatelliteMetrics = (mAppOptInDefaultNetworkController != null);
         if (mConstrainedDataSatelliteMetrics) {
             mSatelliteCoarseUsageMetricsCollector =
                     mDeps.makeSatelliteCoarseUsageMetricsCollector(mContext);
