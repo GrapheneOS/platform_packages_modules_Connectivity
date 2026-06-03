@@ -16,14 +16,19 @@
 
 package com.android.server;
 
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_SHARED_LOG_DUMP_TOTAL_LENGTH;
+
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.thread.ThreadNetworkManager;
+import android.os.Process;
 import android.util.Log;
 
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.ModuleFlagProvider;
+import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.ConnectivityModuleFlagProvider;
 import com.android.server.connectivity.ConnectivityNativeService;
 import com.android.server.nearby.NearbyService;
@@ -54,6 +59,12 @@ public final class ConnectivityServiceInitializer extends SystemService {
     public ConnectivityServiceInitializer(Context context) {
         super(context);
         ModuleFlagProvider.setFlagProvider(new ConnectivityModuleFlagProvider());
+        SharedLog.setDumpCallback((totalLength) -> ConnectivityStatsLog.write_non_chained(
+                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED,
+                Process.myUid(),
+                null,
+                CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_SHARED_LOG_DUMP_TOTAL_LENGTH,
+                totalLength));
         // Load JNI libraries used by ConnectivityService and its dependencies
         System.loadLibrary("service-connectivity");
         mEthernetServiceImpl = createEthernetService(context);

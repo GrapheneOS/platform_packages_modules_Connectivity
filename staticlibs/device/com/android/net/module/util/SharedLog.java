@@ -29,6 +29,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.StringJoiner;
+import java.util.function.Consumer;
 
 
 /**
@@ -39,6 +40,26 @@ import java.util.StringJoiner;
 @Hide
 public class SharedLog {
     private static final int DEFAULT_MAX_RECORDS = 500;
+
+    /**
+     * Callback to log the total length of the dumped log.
+     */
+    @Nullable
+    private static volatile Consumer<Integer> sDumpCallback = null;
+
+    /**
+     * Set the callback to log the total length of the dumped log.
+     */
+    public static void setDumpCallback(@Nullable Consumer<Integer> callback) {
+        sDumpCallback = callback;
+    }
+
+    private static void reportTotalDumpedLength(int totalLength) {
+        final Consumer<Integer> cb = sDumpCallback;
+        if (cb != null) {
+            cb.accept(totalLength);
+        }
+    }
     private static final String COMPONENT_DELIMITER = ".";
 
     private enum Category {
@@ -271,16 +292,25 @@ public class SharedLog {
          * @param pw printer writer to write into
          */
         synchronized void dump(PrintWriter pw) {
+            int totalLength = 0;
             for (final String s : mLog) {
                 pw.println(s);
+                // Add 1 for the newline added by println
+                totalLength += s.length() + 1;
             }
+            reportTotalDumpedLength(totalLength);
         }
 
         synchronized void reverseDump(PrintWriter pw) {
+            int totalLength = 0;
             final Iterator<String> itr = mLog.descendingIterator();
             while (itr.hasNext()) {
-                pw.println(itr.next());
+                final String s = itr.next();
+                pw.println(s);
+                // Add 1 for the newline added by println
+                totalLength += s.length() + 1;
             }
+            reportTotalDumpedLength(totalLength);
         }
     }
 }
