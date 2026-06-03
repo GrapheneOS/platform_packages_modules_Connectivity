@@ -34,7 +34,6 @@ import static android.net.BpfNetMapsConstants.LOCAL_NET_UID_HOST_ALLOWLIST_MAP_P
 import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_CHECKS_ENABLED_MAP_PATH;
-import static android.net.BpfNetMapsConstants.PERMISSION_PROPAGATION_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_MIGRATION_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_OWNER_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_CHUNK_MAP_PATH;
@@ -204,7 +203,6 @@ public class BpfNetMaps {
     private static IBpfMap<S64, CookieTagMapValue> sCookieTagMap = null;
     // TODO: Add BOOL class and replace U8?
     private static IBpfMap<S32, U8> sDataSaverEnabledMap = null;
-    private static BpfBoolean sPermissionPropagationEnabledBpfBoolean = null;
     private static BpfBoolean sUidMigrationEnabledBpfBoolean = null;
     private static IBpfMap<IngressDiscardKey, IngressDiscardValue> sIngressDiscardMap = null;
 
@@ -274,11 +272,8 @@ public class BpfNetMaps {
         return mDeps.isAccessLocalNetworkPermissionEnabled();
     }
 
-    /**
-     * Enable new permission propagation API when uid migration is enabled
-     */
     public boolean isPermissionPropagationEnabled() {
-        return sPermissionMapUidMigrationEnabled && mDeps.isAccessLocalNetworkPermissionEnabled();
+        return SdkLevel.isAtLeastC();
     }
 
     public boolean isL4sSupported() {
@@ -369,15 +364,6 @@ public class BpfNetMaps {
     public static void setLocalNetNoteOpsEnabledBpfBooleanForTest(
             BpfBoolean localNetNoteOpsEnabledBpfBoolean) {
         sLocalNetNoteOpsEnabledBpfBoolean = localNetNoteOpsEnabledBpfBoolean;
-    }
-
-    /**
-     * Set permissionPropagationEnabledBpfBoolean for test.
-     */
-    @VisibleForTesting
-    public static void setPermissionPropagationEnabledBpfBooleanForTest(
-            BpfBoolean permissionPropagationEnabledBpfBoolean) {
-        sPermissionPropagationEnabledBpfBoolean = permissionPropagationEnabledBpfBoolean;
     }
 
     /**
@@ -558,16 +544,6 @@ public class BpfNetMaps {
     }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private static BpfBoolean getPermissionPropagationEnabledBpfBoolean() {
-        try {
-            return new BpfBoolean(
-                    PERMISSION_PROPAGATION_ENABLED_MAP_PATH, true);
-        } catch (ErrnoException e) {
-            throw new IllegalStateException("Cannot open permission propagation enabled map", e);
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private static BpfBoolean getLocalNetNoteOpsEnabledBpfBoolean() {
         try {
             return new BpfBoolean(LOCAL_NET_NOTE_OP_ENABLED_MAP_PATH, true);
@@ -718,20 +694,6 @@ public class BpfNetMaps {
         // Local network permission will be supported from Android C+, update this when
         // isAtLeastC() is available.
         if (SdkLevel.isAtLeastB()) {
-            if (sPermissionPropagationEnabledBpfBoolean == null) {
-                sPermissionPropagationEnabledBpfBoolean =
-                        getPermissionPropagationEnabledBpfBoolean();
-            }
-            try {
-                // Enable new permission propagation API when uid migration is enabled
-                sPermissionPropagationEnabledBpfBoolean.set(
-                    sPermissionMapUidMigrationEnabled
-                            && deps.isAccessLocalNetworkPermissionEnabled());
-            } catch (ErrnoException e) {
-                throw new IllegalStateException("Failed to set permission propagation enabled map",
-                        e);
-            }
-
             if (sLocalNetNoteOpsEnabledBpfBoolean == null) {
                 sLocalNetNoteOpsEnabledBpfBoolean = getLocalNetNoteOpsEnabledBpfBoolean();
             }
@@ -2305,16 +2267,6 @@ public class BpfNetMaps {
         mDeps.writeStats(eventType, 1);
     }
 
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private void dumpPermissionPropagationConfig(final IndentingPrintWriter pw) {
-        try {
-            final boolean enabled = sPermissionPropagationEnabledBpfBoolean.get();
-            pw.println("sPermissionPropagationEnabledMap: " + enabled);
-        } catch (ErrnoException e) {
-            pw.println("Failed to read permission propagation configuration: " + e);
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private void dumpUidMigrationConfig(final IndentingPrintWriter pw) {
         try {
@@ -2449,11 +2401,6 @@ public class BpfNetMaps {
             }
             dumpDataSaverConfig(pw);
             dumpUidMigrationConfig(pw);
-            // Local network permission will be supported from Android C+, update this when
-            // isAtLeastC() is available.
-            if (SdkLevel.isAtLeastB()) {
-                dumpPermissionPropagationConfig(pw);
-            }
             if (SdkLevel.isAtLeastB()) {
                 dumpLoopbackChecksConfig(pw);
             }

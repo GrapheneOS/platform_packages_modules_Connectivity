@@ -256,8 +256,6 @@ public final class BpfNetMapsTest {
             new TestBpfMap<>(S32.class, UidPermissionChunk.class);
     private final BpfBoolean mUidMigrationEnabledBpfBoolean =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
-    private final BpfBoolean mPermissionPropagationEnabledBpfBoolean =
-            new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mLocalNetNoteOpsEnabledBpfBoolean =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mL4sEnabledMap =
@@ -304,8 +302,6 @@ public final class BpfNetMapsTest {
         mDataSaverEnabledMap.updateEntry(DATA_SAVER_ENABLED_KEY, new U8(DATA_SAVER_DISABLED));
         BpfNetMaps.setIngressDiscardMapForTest(mIngressDiscardMap);
         BpfNetMaps.setUidMigrationEnabledBpfBooleanForTest(mUidMigrationEnabledBpfBoolean);
-        BpfNetMaps.setPermissionPropagationEnabledBpfBooleanForTest(
-                mPermissionPropagationEnabledBpfBoolean);
         BpfNetMaps.setLocalNetNoteOpsEnabledBpfBooleanForTest(mLocalNetNoteOpsEnabledBpfBoolean);
         BpfNetMaps.setUidPermissionChunkMapForTest(mUidPermissionChunkMap);
         BpfNetMaps.setLoopbackAccessMetricsEnabledBpfBooleanForTest(
@@ -2050,55 +2046,6 @@ public final class BpfNetMapsTest {
                 CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_NETD_SET_PERMISSION_UPDATE_DEVICE_STATS,
                 1 /* count */
         );
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetPermissionPropagationDisabled() throws Exception {
-        assertFalse(mPermissionPropagationEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetPermissionPropagationEnabled_uidMigrationDisabled() throws Exception {
-        assertFalse(mPermissionPropagationEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetPermissionPropagationEnabled() throws Exception {
-        assertTrue(mPermissionPropagationEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpPermissionPropagationMapEnabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sPermissionPropagationEnabledMap: true");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpPermissionPropagationMap_uiMigrationDisabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sPermissionPropagationEnabledMap: false");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpPermissionPropagationMapDisabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sPermissionPropagationEnabledMap: false");
     }
 
     @Test
