@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -34,9 +35,8 @@ import java.util.Objects;
  * <p>All scan results generated through {@link NearbyManager} are guaranteed to have a valid
  * medium, identifier, timestamp (both UTC time and elapsed real-time since boot), and accuracy. All
  * other parameters are optional.
- *
- * @hide
  */
+@Hide
 public final class NearbyDeviceParcelable implements Parcelable {
 
     /** Used to read a NearbyDeviceParcelable from a Parcel. */
@@ -274,18 +274,16 @@ public final class NearbyDeviceParcelable implements Parcelable {
     /**
      * The id of the device.
      * <p>This id is not a hardware id. It may rotate based on the remote device's broadcasts.
-     *
-     * @hide
      */
+    @Hide
     public long getDeviceId() {
         return mDeviceId;
     }
 
     /**
      * Returns the type of the scan.
-     *
-     * @hide
      */
+    @Hide
     @ScanRequest.ScanType
     public int getScanType() {
         return mScanType;
@@ -316,9 +314,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
      * Gets the transmission power in dBm.
      *
      * Used in Fast Pair.
-     *
-     * @hide
      */
+    @Hide
     @IntRange(from = -127, to = 126)
     public int getTxPower() {
         return mTxPower;
@@ -338,9 +335,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
      * Gets the Action.
      *
      * Used in Nearby Presence.
-     *
-     * @hide
      */
+    @Hide
     @IntRange(from = -127, to = 126)
     public int getAction() {
         return mAction;
@@ -350,9 +346,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
      * Gets the public credential.
      *
      * Used in Nearby Presence.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public PublicCredential getPublicCredential() {
         return mPublicCredential;
@@ -447,9 +442,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
 
         /**
          * Sets the scan type of the NearbyDeviceParcelable.
-         *
-         * @hide
          */
+        @Hide
         public Builder setScanType(@ScanRequest.ScanType int scanType) {
             mScanType = scanType;
             return this;
@@ -481,8 +475,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
          * Sets the transmission power of the discovered device.
          *
          * @param txPower The transmission power in dBm.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setTxPower(int txPower) {
             mTxPower = txPower;
@@ -504,8 +498,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
          * Sets the action from the discovered device.
          *
          * @param action The action of the discovered device.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setAction(int action) {
             mAction = action;
@@ -516,8 +510,8 @@ public final class NearbyDeviceParcelable implements Parcelable {
          * Sets the public credential of the discovered device.
          *
          * @param publicCredential The public credential.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setPublicCredential(@NonNull PublicCredential publicCredential) {
             mPublicCredential = publicCredential;

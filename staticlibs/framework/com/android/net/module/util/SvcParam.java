@@ -19,6 +19,7 @@ package com.android.net.module.util;
 import static com.android.net.module.util.DnsPacket.ParseException;
 import static com.android.net.module.util.SvcParamUtils.sliceAndAdvance;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.text.TextUtils;
 
@@ -41,9 +42,8 @@ import java.util.StringJoiner;
  * </ul>
  *
  * <p>See RFC 9460 for more details, especially on the format of the different SvcParamValues.
- *
- * @hide
  */
+@Hide
 public abstract class SvcParam<T> {
     private final int mKey;
 

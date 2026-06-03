@@ -27,11 +27,12 @@ import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 import static android.net.NetworkCapabilities.TRANSPORT_ETHERNET;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.NetworkCapabilities;
 import android.os.Build;
 
-/** @hide */
+@Hide
 public class NetworkMonitorUtils {
     // This class is used by both NetworkMonitor and ConnectivityService, so it cannot use
     // NetworkStack shims, but at the same time cannot use non-system APIs.

@@ -16,6 +16,7 @@
 
 package android.net.ip;
 
+import android.annotation.Hide;
 import android.os.Handler;
 
 import androidx.annotation.VisibleForTesting;
@@ -24,9 +25,8 @@ import com.android.net.module.util.InterfaceParams;
 
 /**
  * Basic Duplicate address detection proxy.
- *
- * @hide
  */
+@Hide
 public class DadProxy {
     private static final String TAG = DadProxy.class.getSimpleName();
 

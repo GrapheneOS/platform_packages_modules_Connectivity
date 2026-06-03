@@ -19,6 +19,7 @@ package android.net.nsd;
 import static com.android.net.module.util.HexDump.toHexString;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -89,7 +90,7 @@ public final class NsdServiceInfo implements Parcelable {
         mHostAddresses = new ArrayList<>();
     }
 
-    /** @hide */
+    @Hide
     public NsdServiceInfo(String sn, String rt) {
         this();
         mServiceName = sn;
@@ -98,9 +99,8 @@ public final class NsdServiceInfo implements Parcelable {
 
     /**
      * Creates a copy of {@code other}.
-     *
-     * @hide
      */
+    @Hide
     public NsdServiceInfo(@NonNull NsdServiceInfo other) {
         mServiceName = other.getServiceName();
         mServiceType = other.getServiceType();
@@ -247,9 +247,8 @@ public final class NsdServiceInfo implements Parcelable {
      *
      * <p>When the public key is set to non-null, exactly one KEY RR will be advertised for each of
      * the service and host name if they are not null.
-     *
-     * @hide // For Thread only
      */
+    @Hide
     public void setPublicKey(@Nullable byte[] publicKey) {
         if (publicKey == null) {
             mPublicKey = null;
@@ -260,9 +259,8 @@ public final class NsdServiceInfo implements Parcelable {
 
     /**
      * Get the public key RDATA in the KEY RR (RFC 2535) or {@code null} if no KEY RR exists.
-     *
-     * @hide // For Thread only
      */
+    @Hide
     @Nullable
     public byte[] getPublicKey() {
         if (mPublicKey == null) {
@@ -275,9 +273,8 @@ public final class NsdServiceInfo implements Parcelable {
      * Unpack txt information from a base-64 encoded byte array.
      *
      * @param txtRecordsRawBytes The raw base64 encoded byte array.
-     *
-     * @hide
      */
+    @Hide
     public void setTxtRecords(@NonNull byte[] txtRecordsRawBytes) {
         // There can be multiple TXT records after each other. Each record has to following format:
         //
@@ -440,8 +437,8 @@ public final class NsdServiceInfo implements Parcelable {
 
     /**
      * Remove all attributes
-     * @hide
      */
+    @Hide
     public void clearAttributes() {
         mTxtRecord.clear();
     }
@@ -468,7 +465,7 @@ public final class NsdServiceInfo implements Parcelable {
         return txtRecordSize;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull byte[] getTxtRecord() {
         int txtRecordSize = getTxtRecordSize();
         if (txtRecordSize == 0) {
@@ -532,16 +529,16 @@ public final class NsdServiceInfo implements Parcelable {
      * This is only set when the service was found on an interface that does not have a usable
      * Network, in which case {@link #getNetwork()} returns null.
      * @return The interface index as per {@link java.net.NetworkInterface#getIndex}, or 0 if unset.
-     * @hide
      */
+    @Hide
     public int getInterfaceIndex() {
         return mInterfaceIndex;
     }
 
     /**
      * Set the index of the network interface where the service was found.
-     * @hide
      */
+    @Hide
     public void setInterfaceIndex(int interfaceIndex) {
         mInterfaceIndex = interfaceIndex;
     }
@@ -581,9 +578,8 @@ public final class NsdServiceInfo implements Parcelable {
      * Note: the value after the decimal point (in unit of seconds) will be discarded. For
      * example, {@code 30} seconds will be used when {@code Duration.ofSeconds(30L, 50_000L)}
      * is provided.
-     *
-     * @hide
      */
+    @Hide
     public void setExpirationTime(@Nullable Instant expirationTime) {
         if (expirationTime == null) {
             mExpirationTime = null;
@@ -600,9 +596,8 @@ public final class NsdServiceInfo implements Parcelable {
      * Clients that are depending on the refreshness of the service information should not continue
      * use this service after the returned timestamp. Instead, clients may re-send queries for the
      * service to get updated the service information.
-     *
-     * @hide
      */
+    @Hide
     // @FlaggedApi(NsdManager.Flags.NSD_CUSTOM_TTL_ENABLED)
     @Nullable
     public Instant getExpirationTime() {

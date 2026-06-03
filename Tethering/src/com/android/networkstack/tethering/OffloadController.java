@@ -31,6 +31,7 @@ import static com.android.networkstack.tethering.OffloadHardwareInterface.OFFLOA
 import static com.android.networkstack.tethering.OffloadHardwareInterface.OFFLOAD_HAL_VERSION_NONE;
 import static com.android.networkstack.tethering.TetheringConfiguration.DEFAULT_TETHER_OFFLOAD_POLL_INTERVAL_MS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.usage.NetworkStatsManager;
@@ -74,9 +75,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * A class to encapsulate the business logic of programming the tethering
  * hardware offload interface.
- *
- * @hide
  */
+@Hide
 public class OffloadController {
     private static final String TAG = OffloadController.class.getSimpleName();
     private static final boolean DBG = false;

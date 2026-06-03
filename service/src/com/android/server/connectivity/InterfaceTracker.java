@@ -18,6 +18,7 @@ package com.android.server.connectivity;
 
 import static com.android.modules.utils.build.SdkLevel.isAtLeastB;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.system.Os;
@@ -31,8 +32,8 @@ import java.util.Map;
 
 /**
  * InterfaceTracker is responsible for providing interface mapping and tracking.
- * @hide
  */
+@Hide
 public class InterfaceTracker {
     static {
         if (isAtLeastB()) {

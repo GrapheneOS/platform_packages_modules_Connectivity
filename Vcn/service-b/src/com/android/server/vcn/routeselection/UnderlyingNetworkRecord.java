@@ -17,6 +17,7 @@
 package com.android.server.vcn.routeselection;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.LinkProperties;
@@ -31,9 +32,8 @@ import java.util.Objects;
 
 /**
  * A record of a single underlying network, caching relevant fields.
- *
- * @hide
  */
+@Hide
 public class UnderlyingNetworkRecord {
     @NonNull public final Network network;
     @NonNull public final NetworkCapabilities networkCapabilities;

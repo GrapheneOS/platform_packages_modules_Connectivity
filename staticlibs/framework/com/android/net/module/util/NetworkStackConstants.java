@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.net.InetAddresses;
 import android.net.IpPrefix;
 
@@ -27,8 +28,8 @@ import java.util.List;
 
 /**
  * Network constants used by the network stack.
- * @hide
  */
+@Hide
 public final class NetworkStackConstants {
 
     /**

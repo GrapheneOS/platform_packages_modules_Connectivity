@@ -37,6 +37,7 @@ import static android.net.vcn.util.PersistableBundleUtils.PersistableBundleWrapp
 import static com.android.server.VcnManagementService.LOCAL_LOG;
 import static com.android.server.VcnManagementService.VDBG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -177,9 +178,8 @@ import java.util.function.Consumer;
  * <p>Any attempt to remove messages from the Handler should be done using {@link
  * #removeEqualMessages}. This is necessary to ensure that the WakeLock is correctly released when
  * no messages remain in the Handler queue.
- *
- * @hide
  */
+@Hide
 @TargetApi(Build.VERSION_CODES.BAKLAVA)
 public class VcnGatewayConnection extends StateMachine {
     private static final String TAG = VcnGatewayConnection.class.getSimpleName();

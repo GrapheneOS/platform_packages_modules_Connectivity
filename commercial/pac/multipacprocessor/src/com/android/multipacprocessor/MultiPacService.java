@@ -16,13 +16,14 @@
 
 package com.android.multipacprocessor;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
 
 import com.android.commercial.PacKey;
 
-/** @hide */
+@Hide
 public class MultiPacService extends Service {
     private static final String TAG = "MultiPacService";
 

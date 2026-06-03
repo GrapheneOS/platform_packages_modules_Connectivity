@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.LinkProperties;
@@ -24,9 +25,8 @@ import android.net.ProxyInfo;
 
 /**
  * Interface for tracking global and per-network proxies.
- *
- * @hide
  */
+@Hide
 public interface IProxyTracker {
     /** Read the global proxy settings and cache them in memory. */
     void loadGlobalProxy();

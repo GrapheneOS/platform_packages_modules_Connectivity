@@ -17,6 +17,7 @@ package android.net;
 
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -76,8 +77,8 @@ public class IpSecManager {
      * the kernel fixes to allow XFRM Migration correctly
      *
      * @see android.content.pm.PackageManager#FEATURE_IPSEC_TUNNEL_MIGRATION
-     * @hide
      */
+    @Hide
     // Redefine this flag here so that IPsec code shipped in a mainline module can build on old
     // platforms before FEATURE_IPSEC_TUNNEL_MIGRATION API is released.
     public static final String FEATURE_IPSEC_TUNNEL_MIGRATION =
@@ -108,7 +109,7 @@ public class IpSecManager {
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int DIRECTION_FWD = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {DIRECTION_IN, DIRECTION_OUT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface PolicyDirection {}
@@ -120,14 +121,14 @@ public class IpSecManager {
      */
     @TestApi public static final int INVALID_SECURITY_PARAMETER_INDEX = 0;
 
-    /** @hide */
+    @Hide
     public interface Status {
         int OK = 0;
         int RESOURCE_UNAVAILABLE = 1;
         int SPI_UNAVAILABLE = 2;
     }
 
-    /** @hide */
+    @Hide
     public static final int INVALID_RESOURCE_ID = -1;
 
     /**
@@ -272,7 +273,7 @@ public class IpSecManager {
             mCloseGuard.open("close");
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public int getResourceId() {
             return mResourceId;
@@ -559,8 +560,8 @@ public class IpSecManager {
      * @param net a network that currently has transform applied to it.
      * @param transform a Tunnel Mode IPsec Transform that has been previously applied to the given
      *     network
-     * @hide
      */
+    @Hide
     public void removeTunnelModeTransform(Network net, IpSecTransform transform) {}
 
     /**
@@ -918,7 +919,7 @@ public class IpSecManager {
             close();
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public int getResourceId() {
             return mResourceId;
@@ -1050,9 +1051,7 @@ public class IpSecManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IpSecTransformResponse createTransform(IpSecConfig config, IBinder binder,
             String callingPackage) {
         try {
@@ -1062,9 +1061,7 @@ public class IpSecManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void deleteTransform(int resourceId) {
         try {
             mService.deleteTransform(resourceId);
@@ -1073,7 +1070,7 @@ public class IpSecManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public IpSecTransformState getTransformState(int transformId)
             throws IllegalStateException, RemoteException {
         return mService.getTransformState(transformId);
@@ -1083,8 +1080,8 @@ public class IpSecManager {
      * Construct an instance of IpSecManager within an application context.
      *
      * @param context the application context for this manager
-     * @hide
      */
+    @Hide
     public IpSecManager(Context ctx, IIpSecService service) {
         mContext = ctx;
         mService = Objects.requireNonNull(service, "missing service");

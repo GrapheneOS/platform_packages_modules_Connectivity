@@ -35,6 +35,7 @@ import static com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NET
 import static com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_DISALLOW_BYPASS_VPN_FOR_DELEGATE_UID_ENOENT;
 import static com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_DISALLOW_BYPASS_PRIVATE_DNS_FOR_DELEGATE_UID_ENOENT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -580,15 +581,15 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      * Inform ConnectivityService that the agent is half-connected.
      * arg1 = ARG_AGENT_SUCCESS or ARG_AGENT_FAILURE
      * obj = NetworkAgentInfo
-     * @hide
      */
+    @Hide
     public static final int EVENT_AGENT_REGISTERED = 1002;
 
     /**
      * Inform ConnectivityService that the agent was disconnected.
      * obj = NetworkAgentInfo
-     * @hide
      */
+    @Hide
     public static final int EVENT_AGENT_DISCONNECTED = 1003;
 
     /**
@@ -1600,9 +1601,8 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      * Sets the most recent ConnectivityReport for this network.
      *
      * <p>This should only be called from the ConnectivityService thread.
-     *
-     * @hide
      */
+    @Hide
     public void setConnectivityReport(@NonNull ConnectivityReport connectivityReport) {
         mConnectivityReport = connectivityReport;
     }
@@ -1612,9 +1612,8 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      * reported yet.
      *
      * <p>This should only be called from the ConnectivityService thread.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ConnectivityReport getConnectivityReport() {
         return mConnectivityReport;

@@ -20,6 +20,7 @@ import static android.net.vcn.util.PersistableBundleUtils.PersistableBundleWrapp
 
 import static com.android.server.VcnManagementService.LOCAL_LOG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TargetApi;
@@ -51,9 +52,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * UnderlyingNetworkEvaluator evaluates the quality and priority class of a network candidate for
  * route selection.
- *
- * @hide
  */
+@Hide
 @TargetApi(Build.VERSION_CODES.BAKLAVA)
 public class UnderlyingNetworkEvaluator {
     private static final String TAG = UnderlyingNetworkEvaluator.class.getSimpleName();

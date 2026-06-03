@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Network;
@@ -35,9 +36,8 @@ import java.util.Set;
  * API configuration parameters for searching the mDNS service.
  *
  * <p>Use {@link MdnsSearchOptions.Builder} to create {@link MdnsSearchOptions}.
- *
- * @hide
  */
+@Hide
 public class MdnsSearchOptions implements Parcelable {
     // Passive query mode scans less frequently in order to conserve battery and produce less
     // network traffic.
@@ -49,7 +49,7 @@ public class MdnsSearchOptions implements Parcelable {
     // many queries as the PASSIVE mode.
     public static final int AGGRESSIVE_QUERY_MODE = 2;
 
-    /** @hide */
+    @Hide
     public static final Parcelable.Creator<MdnsSearchOptions> CREATOR =
             new Parcelable.Creator<MdnsSearchOptions>() {
                 @Override

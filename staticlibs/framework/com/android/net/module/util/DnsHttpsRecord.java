@@ -29,6 +29,7 @@ import static com.android.net.module.util.SvcParam.KEY_MANDATORY;
 import static com.android.net.module.util.SvcParam.KEY_NO_DEFAULT_ALPN;
 import static com.android.net.module.util.SvcParam.KEY_PORT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.DnsResolver;
@@ -74,9 +75,8 @@ import java.util.Objects;
  * </ul>
  *
  * <p>See RFC 9460 for more details on the expected structure and contents.
- *
- * @hide
  */
+@Hide
 public class DnsHttpsRecord extends DnsRecord {
     private final int mSvcPriority;
     @NonNull private final String mTargetName;

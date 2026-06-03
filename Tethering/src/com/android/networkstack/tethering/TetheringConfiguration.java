@@ -26,6 +26,7 @@ import static android.telephony.CarrierConfigManager.KEY_CARRIER_SUPPORTS_TETHER
 
 import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHER_ENABLE_WEAR_TETHERING;
 
+import android.annotation.Hide;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Resources;
@@ -59,9 +60,8 @@ import java.util.StringJoiner;
  * DNS servers to use if none are available) and downstream properties (such
  * as regular expressions use to match suitable downstream interfaces and the
  * DHCPv4 ranges to use).
- *
- * @hide
  */
+@Hide
 public class TetheringConfiguration {
     private static final String TAG = TetheringConfiguration.class.getSimpleName();
 

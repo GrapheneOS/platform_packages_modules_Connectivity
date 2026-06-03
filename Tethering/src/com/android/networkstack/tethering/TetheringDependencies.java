@@ -16,6 +16,7 @@
 
 package com.android.networkstack.tethering;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.usage.NetworkStatsManager;
 import android.bluetooth.BluetoothAdapter;
@@ -45,9 +46,8 @@ import java.util.ArrayList;
 
 /**
  * Capture tethering dependencies, for injection.
- *
- * @hide
  */
+@Hide
 public abstract class TetheringDependencies {
     /**
      * Make the BpfCoordinator to be used by tethering.

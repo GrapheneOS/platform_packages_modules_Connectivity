@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.net.INetd;
 
 /**
@@ -33,9 +34,8 @@ import android.net.INetd;
  *
  * This wrapper ensures that no new permission definitions, here or in aidl, conflict with any
  * existing permissions. This prevents unintended interactions or overrides.
- *
- * @hide
  */
+@Hide
 public class NetworkPermissions {
 
     /*

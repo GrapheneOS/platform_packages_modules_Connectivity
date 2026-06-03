@@ -18,6 +18,7 @@ package android.net.vcn.persistablebundleutils;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.InetAddresses;
 import android.net.ipsec.ike.IkeTrafficSelector;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * Provides utility methods to convert IkeTrafficSelector to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PRIVATE)
 public final class IkeTrafficSelectorUtils {
     private static final String START_PORT_KEY = "START_PORT_KEY";

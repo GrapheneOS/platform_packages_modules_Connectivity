@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Handler;
@@ -42,8 +43,8 @@ import java.util.Map;
  * functions can be overridden.  If the bearer needs more interaction, it can
  * override addNetworkRequest and removeNetworkRequest which will give it each
  * request that passes their current filters.
- * @hide
- **/
+ */
+@Hide
 // TODO(b/187083878): factor out common code between this and NetworkFactoryImpl
 class NetworkFactoryLegacyImpl extends Handler
         implements NetworkFactoryShim {

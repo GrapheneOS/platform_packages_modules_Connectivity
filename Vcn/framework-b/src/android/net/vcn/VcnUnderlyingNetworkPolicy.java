@@ -16,6 +16,7 @@
 
 package android.net.vcn;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.NetworkCapabilities;
 import android.os.Parcel;
@@ -29,17 +30,15 @@ import java.util.Objects;
  * <p>Transports that are bringing up networks capable of acting as a VCN's underlying network
  * should query for policy state upon major capability changes (e.g. changing of TRUSTED bit), and
  * when prompted by VcnManagementService via VcnUnderlyingNetworkPolicyListener.
- *
- * @hide
  */
+@Hide
 public final class VcnUnderlyingNetworkPolicy implements Parcelable {
     private final VcnNetworkPolicyResult mVcnNetworkPolicyResult;
 
     /**
      * Constructs a VcnUnderlyingNetworkPolicy with the specified parameters.
-     *
-     * @hide
      */
+    @Hide
     public VcnUnderlyingNetworkPolicy(
             boolean isTearDownRequested, @NonNull NetworkCapabilities mergedNetworkCapabilities) {
         Objects.requireNonNull(

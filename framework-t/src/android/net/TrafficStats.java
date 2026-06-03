@@ -21,6 +21,7 @@ import static android.net.NetworkStats.UID_ALL;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -77,36 +78,53 @@ public class TrafficStats {
      */
     public final static int UNSUPPORTED = -1;
 
-    /** @hide @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC */
+    /**
+     * @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC
+     */
+    @Hide
     @Deprecated
     public static final long KB_IN_BYTES = 1024;
-    /** @hide @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC */
+
+    /**
+     * @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC
+     */
+    @Hide
     @Deprecated
     public static final long MB_IN_BYTES = KB_IN_BYTES * 1024;
-    /** @hide @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC */
+
+    /**
+     * @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC
+     */
+    @Hide
     @Deprecated
     public static final long GB_IN_BYTES = MB_IN_BYTES * 1024;
-    /** @hide @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC */
+
+    /**
+     * @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC
+     */
+    @Hide
     @Deprecated
     public static final long TB_IN_BYTES = GB_IN_BYTES * 1024;
-    /** @hide @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC */
+
+    /**
+     * @deprecated use {@code DataUnit} instead to clarify SI-vs-IEC
+     */
+    @Hide
     @Deprecated
     public static final long PB_IN_BYTES = TB_IN_BYTES * 1024;
 
     /**
      * Special UID value used when collecting {@link NetworkStatsHistory} for
      * removed applications.
-     *
-     * @hide
      */
+    @Hide
     public static final int UID_REMOVED = -4;
 
     /**
      * Special UID value used when collecting {@link NetworkStatsHistory} for
      * tethering traffic.
-     *
-     * @hide
      */
+    @Hide
     public static final int UID_TETHERING = NetworkStats.UID_TETHERING;
 
     /**
@@ -147,44 +165,40 @@ public class TrafficStats {
 
     /**
      * Default tag value for {@link DownloadManager} traffic.
-     *
-     * @hide
      */
+    @Hide
     public static final int TAG_SYSTEM_DOWNLOAD = 0xFFFFFF01;
 
     /**
      * Default tag value for {@link MediaPlayer} traffic.
-     *
-     * @hide
      */
+    @Hide
     public static final int TAG_SYSTEM_MEDIA = 0xFFFFFF02;
 
     /**
      * Default tag value for {@link BackupManager} backup traffic; that is,
      * traffic from the device to the storage backend.
-     *
-     * @hide
      */
+    @Hide
     public static final int TAG_SYSTEM_BACKUP = 0xFFFFFF03;
 
     /**
      * Default tag value for {@link BackupManager} restore traffic; that is,
      * app data retrieved from the storage backend at install time.
-     *
-     * @hide
      */
+    @Hide
     public static final int TAG_SYSTEM_RESTORE = 0xFFFFFF04;
 
     /**
      * Default tag value for code (typically APKs) downloaded by an app store on
      * behalf of the app, such as updates.
-     *
-     * @hide
      */
+    @Hide
     public static final int TAG_SYSTEM_APP = 0xFFFFFF05;
 
     // TODO : remove this constant when Wifi code is updated
-    /** @hide */
+
+    @Hide
     public static final int TAG_SYSTEM_PROBE = 0xFFFFFF42;
 
     private static final StatsResult EMPTY_STATS = new StatsResult(0L, 0L, 0L, 0L);
@@ -239,16 +253,15 @@ public class TrafficStats {
         return sStatsService;
     }
 
-    /** @hide */
+    @Hide
     private static int getMyUid() {
         return android.os.Process.myUid();
     }
 
     /**
      * Set the network stats service for testing, or null to reset.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = PRIVATE)
     public static void setServiceForTest(INetworkStatsService statsService) {
         sStatsServiceForTest = statsService;
@@ -256,9 +269,8 @@ public class TrafficStats {
 
     /**
      * Set time supplier for test, or null to reset.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = PRIVATE)
     public static void setTimeSupplierForTest(LongSupplier timeSupplier) {
         sTimeSupplierForTest = timeSupplier;
@@ -268,9 +280,8 @@ public class TrafficStats {
      * Trigger query rate-limit cache config and initializing the caches.
      *
      * This is for test purpose.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = PRIVATE)
     public static void reinitRateLimitCacheForTest() {
         maybeGetConfigAndInitRateLimitCache(true /* forceReinit */);
@@ -339,9 +350,8 @@ public class TrafficStats {
      * rate-limit cache if not yet initialized.
      *
      * @return whether the rate-limit cache is enabled.
-     *
-     * @hide
      */
+    @Hide
     private static boolean maybeGetConfigAndInitRateLimitCache(boolean forceReinit) {
         // Access the service outside the lock to avoid potential deadlocks. This is
         // especially important when the caller is a system component (e.g.,
@@ -698,9 +708,8 @@ public class TrafficStats {
     /**
      * Start profiling data usage for current UID. Only one profiling session
      * can be active at a time.
-     *
-     * @hide
      */
+    @Hide
     public static void startDataProfiling(Context context) {
         synchronized (sProfilingLock) {
             if (sActiveProfilingStart != null) {
@@ -717,8 +726,8 @@ public class TrafficStats {
      *
      * @return Detailed {@link NetworkStats} of data that occurred since last
      *         {@link #startDataProfiling(Context)} call.
-     * @hide
      */
+    @Hide
     public static NetworkStats stopDataProfiling(Context context) {
         synchronized (sProfilingLock) {
             if (sActiveProfilingStart == null) {
@@ -762,7 +771,7 @@ public class TrafficStats {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void closeQuietly(INetworkStatsSession session) {
         // TODO: move to NetworkStatsService once it exists
         if (session != null) {
@@ -847,27 +856,27 @@ public class TrafficStats {
         return total;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static long getMobileTcpRxPackets() {
         return UNSUPPORTED;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static long getMobileTcpTxPackets() {
         return UNSUPPORTED;
     }
 
-    /** Clear TrafficStats rate-limit caches.
+    /**
+     * Clear TrafficStats rate-limit caches.
      *
      * This is mainly for {@link com.android.server.net.NetworkStatsService} to
      * clear rate-limit cache to avoid caching for TrafficStats API results.
      * Tests might get stale values after generating network traffic, which
      * generally need to wait for cache expiry to get updated values.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_STACK,
@@ -1119,7 +1128,7 @@ public class TrafficStats {
         return getUidStats(uid, TYPE_RX_PACKETS);
     }
 
-    /** @hide */
+    @Hide
     public static long getUidStats(int uid, int type) {
         return fetchStats(maybeGetRateLimitUidCache(), uid,
                 () -> getStatsService().getUidStats(uid), type);
@@ -1179,7 +1188,7 @@ public class TrafficStats {
         return stats.equals(EMPTY_STATS);
     }
 
-    /** @hide */
+    @Hide
     public static long getTotalStats(int type) {
         // In practice, Bpf doesn't use UID_ALL for storing per-UID stats.
         // Use uid cache with UID_ALL to cache total stats.
@@ -1187,7 +1196,7 @@ public class TrafficStats {
                 () -> getStatsService().getTotalStats(), type);
     }
 
-    /** @hide */
+    @Hide
     public static long getIfaceStats(String iface, int type) {
         return fetchStats(maybeGetRateLimitIfaceCache(), iface,
                 () -> getStatsService().getIfaceStats(iface), type);
@@ -1310,16 +1319,20 @@ public class TrafficStats {
     }
 
     // NOTE: keep these in sync with {@code com_android_server_net_NetworkStatsService.cpp}.
-    /** @hide */
+
+    @Hide
     public static final int TYPE_RX_BYTES = 0;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_RX_PACKETS = 1;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_TX_BYTES = 2;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_TX_PACKETS = 3;
 
-    /** @hide */
+    @Hide
     private static long getEntryValueForType(@Nullable StatsResult stats, int type) {
         if (stats == null) return UNSUPPORTED;
         if (!isEntryValueTypeValid(type)) return UNSUPPORTED;
@@ -1338,7 +1351,7 @@ public class TrafficStats {
         }
     }
 
-    /** @hide */
+    @Hide
     private static boolean isEntryValueTypeValid(int type) {
         switch (type) {
             case TYPE_RX_BYTES:

@@ -23,6 +23,7 @@ import static android.net.vcn.VcnUnderlyingNetworkTemplate.MATCH_REQUIRED;
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -94,7 +95,7 @@ public final class VcnGatewayConnectionConfig {
     @SuppressLint("MinMaxConstant")
     public static final int MIN_UDP_PORT_4500_NAT_TIMEOUT_UNSET = -1;
 
-    /** @hide */
+    @Hide
     public static final int MIN_UDP_PORT_4500_NAT_TIMEOUT_SECONDS = 120;
 
     // TODO: Use MIN_MTU_V6 once it is public, @hide
@@ -103,9 +104,8 @@ public final class VcnGatewayConnectionConfig {
 
     /**
      * The set of allowed capabilities for exposed capabilities.
-     *
-     * @hide
      */
+    @Hide
     public static final Set<Integer> ALLOWED_CAPABILITIES;
 
     static {
@@ -126,7 +126,7 @@ public final class VcnGatewayConnectionConfig {
         ALLOWED_CAPABILITIES = Collections.unmodifiableSet(allowedCaps);
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"NET_CAPABILITY_"},
@@ -155,7 +155,7 @@ public final class VcnGatewayConnectionConfig {
      */
     public static final int VCN_GATEWAY_OPTION_ENABLE_DATA_STALL_RECOVERY_WITH_MOBILITY = 0;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"VCN_GATEWAY_OPTION_"},
@@ -200,7 +200,7 @@ public final class VcnGatewayConnectionConfig {
                 TimeUnit.MINUTES.toMillis(15)
             };
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public static final List<VcnUnderlyingNetworkTemplate> DEFAULT_UNDERLYING_NETWORK_TEMPLATES =
             new ArrayList<>();
@@ -229,7 +229,7 @@ public final class VcnGatewayConnectionConfig {
     private static final String EXPOSED_CAPABILITIES_KEY = "mExposedCapabilities";
     @NonNull private final SortedSet<Integer> mExposedCapabilities;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public static final String UNDERLYING_NETWORK_TEMPLATES_KEY = "mUnderlyingNetworkTemplates";
 
@@ -281,7 +281,8 @@ public final class VcnGatewayConnectionConfig {
 
     // Null check MUST be done for all new fields added to VcnGatewayConnectionConfig, to avoid
     // crashes when parsing PersistableBundle built on old platforms.
-    /** @hide */
+
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public VcnGatewayConnectionConfig(@NonNull PersistableBundle in) {
         final PersistableBundle tunnelConnectionParamsBundle =
@@ -422,9 +423,8 @@ public final class VcnGatewayConnectionConfig {
 
     /**
      * Returns tunnel connection parameters.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public IkeTunnelConnectionParams getTunnelConnectionParams() {
         return mTunnelConnectionParams;
@@ -458,8 +458,8 @@ public final class VcnGatewayConnectionConfig {
      * <p>Left to prevent the need to make major changes while changes are actively in flight.
      *
      * @deprecated use getExposedCapabilities() instead
-     * @hide
      */
+    @Hide
     @Deprecated
     @NonNull
     public Set<Integer> getAllExposedCapabilities() {
@@ -530,9 +530,8 @@ public final class VcnGatewayConnectionConfig {
 
     /**
      * Converts this config to a PersistableBundle.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = Visibility.PROTECTED)
     public PersistableBundle toPersistableBundle() {

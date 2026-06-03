@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.MacAddress;
@@ -27,8 +28,8 @@ import java.util.Random;
 
 /**
  * Collection of MAC address utilities.
- * @hide
  */
+@Hide
 public final class MacAddressUtils {
 
     private static final long VALID_LONG_MASK = (1L << 48) - 1;

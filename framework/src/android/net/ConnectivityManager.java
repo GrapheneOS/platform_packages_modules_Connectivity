@@ -30,6 +30,7 @@ import static com.android.tethering.flags.Flags.FLAG_NETSTATS_PER_QUERY_FLAGS;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -270,13 +271,14 @@ public class ConnectivityManager {
      */
     @Deprecated
     public static final String EXTRA_EXTRA_INFO = "extraInfo";
+
     /**
      * The lookup key for an int that provides information about
      * our connection to the internet at large.  0 indicates no connection,
      * 100 indicates a great connection.  Retrieve it with
      * {@link android.content.Intent#getIntExtra(String, int)}.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_INET_CONDITION = "inetCondition";
     /**
      * The lookup key for a {@link CaptivePortal} object included with the
@@ -313,27 +315,30 @@ public class ConnectivityManager {
      * (idle or active) on a network in a recent period.
      * The network becomes active when data transmission is started, or
      * idle if there is no data transmission for a period of time.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_DATA_ACTIVITY_CHANGE =
             "android.net.conn.DATA_ACTIVITY_CHANGE";
+
     /**
      * The lookup key for an enum that indicates the network device type on which this data activity
      * change happens.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_DEVICE_TYPE = "deviceType";
+
     /**
      * The lookup key for a boolean that indicates the device is active or not. {@code true} means
      * it is actively sending or receiving data and {@code false} means it is idle.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IS_ACTIVE = "isActive";
+
     /**
      * The lookup key for a long that contains the timestamp (nanos) of the radio state change.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REALTIME_NS = "tsNanos";
 
     /**
@@ -364,8 +369,8 @@ public class ConnectivityManager {
      * uses {@code ConnectivityManager.EXTRA_INET_CONDITION} and
      * {@code ConnectivityManager.EXTRA_NETWORK_INFO} to specify
      * the network and it's condition.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @UnsupportedAppUsage
     public static final String INET_CONDITION_ACTION =
@@ -379,42 +384,42 @@ public class ConnectivityManager {
      * {@code ConnectivityManager.EXTRA_ERRORED_TETHER} to indicate
      * the current state of tethering.  Each include a list of
      * interface names in that state (may be empty).
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String ACTION_TETHER_STATE_CHANGED =
             TetheringManager.ACTION_TETHER_STATE_CHANGED;
 
     /**
-     * @hide
      * gives a String[] listing all the interfaces configured for
      * tethering and currently available for tethering.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String EXTRA_AVAILABLE_TETHER = TetheringManager.EXTRA_AVAILABLE_TETHER;
 
     /**
-     * @hide
      * gives a String[] listing all the interfaces currently in local-only
      * mode (ie, has DHCPv4+IPv6-ULA support and no packet forwarding)
      */
+    @Hide
     public static final String EXTRA_ACTIVE_LOCAL_ONLY = TetheringManager.EXTRA_ACTIVE_LOCAL_ONLY;
 
     /**
-     * @hide
      * gives a String[] listing all the interfaces currently tethered
      * (ie, has DHCPv4 support and packets potentially forwarded/NATed)
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String EXTRA_ACTIVE_TETHER = TetheringManager.EXTRA_ACTIVE_TETHER;
 
     /**
-     * @hide
      * gives a String[] listing all the interfaces we tried to tether and
      * failed.  Use {@link #getLastTetherError} to find the error code
      * for any interfaces listed here.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String EXTRA_ERRORED_TETHER = TetheringManager.EXTRA_ERRORED_TETHER;
 
@@ -422,16 +427,17 @@ public class ConnectivityManager {
      * Broadcast Action: The captive portal tracker has finished its test.
      * Sent only while running Setup Wizard, in lieu of showing a user
      * notification.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_CAPTIVE_PORTAL_TEST_COMPLETED =
             "android.net.conn.CAPTIVE_PORTAL_TEST_COMPLETED";
+
     /**
      * The lookup key for a boolean that indicates whether a captive portal was detected.
      * Retrieve it with {@link android.content.Intent#getBooleanExtra(String,boolean)}.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IS_CAPTIVE_PORTAL = "captivePortal";
 
     /**
@@ -480,8 +486,8 @@ public class ConnectivityManager {
     /**
      * Invalid tethering type.
      * @see #startTethering(int, boolean, OnStartTetheringCallback)
-     * @hide
      */
+    @Hide
     public static final int TETHERING_INVALID   = TetheringManager.TETHERING_INVALID;
 
     /**
@@ -509,42 +515,42 @@ public class ConnectivityManager {
      * Wifi P2p tethering type.
      * Wifi P2p tethering is set through events automatically, and don't
      * need to start from #startTethering(int, boolean, OnStartTetheringCallback).
-     * @hide
      */
+    @Hide
     public static final int TETHERING_WIFI_P2P = TetheringManager.TETHERING_WIFI_P2P;
 
     /**
      * Extra used for communicating with the TetherService. Includes the type of tethering to
      * enable if any.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ADD_TETHER_TYPE = TetheringConstants.EXTRA_ADD_TETHER_TYPE;
 
     /**
      * Extra used for communicating with the TetherService. Includes the type of tethering for
      * which to cancel provisioning.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REM_TETHER_TYPE = TetheringConstants.EXTRA_REM_TETHER_TYPE;
 
     /**
      * Extra used for communicating with the TetherService. True to schedule a recheck of tether
      * provisioning.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SET_ALARM = TetheringConstants.EXTRA_SET_ALARM;
 
     /**
      * Tells the TetherService to run a provision check now.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RUN_PROVISION = TetheringConstants.EXTRA_RUN_PROVISION;
 
     /**
      * Extra used for communicating with the TetherService. Contains the {@link ResultReceiver}
      * which will receive provisioning results. Can be left empty.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PROVISION_CALLBACK =
             TetheringConstants.EXTRA_PROVISION_CALLBACK;
 
@@ -665,8 +671,8 @@ public class ConnectivityManager {
     /**
      * Over the air Administration.
      * @deprecated Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 130143562)
     public static final int TYPE_MOBILE_FOTA = 10;
@@ -674,8 +680,8 @@ public class ConnectivityManager {
     /**
      * IP Multimedia Subsystem.
      * @deprecated Use {@link NetworkCapabilities#NET_CAPABILITY_IMS} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static final int TYPE_MOBILE_IMS  = 11;
@@ -683,8 +689,8 @@ public class ConnectivityManager {
     /**
      * Carrier Branded Services.
      * @deprecated Use {@link NetworkCapabilities#NET_CAPABILITY_CBS} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 130143562)
     public static final int TYPE_MOBILE_CBS  = 12;
@@ -701,8 +707,8 @@ public class ConnectivityManager {
     /**
      * The network to use for initially attaching to the network
      * @deprecated Use {@link NetworkCapabilities#NET_CAPABILITY_IA} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static final int TYPE_MOBILE_IA = 14;
@@ -711,8 +717,8 @@ public class ConnectivityManager {
      * Emergency PDN connection for emergency services.  This
      * may include IMS and MMS in emergency situations.
      * @deprecated Use {@link NetworkCapabilities#NET_CAPABILITY_EIMS} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 130143562)
     public static final int TYPE_MOBILE_EMERGENCY = 15;
@@ -737,15 +743,15 @@ public class ConnectivityManager {
      * A network that is exclusively meant to be used for testing
      *
      * @deprecated Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TYPE_TEST = 18; // TODO: Remove this once NetworkTypes are unused.
 
     /**
      * @deprecated Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TYPE_" }, value = {
@@ -778,10 +784,10 @@ public class ConnectivityManager {
     private static final int DEPRECATED_PHONE_CONSTANT_APN_REQUEST_STARTED = 1;
     private static final int DEPRECATED_PHONE_CONSTANT_APN_REQUEST_FAILED = 3;
 
-    /** @hide */
+    @Hide
     public static final int MAX_RADIO_TYPE = TYPE_TEST;
 
-    /** @hide */
+    @Hide
     public static final int MAX_NETWORK_TYPE = TYPE_TEST;
 
     private static final int MIN_NETWORK_TYPE = TYPE_MOBILE;
@@ -800,25 +806,23 @@ public class ConnectivityManager {
     @Deprecated
     public static final int DEFAULT_NETWORK_PREFERENCE = TYPE_WIFI;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int REQUEST_ID_UNSET = 0;
 
     /**
      * Static unique request used as a tombstone for NetworkCallbacks that have been unregistered.
      * This allows to distinguish when unregistering NetworkCallbacks those that were never
      * registered from those that were already unregistered.
-     * @hide
      */
+    @Hide
     private static final NetworkRequest ALREADY_UNREGISTERED =
             new NetworkRequest.Builder().clearCapabilities().build();
 
     /**
      * A NetID indicating no Network is selected.
      * Keep in sync with bionic/libc/dns/include/resolv_netid.h
-     * @hide
      */
+    @Hide
     public static final int NETID_UNSET = 0;
 
     /**
@@ -922,9 +926,7 @@ public class ConnectivityManager {
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int BLOCKED_METERED_REASON_ADMIN_DISABLED = 1 << 18;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = {"BLOCKED_"}, value = {
             BLOCKED_REASON_NONE,
@@ -1093,7 +1095,7 @@ public class ConnectivityManager {
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_CHAIN_METERED_DENY_ADMIN = 12;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "FIREWALL_CHAIN_", value = {
         FIREWALL_CHAIN_DOZABLE,
@@ -1133,7 +1135,7 @@ public class ConnectivityManager {
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FIREWALL_RULE_DENY = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "FIREWALL_RULE_", value = {
         FIREWALL_RULE_DEFAULT,
@@ -1142,16 +1144,19 @@ public class ConnectivityManager {
     })
     public @interface FirewallRule {}
 
-    /** @hide */
+    @Hide
     public static final long FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS = 1L;
-    /** @hide */
+
+    @Hide
     public static final long FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER = 1L << 1;
-    /** @hide */
+
+    @Hide
     public static final long FEATURE_OTT_NETWORK_SLICING = 1L << 2;
-    /** @hide */
+
+    @Hide
     public static final long FEATURE_MULTI_PROXY = 1L << 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = "FEATURE_", value = {
             FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS,
@@ -1196,14 +1201,15 @@ public class ConnectivityManager {
 
     /**
      * A class to help with mocking ConnectivityManager.
-     * @hide
      */
+    @Hide
     public static class MockHelpers {
+
         /**
          * Produce an instance of the class returned by
          * {@link ConnectivityManager#registerNetworkAgent}
-         * @hide
          */
+        @Hide
         public static NetworkAndAgentRegistryParcelable registerNetworkAgentResult(
                 @Nullable final Network network, @Nullable final INetworkAgentRegistry registry) {
             final NetworkAndAgentRegistryParcelable result =
@@ -1242,8 +1248,8 @@ public class ConnectivityManager {
      * @return a String for the given type, or a string version of the type ("87")
      * if no name is known.
      * @deprecated Types are deprecated. Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static String getNetworkTypeName(int type) {
@@ -1308,8 +1314,8 @@ public class ConnectivityManager {
      * @param networkType the type to check
      * @return a boolean - {@code true} if uses cellular network, else {@code false}
      * @deprecated Types are deprecated. Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 130143562)
     public static boolean isNetworkTypeMobile(int networkType) {
@@ -1334,8 +1340,8 @@ public class ConnectivityManager {
      * Checks if the given network type is backed by a Wi-Fi radio.
      *
      * @deprecated Types are deprecated. Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static boolean isNetworkTypeWifi(int networkType) {
         switch (networkType) {
@@ -1399,7 +1405,7 @@ public class ConnectivityManager {
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int PROFILE_NETWORK_PREFERENCE_ENTERPRISE_BLOCKING = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             PROFILE_NETWORK_PREFERENCE_DEFAULT,
@@ -1497,16 +1503,15 @@ public class ConnectivityManager {
      *
      * @return a {@link Network} object for the current default network for the
      *         given UID or {@code null} if no default network is currently active
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.NETWORK_STACK)
     @Nullable
     public Network getActiveNetworkForUid(int uid) {
         return getActiveNetworkForUid(uid, false);
     }
 
-    /** @hide */
+    @Hide
     public Network getActiveNetworkForUid(int uid, boolean ignoreBlocked) {
         try {
             return mService.getActiveNetworkForUid(uid, ignoreBlocked);
@@ -1615,8 +1620,8 @@ public class ConnectivityManager {
      * TODO: Remove this when the TCP polling design is replaced with callback.
      * @param timeMs The time of expiry, with System.currentTimeMillis() base. The value should be
      *               set no more than 5 minutes in the future.
-     * @hide
      */
+    @Hide
     public void setTestLowTcpPollingTimerForKeepalive(long timeMs) {
         try {
             mService.setTestLowTcpPollingTimerForKeepalive(timeMs);
@@ -1669,16 +1674,15 @@ public class ConnectivityManager {
      * @return a {@link NetworkInfo} object for the current default network
      *        for the given uid or {@code null} if no default network is
      *        available for the specified uid.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.NETWORK_STACK)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public NetworkInfo getActiveNetworkInfoForUid(int uid) {
         return getActiveNetworkInfoForUid(uid, false);
     }
 
-    /** @hide */
+    @Hide
     public NetworkInfo getActiveNetworkInfoForUid(int uid, boolean ignoreBlocked) {
         try {
             return mService.getActiveNetworkInfoForUid(uid, ignoreBlocked);
@@ -1732,7 +1736,7 @@ public class ConnectivityManager {
         return getNetworkInfoForUid(network, Process.myUid(), false);
     }
 
-    /** @hide */
+    @Hide
     public NetworkInfo getNetworkInfoForUid(Network network, int uid, boolean ignoreBlocked) {
         try {
             return mService.getNetworkInfoForUid(network, uid, ignoreBlocked);
@@ -1783,12 +1787,11 @@ public class ConnectivityManager {
     /**
      * Returns the {@link Network} object currently serving a given type, or
      * null if the given type is not connected.
-     *
-     * @hide
      * @deprecated This method does not support multiple connected networks
      *             of the same type. Use {@link #getAllNetworks} and
      *             {@link #getNetworkInfo(android.net.Network)} instead.
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
@@ -1826,8 +1829,8 @@ public class ConnectivityManager {
     /**
      * Returns an array of {@link NetworkCapabilities} objects, representing
      * the Networks that applications run by the given user will use by default.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public NetworkCapabilities[] getDefaultNetworkCapabilitiesForUser(int userId) {
         try {
@@ -1844,13 +1847,12 @@ public class ConnectivityManager {
      * @return a {@link LinkProperties} object describing the IP info
      *        for the current default network, or {@code null} if there
      *        is no current default network.
-     *
-     * @hide
      * @deprecated please use {@link #getLinkProperties(Network)} on the return
      *             value of {@link #getActiveNetwork()} instead. In particular,
      *             this method will return non-null LinkProperties even if the
      *             app is blocked by policy from using this network.
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 109783091)
     public LinkProperties getActiveLinkProperties() {
@@ -1868,13 +1870,12 @@ public class ConnectivityManager {
      * @return a {@link LinkProperties} object describing the IP info
      *        for the given networkType, or {@code null} if there is
      *        no current default network.
-     *
-     * @hide
      * @deprecated This method does not support multiple connected networks
      *             of the same type. Use {@link #getAllNetworks},
      *             {@link #getNetworkInfo(android.net.Network)}, and
      *             {@link #getLinkProperties(android.net.Network)} instead.
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 130143562)
@@ -2302,8 +2303,8 @@ public class ConnectivityManager {
      *
      * @deprecated Types are deprecated. Use {@link NetworkCallback} or {@link NetworkRequest}
      *     to find the network instead.
-     * @hide
      */
+    @Hide
     public static NetworkCapabilities networkCapabilitiesForType(int type) {
         final NetworkCapabilities nc = new NetworkCapabilities();
 
@@ -2322,7 +2323,7 @@ public class ConnectivityManager {
         return nc;
     }
 
-    /** @hide */
+    @Hide
     public static class PacketKeepaliveCallback {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public PacketKeepaliveCallback() {
@@ -2357,20 +2358,19 @@ public class ConnectivityManager {
      * {@link PacketKeepaliveCallback#onError} if an error occurred.
      *
      * @deprecated Use {@link SocketKeepalive} instead.
-     *
-     * @hide
      */
+    @Hide
     public class PacketKeepalive {
 
         private static final String TAG = "PacketKeepalive";
 
-        /** @hide */
+        @Hide
         public static final int SUCCESS = 0;
 
-        /** @hide */
+        @Hide
         public static final int NO_KEEPALIVE = -1;
 
-        /** @hide */
+        @Hide
         public static final int BINDER_DIED = -10;
 
         /** The specified {@code Network} is not connected. */
@@ -2498,9 +2498,8 @@ public class ConnectivityManager {
      * Starts an IPsec NAT-T keepalive packet with the specified parameters.
      *
      * @deprecated Use {@link #createSocketKeepalive} instead.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public PacketKeepalive startNattKeepalive(
             Network network, int intervalSeconds, PacketKeepaliveCallback callback,
@@ -2637,8 +2636,8 @@ public class ConnectivityManager {
      * Get the supported keepalive count for each transport configured in resource overlays.
      *
      * @return An array of supported keepalive count for each transport type.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = { android.Manifest.permission.NETWORK_SETTINGS,
             // CTS 13 used QUERY_ALL_PACKAGES to get the resource value, which was implemented
             // as below in KeepaliveUtils. Also allow that permission so that KeepaliveUtils can
@@ -2741,8 +2740,8 @@ public class ConnectivityManager {
      *
      * @attr ref android.Manifest.permission#CHANGE_BACKGROUND_DATA_SETTING
      * @see #getBackgroundDataSetting()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void setBackgroundDataSetting(boolean allowBackgroundData) {
@@ -2750,9 +2749,9 @@ public class ConnectivityManager {
     }
 
     /**
-     * @hide
      * @deprecated Talk to TelephonyManager directly
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public boolean getMobileDataEnabled() {
@@ -2856,9 +2855,7 @@ public class ConnectivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ConnectivityManager(Context context, IConnectivityManager service) {
         this(context, service, true /* newStatic */);
     }
@@ -2880,13 +2877,13 @@ public class ConnectivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static ConnectivityManager from(Context context) {
         return (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
     }
 
-    /** @hide */
+    @Hide
     public NetworkRequest getDefaultRequest() {
         try {
             // This is not racy as the default request is final in ConnectivityService.
@@ -2913,8 +2910,8 @@ public class ConnectivityManager {
     /**
      * @deprecated - use getSystemService. This is a kludge to support static access in certain
      *               situations where a Context pointer is unavailable.
-     * @hide
      */
+    @Hide
     @Deprecated
     static ConnectivityManager getInstanceOrNull() {
         return sInstance;
@@ -2923,8 +2920,8 @@ public class ConnectivityManager {
     /**
      * @deprecated - use getSystemService. This is a kludge to support static access in certain
      *               situations where a Context pointer is unavailable.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     private static ConnectivityManager getInstance() {
@@ -2941,8 +2938,8 @@ public class ConnectivityManager {
      * @return an array of 0 or more Strings of tetherable interface names.
      *
      * @deprecated Use {@link TetheringEventCallback#onTetherableInterfacesChanged(List)} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
     @Deprecated
@@ -2956,8 +2953,8 @@ public class ConnectivityManager {
      * @return an array of 0 or more String of currently tethered interface names.
      *
      * @deprecated Use {@link TetheringEventCallback#onTetherableInterfacesChanged(List)} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
     @Deprecated
@@ -2977,8 +2974,8 @@ public class ConnectivityManager {
      *        which failed to tether.
      *
      * @deprecated Use {@link TetheringEventCallback#onError(String, int)} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
     @Deprecated
@@ -2991,8 +2988,8 @@ public class ConnectivityManager {
      *
      * @deprecated This method is not supported.
      * TODO: remove this function when all of clients are removed.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.NETWORK_SETTINGS)
     @Deprecated
     public String[] getTetheredDhcpRanges() {
@@ -3022,9 +3019,8 @@ public class ConnectivityManager {
      * @param iface the interface name to tether.
      * @return error a {@code TETHER_ERROR} value indicating success or failure type
      * @deprecated Use {@link TetheringManager#startTethering} instead
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public int tether(String iface) {
@@ -3047,9 +3043,8 @@ public class ConnectivityManager {
      *
      * @param iface the interface name to untether.
      * @return error a {@code TETHER_ERROR} value indicating success or failure type
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int untether(String iface) {
@@ -3277,8 +3272,8 @@ public class ConnectivityManager {
      *        what interfaces are considered tetherable usb interfaces.
      *
      * @deprecated Use {@link TetheringEventCallback#onTetherableInterfaceRegexpsChanged} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
     @Deprecated
@@ -3295,8 +3290,8 @@ public class ConnectivityManager {
      *        what interfaces are considered tetherable wifi interfaces.
      *
      * @deprecated Use {@link TetheringEventCallback#onTetherableInterfaceRegexpsChanged} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
     @Deprecated
@@ -3314,8 +3309,8 @@ public class ConnectivityManager {
      *
      * @deprecated Use {@link TetheringEventCallback#onTetherableInterfaceRegexpsChanged(
      *TetheringManager.TetheringInterfaceRegexps)} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage
     @Deprecated
@@ -3338,9 +3333,8 @@ public class ConnectivityManager {
      * @param enable a boolean - {@code true} to enable tethering
      * @return error a {@code TETHER_ERROR} value indicating success or failure type
      * @deprecated Use {@link TetheringManager#startTethering} instead
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int setUsbTethering(boolean enable) {
@@ -3353,72 +3347,82 @@ public class ConnectivityManager {
     @SystemApi
     @Deprecated
     public static final int TETHER_ERROR_NO_ERROR = 0;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_UNKNOWN_IFACE}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_UNKNOWN_IFACE =
             TetheringManager.TETHER_ERROR_UNKNOWN_IFACE;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_SERVICE_UNAVAIL}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_SERVICE_UNAVAIL =
             TetheringManager.TETHER_ERROR_SERVICE_UNAVAIL;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_UNSUPPORTED}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_UNSUPPORTED = TetheringManager.TETHER_ERROR_UNSUPPORTED;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_UNAVAIL_IFACE}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_UNAVAIL_IFACE =
             TetheringManager.TETHER_ERROR_UNAVAIL_IFACE;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_INTERNAL_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_MASTER_ERROR =
             TetheringManager.TETHER_ERROR_INTERNAL_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_TETHER_IFACE_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_TETHER_IFACE_ERROR =
             TetheringManager.TETHER_ERROR_TETHER_IFACE_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_UNTETHER_IFACE_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_UNTETHER_IFACE_ERROR =
             TetheringManager.TETHER_ERROR_UNTETHER_IFACE_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_ENABLE_FORWARDING_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_ENABLE_NAT_ERROR =
             TetheringManager.TETHER_ERROR_ENABLE_FORWARDING_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_DISABLE_FORWARDING_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_DISABLE_NAT_ERROR =
             TetheringManager.TETHER_ERROR_DISABLE_FORWARDING_ERROR;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_IFACE_CFG_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_IFACE_CFG_ERROR =
             TetheringManager.TETHER_ERROR_IFACE_CFG_ERROR;
@@ -3429,10 +3433,11 @@ public class ConnectivityManager {
     @SystemApi
     @Deprecated
     public static final int TETHER_ERROR_PROVISION_FAILED = 11;
+
     /**
      * @deprecated Use {@link TetheringManager#TETHER_ERROR_DHCPSERVER_ERROR}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int TETHER_ERROR_DHCPSERVER_ERROR =
             TetheringManager.TETHER_ERROR_DHCPSERVER_ERROR;
@@ -3453,8 +3458,8 @@ public class ConnectivityManager {
      *               interface
      *
      * @deprecated Use {@link TetheringEventCallback#onError(String, int)} instead.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
@@ -3469,7 +3474,7 @@ public class ConnectivityManager {
         return error;
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             TETHER_ERROR_NO_ERROR,
@@ -3552,8 +3557,8 @@ public class ConnectivityManager {
      * @param networkType The type of network you want to report on
      * @param percentage The quality of the connection 0 is bad, 100 is good
      * @deprecated Types are deprecated. Use {@link #reportNetworkConnectivity} instead.
-     * @hide
      */
+    @Hide
     public void reportInetCondition(int networkType, int percentage) {
         printStackTrace();
         try {
@@ -3663,8 +3668,8 @@ public class ConnectivityManager {
      *         the {@code ProxyInfo} for the default active network.  Returns
      *         {@code null} when no proxy applies or the caller doesn't have
      *         permission to use {@code network}.
-     * @hide
      */
+    @Hide
     public ProxyInfo getProxyForNetwork(Network network) {
         try {
             return mService.getProxyForNetwork(network);
@@ -3697,8 +3702,8 @@ public class ConnectivityManager {
      * @param networkType The network type we'd like to check
      * @return {@code true} if supported, else {@code false}
      * @deprecated Types are deprecated. Use {@link NetworkCapabilities} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 130143562)
@@ -3732,10 +3737,9 @@ public class ConnectivityManager {
 
     /**
      * Set sign in error notification to visible or invisible
-     *
-     * @hide
      * @deprecated Doesn't properly deal with multiple connected networks of the same type.
      */
+    @Hide
     @Deprecated
     public void setProvisioningNotificationVisible(boolean visible, int networkType,
             String action) {
@@ -3834,8 +3838,8 @@ public class ConnectivityManager {
      * @param score The prospective score of the network.
      * @param caps The prospective capabilities of the network.
      * @param callback The callback to call when this offer is needed or unneeded.
-     * @hide exposed via the NetworkProvider class.
      */
+    @Hide
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_FACTORY})
@@ -3857,8 +3861,8 @@ public class ConnectivityManager {
      *
      * @param callback The callback passed at registration time. This must be the same object
      *                 that was passed to {@link #offerNetwork}
-     * @hide exposed via the NetworkProvider class.
      */
+    @Hide
     public void unofferNetwork(@NonNull final INetworkOfferCallback callback) {
         try {
             mService.unofferNetwork(Objects.requireNonNull(callback));
@@ -3866,7 +3870,11 @@ public class ConnectivityManager {
             throw e.rethrowFromSystemServer();
         }
     }
-    /** @hide exposed via the NetworkProvider class. */
+
+    /**
+     * exposed via the NetworkProvider class.
+     */
+    @Hide
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_FACTORY})
@@ -3879,10 +3887,10 @@ public class ConnectivityManager {
     }
 
     /**
-     * @hide
      * Register a NetworkAgent with ConnectivityService.
      * @return Network corresponding to NetworkAgent.
      */
+    @Hide
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_FACTORY,
@@ -3896,10 +3904,10 @@ public class ConnectivityManager {
     }
 
     /**
-     * @hide
      * Register a NetworkAgent with ConnectivityService.
      * @return Network corresponding to NetworkAgent.
      */
+    @Hide
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_FACTORY,
@@ -3930,16 +3938,17 @@ public class ConnectivityManager {
      * A {@code NetworkCallback} that has been unregistered can be registered again.
      */
     public static class NetworkCallback {
+
         /**
          * Bitmask of method flags with all flags set.
-         * @hide
          */
+        @Hide
         public static final int DECLARED_METHODS_ALL = ~0;
 
         /**
          * Bitmask of method flags with no flag set.
-         * @hide
          */
+        @Hide
         public static final int DECLARED_METHODS_NONE = 0;
 
         // Tracks whether an instance was created via reflection without calling the constructor.
@@ -3951,8 +3960,8 @@ public class ConnectivityManager {
          * This is only used in tests to ensure that tests fail when a new callback is added, or
          * callbacks are modified, without updating
          * {@link NetworkCallbackMethodsHolder#NETWORK_CB_METHODS} properly.
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.RUNTIME)
         @Target(ElementType.METHOD)
         @VisibleForTesting
@@ -3981,8 +3990,8 @@ public class ConnectivityManager {
 
         /**
          * No flags associated with this callback.
-         * @hide
          */
+        @Hide
         public static final int FLAG_NONE = 0;
 
         /**
@@ -4020,7 +4029,7 @@ public class ConnectivityManager {
         // this flag if the app targets SDK < S (to maintain backwards compatibility).
         public static final int FLAG_INCLUDE_LOCATION_INFO = 1 << 0;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = "FLAG_", value = {
                 FLAG_NONE,
@@ -4057,9 +4066,8 @@ public class ConnectivityManager {
          * can automatically log in to a captive portal without user intervention.
          *
          * @param network The {@link Network} of the network that is being evaluated.
-         *
-         * @hide
          */
+        @Hide
         @FilteredCallback(methodId = METHOD_ONPRECHECK, calledByCallbackId = CALLBACK_PRECHECK)
         public void onPreCheck(@NonNull Network network) {}
         private static final int METHOD_ONPRECHECK = 1;
@@ -4075,8 +4083,8 @@ public class ConnectivityManager {
          * @param localInfo The {@link LocalNetworkInfo} of the satisfying network, or null
          *                  if this network is not a local network.
          * @param blocked Whether access to the {@link Network} is blocked due to system policy.
-         * @hide
          */
+        @Hide
         @FilteredCallback(methodId = METHOD_ONAVAILABLE_5ARGS,
                 calledByCallbackId = CALLBACK_AVAILABLE,
                 // If this list is modified, ConnectivityService#addAvailableStateUpdateCallbacks
@@ -4106,9 +4114,8 @@ public class ConnectivityManager {
          * Note: such apps will also get a second call to onBlockedStatusChanged immediately after
          * this method is called. There does not seem to be a way to avoid this.
          * TODO: add a compat check to move apps off this method, and eventually stop calling it.
-         *
-         * @hide
          */
+        @Hide
         @FilteredCallback(methodId = METHOD_ONAVAILABLE_4ARGS,
                 calledByCallbackId = CALLBACK_TRANSITIVE_CALLS_ONLY,
                 // If this list is modified, ConnectivityService#addAvailableStateUpdateCallbacks
@@ -4277,8 +4284,8 @@ public class ConnectivityManager {
          *
          * @param network the {@link Network} whose local network info has changed.
          * @param localNetworkInfo the new {@link LocalNetworkInfo} for this network.
-         * @hide
          */
+        @Hide
         @FilteredCallback(methodId = METHOD_ONLOCALNETWORKINFOCHANGED,
                 calledByCallbackId = CALLBACK_LOCAL_NETWORK_INFO_CHANGED)
         public void onLocalNetworkInfoChanged(@NonNull Network network,
@@ -4299,9 +4306,8 @@ public class ConnectivityManager {
          * {@link #getLinkProperties(Network)} or other synchronous ConnectivityManager methods in
          * this callback as this is prone to race conditions (there is no guarantee the objects
          * returned by these methods will be current).
-         *
-         * @hide
          */
+        @Hide
         @FilteredCallback(methodId = METHOD_ONNETWORKSUSPENDED,
                 calledByCallbackId = CALLBACK_SUSPENDED)
         public void onNetworkSuspended(@NonNull Network network) {}
@@ -4316,9 +4322,8 @@ public class ConnectivityManager {
          * {@link #getLinkProperties(Network)} or other synchronous ConnectivityManager methods in
          * this callback as this is prone to race conditions : calling these methods while in a
          * callback may return an outdated or even a null object.
-         *
-         * @hide
          */
+        @Hide
         @FilteredCallback(methodId = METHOD_ONNETWORKRESUMED, calledByCallbackId = CALLBACK_RESUMED)
         public void onNetworkResumed(@NonNull Network network) {}
         private static final int METHOD_ONNETWORKRESUMED = 12;
@@ -4390,8 +4395,8 @@ public class ConnectivityManager {
          *
          * @param network The {@link Network} whose proxy has changed.
          * @param proxyInfo The new {@link ProxyInfo} for the network.
-         * @hide
          */
+        @Hide
         @FilteredCallback(
                 methodId = METHOD_ONPROXYCHANGED,
                 calledByCallbackId = CALLBACK_PROXY_CHANGED)
@@ -4405,13 +4410,13 @@ public class ConnectivityManager {
     /**
      * Constant error codes used by ConnectivityService to communicate about failures and errors
      * across a Binder boundary.
-     * @hide
      */
+    @Hide
     public interface Errors {
         int TOO_MANY_REQUESTS = 1;
     }
 
-    /** @hide */
+    @Hide
     public static class TooManyRequestsException extends RuntimeException {}
 
     private static RuntimeException convertServiceException(ServiceSpecificException e) {
@@ -4425,38 +4430,58 @@ public class ConnectivityManager {
     }
 
     private static final int CALLBACK_TRANSITIVE_CALLS_ONLY     = 0;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_PRECHECK                   = 1;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_AVAILABLE                  = 2;
-    /** @hide arg1 = TTL */
+
+    /**
+     * arg1 = TTL
+     */
+    @Hide
     public static final int CALLBACK_LOSING                     = 3;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_LOST                       = 4;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_UNAVAIL                    = 5;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_CAP_CHANGED                = 6;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_IP_CHANGED                 = 7;
-    /** @hide obj = NetworkCapabilities, arg1 = seq number */
+
+    /**
+     * obj = NetworkCapabilities, arg1 = seq number
+     */
+    @Hide
     private static final int EXPIRE_LEGACY_REQUEST              = 8;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_SUSPENDED                  = 9;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_RESUMED                    = 10;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_BLK_CHANGED                = 11;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_LOCAL_NETWORK_INFO_CHANGED = 12;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_RESERVED                   = 13;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_PROXY_CHANGED              = 14;
     // When adding new IDs, note CallbackQueue assumes callback IDs are at most 16 bits.
 
 
-    /** @hide */
+    @Hide
     public static String getCallbackName(int whichCallback) {
         switch (whichCallback) {
             case CALLBACK_TRANSITIVE_CALLS_ONLY: return "CALLBACK_TRANSITIVE_CALLS_ONLY";
@@ -4479,7 +4504,7 @@ public class ConnectivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class NetworkCallbackMethod {
         @NonNull
@@ -4499,7 +4524,8 @@ public class ConnectivityManager {
 
     // Holder class for the list of NetworkCallbackMethod. This ensures the list is only created
     // once on first usage, and not just on ConnectivityManager class initialization.
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static class NetworkCallbackMethodsHolder {
         public static final NetworkCallbackMethod[] NETWORK_CB_METHODS =
@@ -4819,7 +4845,7 @@ public class ConnectivityManager {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isFeatureEnabled(@ConnectivityManagerFeature long connectivityManagerFeature) {
         synchronized (mEnabledConnectivityManagerFeaturesLock) {
             if (mEnabledConnectivityManagerFeatures == null) {
@@ -5630,9 +5656,8 @@ public class ConnectivityManager {
      *
      * @param timeMs The expired current time. The value should be set within a limited time from
      *               now.
-     *
-     * @hide
      */
+    @Hide
     public void setTestAllowBadWifiUntil(long timeMs) {
         try {
             mService.setTestAllowBadWifiUntil(timeMs);
@@ -5725,14 +5750,14 @@ public class ConnectivityManager {
     /**
      * Return value to use for unmetered networks. On such networks we currently set all the flags
      * to true.
-     * @hide
      */
+    @Hide
     public static final int MULTIPATH_PREFERENCE_UNMETERED =
             MULTIPATH_PREFERENCE_HANDOVER |
             MULTIPATH_PREFERENCE_RELIABILITY |
             MULTIPATH_PREFERENCE_PERFORMANCE;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
             MULTIPATH_PREFERENCE_HANDOVER,
@@ -5917,9 +5942,9 @@ public class ConnectivityManager {
      * @param network The {@link Network} to bind host resolutions from the current process to, or
      *                {@code null} to clear the current binding.
      * @return {@code true} on success, {@code false} if the {@link Network} is no longer valid.
-     * @hide
      * @deprecated This is strictly for legacy usage to support {@link #startUsingNetworkFeature}.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean setProcessDefaultNetworkForHostResolution(Network network) {
@@ -5962,7 +5987,7 @@ public class ConnectivityManager {
     public static final String ACTION_RESTRICT_BACKGROUND_CHANGED =
             "android.net.conn.RESTRICT_BACKGROUND_CHANGED";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, value = {
             RESTRICT_BACKGROUND_STATUS_DISABLED,
@@ -6044,7 +6069,7 @@ public class ConnectivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public TestNetworkManager startOrGetTestNetworkManager() {
         final IBinder tnBinder;
         try {
@@ -6056,7 +6081,7 @@ public class ConnectivityManager {
         return new TestNetworkManager(ITestNetworkManager.Stub.asInterface(tnBinder));
     }
 
-    /** @hide */
+    @Hide
     public ConnectivityDiagnosticsManager createDiagnosticsManager() {
         return new ConnectivityDiagnosticsManager(mContext, mService);
     }
@@ -6591,8 +6616,8 @@ public class ConnectivityManager {
      * @throws UnsupportedOperationException if called on pre-T devices.
      * @throws ServiceSpecificException in case of failure, with an error code indicating the
      *                                  cause of the failure.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,
             android.Manifest.permission.NETWORK_STACK,
@@ -6640,8 +6665,8 @@ public class ConnectivityManager {
      * @throws UnsupportedOperationException if called on pre-T devices.
      * @throws ServiceSpecificException in case of failure, with an error code indicating the
      *                                  cause of the failure.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,
             android.Manifest.permission.NETWORK_STACK,
@@ -6715,7 +6740,7 @@ public class ConnectivityManager {
         return reader.isUidNetworkingBlocked(uid, isNetworkMetered);
     }
 
-    /** @hide */
+    @Hide
     public IBinder getCompanionDeviceManagerProxyService() {
         try {
             return mService.getCompanionDeviceManagerProxyService();
@@ -6724,7 +6749,7 @@ public class ConnectivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @RequiresApi(Build.VERSION_CODES.S)
     public IBinder getRoutingCoordinatorService() {
         try {
@@ -6747,9 +6772,8 @@ public class ConnectivityManager {
      * @param featureFlag  target flag for feature
      * @return {@code true} if the feature is enabled, {@code false} if the feature is disabled.
      * @throws IllegalArgumentException if the flag is invalid
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,
             android.Manifest.permission.NETWORK_STACK,
@@ -6797,9 +6821,8 @@ public class ConnectivityManager {
      *            The registered payload will be sent using the source and destination addresses and
      *            ports of this connected UDP socket.
      * @param payload The UDP payload that can close QUIC connection.
-     *
-     * @hide
      */
+    @Hide
     public void registerQuicConnectionClosePayload(final ParcelFileDescriptor pfd,
             final byte[] payload) {
         try {
@@ -6816,9 +6839,8 @@ public class ConnectivityManager {
      * This method is a no-op if the provided UDP socket is not registered.
      *
      * @param pfd The {@link ParcelFileDescriptor} for the UDP socket.
-     *
-     * @hide
      */
+    @Hide
     public void unregisterQuicConnectionClosePayload(final ParcelFileDescriptor pfd) {
         try {
             mService.unregisterQuicConnectionClosePayload(pfd);
@@ -6864,7 +6886,7 @@ public class ConnectivityManager {
                 TRACK_DEFAULT, TYPE_NONE, handler, true /* isProxyCallback */);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static void resetEarlyInitCalledForTest() {
         sEarlyInitCalled.set(false);
@@ -6887,8 +6909,8 @@ public class ConnectivityManager {
      * @param uid The UID of the application whose call state has changed.
      * @param isAdded True if a call has been added, false if it has been removed.
      * @throws SecurityException if the caller is not the system server.
-     * @hide
      */
+    @Hide
     public void onOttCallStateChanged(int uid, boolean isAdded) {
         try {
             mService.onOttCallStateChanged(uid, isAdded);
@@ -6903,8 +6925,8 @@ public class ConnectivityManager {
      * @param uid The UID that should be allowed
      * @param ifIndex The interface on which communication should be allowed
      * @param addresses The destination addresses that should be allowed
-     * @hide
      */
+    @Hide
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void allowLocalNetAccess(int uid, int ifIndex, List<InetAddress> addresses) {
         if (addresses.isEmpty()) {

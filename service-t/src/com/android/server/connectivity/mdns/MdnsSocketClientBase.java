@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Network;
@@ -27,9 +28,8 @@ import java.util.List;
 
 /**
  * Base class for multicast socket client.
- *
- * @hide
  */
+@Hide
 public interface MdnsSocketClientBase {
     /*** Start mDns discovery on given network. */
     default void startDiscovery() throws IOException { }

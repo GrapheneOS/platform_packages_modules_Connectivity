@@ -17,6 +17,7 @@
 package android.net.nsd;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -84,9 +85,8 @@ public final class OffloadServiceInfo implements Parcelable {
      * Creates a new OffloadServiceInfo object from a Parcel.
      *
      * @param in The Parcel to read the object from.
-     *
-     * @hide
      */
+    @Hide
     public OffloadServiceInfo(@NonNull Parcel in) {
         mKey = in.readParcelable(Key.class.getClassLoader(),
                 Key.class);
@@ -166,9 +166,8 @@ public final class OffloadServiceInfo implements Parcelable {
 
     /**
      * Create a new OffloadServiceInfo with payload updated.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public OffloadServiceInfo withOffloadPayload(@NonNull byte[] offloadPayload) {
         return new OffloadServiceInfo(
@@ -183,9 +182,8 @@ public final class OffloadServiceInfo implements Parcelable {
 
     /**
      * Create a new OffloadServiceInfo with offload type updated.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public OffloadServiceInfo withOffloadType(long offloadType) {
         return new OffloadServiceInfo(
@@ -281,9 +279,8 @@ public final class OffloadServiceInfo implements Parcelable {
          * Creates a new OffloadServiceInfoKey object from a Parcel.
          *
          * @param in The Parcel to read the object from.
-         *
-         * @hide
          */
+        @Hide
         public Key(@NonNull Parcel in) {
             mServiceName = in.readString();
             mServiceType = in.readString();

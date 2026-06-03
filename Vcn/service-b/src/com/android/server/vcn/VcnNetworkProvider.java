@@ -24,6 +24,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 
 import static com.android.server.VcnManagementService.VDBG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TargetApi;
 import android.content.Context;
@@ -53,9 +54,8 @@ import java.util.concurrent.Executor;
  *
  * <p>The VcnNetworkProvider provides a caching layer to ensure that all listeners receive all
  * active NetworkRequest(s), including ones that were filed prior to listener registration.
- *
- * @hide
  */
+@Hide
 // TODO(b/388919146): Implement a more generic solution to prevent concurrent modifications on
 // mListeners and mRequests
 @TargetApi(Build.VERSION_CODES.BAKLAVA)

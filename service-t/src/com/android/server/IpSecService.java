@@ -27,6 +27,7 @@ import static android.system.OsConstants.EINVAL;
 import static android.system.OsConstants.IPPROTO_UDP;
 import static android.system.OsConstants.SOCK_DGRAM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AppOpsManager;
 import android.content.Context;
@@ -95,9 +96,8 @@ import java.util.Objects;
  * <p>Synchronization in IpSecService is done on all entrypoints due to potential race conditions at
  * the kernel/xfrm level. Further, this allows the simplifying assumption to be made that only one
  * thread is ever running at a time.
- *
- * @hide
  */
+@Hide
 public class IpSecService extends IIpSecService.Stub {
     private static final String TAG = "IpSecService";
     private static final boolean DBG = Log.isLoggable(TAG, Log.DEBUG);
@@ -1097,7 +1097,7 @@ public class IpSecService extends IIpSecService.Stub {
         return appOps;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public IpSecService(Context context, Dependencies deps) {
         this(
@@ -1113,7 +1113,7 @@ public class IpSecService extends IIpSecService.Stub {
                 });
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public IpSecService(Context context, Dependencies deps, UidFdTagger uidFdTagger) {
         mContext = context;

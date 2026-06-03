@@ -56,6 +56,7 @@ import static com.android.networkstack.tethering.util.PrefixUtils.asIpPrefix;
 import static com.android.networkstack.tethering.util.TetheringMessageBase.BASE_IPSERVER;
 import static com.android.networkstack.tethering.util.TetheringUtils.getTransportTypeForTetherableType;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.INetd;
@@ -130,9 +131,8 @@ import java.util.Set;
 /**
  * Provides the interface to IP-layer serving functionality for a given network
  * interface, e.g. for tethering or "local-only hotspot" mode.
- *
- * @hide
  */
+@Hide
 public class IpServer extends SyncStateMachine {
     public static final int STATE_UNAVAILABLE = 0;
     public static final int STATE_AVAILABLE   = 1;

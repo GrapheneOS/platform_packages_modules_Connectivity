@@ -16,15 +16,15 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A wrapper of {@link BroadcastRequest} that is parcelable.
- *
- * @hide
  */
+@Hide
 public class BroadcastRequestParcelable implements Parcelable {
     private final BroadcastRequest mBroadcastRequest;
 

@@ -16,14 +16,14 @@
 
 package android.remoteauth;
 
+import android.annotation.Hide;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
 
 /**
  * Class for initializing RemoteAuth service.
- *
- * @hide
  */
+@Hide
 // TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
 public final class RemoteAuthFrameworkInitializer {
     private RemoteAuthFrameworkInitializer() {}

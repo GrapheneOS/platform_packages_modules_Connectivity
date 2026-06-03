@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.LruCache;
@@ -37,9 +38,8 @@ import java.util.function.Supplier;
  *
  * @param <K> The type of keys used to identify cached entries.
  * @param <V> The type of values stored in the cache.
- *
- * @hide
  */
+@Hide
 public class LruCacheWithExpiry<K, V> {
     private final LongSupplier mTimeSupplier;
     private final long mExpiryDurationMs;

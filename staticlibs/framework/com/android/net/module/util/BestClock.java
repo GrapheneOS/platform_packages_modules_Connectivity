@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import java.time.Clock;
@@ -33,9 +34,8 @@ import java.util.Arrays;
  *
  * Note that this is re-implemented based on {@code android.os.BestClock} to be used inside
  * the mainline module. And the class does NOT support serialization.
- *
- * @hide
  */
+@Hide
 final public class BestClock extends Clock {
     private static final String TAG = "BestClock";
     private final ZoneId mZone;

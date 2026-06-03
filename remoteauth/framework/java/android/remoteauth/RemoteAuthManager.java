@@ -20,6 +20,7 @@ import static android.remoteauth.DeviceDiscoveryCallback.STATE_LOST;
 import static android.remoteauth.DeviceDiscoveryCallback.STATE_SEEN;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemService;
@@ -42,9 +43,8 @@ import java.util.concurrent.Executor;
  *
  * <p>To get a {@link RemoteAuthManager} instance, call the <code>
  * Context.getSystemService(Context.REMOTE_AUTH_SERVICE)</code>.
- *
- * @hide
  */
+@Hide
 // TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
 // TODO(b/290092977): Change to Context.REMOTE_AUTH_SERVICE after aosp/2681375
 // is automerges from aosp-main to udc-mainline-prod
@@ -52,7 +52,7 @@ import java.util.concurrent.Executor;
 public class RemoteAuthManager {
     private static final String TAG = "RemoteAuthManager";
 
-    /** @hide */
+    @Hide
     public static final String REMOTE_AUTH_SERVICE = "remote_auth";
 
     private final Context mContext;
@@ -63,7 +63,7 @@ public class RemoteAuthManager {
                     DeviceDiscoveryCallback, WeakReference<DeviceDiscoveryListenerTransport>>
             mDiscoveryListeners = new WeakHashMap<>();
 
-    /** @hide */
+    @Hide
     public RemoteAuthManager(@NonNull Context context, @NonNull IRemoteAuthService service) {
         Objects.requireNonNull(context);
         Objects.requireNonNull(service);
@@ -75,8 +75,8 @@ public class RemoteAuthManager {
      * Returns if this device can be enrolled in the feature.
      *
      * @return true if this device can be enrolled
-     * @hide
      */
+    @Hide
     // TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
     // TODO(b/297301535): @RequiresPermission(MANAGE_REMOTE_AUTH)
     public boolean isRemoteAuthSupported() {
@@ -96,8 +96,8 @@ public class RemoteAuthManager {
      * @param executor the callback will be executed in the executor thread
      * @param callback to be used by the caller to get notifications about remote devices
      * @return {@code true} if discovery began successfully, {@code false} otherwise
-     * @hide
      */
+    @Hide
     // TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
     // TODO(b/297301535): @RequiresPermission(MANAGE_REMOTE_AUTH)
     public boolean startDiscovery(
@@ -142,8 +142,8 @@ public class RemoteAuthManager {
      * not to receive any invocations that happen after this method is invoked.
      *
      * @param callback the callback for the previously started discovery to be ended
-     * @hide
      */
+    @Hide
     // Suppressed lint: Registration methods should have overload that accepts delivery Executor.
     // Already have executor in startDiscovery() method.
     @SuppressLint("ExecutorRegistration")

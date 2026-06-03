@@ -20,6 +20,7 @@ import static com.android.net.module.util.netlink.NetlinkUtils.SOCKET_DUMP_RECV_
 import static com.android.net.module.util.netlink.StructNlMsgHdr.NLM_F_DUMP;
 import static com.android.net.module.util.netlink.StructNlMsgHdr.NLM_F_REQUEST;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.net.util.SocketUtils;
@@ -48,9 +49,8 @@ import java.util.ArrayList;
 
 /**
  * Capture tethering dependencies, for injection.
- *
- * @hide
  */
+@Hide
 public class OffloadHardwareInterface {
     private static final String TAG = OffloadHardwareInterface.class.getSimpleName();
     private static final String YIELDS = " -> ";
@@ -82,7 +82,8 @@ public class OffloadHardwareInterface {
     static final int OFFLOAD_HAL_VERSION_HIDL_1_0 = 1;
     static final int OFFLOAD_HAL_VERSION_HIDL_1_1 = 2;
     static final int OFFLOAD_HAL_VERSION_AIDL = 3;
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OFFLOAD_HAL_VERSION_", value = {
             OFFLOAD_HAL_VERSION_NONE,

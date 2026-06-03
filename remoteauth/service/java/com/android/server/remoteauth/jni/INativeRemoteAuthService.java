@@ -16,18 +16,20 @@
 
 package com.android.server.remoteauth.jni;
 
+import android.annotation.Hide;
+
 /**
  * Interface defining a proxy between Rust and Java implementation of RemoteAuth protocol.
- *
- * @hide
  */
+@Hide
 public interface INativeRemoteAuthService {
+
     /**
      * Interface for RemoteAuth PAL
-     *
-     * @hide
      */
+    @Hide
     interface IPlatform {
+
         /**
          * Sends message to the remote authenticator
          *
@@ -35,30 +37,30 @@ public interface INativeRemoteAuthService {
          * @param request payload of the request
          * @param callback to be used to pass the response result
          * @return true if succeeded, false otherwise.
-         * @hide
          */
+        @Hide
         boolean sendRequest(int connectionId, byte[] request, ResponseCallback callback);
 
         /**
          * Interface for a callback to send a response back.
-         *
-         * @hide
          */
+        @Hide
         interface ResponseCallback {
+
             /**
              * Invoked when message sending succeeds.
              *
              * @param response contains response
-             * @hide
              */
+            @Hide
             void onSuccess(byte[] response);
 
             /**
              * Invoked when message sending fails.
              *
              * @param errorCode indicating the error
-             * @hide
              */
+            @Hide
             void onFailure(int errorCode);
         }
     }

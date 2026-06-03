@@ -16,13 +16,14 @@
 
 package android.net;
 
+import android.annotation.Hide;
+
 import com.android.net.module.util.Struct;
 
 /**
  * Value type for per uid traffic control configuration map.
- *
- * @hide
  */
+@Hide
 public class UidOwnerValue extends Struct {
     // Allowed interface index. Only applicable if IIF_MATCH is set in the rule bitmask below.
     @Field(order = 0, type = Type.S32)

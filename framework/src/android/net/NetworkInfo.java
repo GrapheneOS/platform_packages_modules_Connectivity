@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -178,7 +179,7 @@ public class NetworkInfo implements Parcelable {
         mState = State.UNKNOWN;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public NetworkInfo(@NonNull NetworkInfo source) {
         // S- didn't use to crash when passing null. This plants a timebomb where mState and
@@ -225,8 +226,8 @@ public class NetworkInfo implements Parcelable {
 
     /**
      * @deprecated Use {@link NetworkCapabilities} instead
-     * @hide
      */
+    @Hide
     @Deprecated
     public void setType(int type) {
         synchronized (this) {
@@ -247,9 +248,7 @@ public class NetworkInfo implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void setSubtype(int subtype, String subtypeName) {
         synchronized (this) {
@@ -342,8 +341,8 @@ public class NetworkInfo implements Parcelable {
      *             {@link ConnectivityManager#registerNetworkCallback}. These will
      *             give a more accurate picture of the connectivity state of
      *             the device and let apps react more easily and quickly to changes.
-     * @hide
      */
+    @Hide
     @Deprecated
     public boolean isSuspended() {
         synchronized (this) {
@@ -383,9 +382,8 @@ public class NetworkInfo implements Parcelable {
      * Sets if the network is available, ie, if the connectivity is possible.
      * @param isAvailable the new availability value.
      * @deprecated Use {@link NetworkCapabilities} instead
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void setIsAvailable(boolean isAvailable) {
@@ -415,8 +413,8 @@ public class NetworkInfo implements Parcelable {
      * @param isFailover {@code true} to mark the current connection attempt
      * as a failover.
      * @deprecated This hasn't been set in any recent Android release.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void setFailover(boolean isFailover) {
@@ -445,8 +443,8 @@ public class NetworkInfo implements Parcelable {
 
     /**
      * @deprecated Use {@link NetworkCapabilities#NET_CAPABILITY_NOT_ROAMING} instead.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @Deprecated
     @UnsupportedAppUsage
@@ -526,8 +524,8 @@ public class NetworkInfo implements Parcelable {
      * @param extraInfo an optional {@code String} providing addditional network state
      * information passed up from the lower networking layers.
      * @deprecated See {@link NetworkInfo#getExtraInfo}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void setExtraInfo(String extraInfo) {
         synchronized (this) {
@@ -580,8 +578,8 @@ public class NetworkInfo implements Parcelable {
 
     /**
      * Returns a brief summary string suitable for debugging.
-     * @hide
      */
+    @Hide
     public String toShortString() {
         synchronized (this) {
             final StringBuilder builder = new StringBuilder();

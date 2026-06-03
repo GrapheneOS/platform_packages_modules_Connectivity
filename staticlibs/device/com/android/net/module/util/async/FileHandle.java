@@ -16,6 +16,7 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
 import android.os.ParcelFileDescriptor;
 
 import java.io.Closeable;
@@ -24,9 +25,8 @@ import java.io.OutputStream;
 
 /**
  * Represents an file descriptor or another way to access a file.
- *
- * @hide
  */
+@Hide
 public final class FileHandle {
     private final ParcelFileDescriptor mFd;
     private final Closeable mCloseable;

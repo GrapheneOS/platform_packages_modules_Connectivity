@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -39,11 +40,12 @@ import java.util.Objects;
 @SystemApi
 public final class OemNetworkPreferences implements Parcelable {
     // Valid production preferences must be > 0, negative values reserved for testing
+
     /**
      * This preference is only to be used for testing and nothing else.
      * Use only TRANSPORT_TEST transport networks.
-     * @hide
      */
+    @Hide
     public static final int OEM_NETWORK_PREFERENCE_TEST_ONLY = -2;
 
     /**
@@ -51,8 +53,8 @@ public final class OemNetworkPreferences implements Parcelable {
      * If an unmetered network is available, use it.
      * Otherwise, if a network with the TRANSPORT_TEST transport is available, use it.
      * Otherwise, use the general default network.
-     * @hide
      */
+    @Hide
     public static final int OEM_NETWORK_PREFERENCE_TEST = -1;
 
     /**
@@ -86,8 +88,8 @@ public final class OemNetworkPreferences implements Parcelable {
 
     /**
      * The max allowed value for an OEM network preference.
-     * @hide
      */
+    @Hide
     public static final int OEM_NETWORK_PREFERENCE_MAX = OEM_NETWORK_PREFERENCE_OEM_PRIVATE_ONLY;
 
     @NonNull
@@ -95,8 +97,8 @@ public final class OemNetworkPreferences implements Parcelable {
 
     /**
      * Return whether this object is empty.
-     * @hide
      */
+    @Hide
     public boolean isEmpty() {
         return mNetworkMappings.keySet().size() == 0;
     }
@@ -204,7 +206,7 @@ public final class OemNetworkPreferences implements Parcelable {
         return Collections.unmodifiableMap(networkPreferences);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "OEM_NETWORK_PREFERENCE_", value = {
             OEM_NETWORK_PREFERENCE_TEST_ONLY,
             OEM_NETWORK_PREFERENCE_TEST,
@@ -222,9 +224,8 @@ public final class OemNetworkPreferences implements Parcelable {
      *
      * @param value int value of OemNetworkPreference
      * @return string version of OemNetworkPreference
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String oemNetworkPreferenceToString(@OemNetworkPreference int value) {
         switch (value) {

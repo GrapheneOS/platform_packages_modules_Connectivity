@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.util.ArrayMap;
 import android.util.Log;
 
@@ -32,9 +33,8 @@ import java.util.ArrayList;
 
 /**
  * Utilities for encoding/decoding the domain name or domain search list.
- *
- * @hide
  */
+@Hide
 public final class DomainUtils {
     private static final String TAG = "DomainUtils";
     private static final int MAX_OPTION_LEN = 255;

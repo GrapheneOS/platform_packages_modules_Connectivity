@@ -22,6 +22,7 @@ import static com.android.net.module.util.netlink.NetlinkConstants.RTM_DELNEIGH;
 import static com.android.net.module.util.netlink.NetlinkConstants.hexify;
 import static com.android.net.module.util.netlink.NetlinkConstants.stringForNlMsgType;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.MacAddress;
 import android.os.Handler;
@@ -45,9 +46,8 @@ import java.util.StringJoiner;
  * NeighborEvents describing each event. Callers can provide a consumer instance
  * to both filter (e.g. by interface index and IP address) and handle the
  * generated NeighborEvents.
- *
- * @hide
  */
+@Hide
 public class IpNeighborMonitor extends NetlinkMonitor {
     private static final String TAG = IpNeighborMonitor.class.getSimpleName();
     private static final boolean DBG = false;

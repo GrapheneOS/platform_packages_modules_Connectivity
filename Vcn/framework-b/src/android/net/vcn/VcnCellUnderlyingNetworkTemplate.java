@@ -30,6 +30,7 @@ import static android.net.vcn.util.PersistableBundleUtils.STRING_SERIALIZER;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -117,7 +118,7 @@ public final class VcnCellUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         validate();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void validate() {
         super.validate();
@@ -164,7 +165,7 @@ public final class VcnCellUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = Visibility.PROTECTED)
     public static VcnCellUnderlyingNetworkTemplate fromPersistableBundle(
@@ -226,7 +227,7 @@ public final class VcnCellUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
                 capabilitiesMatchCriteria);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @NonNull
     @VisibleForTesting(visibility = Visibility.PROTECTED)
@@ -353,7 +354,7 @@ public final class VcnCellUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         return mCapabilitiesMatchCriteria.get(NET_CAPABILITY_RCS);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Map<Integer, Integer> getCapabilitiesMatchCriteria() {
         return Collections.unmodifiableMap(new HashMap<>(mCapabilitiesMatchCriteria));
@@ -388,7 +389,7 @@ public final class VcnCellUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
                 && mOpportunisticMatchCriteria == rhs.mOpportunisticMatchCriteria;
     }
 
-    /** @hide */
+    @Hide
     @Override
     void dumpTransportSpecificFields(IndentingPrintWriter pw) {
         if (!mAllowedNetworkPlmnIds.isEmpty()) {

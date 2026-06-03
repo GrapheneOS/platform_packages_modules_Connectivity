@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -51,17 +52,13 @@ public class ProxyInfo implements Parcelable {
     @NonNull
     private final Uri mPacFileUrl;
 
-    /**
-     *@hide
-     */
+    @Hide
     public static final String LOCAL_EXCL_LIST = "";
-    /**
-     *@hide
-     */
+
+    @Hide
     public static final int LOCAL_PORT = -1;
-    /**
-     *@hide
-     */
+
+    @Hide
     public static final String LOCAL_HOST = "localhost";
 
     /**
@@ -105,8 +102,8 @@ public class ProxyInfo implements Parcelable {
 
     /**
      * Create a ProxyProperties that points at a HTTP Proxy.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public ProxyInfo(String host, int port, String exclList) {
         mHost = host;
@@ -118,8 +115,8 @@ public class ProxyInfo implements Parcelable {
 
     /**
      * Create a ProxyProperties that points at a PAC URL.
-     * @hide
      */
+    @Hide
     public ProxyInfo(@NonNull Uri pacFileUrl) {
         mHost = LOCAL_HOST;
         mPort = LOCAL_PORT;
@@ -133,8 +130,8 @@ public class ProxyInfo implements Parcelable {
 
     /**
      * Only used in PacProxyService after Local Proxy is bound.
-     * @hide
      */
+    @Hide
     public ProxyInfo(@NonNull Uri pacFileUrl, int localProxyPort) {
         mHost = LOCAL_HOST;
         mPort = localProxyPort;
@@ -181,9 +178,7 @@ public class ProxyInfo implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public InetSocketAddress getSocketAddress() {
         InetSocketAddress inetSocketAddress = null;
         try {
@@ -226,8 +221,8 @@ public class ProxyInfo implements Parcelable {
 
     /**
      * comma separated
-     * @hide
      */
+    @Hide
     @Nullable
     public String getExclusionListAsString() {
         return mExclusionList;
@@ -243,9 +238,7 @@ public class ProxyInfo implements Parcelable {
                 mExclusionList == null ? "" : mExclusionList);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public java.net.Proxy makeProxy() {
         java.net.Proxy proxy = java.net.Proxy.NO_PROXY;
         if (mHost != null) {
@@ -259,9 +252,9 @@ public class ProxyInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * @return whether this proxy uses a Proxy Auto Configuration URL.
      */
+    @Hide
     public boolean isPacProxy() {
         return !Uri.EMPTY.equals(mPacFileUrl);
     }
@@ -313,8 +306,8 @@ public class ProxyInfo implements Parcelable {
 
     /**
      * Implement the Parcelable interface
-     * @hide
      */
+    @Hide
     public int describeContents() {
         return 0;
     }
@@ -331,8 +324,8 @@ public class ProxyInfo implements Parcelable {
 
     /**
      * Implement the Parcelable interface.
-     * @hide
      */
+    @Hide
     public void writeToParcel(Parcel dest, int flags) {
         if (!Uri.EMPTY.equals(mPacFileUrl)) {
             dest.writeByte((byte)1);

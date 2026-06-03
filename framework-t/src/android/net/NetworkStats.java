@@ -19,6 +19,7 @@ package android.net;
 import static com.android.net.module.util.NetworkStatsUtils.multiplySafeByRational;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,8 +68,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * {@link #iface} value when interface details unavailable.
-     * @hide
      */
+    @Hide
     @Nullable public static final String IFACE_ALL = null;
 
     /**
@@ -84,8 +85,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * {@link #tag} value matching any tag.
-     * @hide
      */
+    @Hide
     // TODO: Rename TAG_ALL to TAG_ANY.
     public static final int TAG_ALL = -1;
     /** {@link #set} value for all sets combined, not including debug sets. */
@@ -94,23 +95,26 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     public static final int SET_DEFAULT = 0;
     /** {@link #set} value where foreground data is accounted. */
     public static final int SET_FOREGROUND = 1;
+
     /**
      * All {@link #set} value greater than SET_DEBUG_START are debug {@link #set} values.
-     * @hide
      */
+    @Hide
     public static final int SET_DEBUG_START = 1000;
+
     /**
      * Debug {@link #set} value when the VPN stats are moved in.
-     * @hide
      */
+    @Hide
     public static final int SET_DBG_VPN_IN = 1001;
+
     /**
      * Debug {@link #set} value when the VPN stats are moved out of a vpn UID.
-     * @hide
      */
+    @Hide
     public static final int SET_DBG_VPN_OUT = 1002;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SET_" }, value = {
             SET_ALL,
@@ -122,8 +126,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Include all interfaces when filtering
-     * @hide
      */
+    @Hide
     public @Nullable static final String[] INTERFACES_ALL = null;
 
     /** {@link #tag} value for total data across all tags. */
@@ -136,7 +140,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /** {@link #metered} value where metered data is accounted. */
     public static final int METERED_YES = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "METERED_" }, value = {
             METERED_ALL,
@@ -154,7 +158,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /** {@link #roaming} value where roaming data is accounted. */
     public static final int ROAMING_YES = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ROAMING_" }, value = {
             ROAMING_ALL,
@@ -171,7 +175,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /** {@link #onDefaultNetwork} value to account for usage while the default network. */
     public static final int DEFAULT_NETWORK_YES = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DEFAULT_NETWORK_" }, value = {
             DEFAULT_NETWORK_ALL,
@@ -183,16 +187,17 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Denotes a request for stats at the interface level.
-     * @hide
      */
+    @Hide
     public static final int STATS_PER_IFACE = 0;
+
     /**
      * Denotes a request for stats at the interface and UID level.
-     * @hide
      */
+    @Hide
     public static final int STATS_PER_UID = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATS_PER_" }, value = {
             STATS_PER_IFACE,
@@ -251,56 +256,68 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      */
     @SystemApi
     public static class Entry {
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public String iface;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public int uid;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public int set;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int tag;
+
         /**
          * Note that this is only populated w/ the default value when read from /proc or written
          * to disk. We merge in the correct value when reporting this value to clients of
          * getSummary().
-         * @hide
          */
+        @Hide
         public int metered;
+
         /**
          * Note that this is only populated w/ the default value when read from /proc or written
          * to disk. We merge in the correct value when reporting this value to clients of
          * getSummary().
-         * @hide
          */
+        @Hide
         public int roaming;
+
         /**
          * Note that this is only populated w/ the default value when read from /proc or written
          * to disk. We merge in the correct value when reporting this value to clients of
          * getSummary().
-         * @hide
          */
+        @Hide
         public int defaultNetwork;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public long rxBytes;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long rxPackets;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public long txBytes;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long txPackets;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long operations;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public Entry() {
             this(IFACE_ALL, UID_ALL, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
@@ -348,18 +365,18 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
             this.operations = operations;
         }
 
-        /** @hide */
+        @Hide
         public boolean isNegative() {
             return rxBytes < 0 || rxPackets < 0 || txBytes < 0 || txPackets < 0 || operations < 0;
         }
 
-        /** @hide */
+        @Hide
         public boolean isEmpty() {
             return rxBytes == 0 && rxPackets == 0 && txBytes == 0 && txPackets == 0
                     && operations == 0;
         }
 
-        /** @hide */
+        @Hide
         public void add(Entry another) {
             this.rxBytes += another.rxBytes;
             this.rxPackets += another.rxPackets;
@@ -370,8 +387,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
         /**
          * @return interface name of this entry.
-         * @hide
          */
+        @Hide
         @Nullable public String getIface() {
             return iface;
         }
@@ -460,8 +477,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
          * Set Key fields for this entry.
          *
          * @return this object.
-         * @hide
          */
+        @Hide
         private Entry setKeys(@Nullable String iface, int uid, @State int set,
                 int tag, @Meteredness int metered, @Roaming int roaming,
                 @DefaultNetwork int defaultNetwork) {
@@ -479,8 +496,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
          * Set Value fields for this entry.
          *
          * @return this object.
-         * @hide
          */
+        @Hide
         private Entry setValues(long rxBytes, long rxPackets, long txBytes, long txPackets,
                 long operations) {
             this.rxBytes = rxBytes;
@@ -498,8 +515,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
          * @param tag Tag to filter for, or {@link #TAG_ALL}.
          *
          * @return true if this entry matches the given filter parameters.
-         * @hide
          */
+        @Hide
         public boolean matches(int uid, String[] ifaces, int tag) {
             return (uid == UID_ALL || uid == this.uid)
                 && (tag == TAG_ALL || tag == this.tag)
@@ -524,7 +541,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
             return builder.toString();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean equals(@Nullable Object o) {
             if (o instanceof Entry) {
@@ -538,7 +555,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
             return false;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(uid, set, tag, metered, roaming, defaultNetwork, iface);
@@ -568,7 +585,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public NetworkStats(Parcel parcel) {
         elapsedRealtime = parcel.readLong();
@@ -607,9 +624,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         dest.writeLongArray(operations);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public NetworkStats clone() {
         final NetworkStats clone = new NetworkStats(elapsedRealtime, size);
@@ -623,8 +638,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Clear all data stored in this object.
-     * @hide
      */
+    @Hide
     public void clear() {
         this.capacity = 0;
         this.iface = EmptyArray.STRING;
@@ -641,7 +656,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         this.operations = EmptyArray.LONG;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public NetworkStats insertEntry(
             String iface, long rxBytes, long rxPackets, long txBytes, long txPackets) {
@@ -650,7 +665,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
                 rxBytes, rxPackets, txBytes, txPackets, 0L);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public NetworkStats insertEntry(String iface, int uid, int set, int tag, long rxBytes,
             long rxPackets, long txBytes, long txPackets, long operations) {
@@ -659,7 +674,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
                 rxBytes, rxPackets, txBytes, txPackets, operations));
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public NetworkStats insertEntry(String iface, int uid, int set, int tag, int metered,
             int roaming, int defaultNetwork, long rxBytes, long rxPackets, long txBytes,
@@ -672,8 +687,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Add new stats entry, copying from given {@link Entry}. The {@link Entry}
      * object can be recycled across multiple calls.
-     * @hide
      */
+    @Hide
     public NetworkStats insertEntry(Entry entry) {
         if (size >= capacity) {
             final int newLength = Math.max(size, 10) * 3 / 2;
@@ -743,8 +758,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return specific stats entry.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Entry getValues(int i, @Nullable Entry recycle) {
         final Entry entry = recycle != null ? recycle : new Entry();
@@ -783,12 +798,12 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         operations[dest] = operations[src];
     }
 
-    /** @hide */
+    @Hide
     public long getElapsedRealtime() {
         return elapsedRealtime;
     }
 
-    /** @hide */
+    @Hide
     public void setElapsedRealtime(long time) {
         elapsedRealtime = time;
     }
@@ -796,25 +811,25 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Return age of this {@link NetworkStats} object with respect to
      * {@link SystemClock#elapsedRealtime()}.
-     * @hide
      */
+    @Hide
     public long getElapsedRealtimeAge() {
         return SystemClock.elapsedRealtime() - elapsedRealtime;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public int size() {
         return size;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public int internalSize() {
         return capacity;
     }
 
-    /** @hide */
+    @Hide
     @Deprecated
     public NetworkStats combineValues(String iface, int uid, int tag, long rxBytes, long rxPackets,
             long txBytes, long txPackets, long operations) {
@@ -823,7 +838,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
                 txPackets, operations);
     }
 
-    /** @hide */
+    @Hide
     public NetworkStats combineValues(String iface, int uid, int set, int tag,
             long rxBytes, long rxPackets, long txBytes, long txPackets, long operations) {
         return combineValues(new Entry(
@@ -839,8 +854,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      *
      * @param entry the {@link Entry} to combine.
      * @return a reference to this mutated {@link NetworkStats} object.
-     * @hide
      */
+    @Hide
     public @NonNull NetworkStats combineValues(@NonNull Entry entry) {
         final int i = findIndex(entry.iface, entry.uid, entry.set, entry.tag, entry.metered,
                 entry.roaming, entry.defaultNetwork);
@@ -897,8 +912,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Combine all values from another {@link NetworkStats} into this object.
-     * @hide
      */
+    @Hide
     public void combineAllValues(@NonNull NetworkStats another) {
         NetworkStats.Entry entry = null;
         for (int i = 0; i < another.size; i++) {
@@ -909,8 +924,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Find first stats index that matches the requested parameters.
-     * @hide
      */
+    @Hide
     public int findIndex(String iface, int uid, int set, int tag, int metered, int roaming,
             int defaultNetwork) {
         for (int i = 0; i < size; i++) {
@@ -927,8 +942,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Find first stats index that matches the requested parameters, starting
      * search around the hinted index as an optimization.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public int findIndexHinted(String iface, int uid, int set, int tag, int metered, int roaming,
             int defaultNetwork, int hintIndex) {
@@ -957,8 +972,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * Splice in {@link #operations} from the given {@link NetworkStats} based
      * on matching {@link #uid} and {@link #tag} rows. Ignores {@link #iface},
      * since operation counts are at data layer.
-     * @hide
      */
+    @Hide
     public void spliceOperationsFrom(NetworkStats stats) {
         for (int i = 0; i < size; i++) {
             final int j = stats.findIndex(iface[i], uid[i], set[i], tag[i], metered[i], roaming[i],
@@ -973,8 +988,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return list of unique interfaces known by this data structure.
-     * @hide
      */
+    @Hide
     public String[] getUniqueIfaces() {
         final HashSet<String> ifaces = new HashSet<String>();
         for (String iface : this.iface) {
@@ -987,8 +1002,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return list of unique UIDs known by this data structure.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int[] getUniqueUids() {
         final SparseBooleanArray uids = new SparseBooleanArray();
@@ -1007,8 +1022,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Return total bytes represented by this snapshot object, usually used when
      * checking if a {@link #subtract(NetworkStats)} delta passes a threshold.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getTotalBytes() {
         final Entry entry = getTotal(null);
@@ -1017,8 +1032,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return total of all fields represented by this snapshot object.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Entry getTotal(Entry recycle) {
         return getTotal(recycle, null, UID_ALL, false);
@@ -1027,8 +1042,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Return total of all fields represented by this snapshot object matching
      * the requested {@link #uid}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Entry getTotal(Entry recycle, int limitUid) {
         return getTotal(recycle, null, limitUid, false);
@@ -1037,13 +1052,13 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Return total of all fields represented by this snapshot object matching
      * the requested {@link #iface}.
-     * @hide
      */
+    @Hide
     public Entry getTotal(Entry recycle, HashSet<String> limitIface) {
         return getTotal(recycle, limitIface, UID_ALL, false);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public Entry getTotalIncludingTags(Entry recycle) {
         return getTotal(recycle, null, UID_ALL, true);
@@ -1093,8 +1108,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Fast path for battery stats.
-     * @hide
      */
+    @Hide
     public long getTotalPackets() {
         long total = 0;
         for (int i = size - 1; i >= 0; i--) {
@@ -1122,8 +1137,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * <p>
      * If counters have rolled backwards, they are clamped to {@code 0} and
      * reported to the given {@link NonMonotonicObserver}.
-     * @hide
      */
+    @Hide
     public static <C> NetworkStats subtract(NetworkStats left, NetworkStats right,
             NonMonotonicObserver<C> observer, C cookie) {
         return subtract(left, right, observer, cookie, null);
@@ -1140,8 +1155,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * If <var>recycle</var> is supplied, this NetworkStats object will be
      * reused (and returned) as the result if it is large enough to contain
      * the data.
-     * @hide
      */
+    @Hide
     public static <C> NetworkStats subtract(NetworkStats left, NetworkStats right,
             NonMonotonicObserver<C> observer, C cookie, NetworkStats recycle) {
         long deltaRealtime = left.elapsedRealtime - right.elapsedRealtime;
@@ -1229,8 +1244,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * @param baseTraffic Traffic on the base interfaces. Will be mutated.
      * @param stackedTraffic Stats with traffic stacked on top of our ifaces. Will also be mutated.
      * @param stackedIfaces Mapping ipv6if -> ipv4if interface where traffic is counted on both.
-     * @hide
      */
+    @Hide
     public static void apply464xlatAdjustments(NetworkStats baseTraffic,
             NetworkStats stackedTraffic, Map<String, String> stackedIfaces) {
         // For recycling
@@ -1264,8 +1279,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * {@link #apply464xlatAdjustments(NetworkStats, NetworkStats, Map)} with {@code this} as
      * base and stacked traffic.
      * @param stackedIfaces Mapping ipv6if -> ipv4if interface where traffic is counted on both.
-     * @hide
      */
+    @Hide
     public void apply464xlatAdjustments(Map<String, String> stackedIfaces) {
         apply464xlatAdjustments(this, this, stackedIfaces);
     }
@@ -1273,9 +1288,9 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Return total statistics grouped by {@link #iface}; doesn't mutate the
      * original structure.
-     * @hide
      * @deprecated Use {@link #mapKeysNotNull(Function)} instead.
      */
+    @Hide
     @Deprecated
     public NetworkStats groupedByIface() {
         if (SdkLevel.isAtLeastV()) {
@@ -1299,9 +1314,9 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Return total statistics grouped by {@link #uid}; doesn't mutate the
      * original structure.
-     * @hide
      * @deprecated Use {@link #mapKeysNotNull(Function)} instead.
      */
+    @Hide
     @Deprecated
     public NetworkStats groupedByUid() {
         if (SdkLevel.isAtLeastV()) {
@@ -1319,8 +1334,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Remove all rows that match one of specified UIDs.
      * This mutates the original structure in place.
-     * @hide
      */
+    @Hide
     public void removeUids(int[] uids) {
         filter(e -> !CollectionUtils.contains(uids, e.uid));
     }
@@ -1328,8 +1343,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
     /**
      * Remove all rows that match one of specified UIDs.
      * @return the result object.
-     * @hide
      */
+    @Hide
     @NonNull
     public NetworkStats removeEmptyEntries() {
         final NetworkStats ret = this.clone();
@@ -1340,9 +1355,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Returns a copy of this NetworkStats, replacing iface with IFACE_ALL in all entries.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public NetworkStats withoutInterfaces() {
         final Entry temp = new Entry();
@@ -1384,8 +1398,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * @param limitUid UID to filter for, or {@link #UID_ALL}.
      * @param limitIfaces Interfaces to filter for, or {@link #INTERFACES_ALL}.
      * @param limitTag Tag to filter for, or {@link #TAG_ALL}.
-     * @hide
      */
+    @Hide
     public void filter(int limitUid, String[] limitIfaces, int limitTag) {
         if (limitUid == UID_ALL && limitTag == TAG_ALL && limitIfaces == INTERFACES_ALL) {
             return;
@@ -1397,8 +1411,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * Only keep entries with {@link #set} value less than {@link #SET_DEBUG_START}.
      *
      * <p>This mutates the original structure in place.
-     * @hide
      */
+    @Hide
     public void filterDebugEntries() {
         filter(e -> e.set < SET_DEBUG_START);
     }
@@ -1424,8 +1438,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * @param limitUid UID to filter for, or {@link #UID_ALL}.
      * @param limitIfaces Interfaces to filter for, or {@link #INTERFACES_ALL}.
      * @param limitTag Tag to filter for, or {@link #TAG_ALL}.
-     * @hide
      */
+    @Hide
     public NetworkStats filteredClone(int limitUid, String[] limitIfaces, int limitTag) {
         // Compute the size needed for the final NetworkStats object to avoid
         // overallocation and intermediate copies. Performance experiments
@@ -1451,7 +1465,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         return clone;
     }
 
-    /** @hide */
+    @Hide
     public void dump(String prefix, PrintWriter pw) {
         pw.print(prefix);
         pw.print("NetworkStats: elapsedRealtime="); pw.println(elapsedRealtime);
@@ -1475,8 +1489,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return text description of {@link #set} value.
-     * @hide
      */
+    @Hide
     public static String setToString(int set) {
         switch (set) {
             case SET_ALL:
@@ -1496,8 +1510,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return text description of {@link #set} value.
-     * @hide
      */
+    @Hide
     public static String setToCheckinString(int set) {
         switch (set) {
             case SET_ALL:
@@ -1517,8 +1531,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * @return true if the querySet matches the dataSet.
-     * @hide
      */
+    @Hide
     public static boolean setMatches(int querySet, int dataSet) {
         if (querySet == dataSet) {
             return true;
@@ -1529,16 +1543,16 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return text description of {@link #tag} value.
-     * @hide
      */
+    @Hide
     public static String tagToString(int tag) {
         return "0x" + Integer.toHexString(tag);
     }
 
     /**
      * Return text description of {@link #metered} value.
-     * @hide
      */
+    @Hide
     public static String meteredToString(int metered) {
         switch (metered) {
             case METERED_ALL:
@@ -1554,8 +1568,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return text description of {@link #roaming} value.
-     * @hide
      */
+    @Hide
     public static String roamingToString(int roaming) {
         switch (roaming) {
             case ROAMING_ALL:
@@ -1571,8 +1585,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
 
     /**
      * Return text description of {@link #defaultNetwork} value.
-     * @hide
      */
+    @Hide
     public static String defaultNetworkToString(int defaultNetwork) {
         switch (defaultNetwork) {
             case DEFAULT_NETWORK_ALL:
@@ -1586,7 +1600,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         final CharArrayWriter writer = new CharArrayWriter();
@@ -1611,7 +1625,7 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         }
     };
 
-    /** @hide */
+    @Hide
     public interface NonMonotonicObserver<C> {
         public void foundNonMonotonic(
                 NetworkStats left, int leftIndex, NetworkStats right, int rightIndex, C cookie);
@@ -1631,8 +1645,8 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
      * @param tunUid uid of the VPN application
      * @param tunIface iface of the vpn tunnel
      * @param underlyingIfaces underlying network ifaces used by the VPN application
-     * @hide
      */
+    @Hide
     public void migrateTun(int tunUid, @NonNull String tunIface,
             @NonNull List<String> underlyingIfaces) {
         // Combined usage by all apps using VPN.

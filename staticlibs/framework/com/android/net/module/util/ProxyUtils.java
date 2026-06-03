@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.text.TextUtils;
 
 import java.util.Arrays;
@@ -27,9 +28,8 @@ import java.util.regex.Pattern;
 
 /**
  * Collection of network common utilities.
- *
- * @hide
  */
+@Hide
 public final class ProxyUtils {
 
     public static final int PROXY_VALID             = 0;

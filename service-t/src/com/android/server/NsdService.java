@@ -73,6 +73,7 @@ import static com.android.tethering.flags.Flags.FLAG_NSD_SERVICE_PICKER;
 import static com.android.tethering.flags.Flags.nsdMdnsScanOffload;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresApi;
@@ -189,9 +190,8 @@ import java.util.regex.Pattern;
 /**
  * Network Service Discovery Service handles remote service discovery operation requests by
  * implementing the INsdManager interface.
- *
- * @hide
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 public class NsdService extends INsdManager.Stub {
     private static final String TAG = "NsdService";

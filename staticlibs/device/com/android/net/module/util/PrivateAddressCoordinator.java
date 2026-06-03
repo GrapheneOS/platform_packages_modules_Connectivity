@@ -27,6 +27,7 @@ import static com.android.net.module.util.Inet4AddressUtils.prefixLengthToV4Netm
 
 import static java.util.Arrays.asList;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
@@ -63,8 +64,8 @@ import java.util.function.Supplier;
  * free address to downstream interfaces.
  *
  * This class is not thread-safe.
- * @hide
  */
+@Hide
 public class PrivateAddressCoordinator {
     // WARNING: Keep in sync with chooseDownstreamAddress
     public static final int PREFIX_LENGTH = 24;

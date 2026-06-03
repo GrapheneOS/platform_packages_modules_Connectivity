@@ -29,6 +29,7 @@ import static android.net.ConnectivityManager.FIREWALL_CHAIN_POWERSAVE;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_RESTRICTED;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_STANDBY;
 
+import android.annotation.Hide;
 import android.util.Pair;
 
 import com.android.net.module.util.Struct;
@@ -38,9 +39,8 @@ import java.util.List;
 
 /**
  * BpfNetMaps related constants that can be shared among modules.
- *
- * @hide
  */
+@Hide
 // Note that this class should be put into bootclasspath instead of static libraries.
 // Because modules could have different copies of this class if this is statically linked,
 // which would be problematic if the definitions in these modules are not synchronized.

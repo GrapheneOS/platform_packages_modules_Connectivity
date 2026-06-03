@@ -16,6 +16,8 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 import static android.system.OsConstants.IPPROTO_ICMPV6;
@@ -27,9 +29,7 @@ import java.net.InetAddress;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 
-/**
- * @hide
- */
+@Hide
 public class IpUtils {
     /**
      * Converts a signed short value to an unsigned int value.  Needed

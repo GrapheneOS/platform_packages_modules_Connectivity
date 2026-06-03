@@ -19,6 +19,7 @@ package com.android.networkstack.tethering;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING;
 import static android.text.TextUtils.isEmpty;
 
+import android.annotation.Hide;
 import android.app.Notification;
 import android.app.Notification.Action;
 import android.app.NotificationChannel;
@@ -58,9 +59,8 @@ import java.lang.annotation.RetentionPolicy;
  * thread. However the constructor is an exception, as it is called on another thread ;
  * therefore for thread safety all members of this class MUST either be final or initialized
  * to their default value (0, false or null).
- *
- * @hide
  */
+@Hide
 public class TetheringNotificationUpdater {
     private static final String TAG = TetheringNotificationUpdater.class.getSimpleName();
     private static final String CHANNEL_ID = "TETHERING_STATUS";

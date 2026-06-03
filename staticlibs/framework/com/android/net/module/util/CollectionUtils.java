@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.ArrayMap;
@@ -34,8 +35,8 @@ import java.util.function.Predicate;
 
 /**
  * Utilities for {@link Collection} and arrays.
- * @hide
  */
+@Hide
 public final class CollectionUtils {
     private CollectionUtils() {}
 

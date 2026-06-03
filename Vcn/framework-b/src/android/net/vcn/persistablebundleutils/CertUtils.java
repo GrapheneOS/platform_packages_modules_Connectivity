@@ -16,6 +16,8 @@
 
 package android.net.vcn.persistablebundleutils;
 
+import android.annotation.Hide;
+
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.security.KeyFactory;
@@ -30,9 +32,8 @@ import java.util.Objects;
 
 /**
  * CertUtils provides utility methods for constructing Certificate and PrivateKey.
- *
- * @hide
  */
+@Hide
 public class CertUtils {
     private static final String CERT_TYPE_X509 = "X.509";
     private static final String PRIVATE_KEY_TYPE_RSA = "RSA";

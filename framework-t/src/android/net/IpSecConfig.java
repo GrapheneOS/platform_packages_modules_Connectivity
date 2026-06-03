@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,9 +25,8 @@ import com.android.internal.annotations.VisibleForTesting;
 /**
  * This class encapsulates all the configuration parameters needed to create IPsec transforms and
  * policies.
- *
- * @hide
  */
+@Hide
 public final class IpSecConfig implements Parcelable {
     private static final String TAG = "IpSecConfig";
 

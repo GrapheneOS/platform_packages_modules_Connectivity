@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,9 +27,8 @@ import java.net.UnknownHostException;
 /**
  * Describe a network connection including local and remote address/port of a connection and the
  * transport protocol.
- *
- * @hide
  */
+@Hide
 public final class ConnectionInfo implements Parcelable {
     public final int protocol;
     public final InetSocketAddress local;

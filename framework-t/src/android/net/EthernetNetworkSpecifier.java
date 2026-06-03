@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -58,8 +59,8 @@ public final class EthernetNetworkSpecifier extends NetworkSpecifier implements 
      * valid.
      * @param interfaceName Name of the ethernet interface the specifier refers to, or null.
      * @param macAddress MAC address of the ethernet interface the specifier refers to, or null.
-     * @hide
      */
+    @Hide
     public EthernetNetworkSpecifier(@Nullable String interfaceName,
             @Nullable MacAddress macAddress) {
         if (TextUtils.isEmpty(interfaceName) && macAddress == null) {
@@ -80,8 +81,8 @@ public final class EthernetNetworkSpecifier extends NetworkSpecifier implements 
 
     /**
      * Get the MAC address of the ethernet interface the specifier refers to, or null.
-     * @hide
      */
+    @Hide
     @Nullable
     public MacAddress getMacAddress() {
         return mMacAddress;
@@ -92,8 +93,8 @@ public final class EthernetNetworkSpecifier extends NetworkSpecifier implements 
      * address.
      * Note that because ethernet Networks always set an EthernetNetworkSpecifier that includes both
      * interface name and MAC address, the match is asymmetrical.
-     * @hide
      */
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
         if (!(other instanceof EthernetNetworkSpecifier)) return false;

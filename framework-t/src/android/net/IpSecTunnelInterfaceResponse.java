@@ -15,15 +15,15 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * This class is used to return an IpSecTunnelInterface resource Id and and corresponding status
  * from the IpSecService to an IpSecTunnelInterface object.
- *
- * @hide
  */
+@Hide
 public final class IpSecTunnelInterfaceResponse implements Parcelable {
     private static final String TAG = "IpSecTunnelInterfaceResponse";
 

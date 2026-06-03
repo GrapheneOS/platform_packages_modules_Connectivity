@@ -25,6 +25,7 @@ import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 import static com.android.net.module.util.CollectionUtils.intArrayToSet;
 import static com.android.net.module.util.NetworkCapabilitiesUtils.TYPE_TEST;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,12 +57,12 @@ import java.util.Set;
 public class NetworkIdentity {
     private static final String TAG = "NetworkIdentity";
 
-    /** @hide */
+    @Hide
     // TODO: Remove this after migrating all callers to use
     //  {@link NetworkTemplate#NETWORK_TYPE_ALL} instead.
     public static final int SUBTYPE_COMBINED = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "OEM_MANAGED_" }, flag = true, value = {
             NetworkTemplate.OEM_MANAGED_NO,
@@ -72,18 +73,20 @@ public class NetworkIdentity {
 
     /**
      * Network has no {@code NetworkCapabilities#NET_CAPABILITY_OEM_*}.
-     * @hide
      */
+    @Hide
     public static final int OEM_NONE = 0x0;
+
     /**
      * Network has {@link NetworkCapabilities#NET_CAPABILITY_OEM_PAID}.
-     * @hide
      */
+    @Hide
     public static final int OEM_PAID = 1 << 0;
+
     /**
      * Network has {@link NetworkCapabilities#NET_CAPABILITY_OEM_PRIVATE}.
-     * @hide
      */
+    @Hide
     public static final int OEM_PRIVATE = 1 << 1;
 
     private static final long SUPPORTED_OEM_MANAGED_TYPES = OEM_PAID | OEM_PRIVATE;
@@ -102,7 +105,7 @@ public class NetworkIdentity {
     final int mOemManaged;
     final long mTransportTypesBits;
 
-    /** @hide */
+    @Hide
     public NetworkIdentity(
             int type, int ratType, @Nullable String subscriberId, @Nullable String wifiNetworkKey,
             boolean roaming, boolean metered, boolean defaultNetwork, int oemManaged, int subId,
@@ -206,7 +209,7 @@ public class NetworkIdentity {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long tag) {
         final long start = proto.start(tag);
 
@@ -244,7 +247,7 @@ public class NetworkIdentity {
         return mWifiNetworkKey;
     }
 
-    /** @hide */
+    @Hide
     // TODO: Remove this function after all callers are removed.
     public boolean getRoaming() {
         return mRoaming;
@@ -255,7 +258,7 @@ public class NetworkIdentity {
         return mRoaming;
     }
 
-    /** @hide */
+    @Hide
     // TODO: Remove this function after all callers are removed.
     public boolean getMetered() {
         return mMetered;
@@ -266,7 +269,7 @@ public class NetworkIdentity {
         return mMetered;
     }
 
-    /** @hide */
+    @Hide
     // TODO: Remove this function after all callers are removed.
     public boolean getDefaultNetwork() {
         return mDefaultNetwork;
@@ -289,8 +292,8 @@ public class NetworkIdentity {
 
     /**
      * Get transport types
-     * @hide
      */
+    @Hide
     public Set<Integer> getTransportTypes() {
         return intArrayToSet(BitUtils.unpackBits(mTransportTypesBits));
     }
@@ -306,9 +309,9 @@ public class NetworkIdentity {
      * @param ratType the Radio Access Technology(RAT) type of the network. Or
      *                {@link TelephonyManager#NETWORK_TYPE_UNKNOWN} if not applicable.
      *                See {@code TelephonyManager.NETWORK_TYPE_*}.
-     * @hide
      * @deprecated See {@link NetworkIdentity.Builder}.
      */
+    @Hide
     // TODO: Remove this after all callers are migrated to use new Api.
     @Deprecated
     @NonNull
@@ -325,8 +328,8 @@ public class NetworkIdentity {
 
     /**
      * Builds a bitfield of {@code NetworkIdentity.OEM_*} based on {@link NetworkCapabilities}.
-     * @hide
      */
+    @Hide
     public static int getOemBitfield(@NonNull NetworkCapabilities nc) {
         int oemManaged = OEM_NONE;
 
@@ -340,7 +343,7 @@ public class NetworkIdentity {
         return oemManaged;
     }
 
-    /** @hide */
+    @Hide
     public static int compare(@NonNull NetworkIdentity left, @NonNull NetworkIdentity right) {
         Objects.requireNonNull(right);
         int res = Integer.compare(left.mType, right.mType);
@@ -612,9 +615,8 @@ public class NetworkIdentity {
 
         /**
          * Set the transport types.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setTransportTypes(Set<Integer> transportTypes) {
             mTransportTypes = BitUtils.packBits(CollectionUtils.toIntArray(transportTypes));

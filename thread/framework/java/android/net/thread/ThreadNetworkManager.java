@@ -19,6 +19,7 @@ package android.net.thread;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -38,14 +39,14 @@ import java.util.List;
 @SystemApi
 @SystemService(ThreadNetworkManager.SERVICE_NAME)
 public final class ThreadNetworkManager {
+
     /**
      * This value tracks {@link Context#THREAD_NETWORK_SERVICE}.
      *
      * <p>This is needed because at the time this service is created, it needs to support both
      * Android U and V but {@link Context#THREAD_NETWORK_SERVICE} Is only available on the V branch.
-     *
-     * @hide
      */
+    @Hide
     public static final String SERVICE_NAME = "thread_network";
 
     /**
@@ -54,9 +55,8 @@ public final class ThreadNetworkManager {
      * <p>This is needed because at the time this service is created, it needs to support both
      * Android U and V but {@link PackageManager#FEATURE_THREAD_NETWORK} Is only available on the V
      * branch.
-     *
-     * @hide
      */
+    @Hide
     public static final String FEATURE_NAME = "android.hardware.thread_network";
 
     /**
@@ -66,9 +66,8 @@ public final class ThreadNetworkManager {
      * <p>This is the same value as android.Manifest.permission.THREAD_NETWORK_PRIVILEGED. That
      * symbol is not available on U while this feature needs to support Android U TV devices, so
      * here is making a copy of android.Manifest.permission.THREAD_NETWORK_PRIVILEGED.
-     *
-     * @hide
      */
+    @Hide
     public static final String PERMISSION_THREAD_NETWORK_PRIVILEGED =
             "android.permission.THREAD_NETWORK_PRIVILEGED";
 
@@ -79,9 +78,8 @@ public final class ThreadNetworkManager {
      * <p>This is the same value as android.Manifest.permission.THREAD_NETWORK_TESTING. That symbol
      * is not available on U while this feature needs to support Android U TV devices, so here is
      * making a copy of android.Manifest.permission.THREAD_NETWORK_TESTING.
-     *
-     * @hide
      */
+    @Hide
     public static final String PERMISSION_THREAD_NETWORK_TESTING =
             "android.permission.THREAD_NETWORK_TESTING";
 
@@ -91,9 +89,8 @@ public final class ThreadNetworkManager {
      *
      * <p>this is a mirror of {@link UserManager#DISALLOW_THREAD_NETWORK} which is not available on
      * Android U devices.
-     *
-     * @hide
      */
+    @Hide
     public static final String DISALLOW_THREAD_NETWORK = "no_thread_network";
 
     @NonNull private final Context mContext;
@@ -101,9 +98,8 @@ public final class ThreadNetworkManager {
 
     /**
      * Creates a new ThreadNetworkManager instance.
-     *
-     * @hide
      */
+    @Hide
     public ThreadNetworkManager(
             @NonNull Context context, @NonNull IThreadNetworkManager managerService) {
         this(context, makeControllers(managerService));

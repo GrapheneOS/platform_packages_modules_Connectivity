@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Build;
 
@@ -23,9 +24,10 @@ import java.util.Objects;
 
 /**
  * Utilities to deal with multiple SDKs in a single mainline module.
- * @hide
  */
+@Hide
 public class SdkUtil {
+
     /**
      * Holder class taking advantage of erasure to avoid reflection running into class not found
      * exceptions.
@@ -41,8 +43,8 @@ public class SdkUtil {
      * runtime of course, but runtime tests will avoid that.
      *
      * @param <T> The held type
-     * @hide
      */
+    @Hide
     public static class LateSdk<T> {
         @Nullable public final T value;
         public LateSdk(@Nullable final T value) {

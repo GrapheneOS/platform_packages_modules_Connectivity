@@ -19,6 +19,7 @@ package com.android.net.module.util;
 import static android.net.DnsResolver.TYPE_A;
 import static android.net.DnsResolver.TYPE_AAAA;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Log;
@@ -31,9 +32,8 @@ import java.util.List;
 
 /**
  * A class for a DNS SVCB response packet.
- *
- * @hide
  */
+@Hide
 public class DnsSvcbPacket extends DnsPacket {
     public static final int TYPE_SVCB = 64;
 

@@ -21,6 +21,7 @@ import static android.system.OsConstants.AF_INET6;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.InetAddresses;
@@ -54,9 +55,8 @@ import java.util.Set;
 
 /**
  * Abstract utility class to convert IkeSessionParams to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PRIVATE)
 public final class IkeSessionParamsUtils {
     private static final String TAG = IkeSessionParamsUtils.class.getSimpleName();

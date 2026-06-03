@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -103,7 +104,7 @@ public final class NetworkStats implements AutoCloseable {
     private android.net.NetworkStats.Entry mRecycledSummaryEntry = null;
     private NetworkStatsHistory.Entry mRecycledHistoryEntry = null;
 
-    /** @hide */
+    @Hide
     NetworkStats(Context context, NetworkTemplate template, int flags, long startTimestamp,
             long endTimestamp, INetworkStatsService statsService)
             throws RemoteException, SecurityException {
@@ -134,7 +135,8 @@ public final class NetworkStats implements AutoCloseable {
      * aggregated (e.g. time or state) some values may be equal across all buckets.
      */
     public static class Bucket {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "STATE_" }, value = {
                 STATE_ALL,
                 STATE_DEFAULT,
@@ -173,7 +175,7 @@ public final class NetworkStats implements AutoCloseable {
          */
         public static final int UID_TETHERING = TrafficStats.UID_TETHERING;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "METERED_" }, value = {
                 METERED_ALL,
                 METERED_NO,
@@ -200,7 +202,7 @@ public final class NetworkStats implements AutoCloseable {
          */
         public static final int METERED_YES = 0x2;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "ROAMING_" }, value = {
                 ROAMING_ALL,
                 ROAMING_NO,
@@ -233,7 +235,7 @@ public final class NetworkStats implements AutoCloseable {
          */
         public static final int ROAMING_YES = 0x2;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "DEFAULT_NETWORK_" }, value = {
                 DEFAULT_NETWORK_ALL,
                 DEFAULT_NETWORK_NO,

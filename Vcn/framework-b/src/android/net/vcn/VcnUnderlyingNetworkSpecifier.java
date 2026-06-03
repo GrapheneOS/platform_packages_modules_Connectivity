@@ -16,6 +16,7 @@
 
 package android.net.vcn;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.NetworkSpecifier;
 import android.net.TelephonyNetworkSpecifier;
@@ -32,26 +33,23 @@ import java.util.Objects;
  * NetworkSpecifier object for VCN underlying network requests.
  *
  * <p>This matches any underlying network with the appropriate subIds.
- *
- * @hide
  */
+@Hide
 public final class VcnUnderlyingNetworkSpecifier extends NetworkSpecifier implements Parcelable {
     @NonNull private final int[] mSubIds;
 
     /**
      * Builds a new VcnUnderlyingNetworkSpecifier with the given list of subIds
-     *
-     * @hide
      */
+    @Hide
     public VcnUnderlyingNetworkSpecifier(@NonNull int[] subIds) {
         mSubIds = Objects.requireNonNull(subIds, "subIds were null");
     }
 
     /**
      * Retrieves the list of subIds supported by this VcnUnderlyingNetworkSpecifier
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public int[] getSubIds() {
@@ -109,7 +107,7 @@ public final class VcnUnderlyingNetworkSpecifier extends NetworkSpecifier implem
                 .toString();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         if (other instanceof TelephonyNetworkSpecifier) {

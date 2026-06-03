@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.proxy;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -28,9 +29,8 @@ import com.android.server.connectivity.IProxyTracker;
 
 /**
  * A multi-proxy tracker that can track multiple proxies for different entities.
- *
- * @hide
  */
+@Hide
 public class MultiProxyTracker implements IProxyTracker {
     private static final String TAG = "MultiProxyTracker";
 

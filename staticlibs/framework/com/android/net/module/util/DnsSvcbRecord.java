@@ -31,6 +31,7 @@ import static com.android.net.module.util.SvcParam.KEY_NO_DEFAULT_ALPN;
 import static com.android.net.module.util.SvcParam.KEY_PORT;
 import static com.android.net.module.util.SvcParam.MINSVCPARAMSIZE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.SparseArray;
 
@@ -52,8 +53,8 @@ import java.util.StringJoiner;
 /**
  * A class for an SVCB record.
  * https://www.iana.org/assignments/dns-svcb/dns-svcb.xhtml
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = PACKAGE)
 public final class DnsSvcbRecord extends DnsPacket.DnsRecord {
 

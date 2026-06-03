@@ -17,6 +17,7 @@ package android.net.vcn;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,9 +43,11 @@ import java.util.Objects;
  * VcnGatewayConnectionConfig.Builder#setVcnUnderlyingNetworkPriorities}
  */
 public abstract class VcnUnderlyingNetworkTemplate {
-    /** @hide */
+
+    @Hide
     static final int NETWORK_PRIORITY_TYPE_WIFI = 1;
-    /** @hide */
+
+    @Hide
     static final int NETWORK_PRIORITY_TYPE_CELL = 2;
 
     /**
@@ -68,7 +71,7 @@ public abstract class VcnUnderlyingNetworkTemplate {
      */
     public static final int MATCH_FORBIDDEN = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({MATCH_ANY, MATCH_REQUIRED, MATCH_FORBIDDEN})
     public @interface MatchCriteria {}
@@ -84,39 +87,39 @@ public abstract class VcnUnderlyingNetworkTemplate {
     private static final String NETWORK_PRIORITY_TYPE_KEY = "mNetworkPriorityType";
     private final int mNetworkPriorityType;
 
-    /** @hide */
+    @Hide
     static final String METERED_MATCH_KEY = "mMeteredMatchCriteria";
 
-    /** @hide */
+    @Hide
     static final int DEFAULT_METERED_MATCH_CRITERIA = MATCH_ANY;
 
     private final int mMeteredMatchCriteria;
 
-    /** @hide */
+    @Hide
     public static final int DEFAULT_MIN_BANDWIDTH_KBPS = 0;
 
-    /** @hide */
+    @Hide
     static final String MIN_ENTRY_UPSTREAM_BANDWIDTH_KBPS_KEY = "mMinEntryUpstreamBandwidthKbps";
 
     private final int mMinEntryUpstreamBandwidthKbps;
 
-    /** @hide */
+    @Hide
     static final String MIN_EXIT_UPSTREAM_BANDWIDTH_KBPS_KEY = "mMinExitUpstreamBandwidthKbps";
 
     private final int mMinExitUpstreamBandwidthKbps;
 
-    /** @hide */
+    @Hide
     static final String MIN_ENTRY_DOWNSTREAM_BANDWIDTH_KBPS_KEY =
             "mMinEntryDownstreamBandwidthKbps";
 
     private final int mMinEntryDownstreamBandwidthKbps;
 
-    /** @hide */
+    @Hide
     static final String MIN_EXIT_DOWNSTREAM_BANDWIDTH_KBPS_KEY = "mMinExitDownstreamBandwidthKbps";
 
     private final int mMinExitDownstreamBandwidthKbps;
 
-    /** @hide */
+    @Hide
     VcnUnderlyingNetworkTemplate(
             int networkPriorityType,
             int meteredMatchCriteria,
@@ -132,14 +135,14 @@ public abstract class VcnUnderlyingNetworkTemplate {
         mMinExitDownstreamBandwidthKbps = minExitDownstreamBandwidthKbps;
     }
 
-    /** @hide */
+    @Hide
     static void validateMatchCriteria(int matchCriteria, String matchingCapability) {
         Preconditions.checkArgument(
                 MATCH_CRITERIA_TO_STRING_MAP.contains(matchCriteria),
                 "Invalid matching criteria: " + matchCriteria + " for " + matchingCapability);
     }
 
-    /** @hide */
+    @Hide
     static void validateMinBandwidthKbps(int minEntryBandwidth, int minExitBandwidth) {
         Preconditions.checkArgument(
                 minEntryBandwidth >= 0, "Invalid minEntryBandwidth, must be >= 0");
@@ -150,14 +153,14 @@ public abstract class VcnUnderlyingNetworkTemplate {
                 "Minimum entry bandwidth must be >= exit bandwidth");
     }
 
-    /** @hide */
+    @Hide
     protected void validate() {
         validateMatchCriteria(mMeteredMatchCriteria, "mMeteredMatchCriteria");
         validateMinBandwidthKbps(mMinEntryUpstreamBandwidthKbps, mMinExitUpstreamBandwidthKbps);
         validateMinBandwidthKbps(mMinEntryDownstreamBandwidthKbps, mMinExitDownstreamBandwidthKbps);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = Visibility.PROTECTED)
     public static VcnUnderlyingNetworkTemplate fromPersistableBundle(
@@ -176,7 +179,7 @@ public abstract class VcnUnderlyingNetworkTemplate {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     PersistableBundle toPersistableBundle() {
         final PersistableBundle result = new PersistableBundle();
@@ -217,24 +220,23 @@ public abstract class VcnUnderlyingNetworkTemplate {
                 && mMinExitDownstreamBandwidthKbps == rhs.mMinExitDownstreamBandwidthKbps;
     }
 
-    /** @hide */
+    @Hide
     static String getNameString(SparseArray<String> toStringMap, int key) {
         return toStringMap.get(key, "Invalid value " + key);
     }
 
-    /** @hide */
+    @Hide
     static String getMatchCriteriaString(int matchCriteria) {
         return getNameString(MATCH_CRITERIA_TO_STRING_MAP, matchCriteria);
     }
 
-    /** @hide */
+    @Hide
     abstract void dumpTransportSpecificFields(IndentingPrintWriter pw);
 
     /**
      * Dumps the state of this record for logging and debugging purposes.
-     *
-     * @hide
      */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.println(this.getClass().getSimpleName() + ":");
         pw.increaseIndent();
@@ -309,6 +311,6 @@ public abstract class VcnUnderlyingNetworkTemplate {
         return mMinExitDownstreamBandwidthKbps;
     }
 
-    /** @hide */
+    @Hide
     public abstract Map<Integer, Integer> getCapabilitiesMatchCriteria();
 }

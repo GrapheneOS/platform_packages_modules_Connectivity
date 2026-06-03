@@ -16,6 +16,7 @@
 package android.net;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -34,10 +35,11 @@ import java.util.Objects;
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class TestNetworkManager {
+
     /**
      * Prefix for tun interfaces created by this class.
-     * @hide
      */
+    @Hide
     public static final String TEST_TUN_PREFIX = "testtun";
 
     /**
@@ -47,8 +49,8 @@ public class TestNetworkManager {
 
     /**
      * Prefix for clat interfaces.
-     * @hide
      */
+    @Hide
     public static final String CLAT_INTERFACE_PREFIX = "v4-";
 
     @NonNull private static final String TAG = TestNetworkManager.class.getSimpleName();
@@ -63,7 +65,7 @@ public class TestNetworkManager {
     private static final boolean USE_IPV6_PROV_DELAY = false;
     private static final LinkAddress[] NO_ADDRS = new LinkAddress[0];
 
-    /** @hide */
+    @Hide
     public TestNetworkManager(@NonNull ITestNetworkManager service) {
         mService = Objects.requireNonNull(service, "missing ITestNetworkManager");
     }
@@ -104,8 +106,8 @@ public class TestNetworkManager {
      *     discarded.
      * @param isMetered Whether or not the network should be considered metered.
      * @param binder A binder object guarding the lifecycle of this test network.
-     * @hide
      */
+    @Hide
     public void setupTestNetwork(
             @NonNull LinkProperties lp, boolean isMetered, @NonNull IBinder binder) {
         Objects.requireNonNull(lp, "Invalid LinkProperties");
@@ -131,8 +133,8 @@ public class TestNetworkManager {
      * @param iface the name of the interface to be used for the Network LinkProperties.
      * @param administratorUids The administrator UIDs to be used for the test-only network
      * @param binder A binder object guarding the lifecycle of this test network.
-     * @hide
      */
+    @Hide
     public void setupTestNetwork(
             @NonNull String iface, @NonNull int[] administratorUids, @NonNull IBinder binder) {
         setupTestNetwork(iface, null, true, administratorUids, binder);
@@ -145,8 +147,8 @@ public class TestNetworkManager {
      * @return A ParcelFileDescriptor of the underlying TUN interface. Close this to tear down the
      *     TUN interface.
      * @deprecated Use {@link #createTunInterface(Collection)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @NonNull
     public TestNetworkInterface createTunInterface(@NonNull LinkAddress[] linkAddrs) {
@@ -201,8 +203,8 @@ public class TestNetworkManager {
      *
      * @return A ParcelFileDescriptor of the underlying TAP interface. Close this to tear down the
      *     TAP interface.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @NonNull
     public TestNetworkInterface createTapInterface(boolean bringUp, @NonNull String iface) {
@@ -222,8 +224,8 @@ public class TestNetworkManager {
      * @param carrierUp whether the created interface has a carrier or not.
      * @param bringUp whether to bring up the interface before returning it.
      * @param disableIpv6ProvisioningDelay whether to disable DAD and RS delay.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @NonNull
     public TestNetworkInterface createTapInterface(boolean carrierUp, boolean bringUp,
@@ -243,8 +245,8 @@ public class TestNetworkManager {
      *
      * @param iface the interface to configure.
      * @param enabled true to turn carrier on, false to turn carrier off.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     public void setCarrierEnabled(@NonNull TestNetworkInterface iface, boolean enabled) {
         try {
@@ -256,9 +258,8 @@ public class TestNetworkManager {
 
     /**
      * Represents a request to create a tun/tap interface for testing.
-     *
-     * @hide
      */
+    @Hide
     public static class TestInterfaceRequest {
         public final boolean isTun;
         public final boolean hasCarrier;
@@ -346,8 +347,8 @@ public class TestNetworkManager {
      * @param request The request describing the interface to create.
      * @return A TestNetworkInterface representing the underlying tun/tap interface. Close the
      *         contained ParcelFileDescriptor to tear down the tun/tap interface.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_TEST_NETWORKS)
     @NonNull
     public TestNetworkInterface createTestInterface(@NonNull TestInterfaceRequest request) {

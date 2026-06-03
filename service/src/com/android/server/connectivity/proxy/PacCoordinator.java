@@ -20,6 +20,7 @@ import static android.content.pm.PackageManager.MATCH_SYSTEM_ONLY;
 
 import static com.android.net.module.util.DeviceConfigUtils.TETHERING_MODULE_NAME;
 
+import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
@@ -48,9 +49,8 @@ import java.util.Optional;
  * This class is responsible for coordinating the PAC script download and managing
  * the MultiPacService service. It keeps track of the PAC scripts that are currently in use and
  * ensures that the corresponding PAC components serving these scripts are running.
- *
- * @hide
  */
+@Hide
 public class PacCoordinator {
     private static final String TAG = "PacCoordinator";
 

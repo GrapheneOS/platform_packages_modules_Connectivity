@@ -20,6 +20,7 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -71,7 +72,7 @@ public final class NetworkStateSnapshot implements Parcelable {
         mLegacyType = legacyType;
     }
 
-    /** @hide */
+    @Hide
     public NetworkStateSnapshot(@NonNull Parcel in) {
         mNetwork = in.readParcelable(null, android.net.Network.class);
         mNetworkCapabilities = in.readParcelable(null, android.net.NetworkCapabilities.class);

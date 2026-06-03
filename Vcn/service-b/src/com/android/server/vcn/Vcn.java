@@ -27,6 +27,7 @@ import static android.net.vcn.VcnManager.VCN_STATUS_CODE_SAFE_MODE;
 import static com.android.server.VcnManagementService.LOCAL_LOG;
 import static com.android.server.VcnManagementService.VDBG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TargetApi;
@@ -74,9 +75,8 @@ import java.util.Set;
  *
  * <p>Each Vcn instance manages all {@link VcnGatewayConnection}(s) for a given subscription group,
  * including per-capability networks, network selection, and multi-homing.
- *
- * @hide
  */
+@Hide
 @TargetApi(Build.VERSION_CODES.BAKLAVA)
 public class Vcn extends Handler {
     private static final String TAG = Vcn.class.getSimpleName();

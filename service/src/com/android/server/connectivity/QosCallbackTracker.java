@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.IQosCallback;
@@ -41,9 +42,8 @@ import java.util.List;
  * <p/>
  * Any method prefixed by handle must be called from the
  * {@link com.android.server.ConnectivityService} handler thread.
- *
- * @hide
  */
+@Hide
 public class QosCallbackTracker {
     private static final String TAG = QosCallbackTracker.class.getSimpleName();
     private static final boolean DBG = true;

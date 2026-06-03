@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * A class represents a Fast Pair device that can be discovered by multiple mediums.
- *
- * @hide
  */
+@Hide
 public class FastPairDevice extends NearbyDevice implements Parcelable {
     /**
      * Used to read a FastPairDevice from a Parcel.
@@ -135,9 +135,8 @@ public class FastPairDevice extends NearbyDevice implements Parcelable {
 
     /**
      * Gets the extra data for a Fast Pair device. Can be {@code null} if there is extra data.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public byte[] getData() {
         return mData;
@@ -224,9 +223,8 @@ public class FastPairDevice extends NearbyDevice implements Parcelable {
 
     /**
      * A builder class for {@link FastPairDevice}
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private final List<Integer> mMediums;
 
@@ -311,9 +309,8 @@ public class FastPairDevice extends NearbyDevice implements Parcelable {
 
         /**
          * Sets the raw data for a FastPairDevice. Can be {@code null} if there is no extra data.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setData(@Nullable byte[] data) {
             mData = data;

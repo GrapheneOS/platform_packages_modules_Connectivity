@@ -16,6 +16,7 @@
 
 package android.net.vcn.persistablebundleutils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.ipsec.ike.SaProposal;
 import android.net.vcn.util.PersistableBundleUtils;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Abstract utility class to convert SaProposal to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 abstract class SaProposalUtilsBase {
     static final String ENCRYPT_ALGO_KEY = "ENCRYPT_ALGO_KEY";
     static final String INTEGRITY_ALGO_KEY = "INTEGRITY_ALGO_KEY";
@@ -67,9 +67,8 @@ abstract class SaProposalUtilsBase {
 
     /**
      * Serializes common info of a SaProposal to a PersistableBundle.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     static PersistableBundle toPersistableBundle(SaProposal proposal) {
         final PersistableBundle result = new PersistableBundle();

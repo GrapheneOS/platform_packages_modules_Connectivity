@@ -15,14 +15,14 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.IBinder;
 
 /**
  * Provides a way to obtain the DnsResolver binder objects.
- *
- * @hide
  */
+@Hide
 public class DnsResolverServiceManager {
     /** Service name for the DNS resolver. Keep in sync with DnsResolverService.h */
     public static final String DNS_RESOLVER_SERVICE = "dnsresolver";

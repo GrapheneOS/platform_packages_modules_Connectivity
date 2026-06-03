@@ -26,6 +26,7 @@ import static android.system.OsConstants.RT_SCOPE_LINK;
 import static android.system.OsConstants.RT_SCOPE_SITE;
 import static android.system.OsConstants.RT_SCOPE_UNIVERSE;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -119,8 +120,8 @@ public class LinkAddress implements Parcelable {
     /**
      * Utility function to determines the scope of a unicast address. Per RFC 4291 section 2.5 and
      * RFC 6724 section 3.2.
-     * @hide
      */
+    @Hide
     private static int scopeForUnicastAddress(InetAddress addr) {
         if (addr.isAnyLocalAddress()) {
             return RT_SCOPE_HOST;
@@ -162,8 +163,8 @@ public class LinkAddress implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return true if the address is IPv6.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean isIPv6() {
         return isIpv6();
@@ -285,8 +286,8 @@ public class LinkAddress implements Parcelable {
      * Constructs a new {@code LinkAddress} from an {@code InterfaceAddress}.
      * The flags are set to zero and the scope is determined from the address.
      * @param interfaceAddress The interface address.
-     * @hide
      */
+    @Hide
     public LinkAddress(@NonNull InterfaceAddress interfaceAddress) {
         this(interfaceAddress.getAddress(),
              interfaceAddress.getNetworkPrefixLength());
@@ -395,8 +396,8 @@ public class LinkAddress implements Parcelable {
     /**
      * Returns the prefix length of this {@code LinkAddress}.
      * TODO: Delete all callers and remove in favour of getPrefixLength().
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @IntRange(from = 0, to = 128)
     public int getNetworkPrefixLength() {
@@ -482,9 +483,8 @@ public class LinkAddress implements Parcelable {
     /**
      * Returns true if this {@code LinkAddress} is global scope and is valid (i.e., is not doing DAD
      * and has not failed DAD).
-     *
-     * @hide
      */
+    @Hide
     public boolean isGlobalValid() {
         return isGlobal() && isValid(getFlags());
     }
@@ -500,9 +500,8 @@ public class LinkAddress implements Parcelable {
 
     /**
      * Checks if the address is a preferred address.
-     *
-     * @hide
      */
+    @Hide
     public boolean isPreferred() {
         return isPreferred(getFlags());
     }

@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -33,37 +34,38 @@ public final class TcpKeepalivePacketData extends KeepalivePacketData implements
 
     /**
      * TCP sequence number.
-     * @hide
      */
+    @Hide
     public final int tcpSeq;
 
     /**
      * TCP ACK number.
-     * @hide
      */
+    @Hide
     public final int tcpAck;
 
     /**
      * TCP RCV window.
-     * @hide
      */
+    @Hide
     public final int tcpWindow;
 
-    /** TCP RCV window scale.
-     * @hide
+    /**
+     * TCP RCV window scale.
      */
+    @Hide
     public final int tcpWindowScale;
 
     /**
      * IP TOS.
-     * @hide
      */
+    @Hide
     public final int ipTos;
 
     /**
      * IP TTL.
-     * @hide
      */
+    @Hide
     public final int ipTtl;
 
     public TcpKeepalivePacketData(@NonNull final InetAddress srcAddress, int srcPort,

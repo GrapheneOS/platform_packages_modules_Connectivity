@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Network;
@@ -40,15 +41,14 @@ import java.util.TreeMap;
 
 /**
  * A class representing a discovered mDNS service instance.
- *
- * @hide
  */
+@Hide
 public class MdnsServiceInfo implements Parcelable {
     private static final Charset US_ASCII = Charset.forName("us-ascii");
     private static final Charset UTF_8 = Charset.forName("utf-8");
     private static final String ATTRIBUTE_MATCHER_HEX_PREFIX = "0x";
 
-    /** @hide */
+    @Hide
     public static final Parcelable.Creator<MdnsServiceInfo> CREATOR =
             new Parcelable.Creator<MdnsServiceInfo>() {
 
@@ -99,9 +99,8 @@ public class MdnsServiceInfo implements Parcelable {
 
     /**
      * Constructs a {@link MdnsServiceInfo} object with default values.
-     *
-     * @hide
      */
+    @Hide
     public MdnsServiceInfo(
             String serviceInstanceName,
             String[] serviceType,
@@ -129,9 +128,8 @@ public class MdnsServiceInfo implements Parcelable {
 
     /**
      * Constructs a {@link MdnsServiceInfo} object with default values.
-     *
-     * @hide
      */
+    @Hide
     public MdnsServiceInfo(
             String serviceInstanceName,
             String[] serviceType,

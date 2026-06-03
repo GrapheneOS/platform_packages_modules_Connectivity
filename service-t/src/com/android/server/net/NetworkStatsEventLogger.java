@@ -18,6 +18,7 @@ package com.android.server.net;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.util.IndentingPrintWriter;
@@ -30,9 +31,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Helper class for NetworkStatsService to log events.
- *
- * @hide
  */
+@Hide
 public class NetworkStatsEventLogger {
     static final int POLL_REASON_DUMPSYS = 0;
     static final int POLL_REASON_FORCE_UPDATE = 1;

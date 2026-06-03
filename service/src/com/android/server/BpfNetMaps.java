@@ -93,6 +93,7 @@ import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISS
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_UNINSTALLED;
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_UPDATE_DEVICE_STATS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.StatsManager;
@@ -157,9 +158,8 @@ import java.util.function.Predicate;
 
 /**
  * BpfNetMaps is responsible for providing traffic controller relevant functionality.
- *
- * @hide
  */
+@Hide
 public class BpfNetMaps {
     static {
         if (SdkLevel.isAtLeastT()) {

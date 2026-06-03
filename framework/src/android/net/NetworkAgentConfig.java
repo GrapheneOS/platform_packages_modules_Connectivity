@@ -18,6 +18,7 @@ package android.net;
 
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -41,9 +42,8 @@ public final class NetworkAgentConfig implements Parcelable {
      * If the {@link Network} is a VPN, whether apps are allowed to bypass the
      * VPN. This is set by a {@link VpnService} and used by
      * {@link ConnectivityManager} when creating a VPN.
-     *
-     * @hide
      */
+    @Hide
     public boolean allowBypass;
 
     /**
@@ -54,8 +54,8 @@ public final class NetworkAgentConfig implements Parcelable {
      * as we want apps to use the multinetwork apis.
      * TODO : this is a bad name, because it sounds like the user just tapped on the network.
      * It's not necessarily the case ; auto-reconnection to WiFi has this true for example.
-     * @hide
      */
+    @Hide
     public boolean explicitlySelected;
 
     /**
@@ -79,8 +79,8 @@ public final class NetworkAgentConfig implements Parcelable {
      * appropriate value based on previous user choice.
      *
      * TODO : rename this field to match its accessor
-     * @hide
      */
+    @Hide
     public boolean acceptUnvalidated;
 
     /**
@@ -95,8 +95,8 @@ public final class NetworkAgentConfig implements Parcelable {
      * only partial internet connectivity.
      *
      * TODO : rename this field to match its accessor
-     * @hide
      */
+    @Hide
     public boolean acceptPartialConnectivity;
 
     /**
@@ -113,25 +113,23 @@ public final class NetworkAgentConfig implements Parcelable {
      * procedure, a carrier specific provisioning notification will be placed.
      * only one notification should be displayed. This field is set based on
      * which notification should be used for provisioning.
-     *
-     * @hide
      */
+    @Hide
     public boolean provisioningNotificationDisabled;
 
     /**
      *
      * @return whether the sign in to network notification is enabled by this configuration.
-     * @hide
      */
+    @Hide
     public boolean isProvisioningNotificationEnabled() {
         return !provisioningNotificationDisabled;
     }
 
     /**
      * For mobile networks, this is the subscriber ID (such as IMSI).
-     *
-     * @hide
      */
+    @Hide
     public String subscriberId;
 
     /**
@@ -146,23 +144,22 @@ public final class NetworkAgentConfig implements Parcelable {
     /**
      * Set to skip 464xlat. This means the device will treat the network as IPv6-only and
      * will not attempt to detect a NAT64 via RFC 7050 DNS lookups.
-     *
-     * @hide
      */
+    @Hide
     public boolean skip464xlat;
 
     /**
      * @return whether NAT64 prefix detection is enabled.
-     * @hide
      */
+    @Hide
     public boolean isNat64DetectionEnabled() {
         return !skip464xlat;
     }
 
     /**
      * The legacy type of this network agent, or TYPE_NONE if unset.
-     * @hide
      */
+    @Hide
     public int legacyType = ConnectivityManager.TYPE_NONE;
 
     /**
@@ -175,8 +172,8 @@ public final class NetworkAgentConfig implements Parcelable {
 
     /**
      * The legacy Sub type of this network agent, or TYPE_NONE if unset.
-     * @hide
      */
+    @Hide
     public int legacySubType = ConnectivityManager.TYPE_NONE;
 
     /**
@@ -185,15 +182,14 @@ public final class NetworkAgentConfig implements Parcelable {
      *
      * This is not parceled, because it would not make sense. It's also ignored by the
      * equals() and hashcode() methods.
-     *
-     * @hide
      */
+    @Hide
     public transient boolean hasShownBroken;
 
     /**
      * The name of the legacy network type. It's a free-form string used in logging.
-     * @hide
      */
+    @Hide
     @NonNull
     public String legacyTypeName = "";
 
@@ -207,8 +203,8 @@ public final class NetworkAgentConfig implements Parcelable {
 
     /**
      * The name of the legacy Sub network type. It's a free-form string.
-     * @hide
      */
+    @Hide
     @NonNull
     public String legacySubTypeName = "";
 
@@ -218,15 +214,15 @@ public final class NetworkAgentConfig implements Parcelable {
      *   <li>For cellular agents, the APN name.</li>
      *   <li>For ethernet agents, the interface name.</li>
      * </ul>
-     * @hide
      */
+    @Hide
     @NonNull
     private String mLegacyExtraInfo = "";
 
     /**
      * The legacy extra info of the agent.
-     * @hide
      */
+    @Hide
     @NonNull
     public String getLegacyExtraInfo() {
         return mLegacyExtraInfo;
@@ -234,14 +230,14 @@ public final class NetworkAgentConfig implements Parcelable {
 
     /**
      * If the {@link Network} is a VPN, whether the local traffic is exempted from the VPN.
-     * @hide
      */
+    @Hide
     public boolean excludeLocalRouteVpn = false;
 
     /**
      * @return whether local traffic is excluded from the VPN network.
-     * @hide
      */
+    @Hide
     public boolean areLocalRoutesExcludedForVpn() {
         return excludeLocalRouteVpn;
     }
@@ -249,8 +245,8 @@ public final class NetworkAgentConfig implements Parcelable {
     /**
      * Whether network validation should be performed for this VPN network.
      * @see #isVpnValidationRequired
-     * @hide
      */
+    @Hide
     private boolean mVpnRequiresValidation = false;
 
     /**
@@ -266,11 +262,11 @@ public final class NetworkAgentConfig implements Parcelable {
         return mVpnRequiresValidation;
     }
 
-    /** @hide */
+    @Hide
     public NetworkAgentConfig() {
     }
 
-    /** @hide */
+    @Hide
     public NetworkAgentConfig(@Nullable NetworkAgentConfig nac) {
         if (nac != null) {
             allowBypass = nac.allowBypass;

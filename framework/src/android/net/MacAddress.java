@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,12 +58,12 @@ public final class MacAddress implements Parcelable {
      * The MacAddress zero MAC address.
      *
      * <p>Not publicly exposed or treated specially since the OUI 00:00:00 is registered.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final MacAddress ALL_ZEROS_ADDRESS = new MacAddress(0);
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNKNOWN,
@@ -72,7 +73,10 @@ public final class MacAddress implements Parcelable {
     })
     public @interface MacAddressType { }
 
-    /** @hide Indicates a MAC address of unknown type. */
+    /**
+     * Indicates a MAC address of unknown type.
+     */
+    @Hide
     public static final int TYPE_UNKNOWN = 0;
     /** Indicates a MAC address is a unicast address. */
     public static final int TYPE_UNICAST = 1;
@@ -192,9 +196,8 @@ public final class MacAddress implements Parcelable {
      *
      * @param addr a byte array.
      * @return true if the given byte array is not null and has the length of a MAC address.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMacAddress(byte[] addr) {
         return MacAddressUtils.isMacAddress(addr);
     }
@@ -207,9 +210,8 @@ public final class MacAddress implements Parcelable {
      * @param addr a byte array representing a MAC address.
      * @return the int constant representing the MAC address type of the MAC address represented
      * by the given byte array, or type UNKNOWN if the byte array is not a valid MAC address.
-     *
-     * @hide
      */
+    @Hide
     public static int macAddressType(byte[] addr) {
         if (!isMacAddress(addr)) {
             return TYPE_UNKNOWN;
@@ -225,9 +227,8 @@ public final class MacAddress implements Parcelable {
      * @param addr a String representation of a MAC address.
      * @return the byte representation of the MAC address.
      * @throws IllegalArgumentException if the given String is not a valid representation.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull byte[] byteAddrFromStringAddr(String addr) {
         Objects.requireNonNull(addr);
         String[] parts = addr.split(":");
@@ -253,9 +254,8 @@ public final class MacAddress implements Parcelable {
      * @param addr a byte array representation of a MAC address.
      * @return the String representation of the MAC address.
      * @throws IllegalArgumentException if the given byte array is not a valid representation.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String stringAddrFromByteAddr(byte[] addr) {
         if (!isMacAddress(addr)) {
             return null;
@@ -334,9 +334,8 @@ public final class MacAddress implements Parcelable {
      * The locally assigned bit is always set to 1. The multicast bit is always set to 0.
      *
      * @return a random locally assigned, unicast MacAddress with Google OUI.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull MacAddress createRandomUnicastAddressWithGoogleBase() {
         return MacAddressUtils.createRandomUnicastAddress(BASE_GOOGLE_MAC, new SecureRandom());
     }

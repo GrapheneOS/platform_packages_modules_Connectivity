@@ -28,6 +28,7 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALIDATION_RESULT_FAILURE;
 import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALIDATION_RESULT_SUCCESS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -122,9 +123,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *     [2] Once completed, NetworkMonitor checks if strict mode is in operation
  *         and if so enqueues another evaluation of Private DNS, as if from
  *         step A.5 above.
- *
- * @hide
  */
+@Hide
 public class DnsManager {
     private static final String TAG = DnsManager.class.getSimpleName();
     private static final PrivateDnsConfig PRIVATE_DNS_OFF = new PrivateDnsConfig();

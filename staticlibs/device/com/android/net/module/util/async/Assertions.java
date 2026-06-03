@@ -16,13 +16,13 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
 import android.os.Build;
 
 /**
  * Implements basic assert functions for runtime error-checking.
- *
- * @hide
  */
+@Hide
 public final class Assertions {
     public static final boolean IS_USER_BUILD = "user".equals(Build.TYPE);
 

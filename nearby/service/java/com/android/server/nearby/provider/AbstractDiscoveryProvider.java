@@ -18,6 +18,7 @@ package com.android.server.nearby.provider;
 
 import static com.android.server.nearby.NearbyService.TAG;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.nearby.NearbyDeviceParcelable;
 import android.nearby.ScanCallback;
@@ -32,9 +33,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Base class for all discovery providers.
- *
- * @hide
  */
+@Hide
 public abstract class AbstractDiscoveryProvider {
 
     protected final Context mContext;

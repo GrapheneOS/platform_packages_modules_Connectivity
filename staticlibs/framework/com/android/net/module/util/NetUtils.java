@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.RouteInfo;
@@ -28,8 +29,8 @@ import java.util.Collection;
 
 /**
  * Collection of network common utilities.
- * @hide
  */
+@Hide
 public final class NetUtils {
 
     /**

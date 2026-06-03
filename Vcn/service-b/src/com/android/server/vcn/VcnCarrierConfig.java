@@ -35,6 +35,7 @@ import static com.android.server.vcn.routeselection.IpSecPacketLossDetector.RAPI
 import static com.android.server.vcn.routeselection.IpSecPacketLossDetector.RAPID_MODE_POLL_IPSEC_STATE_INTERVAL_SECONDS_DEFAULT;
 import static com.android.server.vcn.routeselection.NetworkMetricMonitor.PENALTY_TIMEOUT_MINUTES_DEFAULT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -45,9 +46,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * VcnCarrierConfig translates a carrier config bundle to VCN info that can be queried
- *
- * @hide
  */
+@Hide
 public class VcnCarrierConfig {
     private final int mNwSelectIpSecLossDetectPollIntervalSec;
     private final int mNwSelectIpSecLossDetectPercentThreshold;

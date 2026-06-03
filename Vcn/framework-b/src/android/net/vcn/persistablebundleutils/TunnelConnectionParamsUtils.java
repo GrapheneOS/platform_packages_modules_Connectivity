@@ -15,6 +15,7 @@
  */
 package android.net.vcn.persistablebundleutils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.ipsec.ike.IkeSessionParams;
 import android.net.ipsec.ike.IkeTunnelConnectionParams;
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Utility class to convert Tunnel Connection Params to/from PersistableBundle
- *
- * @hide
  */
+@Hide
 public final class TunnelConnectionParamsUtils {
     private static final int EXPECTED_BUNDLE_KEY_CNT = 1;
 

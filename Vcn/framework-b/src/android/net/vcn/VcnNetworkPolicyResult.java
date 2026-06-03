@@ -16,6 +16,7 @@
 
 package android.net.vcn;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.net.NetworkCapabilities;
@@ -39,9 +40,8 @@ public final class VcnNetworkPolicyResult implements Parcelable {
 
     /**
      * Constructs a VcnNetworkPolicyResult with the specified parameters.
-     *
-     * @hide
      */
+    @Hide
     public VcnNetworkPolicyResult(
             boolean isTearDownRequested, @NonNull NetworkCapabilities networkCapabilities) {
         Objects.requireNonNull(networkCapabilities, "networkCapabilities must be non-null");

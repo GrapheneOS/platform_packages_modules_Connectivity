@@ -19,6 +19,7 @@ package com.android.net.module.util;
 import static com.android.net.module.util.DnsPacket.DnsRecord.NAME_COMPRESSION;
 import static com.android.net.module.util.DnsPacket.DnsRecord.NAME_NORMAL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.InetAddresses;
@@ -38,9 +39,8 @@ import java.text.FieldPosition;
 
 /**
  * Utilities for decoding the contents of a DnsPacket.
- *
- * @hide
  */
+@Hide
 public final class DnsPacketUtils {
     /**
      * Reads the passed ByteBuffer from its current position and decodes a DNS record.

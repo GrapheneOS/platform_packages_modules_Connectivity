@@ -16,6 +16,7 @@
 
 package android.net.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.net.ConnectivityManager;
@@ -23,9 +24,8 @@ import android.net.NetworkCapabilities;
 
 /**
  * Collection of utilities for socket keepalive offload.
- *
- * @hide
  */
+@Hide
 public final class KeepaliveUtils {
 
     public static final String TAG = "KeepaliveUtils";

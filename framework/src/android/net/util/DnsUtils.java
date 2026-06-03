@@ -21,6 +21,7 @@ import static android.system.OsConstants.AF_INET6;
 import static android.system.OsConstants.IPPROTO_UDP;
 import static android.system.OsConstants.SOCK_DGRAM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -47,9 +48,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class DnsUtils {
     private static final String TAG = "DnsUtils";
     private static final int CHAR_BIT = 8;

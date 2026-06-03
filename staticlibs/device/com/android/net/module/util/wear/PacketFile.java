@@ -16,6 +16,8 @@
 
 package com.android.net.module.util.wear;
 
+import android.annotation.Hide;
+
 /**
  * Defines bidirectional file where all transmissions are made as complete packets.
  *
@@ -23,11 +25,11 @@ package com.android.net.module.util.wear;
  *   - When read buffer has more space - asks EventManager to notify on more data
  *   - When write buffer has more space - asks the user to provide more data
  *   - When underlying file cannot accept more data - registers EventManager callback
- *
- * @hide
  */
+@Hide
 public interface PacketFile {
-    /** @hide */
+
+    @Hide
     public enum ErrorCode {
         UNEXPECTED_ERROR,
         IO_ERROR,
@@ -37,9 +39,8 @@ public interface PacketFile {
 
     /**
      * Receives notifications when new data or output space is available.
-     *
-     * @hide
      */
+    @Hide
     public interface Listener {
         /**
          * Handles the initial part of the stream, which on some systems provides lower-level

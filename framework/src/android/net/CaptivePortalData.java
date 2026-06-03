@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,7 +46,7 @@ public final class CaptivePortalData implements Parcelable {
     private final int mVenueInfoUrlSource;
     private final int mUserPortalUrlSource;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CAPTIVE_PORTAL_DATA_SOURCE_"}, value = {
             CAPTIVE_PORTAL_DATA_SOURCE_OTHER,

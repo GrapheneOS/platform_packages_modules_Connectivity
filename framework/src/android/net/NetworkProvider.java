@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -55,13 +56,20 @@ public class NetworkProvider {
 
     /**
      * The first providerId value that will be allocated.
-     * @hide only used by ConnectivityService.
      */
+    @Hide
     public static final int FIRST_PROVIDER_ID = 1;
 
-    /** @hide only used by ConnectivityService */
+    /**
+     * only used by ConnectivityService
+     */
+    @Hide
     public static final int CMD_REQUEST_NETWORK = 1;
-    /** @hide only used by ConnectivityService */
+
+    /**
+     * only used by ConnectivityService
+     */
+    @Hide
     public static final int CMD_CANCEL_REQUEST = 2;
 
     private final Messenger mMessenger;
@@ -102,12 +110,13 @@ public class NetworkProvider {
     }
 
     // TODO: consider adding a register() method so ConnectivityManager does not need to call this.
-    /** @hide */
+
+    @Hide
     public @Nullable Messenger getMessenger() {
         return mMessenger;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull String getName() {
         return mName;
     }
@@ -121,7 +130,7 @@ public class NetworkProvider {
         return mProviderId;
     }
 
-    /** @hide */
+    @Hide
     public void setProviderId(int providerId) {
         mProviderId = providerId;
     }

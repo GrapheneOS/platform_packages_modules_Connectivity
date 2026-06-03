@@ -21,6 +21,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 
 import static com.android.net.module.util.HandlerUtils.ensureRunningOnHandlerThread;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.BroadcastReceiver;
@@ -61,8 +62,8 @@ import java.util.function.BiConsumer;
  * Tracks the uid of the carrier privileged app that provides the carrier config.
  * Authenticates if the caller has same uid as
  * carrier privileged app that provides the carrier config
- * @hide
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 public class CarrierPrivilegeAuthenticator {
     private static final String TAG = CarrierPrivilegeAuthenticator.class.getSimpleName();

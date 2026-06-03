@@ -23,6 +23,7 @@ import static android.net.vcn.VcnGatewayConnectionConfig.MIN_UDP_PORT_4500_NAT_T
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,22 +61,22 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
     private final int mSubId;
     private final int mMinUdpPort4500NatTimeoutSeconds;
 
-    /** @hide */
+    @Hide
     public VcnTransportInfo(@NonNull WifiInfo wifiInfo) {
         this(wifiInfo, INVALID_SUBSCRIPTION_ID, MIN_UDP_PORT_4500_NAT_TIMEOUT_UNSET);
     }
 
-    /** @hide */
+    @Hide
     public VcnTransportInfo(@NonNull WifiInfo wifiInfo, int minUdpPort4500NatTimeoutSeconds) {
         this(wifiInfo, INVALID_SUBSCRIPTION_ID, minUdpPort4500NatTimeoutSeconds);
     }
 
-    /** @hide */
+    @Hide
     public VcnTransportInfo(int subId) {
         this(null /* wifiInfo */, subId, MIN_UDP_PORT_4500_NAT_TIMEOUT_UNSET);
     }
 
-    /** @hide */
+    @Hide
     public VcnTransportInfo(int subId, int minUdpPort4500NatTimeoutSeconds) {
         this(null /* wifiInfo */, subId, minUdpPort4500NatTimeoutSeconds);
     }
@@ -93,8 +94,8 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
      * <p>If the underlying Network for the associated VCN is Cellular, returns null.
      *
      * @return the WifiInfo if there is an underlying WiFi connection, else null.
-     * @hide
      */
+    @Hide
     @Nullable
     public WifiInfo getWifiInfo() {
         return mWifiInfo;
@@ -108,8 +109,8 @@ public final class VcnTransportInfo implements TransportInfo, Parcelable {
      *
      * @return the Subscription ID if a cellular underlying Network is present, else {@link
      *     android.telephony.SubscriptionManager#INVALID_SUBSCRIPTION_ID}.
-     * @hide
      */
+    @Hide
     public int getSubId() {
         return mSubId;
     }

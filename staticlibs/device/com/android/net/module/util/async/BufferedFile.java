@@ -16,6 +16,8 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -26,14 +28,14 @@ import java.util.concurrent.atomic.AtomicLong;
  *   - When read buffer has more space - asks EventManager to notify on more data
  *   - When write buffer has more space - asks the user to provide more data
  *   - When underlying file cannot accept more data - registers EventManager callback
- *
- * @hide
  */
+@Hide
 public final class BufferedFile implements AsyncFile.Listener {
+
     /**
      * Receives notifications when new data or output space is available.
-     * @hide
      */
+    @Hide
     public interface Listener {
         /** Invoked after the underlying file has been closed. */
         void onBufferedFileClosed();

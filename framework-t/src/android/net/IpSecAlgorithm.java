@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.content.res.Resources;
@@ -46,9 +47,8 @@ public final class IpSecAlgorithm implements Parcelable {
 
     /**
      * Null cipher.
-     *
-     * @hide
      */
+    @Hide
     public static final String CRYPT_NULL = "ecb(cipher_null)";
 
     /**
@@ -200,7 +200,7 @@ public final class IpSecAlgorithm implements Parcelable {
     // to be available on devices first shipped with Android 12 or later.
     public static final String AUTH_CRYPT_CHACHA20_POLY1305 = "rfc7539esp(chacha20,poly1305)";
 
-    /** @hide */
+    @Hide
     // LINT.IfChange
     @StringDef({
         CRYPT_AES_CBC,
@@ -219,7 +219,7 @@ public final class IpSecAlgorithm implements Parcelable {
     public @interface AlgorithmName {}
     // LINT.ThenChange(../../../../../../../frameworks/base/services/core/java/com/android/server/connectivity/VpnConnectivityMetrics.java)
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final Map<String, Integer> ALGO_TO_REQUIRED_FIRST_SDK = new HashMap<>();
 
@@ -338,7 +338,7 @@ public final class IpSecAlgorithm implements Parcelable {
         return ENABLED_ALGOS;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static Set<String> loadAlgos(Resources systemResources) {
         final Set<String> enabledAlgos = new HashSet<>();
@@ -435,7 +435,7 @@ public final class IpSecAlgorithm implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isAuthentication() {
         switch (getName()) {
             // Fallthrough
@@ -452,7 +452,7 @@ public final class IpSecAlgorithm implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isEncryption() {
         switch (getName()) {
             case CRYPT_AES_CBC: // fallthrough
@@ -463,7 +463,7 @@ public final class IpSecAlgorithm implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isAead() {
         switch (getName()) {
             case AUTH_CRYPT_AES_GCM: // fallthrough
@@ -486,7 +486,7 @@ public final class IpSecAlgorithm implements Parcelable {
                 .toString();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static boolean equals(IpSecAlgorithm lhs, IpSecAlgorithm rhs) {
         if (lhs == null || rhs == null) return (lhs == rhs);

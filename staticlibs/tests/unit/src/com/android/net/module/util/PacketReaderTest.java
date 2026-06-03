@@ -58,8 +58,6 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Tests for PacketReader.
- *
- * @hide
  */
 @RunWith(AndroidJUnit4.class)
 @SmallTest

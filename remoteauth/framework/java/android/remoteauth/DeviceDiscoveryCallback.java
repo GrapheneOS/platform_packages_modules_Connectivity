@@ -16,6 +16,7 @@
 
 package android.remoteauth;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import androidx.annotation.IntDef;
@@ -25,16 +26,16 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Reports newly discovered remote devices.
- *
- * @hide
  */
+@Hide
 // TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
 public interface DeviceDiscoveryCallback {
     /** The device is no longer seen in the discovery process. */
     int STATE_LOST = 0;
     /** The device is seen in the discovery process */
     int STATE_SEEN = 1;
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({STATE_LOST, STATE_SEEN})
     @interface State {}

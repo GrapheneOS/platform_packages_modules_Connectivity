@@ -15,6 +15,7 @@
  */
 package android.net.connectivity;
 
+import android.annotation.Hide;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.Disabled;
 import android.compat.annotation.EnabledAfter;
@@ -27,16 +28,15 @@ import android.os.Build;
  * <p>This is the centralized place for the CompatChanges used in the Connectivity module.
  * Putting all the CompatChanges in single place makes it possible to manage them under a single
  * platform_compat_config.
- * @hide
  */
+@Hide
 public final class ConnectivityCompatChanges {
 
     /**
      * The {@link android.net.LinkProperties#getRoutes()} now can contain excluded as well as
      * included routes. Use {@link android.net.RouteInfo#getType()} to determine route type.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.S_V2)
     public static final long EXCLUDED_ROUTES = 186082280;
@@ -55,9 +55,8 @@ public final class ConnectivityCompatChanges {
      *
      * This compatibility change applies to Android 13 and later only. To toggle behavior on
      * Android 12 and Android 12L, use RUN_NATIVE_NSD_ONLY_IF_LEGACY_APPS.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.S)
     // This was a platform change ID with value 191844585L before T
@@ -67,9 +66,8 @@ public final class ConnectivityCompatChanges {
      * The self certified capabilities check should be enabled after android 13.
      *
      * <p> See {@link android.net.NetworkCapabilities} for more details.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long ENABLE_SELF_CERTIFIED_CAPABILITIES_DECLARATION = 266524688;
@@ -79,9 +77,8 @@ public final class ConnectivityCompatChanges {
      *
      * The legacy apps use a legacy native daemon as NsdManager backend, but other apps use a
      * platform-integrated mDNS implementation as backend.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long ENABLE_PLATFORM_MDNS_BACKEND = 270306772L;
@@ -93,9 +90,8 @@ public final class ConnectivityCompatChanges {
      * to add {@link android.net.NetworkCapabilities#NET_CAPABILITY_LOCAL_NETWORK} to the
      * {@link android.net.NetworkCapabilities} of the {@link android.net.NetworkRequest} to receive
      * {@link android.net.ConnectivityManager.NetworkCallback} from local networks.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long ENABLE_MATCH_LOCAL_NETWORK = 319212206L;
@@ -117,9 +113,8 @@ public final class ConnectivityCompatChanges {
      * For backwards compatibility, apps running on older releases, or targeting older SDK levels,
      * network access from apps without {@link android.Manifest.permission#INTERNET} permission is
      * considered not blocked even though apps cannot access any networks.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
     public static final long NETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION = 333340911L;
@@ -131,9 +126,8 @@ public final class ConnectivityCompatChanges {
      * seconds to see the updated results.
      * Apps targeting lower android SDKs do not see cached result for backward compatibility,
      * results of TrafficStats#get* APIs are reflecting network statistics immediately.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE = 74210811L;
@@ -143,8 +137,8 @@ public final class ConnectivityCompatChanges {
      * Apps targeting a release after V will require permissions to access the local network.
      *
      * ToDo: Update the target SDK version once it's finalized.
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     public static final long RESTRICT_LOCAL_NETWORK = 365139289L;
@@ -153,9 +147,8 @@ public final class ConnectivityCompatChanges {
      * Enable match non-threads local networks.
      *
      * Apps targeting a release after B can have NetworkRequests matches non-thread local networks.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public static final long ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS = 349487600L;
@@ -173,8 +166,8 @@ public final class ConnectivityCompatChanges {
      * the permission may still be revoked manually by the user (with a warning in Settings that
      * the app may break), and the permission will also be revoked if the app requests it in its
      * manifest regardless of targetSdk.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public static final long USE_NSD_PICKER_WHEN_NO_LOCAL_NET_PERMISSION = 490596785L;

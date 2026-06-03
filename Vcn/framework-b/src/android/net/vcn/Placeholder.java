@@ -16,10 +16,11 @@
 
 package android.net.vcn;
 
+import android.annotation.Hide;
+
 /**
  * Placeholder class so new framework-vcn isn't empty
- *
- * @hide
  */
+@Hide
 // This class will be removed once source code is migrated
 public class Placeholder {}
