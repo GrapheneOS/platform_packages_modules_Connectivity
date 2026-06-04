@@ -54,10 +54,8 @@ import org.mockito.ArgumentMatchers.anyString
 import org.mockito.InOrder
 import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
-import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.never
-import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.verification.VerificationMode
@@ -1118,5 +1116,47 @@ class CSLocalNetworkProtectionTest : CSTest() {
         doTestExpectedLocalPrefixes(lp, LINK_LOCAL_PREFIX)
         verifyNeverAddedToLocal(IpPrefix("::/64"))
         verifyNeverRemovedFromLocal(IpPrefix("::/64"))
+    }
+
+    @Test
+    fun testAppSpecificNetwork_LnpNotApplied() {
+        context.setPermission(
+            android.Manifest.permission.NETWORK_FACTORY,
+            android.content.pm.PackageManager.PERMISSION_DENIED
+        )
+        context.setPermission(
+            android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
+            android.content.pm.PackageManager.PERMISSION_DENIED
+        )
+        context.setPermission(
+            android.Manifest.permission.CREATE_APP_SPECIFIC_NETWORK,
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        )
+
+        val nr = NetworkRequest.Builder()
+            .clearCapabilities()
+            .addTransportType(TRANSPORT_WIFI)
+            .build()
+        val cb = TestableNetworkCallback()
+        cm.requestNetwork(nr, cb)
+
+        val wifiLp = lp(WIFI_IFNAME, IPV4_ADDRESS_1)
+        val wifiNc = NetworkCapabilities.Builder()
+            .addTransportType(TRANSPORT_WIFI)
+            .build()
+
+        val wifiAgent = Agent(nc = wifiNc, lp = wifiLp)
+        wifiAgent.connect()
+        cb.expectAvailableCallbacks(wifiAgent.network, validated = false)
+
+        verifyNeverAddedToLocal(IPV4_PREFIX_1)
+
+        verifyNeverAddedToLocal(IpPrefix("224.0.0.0/4"))
+        verifyNeverAddedToLocal(IpPrefix("ff00::/8"))
+        verifyNeverAddedToLocal(IpPrefix("255.255.255.255/32"))
+
+        wifiAgent.disconnect()
+        cb.expect<Lost>(wifiAgent.network)
+        cm.unregisterNetworkCallback(cb)
     }
 }

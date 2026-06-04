@@ -64,7 +64,6 @@ import android.net.QosFilterParcelable;
 import android.net.QosSession;
 import android.net.TcpKeepalivePacketData;
 import android.os.Handler;
-import android.util.Range;
 import android.os.IBinder;
 import android.os.Message;
 import android.os.RemoteException;
@@ -76,6 +75,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.Pair;
+import android.util.Range;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -429,6 +429,14 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
     public long getFirstEvaluationConcludedTime() {
         return mFirstEvaluationConcludedTime;
     }
+
+    /**
+     * @return whether this network is specific to the app that registered the networkAgent.
+     */
+    public boolean isAppSpecificNetwork() {
+        return mIsAppSpecificNetwork;
+    }
+
 
     // Delay between when the network is disconnected and when the native network is destroyed.
     public int teardownDelayMs;
