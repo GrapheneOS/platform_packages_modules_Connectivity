@@ -52,7 +52,6 @@ class BpfHandlerTest : public ::testing::Test {
     BpfMap<StatsKey, StatsValue> mFakeStatsMapA;
     BpfMap<uint32_t, uint32_t> mFakeConfigurationMap;
     BpfMap<uint32_t, UidPermissionChunk> mFakeUidPermissionChunkMap;
-    BpfMap<uint32_t, uint8_t> mFakeUidPermissionMap;
 
     void SetUp() {
         ASSERT_EQ(0, setrlimitForTest());
@@ -69,9 +68,6 @@ class BpfHandlerTest : public ::testing::Test {
         mFakeUidPermissionChunkMap.resetMap(BPF_MAP_TYPE_HASH, TEST_MAP_SIZE);
         ASSERT_VALID(mFakeUidPermissionChunkMap);
 
-        mFakeUidPermissionMap.resetMap(BPF_MAP_TYPE_HASH, TEST_MAP_SIZE);
-        ASSERT_VALID(mFakeUidPermissionMap);
-
         mBh.mCookieTagMap = mFakeCookieTagMap;
         ASSERT_VALID(mBh.mCookieTagMap);
         mBh.mStatsMapA = mFakeStatsMapA;
@@ -83,8 +79,6 @@ class BpfHandlerTest : public ::testing::Test {
 
         mBh.mUidPermissionChunkMap = mFakeUidPermissionChunkMap;
         ASSERT_VALID(mBh.mUidPermissionChunkMap);
-        mBh.mUidPermissionMap = mFakeUidPermissionMap;
-        ASSERT_VALID(mBh.mUidPermissionMap);
     }
 
     int setUpSocketAndTag(int protocol, uint64_t* cookie, uint32_t tag, uid_t uid,

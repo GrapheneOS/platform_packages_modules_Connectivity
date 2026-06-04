@@ -35,7 +35,6 @@ import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_OWNER_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_CHUNK_MAP_PATH;
-import static android.net.BpfNetMapsConstants.UID_PERMISSION_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_RULES_CONFIGURATION_KEY;
 import static android.net.BpfNetMapsUtils.getMatchByFirewallChain;
 import static android.net.BpfNetMapsUtils.isFirewallAllowList;
@@ -196,7 +195,6 @@ public class BpfNetMaps {
     private static IBpfMap<S32, U32> sConfigurationMap = null;
     // BpfMap for UID_OWNER_MAP_PATH. This map is not accessed by others.
     private static IBpfMap<S32, UidOwnerValue> sUidOwnerMap = null;
-    private static IBpfMap<S32, U8> sUidPermissionMap = null;
     private static IBpfMap<S32, UidPermissionChunk> sUidPermissionChunkMap = null;
     private static IBpfMap<S64, CookieTagMapValue> sCookieTagMap = null;
     // TODO: Add BOOL class and replace U8?
@@ -220,21 +218,12 @@ public class BpfNetMaps {
             Pair.create(TRAFFIC_PERMISSION_ACCESS_LOCAL_NETWORK, "PERMISSION_ACCESS_LOCAL_NETWORK")
     );
     private final InterfaceTracker mInterfaceTracker;
-    private static boolean sPermissionMapUidMigrationEnabled = false;
     private static boolean sLoopbackAccessMetricsEnabled = false;
     private static boolean sBetaMetricsEnabled = false;
     private static boolean sL4sSupported = false;
 
     @GuardedBy("sLocalNetAccessLock")
     private static long sLnpGenerationID = 0L;
-
-    /**
-     * Get the cached com.android.tethering.flags.Flags#permissionMapUidMigration() so the flag
-     * value is process stable.
-     */
-    public boolean isUidMigrationEnabled() {
-        return sPermissionMapUidMigrationEnabled;
-    }
 
     /**
      * Get the cached com.android.tethering.flags.Flags#loopbackAccessMetrics() so the flag
@@ -281,14 +270,6 @@ public class BpfNetMaps {
     @VisibleForTesting
     public static void setUidOwnerMapForTest(IBpfMap<S32, UidOwnerValue> uidOwnerMap) {
         sUidOwnerMap = uidOwnerMap;
-    }
-
-    /**
-     * Set uidPermissionMap for test.
-     */
-    @VisibleForTesting
-    public static void setUidPermissionMapForTest(IBpfMap<S32, U8> uidPermissionMap) {
-        sUidPermissionMap = uidPermissionMap;
     }
 
     /**
@@ -416,16 +397,6 @@ public class BpfNetMaps {
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private static IBpfMap<S32, U8> getUidPermissionMap() {
-        try {
-            return SingleWriterBpfMap.getSingleton(
-                    UID_PERMISSION_MAP_PATH, S32.class, U8.class);
-        } catch (ErrnoException e) {
-            throw new IllegalStateException("Cannot open uid permission map", e);
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static IBpfMap<S32, UidPermissionChunk> getUidPermissionChunkMap() {
         try {
             return SingleWriterBpfMap.getSingleton(
@@ -547,10 +518,6 @@ public class BpfNetMaps {
             sUidOwnerMap.clear();
         } catch (ErrnoException e) {
             throw new IllegalStateException("Failed to initialize uid owner map", e);
-        }
-
-        if (sUidPermissionMap == null) {
-            sUidPermissionMap = getUidPermissionMap();
         }
 
         if (sCookieTagMap == null) {
@@ -679,7 +646,6 @@ public class BpfNetMaps {
     private static synchronized void ensureInitialized(final Context context,
             final Dependencies deps) {
         if (sInitialized) return;
-        sPermissionMapUidMigrationEnabled = deps.isPermissionMapUidMigrationEnabled();
         sLoopbackAccessMetricsEnabled = deps.isLoopbackAccessMetricsEnabled();
         sBetaMetricsEnabled = deps.isBetaMetricsEnabled();
         if (SdkLevel.isAtLeastT()) {
@@ -728,18 +694,6 @@ public class BpfNetMaps {
                 final int uidPermissionMapSize) {
             return ConnectivityStatsLog.buildStatsEvent(NETWORK_BPF_MAP_INFO, cookieTagMapSize,
                     uidOwnerMapSize, uidPermissionMapSize);
-        }
-
-        /**
-         * WARNING: DO NOT CALL THIS METHOD DIRECTLY FROM ANY CODE PATH other than permission
-         * map uid migration. Wrapper around permissionMapUidMigration() so that it can be mocked
-         * in unit test.
-         *
-         * @see com.android.tethering.flags.Flags#permissionMapUidMigration()
-         */
-        public boolean isPermissionMapUidMigrationEnabled() {
-            // TODO: Remove permission_map_uid_migration flag and unused code
-            return true;
         }
 
         /**
@@ -849,12 +803,6 @@ public class BpfNetMaps {
     private void throwIfL4sNotSupported() {
         if (!sL4sSupported) {
             throw new UnsupportedOperationException("L4S not supported on this device");
-        }
-    }
-
-    private void throwIfUidMigrationIsDisabled(final String msg) {
-        if (!isUidMigrationEnabled()) {
-            throw new UnsupportedOperationException(msg);
         }
     }
 
@@ -1266,45 +1214,6 @@ public class BpfNetMaps {
         mNetd.trafficSetNetPermForUids(permissions, appIds);
     }
 
-    /**
-     * Assigns android.permission.INTERNET and/or android.permission.UPDATE_DEVICE_STATS to the uids
-     * specified. Or remove all permissions from the uids.
-     *
-     * @param permissions The permission to grant, it could be either PERMISSION_INTERNET and/or
-     *                    PERMISSION_UPDATE_DEVICE_STATS. If the permission is NO_PERMISSIONS, then
-     *                    revoke all permissions for the uids.
-     * @param uids        uid of users to grant permission
-     * @throws RemoteException when netd has crashed.
-     */
-    public void setNetPermForUids(final int permissions, final int[] uids) throws RemoteException {
-        if (!SdkLevel.isAtLeastT()) {
-            logAndSendNetPermToNetd(permissions, uids);
-            return;
-        }
-
-        // Remove the entry if package is uninstalled or uid has only INTERNET permission.
-        if (permissions == TRAFFIC_PERMISSION_UNINSTALLED
-                || permissions == TRAFFIC_PERMISSION_INTERNET) {
-            for (final int uid : uids) {
-                try {
-                    sUidPermissionMap.deleteEntry(new S32(uid));
-                } catch (ErrnoException e) {
-                    Log.e(TAG, "Failed to remove uid " + uid + " from permission map", e);
-                }
-            }
-            return;
-        }
-
-        for (final int uid : uids) {
-            try {
-                sUidPermissionMap.updateEntry(new S32(uid), new U8((short) permissions));
-            } catch (ErrnoException e) {
-                Log.e(TAG, "Failed to set permission "
-                        + permissions + " to uid " + uid, e);
-            }
-        }
-    }
-
     private void setPermListForUidsToNetd(
         final SparseIntArray permissionsUids
     ) throws RemoteException {
@@ -1357,10 +1266,6 @@ public class BpfNetMaps {
      * @throws RemoteException when netd has crashed.
      */
     public void setPermListForUids(final SparseIntArray permissionsUids) throws RemoteException {
-        throwIfUidMigrationIsDisabled(
-            "setPermListForUids is not available when flag permission_map_uid_migration" +
-            " is disabled");
-
         if (!SdkLevel.isAtLeastT()) {
             setPermListForUidsToNetd(permissionsUids);
             return;
@@ -1393,10 +1298,6 @@ public class BpfNetMaps {
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     public void setChunkPermListForUids(final SparseIntArray permissionsUids) {
-        throwIfUidMigrationIsDisabled(
-            "setChunkPermListForUids is not available when flag permission_map_uid_migration" +
-            " is disabled");
-
         // group UIDs by chunkId
         final ArrayMap<Integer, ArraySet<Integer>> uidsByChunkId = groupPermissionsIdsBy(
             permissionsUids,
@@ -1529,9 +1430,6 @@ public class BpfNetMaps {
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     public void removePermissionsForAppId(int appId) {
-        throwIfUidMigrationIsDisabled(
-            "removePermissionsForAppId is not available when flag permission_map_uid_migration" +
-            " is disabled");
         try {
             removePermissionsIf(uid -> uid % AID_USER_OFFSET == appId);
         } catch (RemoteException | ErrnoException e) {
@@ -1552,9 +1450,6 @@ public class BpfNetMaps {
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     public void removePermissionsForUserId(int userId) {
-        throwIfUidMigrationIsDisabled(
-            "removePermissionsForUserId is not available when flag permission_map_uid_migration" +
-            " is disabled");
         try {
             removePermissionsIf(uid -> uid / AID_USER_OFFSET == userId);
         } catch (RemoteException | ErrnoException e) {
@@ -1840,28 +1735,14 @@ public class BpfNetMaps {
     /**
      * Get granted permissions for specified uid. If uid is not in the map, this method returns
      * {@link android.net.INetd.PERMISSION_INTERNET} since this is a default permission.
-     * See {@link #setNetPermForUids}
      *
      * @param uid target uid
      * @return    granted permissions.
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     public int getNetPermForUid(final int uid) {
-        if (isUidMigrationEnabled()) {
-            final int chunkPermissions = getChunkPermForUid(uid);
-            return convertToTrafficPermission(chunkPermissions);
-        }
-
-        final int appId = UserHandle.getAppId(uid);
-        try {
-            // Key of uid permission map is appId
-            // TODO: Rename map name
-            final U8 permissions = sUidPermissionMap.getValue(new S32(appId));
-            return permissions != null ? permissions.val : TRAFFIC_PERMISSION_INTERNET;
-        } catch (ErrnoException e) {
-            Log.wtf(TAG, "Failed to get permission for uid: " + uid, e);
-            return TRAFFIC_PERMISSION_INTERNET;
-        }
+        final int chunkPermissions = getChunkPermForUid(uid);
+        return convertToTrafficPermission(chunkPermissions);
     }
 
     /**
@@ -1873,9 +1754,6 @@ public class BpfNetMaps {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @VisibleForTesting
     public int getChunkPermForUid(final int uid) {
-        throwIfUidMigrationIsDisabled(
-            "getChunkPermForUid is not available when flag" +
-            " permission_map_uid_migration is disabled");
         try {
             UidPermissionChunk uidPermissionChunk = sUidPermissionChunkMap.getValue(
                 new S32(getChunkId(uid)));
@@ -2033,8 +1911,7 @@ public class BpfNetMaps {
 
         try {
             data.add(mDeps.buildStatsEvent(getMapSize(sCookieTagMap), getMapSize(sUidOwnerMap),
-                    isUidMigrationEnabled()
-                            ? getAppidPermissionCount() : getMapSize(sUidPermissionMap)));
+                    getAppidPermissionCount()));
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to pull NETWORK_BPF_MAP_INFO atom", e);
             return StatsManager.PULL_SKIP;
@@ -2273,8 +2150,7 @@ public class BpfNetMaps {
                             return uid.val + " " + matchToString(match.rule);
                         }
                     });
-            BpfDump.dumpMap(sUidPermissionMap, pw, "sUidPermissionMap",
-                    (uid, permission) -> uid.val + " " + permissionToString(permission.val));
+
             BpfDump.dumpMap(sIngressDiscardMap, pw, "sIngressDiscardMap",
                     (key, value) -> "[" + key.dstAddr + "]: "
                             + value.iif1 + "(" + mDeps.getIfName(value.iif1) + "), "
