@@ -11063,7 +11063,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return;
         }
 
-
         final boolean newLnpShouldApply = shouldApplyLnp(newLp, newHasGlobalProxy);
         final boolean oldLnpShouldApply = shouldApplyLnp(oldLp, oldHasGlobalProxy);
 
@@ -15977,7 +15976,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
     private boolean shouldSkipLnpOnAppSpecificNetwork(@NonNull final NetworkAgentInfo nai) {
         return nai.isAppSpecificNetwork();
     }
-
 
     /**
      * Used by automotive devices to set the network preferences used to direct traffic at an

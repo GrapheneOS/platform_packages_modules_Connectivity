@@ -437,7 +437,6 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
         return mIsAppSpecificNetwork;
     }
 
-
     // Delay between when the network is disconnected and when the native network is destroyed.
     public int teardownDelayMs;
 

@@ -49,8 +49,10 @@ import java.net.InetAddress
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.InOrder
 import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.clearInvocations
@@ -203,6 +205,20 @@ class CSLocalNetworkProtectionTest : CSTest() {
     ) {
         verifyMock(bpfNetMaps, inOrder, never()).addLocalNetAccess(triePrefixLength(prefix), iface,
             prefix.address, 0 /* protocol */, 0 /* remoteport */, false)
+    }
+
+    private fun verifyNothingAddedToLocal(
+        iface: String,
+        inOrder: InOrder? = null
+    ) {
+        verifyMock(bpfNetMaps, inOrder, never()).addLocalNetAccess(
+            anyInt(),
+            eq(iface),
+            any(InetAddress::class.java),
+            anyInt(),
+            anyInt(),
+            anyBoolean()
+        )
     }
 
     private fun verifyNeverRemovedFromLocal(
@@ -1048,7 +1064,7 @@ class CSLocalNetworkProtectionTest : CSTest() {
             verifyAddedToLocal(IPV4_PREFIX_1)
             verifyPopulationOfMulticastAndBroadcastAddress()
         } else {
-            verifyNeverAddedToLocal(IPV4_PREFIX_1)
+            verifyNothingAddedToLocal(WIFI_IFNAME)
         }
     }
 
@@ -1149,11 +1165,7 @@ class CSLocalNetworkProtectionTest : CSTest() {
         wifiAgent.connect()
         cb.expectAvailableCallbacks(wifiAgent.network, validated = false)
 
-        verifyNeverAddedToLocal(IPV4_PREFIX_1)
-
-        verifyNeverAddedToLocal(IpPrefix("224.0.0.0/4"))
-        verifyNeverAddedToLocal(IpPrefix("ff00::/8"))
-        verifyNeverAddedToLocal(IpPrefix("255.255.255.255/32"))
+        verifyNothingAddedToLocal(WIFI_IFNAME)
 
         wifiAgent.disconnect()
         cb.expect<Lost>(wifiAgent.network)
