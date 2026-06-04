@@ -13,17 +13,39 @@
 # limitations under the License.
 
 import json
+import subprocess
 import sys
 
 if __name__ == '__main__':
-  data = json.loads(sys.stdin.read())
-  types = data['types']
+  if len(sys.argv) < 3:
+    sys.stderr.write(f'Usage: {sys.argv[0]} <bpftool> <bpf.o> [...]\n')
+    sys.exit(1)
 
-  for t in types:
-    # Kernels 5.10 and older reject BTF if there is a DATASEC with vlen=0. See b/441436401
-    if t['kind'] == 'DATASEC' and t['vlen'] == 0:
-      sys.stderr.write(
-          f'BTF loading will fail on kernels <= 5.10: '
-          f'{t.get("name", "Unknown")} is a DATASEC with vlen=0. See b/441436401\n'
+  bpftool = sys.argv[1]
+  bpf_files = sys.argv[2:]
+
+  for bpf_file in bpf_files:
+    try:
+      result = subprocess.run(
+          [bpftool, 'btf', 'dump', 'file', bpf_file, '--json'],
+          check=True,
+          capture_output=True,
+          text=True
       )
+      output = result.stdout
+    except subprocess.CalledProcessError as e:
+      sys.stderr.write(f'Failed to run bpftool on {bpf_file}\n')
       sys.exit(1)
+
+    data = json.loads(output)
+    types = data['types']
+
+    for t in types:
+      # Kernels 5.10 and older reject BTF if there is a DATASEC with vlen=0. See b/441436401
+      if t['kind'] == 'DATASEC' and t['vlen'] == 0:
+        sys.stderr.write(
+            f'{bpf_file} has BTF information that fails to be loaded\n'
+            f'BTF loading will fail on kernels <= 5.10: '
+            f'{t.get("name", "Unknown")} is a DATASEC with vlen=0. See b/441436401\n'
+        )
+        sys.exit(1)
