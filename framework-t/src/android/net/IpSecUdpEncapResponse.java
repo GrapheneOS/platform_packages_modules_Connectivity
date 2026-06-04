@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
@@ -25,9 +26,8 @@ import java.io.IOException;
 /**
  * This class is used to return a UDP Socket and corresponding status from the IpSecService to an
  * IpSecManager.UdpEncapsulationSocket.
- *
- * @hide
  */
+@Hide
 public final class IpSecUdpEncapResponse implements Parcelable {
     private static final String TAG = "IpSecUdpEncapResponse";
 

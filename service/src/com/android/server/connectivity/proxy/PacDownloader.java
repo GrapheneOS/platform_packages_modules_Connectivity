@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.proxy;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -33,9 +34,8 @@ import java.util.function.BiConsumer;
 
 /**
  * This class is responsible for downloading PAC scripts.
- *
- * @hide
  */
+@Hide
 public class PacDownloader {
     private static final String TAG = "PacDownloader";
 

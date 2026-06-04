@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 
@@ -80,9 +81,8 @@ public abstract class QosCallback {
      * {@link ConnectivityManager#registerQosCallback(QosSocketInfo, QosCallback, Executor)}.
      */
     public static class QosCallbackRegistrationException extends RuntimeException {
-        /**
-         * @hide
-         */
+
+        @Hide
         public QosCallbackRegistrationException() {
             super();
         }

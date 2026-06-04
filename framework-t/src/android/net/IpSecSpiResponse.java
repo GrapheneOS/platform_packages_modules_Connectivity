@@ -15,15 +15,15 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * This class is used to return an SPI and corresponding status from the IpSecService to an
  * IpSecManager.SecurityParameterIndex.
- *
- * @hide
  */
+@Hide
 public final class IpSecSpiResponse implements Parcelable {
     private static final String TAG = "IpSecSpiResponse";
 

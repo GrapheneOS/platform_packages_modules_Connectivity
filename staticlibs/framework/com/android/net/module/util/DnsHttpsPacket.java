@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.DnsResolver;
 
@@ -34,9 +35,8 @@ import java.util.List;
  * {@link DnsResolver.TYPE_HTTPS}.
  *
  * <p>See RFC 9460 for more details.
- *
- * @hide
  */
+@Hide
 public class DnsHttpsPacket extends DnsPacket {
     private static final String TAG = DnsHttpsPacket.class.getSimpleName();
     // TODO(b/419020719): replace this with a reference to DnsResolver.TYPE_HTTPS once the constant
@@ -46,9 +46,8 @@ public class DnsHttpsPacket extends DnsPacket {
 
     /**
      * Creates a DnsHttpsPacket object from the given wire-format DNS packet.
-     *
-     * @hide
      */
+    @Hide
     public DnsHttpsPacket(@NonNull byte[] data) throws ParseException {
         super(data);
 
@@ -72,9 +71,8 @@ public class DnsHttpsPacket extends DnsPacket {
 
     /**
      * Returns all the HTTPS records contained in the DNS packet.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull List<DnsHttpsRecord> getAllRecords() {
         return Collections.unmodifiableList(mHttpsRecords);
     }

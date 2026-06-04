@@ -30,6 +30,7 @@ import static com.android.net.module.util.FrameworkConnectivityStatsLog.DNS_HTTP
 import static com.android.net.module.util.FrameworkConnectivityStatsLog.DNS_HTTPS_ENDPOINT_EVENT_REPORTED__RESULT__HTTPS_ENDPOINT_RESULT_SUCCESS;
 import static com.android.net.module.util.FrameworkConnectivityStatsLog.DNS_HTTPS_ENDPOINT_EVENT_REPORTED__RESULT__HTTPS_ENDPOINT_RESULT_UNKNOWN;
 
+import android.annotation.Hide;
 import android.net.dns.HttpsRecord;
 import android.net.ssl.InvalidEchDataException;
 
@@ -40,9 +41,8 @@ import java.util.ArrayList;
 
 /**
  * Collects and reports metrics regarding DNS HTTPS endpoint events.
- *
- * @hide
  */
+@Hide
 public class DnsHttpsEndpointEventMetrics {
 
     public enum FailureReason {

@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.UidRange;
 import android.util.ArraySet;
@@ -29,17 +30,17 @@ import java.util.Set;
 
 /**
  * Utility class for UidRange
- *
- * @hide
  */
+@Hide
 public final class UidRangeUtils {
+
     /**
      * Check if given uid range set is within the uid range
      * @param uids uid range in which uidRangeSet is checked to be in range.
      * @param uidRangeSet uid range set to be be checked if it is in range of uids
      * @return true uidRangeSet is in the range of uids
-     * @hide
      */
+    @Hide
     public static boolean isRangeSetInUidRange(@NonNull UidRange uids,
             @NonNull Set<UidRange> uidRangeSet) {
         Objects.requireNonNull(uids);
@@ -66,8 +67,8 @@ public final class UidRangeUtils {
      *                    creates it in increasing order.
      * Note : if any of the above is not satisfied this function throws IllegalArgumentException
      * TODO : remove these limitations
-     * @hide
      */
+    @Hide
     public static ArraySet<UidRange> removeRangeSetFromUidRange(@NonNull UidRange uids,
             @NonNull ArraySet<UidRange> uidRangeSet) {
         Objects.requireNonNull(uids);
@@ -105,8 +106,8 @@ public final class UidRangeUtils {
      * @param uidRange uid range from which uidsToRemove will be removed
      * @param uidsToRemove set of UIDs to be removed from uidRange
      * @return a set of uid ranges that are in uidRange but not in uidsToRemove
-     * @hide
      */
+    @Hide
     public static ArraySet<UidRange> removeUidsFromUidRange(@NonNull UidRange uidRange,
             @NonNull Set<Integer> uidsToRemove) {
         Objects.requireNonNull(uidRange);
@@ -136,8 +137,8 @@ public final class UidRangeUtils {
      * Compare if the given UID range sets have overlapping uids
      * @param uidRangeSet1 first uid range set to check for overlap
      * @param uidRangeSet2 second uid range set to check for overlap
-     * @hide
      */
+    @Hide
     public static boolean doesRangeSetOverlap(@NonNull Set<UidRange> uidRangeSet1,
             @NonNull Set<UidRange> uidRangeSet2) {
         Objects.requireNonNull(uidRangeSet1);
@@ -161,8 +162,8 @@ public final class UidRangeUtils {
      * Convert a list of uids to set of UidRanges.
      * @param uids list of uids
      * @return set of UidRanges
-     * @hide
      */
+    @Hide
     public static ArraySet<UidRange> convertListToUidRange(@NonNull List<Integer> uids) {
         Objects.requireNonNull(uids);
         final ArraySet<UidRange> uidRangeSet = new ArraySet<UidRange>();
@@ -191,8 +192,8 @@ public final class UidRangeUtils {
      * Convert an array of uids to set of UidRanges.
      * @param uids array of uids
      * @return set of UidRanges
-     * @hide
      */
+    @Hide
     public static ArraySet<UidRange> convertArrayToUidRange(@NonNull int[] uids) {
         Objects.requireNonNull(uids);
         final ArraySet<UidRange> uidRangeSet = new ArraySet<UidRange>();

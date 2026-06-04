@@ -38,6 +38,7 @@ import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHER_AC
 import static com.android.networkstack.tethering.UpstreamNetworkState.isVcnInterface;
 import static com.android.networkstack.tethering.util.TetheringUtils.getTetheringJniLibraryName;
 
+import android.annotation.Hide;
 import android.app.usage.NetworkStatsManager;
 import android.content.Context;
 import android.net.INetd;
@@ -116,9 +117,8 @@ import java.util.Set;
  *  - Set data limit.
  *  - Set global alert.
  *  - Add/remove forwarding rules.
- *
- * @hide
  */
+@Hide
 public class BpfCoordinator {
     // Ensure the JNI code is loaded. In production this will already have been loaded by
     // TetherService, but for tests it needs to be either loaded here or loaded by every test.

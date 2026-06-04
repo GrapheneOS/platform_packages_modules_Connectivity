@@ -16,6 +16,7 @@
 
 package com.android.server.nearby.presence;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.nearby.BroadcastRequest;
 import android.nearby.DataElement;
@@ -39,9 +40,8 @@ import javax.annotation.Nonnull;
  * Length: The total length of a Data Element field. Length is up to 127 and is limited within
  * the entire first byte in the header. (7 bits, MSB is the tag).
  * Type: Represents {@link DataElement.DataType}. There is no limit for the type number.
- *
- * @hide
  */
+@Hide
 public class DataElementHeader {
     // Each Data reserved MSB for tag.
     static final int TAG_BITMASK = 0b10000000;

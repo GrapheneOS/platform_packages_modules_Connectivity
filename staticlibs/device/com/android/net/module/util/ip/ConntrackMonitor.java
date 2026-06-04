@@ -19,6 +19,7 @@ package com.android.net.module.util.ip;
 import static com.android.net.module.util.netlink.ConntrackMessage.DYING_MASK;
 import static com.android.net.module.util.netlink.ConntrackMessage.ESTABLISHED_MASK;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.system.OsConstants;
@@ -37,9 +38,8 @@ import java.util.Objects;
  *
  * Monitors the netfilter conntrack notifications and presents to callers
  * ConntrackEvents describing each event.
- *
- * @hide
  */
+@Hide
 public class ConntrackMonitor extends NetlinkMonitor {
     private static final String TAG = ConntrackMonitor.class.getSimpleName();
     private static final boolean DBG = false;

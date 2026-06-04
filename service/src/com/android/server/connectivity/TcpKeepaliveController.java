@@ -33,6 +33,7 @@ import static android.system.OsConstants.TIOCOUTQ;
 
 import static com.android.net.module.util.NetworkStackConstants.IPV4_HEADER_MIN_LEN;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.net.ISocketKeepaliveCallback;
@@ -82,8 +83,8 @@ import java.nio.ByteOrder;
  * Please also note that switching the socket to repair mode is not synchronized
  * with either of these operations and has to be done in an orderly fashion
  * with stopSocketMonitor. Take care in calling these in the right order.
- * @hide
  */
+@Hide
 public class TcpKeepaliveController {
     private static final String TAG = "TcpKeepaliveController";
     private static final boolean DBG = false;

@@ -22,6 +22,7 @@ import static android.net.vcn.util.PersistableBundleUtils.STRING_SERIALIZER;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -69,7 +70,7 @@ public final class VcnWifiUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         validate();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void validate() {
         super.validate();
@@ -84,7 +85,7 @@ public final class VcnWifiUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = Visibility.PROTECTED)
     public static VcnWifiUnderlyingNetworkTemplate fromPersistableBundle(
@@ -116,7 +117,7 @@ public final class VcnWifiUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
                 ssids);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @NonNull
     @VisibleForTesting(visibility = Visibility.PROTECTED)
@@ -149,7 +150,7 @@ public final class VcnWifiUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         return mSsids.equals(rhs.mSsids);
     }
 
-    /** @hide */
+    @Hide
     @Override
     void dumpTransportSpecificFields(IndentingPrintWriter pw) {
         if (!mSsids.isEmpty()) {
@@ -167,7 +168,7 @@ public final class VcnWifiUnderlyingNetworkTemplate extends VcnUnderlyingNetwork
         return Collections.unmodifiableSet(mSsids);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Map<Integer, Integer> getCapabilitiesMatchCriteria() {
         return Collections.singletonMap(NET_CAPABILITY_INTERNET, MATCH_REQUIRED);

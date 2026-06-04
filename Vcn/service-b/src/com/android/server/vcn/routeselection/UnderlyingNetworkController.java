@@ -26,6 +26,7 @@ import static com.android.server.VcnManagementService.LOCAL_LOG;
 import static com.android.server.vcn.routeselection.NetworkPriorityClassifier.getWifiEntryRssiThreshold;
 import static com.android.server.vcn.routeselection.NetworkPriorityClassifier.getWifiExitRssiThreshold;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TargetApi;
@@ -73,9 +74,8 @@ import java.util.TreeSet;
  * <p>A single UnderlyingNetworkController is built to serve a SINGLE VCN Gateway Connection, and
  * MUST be torn down with the VcnGatewayConnection in order to ensure underlying networks are
  * allowed to be reaped.
- *
- * @hide
  */
+@Hide
 @TargetApi(Build.VERSION_CODES.BAKLAVA)
 public class UnderlyingNetworkController {
     @NonNull private static final String TAG = UnderlyingNetworkController.class.getSimpleName();

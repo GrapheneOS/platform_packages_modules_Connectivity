@@ -36,6 +36,7 @@ import static android.net.NetworkCapabilities.RES_ID_UNSET;
 import static android.net.NetworkCapabilities.TRANSPORT_TEST;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -148,22 +149,23 @@ import java.util.Set;
  * Look up the specific capability to learn whether its usage requires this self-certification.
  */
 public class NetworkRequest implements Parcelable {
+
     /**
      * The first requestId value that will be allocated.
-     * @hide only used by ConnectivityService.
      */
+    @Hide
     public static final int FIRST_REQUEST_ID = 1;
 
     /**
      * The requestId value that represents the absence of a request.
-     * @hide only used by ConnectivityService.
      */
+    @Hide
     public static final int REQUEST_ID_NONE = -1;
 
     /**
      * The {@link NetworkCapabilities} that define this request.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final @NonNull NetworkCapabilities networkCapabilities;
 
@@ -171,16 +173,16 @@ public class NetworkRequest implements Parcelable {
      * Identifies the request.  NetworkRequests should only be constructed by
      * the Framework and given out to applications as tokens to be used to identify
      * the request.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final int requestId;
 
     /**
      * Set for legacy requests and the default.  Set to TYPE_NONE for none.
      * Causes CONNECTIVITY_ACTION broadcasts to be sent.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public final int legacyType;
 
@@ -230,9 +232,8 @@ public class NetworkRequest implements Parcelable {
      *       creates a NetworkRequest, it does not have a type; the type is set
      *       by the system depending on the method used to file the request
      *       (requestNetwork, registerNetworkCallback, etc.).
-     *
-     * @hide
      */
+    @Hide
     public static enum Type {
         NONE,
         LISTEN,
@@ -246,14 +247,11 @@ public class NetworkRequest implements Parcelable {
 
     /**
      * The type of the request. This is only used by the system and is always NONE elsewhere.
-     *
-     * @hide
      */
+    @Hide
     public final Type type;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkRequest(NetworkCapabilities nc, int legacyType, int rId, Type type) {
         if (nc == null) {
             throw new NullPointerException();
@@ -273,9 +271,7 @@ public class NetworkRequest implements Parcelable {
         this.type = type;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkRequest(NetworkRequest that) {
         networkCapabilities = new NetworkCapabilities(that.networkCapabilities);
         requestId = that.requestId;
@@ -397,8 +393,8 @@ public class NetworkRequest implements Parcelable {
          *
          * @param nc The superseding {@code NetworkCapabilities} instance.
          * @return The builder to facilitate chaining.
-         * @hide
          */
+        @Hide
         public Builder setCapabilities(NetworkCapabilities nc) {
             mNetworkCapabilities.set(nc);
             return this;
@@ -502,16 +498,13 @@ public class NetworkRequest implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setLinkUpstreamBandwidthKbps(int upKbps) {
             mNetworkCapabilities.setLinkUpstreamBandwidthKbps(upKbps);
             return this;
         }
-        /**
-         * @hide
-         */
+
+        @Hide
         public Builder setLinkDownstreamBandwidthKbps(int downKbps) {
             mNetworkCapabilities.setLinkDownstreamBandwidthKbps(downKbps);
             return this;
@@ -611,9 +604,8 @@ public class NetworkRequest implements Parcelable {
          *   2. For the requests that explicitly add or remove NET_CAPABILITY_NOT_VCN_MANAGED,
          *      or has clear intention of tracking specific network,
          *      do not alter them to allow user fire request that suits their need.
-         *
-         * @hide
          */
+        @Hide
         private void deduceNotVcnManagedCapability(final NetworkCapabilities nc) {
             if (!mShouldDeduceNotVcnManaged) return;
             for (final int cap : nc.getCapabilities()) {
@@ -689,18 +681,16 @@ public class NetworkRequest implements Parcelable {
 
     /**
      * Returns true iff. this NetworkRequest is of type LISTEN.
-     *
-     * @hide
      */
+    @Hide
     public boolean isListen() {
         return type == Type.LISTEN;
     }
 
     /**
      * Returns true iff. this NetworkRequest is of type LISTEN_FOR_BEST.
-     *
-     * @hide
      */
+    @Hide
     public boolean isListenForBest() {
         return type == Type.LISTEN_FOR_BEST;
     }
@@ -717,18 +707,16 @@ public class NetworkRequest implements Parcelable {
      *
      * For full detail of how isRequest() is used for pairing Networks with
      * NetworkRequests read rematchNetworkAndRequests().
-     *
-     * @hide
      */
+    @Hide
     public boolean isRequest() {
         return type == Type.REQUEST || type == Type.BACKGROUND_REQUEST || type == Type.RESERVATION;
     }
 
     /**
      * Returns true iff. this NetworkRequest is of type BACKGROUND_REQUEST.
-     *
-     * @hide
      */
+    @Hide
     public boolean isBackgroundRequest() {
         return type == Type.BACKGROUND_REQUEST;
     }

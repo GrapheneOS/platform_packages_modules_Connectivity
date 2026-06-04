@@ -20,6 +20,7 @@ import static android.telephony.SubscriptionManager.INVALID_SIM_SLOT_INDEX;
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 import static android.telephony.TelephonyManager.ACTION_MULTI_SIM_CONFIG_CHANGED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TargetApi;
@@ -76,9 +77,8 @@ import java.util.Set;
  *
  * <p>Note that due to the asynchronous nature of callbacks and broadcasts, the output of this class
  * is (only) eventually consistent.
- *
- * @hide
  */
+@Hide
 @TargetApi(Build.VERSION_CODES.BAKLAVA)
 public class TelephonySubscriptionTracker extends BroadcastReceiver {
     @NonNull private static final String TAG = TelephonySubscriptionTracker.class.getSimpleName();

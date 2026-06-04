@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -50,10 +51,10 @@ public final class IpConfiguration implements Parcelable {
         UNASSIGNED
     }
 
-    /** @hide */
+    @Hide
     public IpAssignment ipAssignment;
 
-    /** @hide */
+    @Hide
     public StaticIpConfiguration staticIpConfiguration;
 
     // This enum has been used by apps through reflection for many releases.
@@ -77,10 +78,10 @@ public final class IpConfiguration implements Parcelable {
         PAC
     }
 
-    /** @hide */
+    @Hide
     public ProxySettings proxySettings;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public ProxyInfo httpProxy;
 
@@ -101,7 +102,7 @@ public final class IpConfiguration implements Parcelable {
         init(IpAssignment.UNASSIGNED, ProxySettings.UNASSIGNED, null, null);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public IpConfiguration(IpAssignment ipAssignment,
                            ProxySettings proxySettings,

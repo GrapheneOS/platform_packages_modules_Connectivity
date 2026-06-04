@@ -21,6 +21,7 @@ import static android.net.ConnectivitySettingsManager.GLOBAL_HTTP_PROXY_PAC;
 import static android.net.ConnectivitySettingsManager.GLOBAL_HTTP_PROXY_PORT;
 import static android.provider.Settings.Global.HTTP_PROXY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -48,9 +49,8 @@ import java.util.Objects;
 
 /**
  * A class to handle proxy for ConnectivityService.
- *
- * @hide
  */
+@Hide
 public class ProxyTracker implements IProxyTracker {
     private static final String TAG = ProxyTracker.class.getSimpleName();
     private static final boolean DBG = true;

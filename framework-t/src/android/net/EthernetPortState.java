@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.net.EthernetManager.InterfaceState;
 import android.net.EthernetManager.Role;
@@ -28,8 +29,8 @@ import java.util.Objects;
 /**
  * A class representing information of an ethernet interface.
  * EthernetPortState is mainly used in network callbacks.
- * @hide
  */
+@Hide
 public final class EthernetPortState implements Parcelable {
     // Role of this ethernet interface, one of {@link EthernetManager.ROLE_SERVER},
     // {@link EthernetManager.ROLE_CLIENT}, or {@link EthernetManager.ROLE_NONE}.

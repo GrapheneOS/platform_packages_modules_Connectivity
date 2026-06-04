@@ -18,6 +18,7 @@ package android.net;
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -72,9 +73,8 @@ public final class IpSecTransformState implements Parcelable {
 
     /**
      * Deserializes a IpSecTransformState from a PersistableBundle.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public IpSecTransformState(@NonNull Parcel in) {
         Objects.requireNonNull(in, "The input PersistableBundle is null");

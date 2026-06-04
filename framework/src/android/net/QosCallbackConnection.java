@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.telephony.data.EpsBearerQosSessionAttributes;
@@ -32,9 +33,8 @@ import java.util.concurrent.Executor;
  * <p/>
  * This is a satellite class of {@link ConnectivityManager} and not meant
  * to be used in other contexts.
- *
- * @hide
  */
+@Hide
 public class QosCallbackConnection extends android.net.IQosCallback.Stub {
 
     @NonNull private final ConnectivityManager mConnectivityManager;

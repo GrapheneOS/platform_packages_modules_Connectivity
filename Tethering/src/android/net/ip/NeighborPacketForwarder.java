@@ -27,6 +27,7 @@ import static android.system.OsConstants.SOCK_RAW;
 
 import static com.android.net.module.util.SocketUtils.closeSocketQuietly;
 
+import android.annotation.Hide;
 import android.net.util.SocketUtils;
 import android.os.Handler;
 import android.system.ErrnoException;
@@ -50,9 +51,8 @@ import java.util.Arrays;
  *
  * Forward NA packets from upstream iface to tethered iface
  * and NS packets from tethered iface to upstream iface.
- *
- * @hide
  */
+@Hide
 public class NeighborPacketForwarder extends PacketReader {
     private final String mTag;
 

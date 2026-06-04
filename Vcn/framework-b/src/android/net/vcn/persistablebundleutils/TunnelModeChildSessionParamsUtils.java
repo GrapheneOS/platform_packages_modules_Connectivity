@@ -21,6 +21,7 @@ import static android.system.OsConstants.AF_INET6;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.InetAddresses;
@@ -49,9 +50,8 @@ import java.util.Objects;
 
 /**
  * Provides utility methods to convert TunnelModeChildSessionParams to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PRIVATE)
 public final class TunnelModeChildSessionParamsUtils {
     private static final String TAG = TunnelModeChildSessionParamsUtils.class.getSimpleName();

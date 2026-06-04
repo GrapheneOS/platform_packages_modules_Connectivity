@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Log;
 
@@ -23,9 +24,8 @@ import java.util.function.BiConsumer;
 
 /**
  * Utility class for logging terrible errors and reporting them for tracking.
- *
- * @hide
  */
+@Hide
 public class TerribleErrorLog {
 
     private static final String TAG = TerribleErrorLog.class.getSimpleName();

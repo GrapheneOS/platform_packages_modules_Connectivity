@@ -18,6 +18,7 @@ package android.net;
 
 import static com.android.modules.utils.build.SdkLevel.isAtLeastS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -46,9 +47,8 @@ import java.io.PrintWriter;
  *
  * This class is mostly a shim which delegates to one of two implementations depending
  * on the SDK level of the device it's running on.
- *
- * @hide
- **/
+ */
+@Hide
 public class NetworkFactory {
     static final boolean DBG = true;
     static final boolean VDBG = false;

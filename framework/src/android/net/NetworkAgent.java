@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -128,7 +129,7 @@ public abstract class NetworkAgent {
     // not chickened out this is never read. Remove when retiring this flag.
     private boolean mConnected = false;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATE_" }, value = {
         STATE_CREATED,
@@ -145,8 +146,8 @@ public abstract class NetworkAgent {
     /**
      * The ID of the {@link NetworkProvider} that created this object, or
      * {@link NetworkProvider#ID_NONE} if unknown.
-     * @hide
      */
+    @Hide
     public final int providerId;
 
     // ConnectivityService parses message constants from itself and NetworkAgent with MessageUtils
@@ -158,8 +159,8 @@ public abstract class NetworkAgent {
      * Sent by ConnectivityService to the NetworkAgent to inform it of
      * suspected connectivity problems on its network.  The NetworkAgent
      * should take steps to verify and correct connectivity.
-     * @hide
      */
+    @Hide
     public static final int CMD_SUSPECT_BAD = BASE;
 
     /**
@@ -167,61 +168,61 @@ public abstract class NetworkAgent {
      * ConnectivityService to pass the current NetworkInfo (connection state).
      * Sent when the NetworkInfo changes, mainly due to change of state.
      * obj = NetworkInfo
-     * @hide
      */
+    @Hide
     public static final int EVENT_NETWORK_INFO_CHANGED = BASE + 1;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to pass the current
      * NetworkCapabilities.
      * obj = NetworkCapabilities
-     * @hide
      */
+    @Hide
     public static final int EVENT_NETWORK_CAPABILITIES_CHANGED = BASE + 2;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to pass the current
      * NetworkProperties.
      * obj = NetworkProperties
-     * @hide
      */
+    @Hide
     public static final int EVENT_NETWORK_PROPERTIES_CHANGED = BASE + 3;
 
     /**
      * Centralize the place where base network score, and network score scaling, will be
      * stored, so as we can consistently compare apple and oranges, or wifi, ethernet and LTE
-     * @hide
      */
+    @Hide
     public static final int WIFI_BASE_SCORE = 60;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to pass the current
      * network score.
      * arg1 = network score int
-     * @hide
      */
+    @Hide
     public static final int EVENT_NETWORK_SCORE_CHANGED = BASE + 4;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to pass the current
      * list of underlying networks.
      * obj = array of Network objects
-     * @hide
      */
+    @Hide
     public static final int EVENT_UNDERLYING_NETWORKS_CHANGED = BASE + 5;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to pass the current value of the teardown
      * delay.
      * arg1 = teardown delay in milliseconds
-     * @hide
      */
+    @Hide
     public static final int EVENT_TEARDOWN_DELAY_CHANGED = BASE + 6;
 
     /**
      * The maximum value for the teardown delay, in milliseconds.
-     * @hide
      */
+    @Hide
     public static final int MAX_TEARDOWN_DELAY_MS = 5000;
 
     /**
@@ -233,8 +234,8 @@ public abstract class NetworkAgent {
      * obj = Bundle containing map from {@code REDIRECT_URL_KEY} to {@code String}
      *       representing URL that Internet probe was redirect to, if it was redirected,
      *       or mapping to {@code null} otherwise.
-     * @hide
      */
+    @Hide
     public static final int CMD_REPORT_NETWORK_STATUS = BASE + 7;
 
     /**
@@ -249,7 +250,7 @@ public abstract class NetworkAgent {
      */
     public static final int VALIDATION_STATUS_NOT_VALID = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "VALIDATION_STATUS_" }, value = {
             VALIDATION_STATUS_VALID,
@@ -258,15 +259,17 @@ public abstract class NetworkAgent {
     public @interface ValidationStatus {}
 
     // TODO: remove.
-    /** @hide */
+
+    @Hide
     public static final int VALID_NETWORK = 1;
-    /** @hide */
+
+    @Hide
     public static final int INVALID_NETWORK = 2;
 
     /**
      * The key for the redirect URL in the Bundle argument of {@code CMD_REPORT_NETWORK_STATUS}.
-     * @hide
      */
+    @Hide
     public static final String REDIRECT_URL_KEY = "redirect URL";
 
     /**
@@ -275,8 +278,8 @@ public abstract class NetworkAgent {
      * CONNECTED so it can be given special treatment at that time.
      *
      * obj = boolean indicating whether to use this network even if unvalidated
-     * @hide
      */
+    @Hide
     public static final int EVENT_SET_EXPLICITLY_SELECTED = BASE + 8;
 
     /**
@@ -286,15 +289,15 @@ public abstract class NetworkAgent {
      * responsibility to remember it.
      *
      * arg1 = 1 if true, 0 if false
-     * @hide
      */
+    @Hide
     public static final int CMD_SAVE_ACCEPT_UNVALIDATED = BASE + 9;
 
     /**
      * Sent by ConnectivityService to the NetworkAgent to inform the agent to pull
      * the underlying network connection for updated bandwidth information.
-     * @hide
      */
+    @Hide
     public static final int CMD_REQUEST_BANDWIDTH_UPDATE = BASE + 10;
 
     /**
@@ -304,9 +307,8 @@ public abstract class NetworkAgent {
      *   arg1 = the hardware slot number of the keepalive to start
      *   arg2 = interval in seconds
      *   obj = KeepalivePacketData object describing the data to be sent
-     *
-     * @hide
      */
+    @Hide
     public static final int CMD_START_SOCKET_KEEPALIVE = BASE + 11;
 
     /**
@@ -317,8 +319,8 @@ public abstract class NetworkAgent {
      * obj = callback to identify the keepalive
      *
      * Also used internally by ConnectivityService / KeepaliveTracker, with different semantics.
-     * @hide
      */
+    @Hide
     public static final int CMD_STOP_SOCKET_KEEPALIVE = BASE + 12;
 
     /**
@@ -331,8 +333,8 @@ public abstract class NetworkAgent {
      *
      * arg1 = hardware slot number of the keepalive
      * arg2 = error code
-     * @hide
      */
+    @Hide
     public static final int EVENT_SOCKET_KEEPALIVE = BASE + 13;
 
     /**
@@ -340,16 +342,16 @@ public abstract class NetworkAgent {
      * that when crossed should trigger a system wakeup and a NetworkCapabilities update.
      *
      *   obj = int[] describing signal strength thresholds.
-     * @hide
      */
+    @Hide
     public static final int CMD_SET_SIGNAL_STRENGTH_THRESHOLDS = BASE + 14;
 
     /**
      * Sent by ConnectivityService to the NeworkAgent to inform the agent to avoid
      * automatically reconnecting to this network (e.g. via autojoin).  Happens
      * when user selects "No" option on the "Stay connected?" dialog box.
-     * @hide
      */
+    @Hide
     public static final int CMD_PREVENT_AUTOMATIC_RECONNECT = BASE + 15;
 
     /**
@@ -361,16 +363,16 @@ public abstract class NetworkAgent {
      * This does not happen with UDP, so this message is TCP-specific.
      * arg1 = hardware slot number of the keepalive to filter for.
      * obj = the keepalive packet to send repeatedly.
-     * @hide
      */
+    @Hide
     public static final int CMD_ADD_KEEPALIVE_PACKET_FILTER = BASE + 16;
 
     /**
      * Sent by the KeepaliveTracker to NetworkAgent to remove a packet filter. See
      * {@link #CMD_ADD_KEEPALIVE_PACKET_FILTER}.
      * arg1 = hardware slot number of the keepalive packet filter to remove.
-     * @hide
      */
+    @Hide
     public static final int CMD_REMOVE_KEEPALIVE_PACKET_FILTER = BASE + 17;
 
     /**
@@ -390,86 +392,79 @@ public abstract class NetworkAgent {
      *
      * arg1 = QoS agent callback ID
      * obj = {@link QosFilter}
-     * @hide
      */
+    @Hide
     public static final int CMD_REGISTER_QOS_CALLBACK = BASE + 20;
 
     /**
      * Sent by QosCallbackTracker to {@link NetworkAgent} to unregister a callback.
      *
      * arg1 = QoS agent callback ID
-     * @hide
      */
+    @Hide
     public static final int CMD_UNREGISTER_QOS_CALLBACK = BASE + 21;
 
     /**
      * Sent by ConnectivityService to {@link NetworkAgent} to inform the agent that its native
      * network was created and the Network object is now valid.
-     *
-     * @hide
      */
+    @Hide
     public static final int CMD_NETWORK_CREATED = BASE + 22;
 
     /**
      * Sent by ConnectivityService to {@link NetworkAgent} to inform the agent that its native
      * network was destroyed.
-     *
-     * @hide
      */
+    @Hide
     public static final int CMD_NETWORK_DESTROYED = BASE + 23;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to set the linger duration for this network
      * agent.
      * arg1 = the linger duration, represents by {@link Duration}.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_LINGER_DURATION_CHANGED = BASE + 24;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to set add a DSCP policy.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_ADD_DSCP_POLICY = BASE + 25;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to set remove a DSCP policy.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_REMOVE_DSCP_POLICY = BASE + 26;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to remove all DSCP policies.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_REMOVE_ALL_DSCP_POLICIES = BASE + 27;
 
     /**
      * Sent by ConnectivityService to {@link NetworkAgent} to inform the agent of an updated
      * status for a DSCP policy.
-     *
-     * @hide
      */
+    @Hide
     public static final int CMD_DSCP_POLICY_STATUS = BASE + 28;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to notify that this network is expected to be
      * replaced within the specified time by a similar network.
      * arg1 = timeout in milliseconds
-     * @hide
      */
+    @Hide
     public static final int EVENT_UNREGISTER_AFTER_REPLACEMENT = BASE + 29;
 
     /**
      * Sent by the NetworkAgent to ConnectivityService to pass the new value of the local
      * network agent config.
      * obj = {@code Pair<NetworkAgentInfo, LocalNetworkConfig>}
-     * @hide
      */
+    @Hide
     public static final int EVENT_LOCAL_NETWORK_CONFIG_CHANGED = BASE + 30;
 
     /**
@@ -503,7 +498,7 @@ public abstract class NetworkAgent {
      */
     public static final int DSCP_POLICY_STATUS_POLICY_NOT_FOUND = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DSCP_POLICY_STATUS_", value = {
         DSCP_POLICY_STATUS_SUCCESS,
         DSCP_POLICY_STATUS_REQUEST_DECLINED,
@@ -527,8 +522,8 @@ public abstract class NetworkAgent {
      * Returns whether a given ConnectivityManager feature is enabled.
      *
      * Tests can override this.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean isFeatureEnabled(@NonNull Context context,
             @ConnectivityManager.ConnectivityManagerFeature long feature) {
@@ -577,8 +572,8 @@ public abstract class NetworkAgent {
      * @param score the initial score of this network. Update with sendNetworkScore.
      * @param config an immutable {@link NetworkAgentConfig} for this agent.
      * @param provider the {@link NetworkProvider} managing this agent.
-     * @hide
      */
+    @Hide
     // TODO : expose
     public NetworkAgent(@NonNull Context context, @NonNull Looper looper, @NonNull String logTag,
             @NonNull NetworkCapabilities nc, @NonNull LinkProperties lp,
@@ -994,9 +989,8 @@ public abstract class NetworkAgent {
      * The returned Messenger sends messages to the Handler. This allows a test to send
      * this object {@code CMD_*} messages as if they came from ConnectivityService, which
      * is useful for testing the behavior.
-     *
-     * @hide
      */
+    @Hide
     public INetworkAgent registerForTest(final Network network,
             final INetworkAgentRegistry registry) {
         log("Registering NetworkAgent for test");
@@ -1013,8 +1007,8 @@ public abstract class NetworkAgent {
      * Waits for the handler to be idle.
      * This is useful for testing, and has smaller scope than an accessor to mHandler.
      * TODO : move the implementation in common library with the tests
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean waitForIdle(final long timeoutMs) {
         final ConditionVariable cv = new ConditionVariable(false);
@@ -1235,8 +1229,8 @@ public abstract class NetworkAgent {
      *
      * @deprecated this is for backward compatibility only.
      * @param extraInfo the ExtraInfo.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void setLegacyExtraInfo(@Nullable final String extraInfo) {
         mNetworkInfo.setExtraInfo(extraInfo);
@@ -1245,8 +1239,8 @@ public abstract class NetworkAgent {
 
     /**
      * Must be called by the agent when it has a new NetworkInfo object.
-     * @hide TODO: expose something better.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     // Note : this should be private, but is still called by some OEM network agents
     // linking against the full module. They should not do this, and it should be
@@ -1273,8 +1267,8 @@ public abstract class NetworkAgent {
     /**
      * Must be called by the agent when the network's {@link LocalNetworkConfig} changes.
      * @param config the new LocalNetworkConfig
-     * @hide
      */
+    @Hide
     public void sendLocalNetworkConfig(@NonNull LocalNetworkConfig config) {
         Objects.requireNonNull(config);
         // If the agent doesn't have NET_CAPABILITY_LOCAL_NETWORK, this will be ignored by
@@ -1312,8 +1306,8 @@ public abstract class NetworkAgent {
      * {@link #saveAcceptUnvalidated} to persist the user's choice. Thus, if the transport ever
      * calls this method with {@code acceptUnvalidated} set to {@code false}, it must also implement
      * {@link #saveAcceptUnvalidated} to respect the user's choice.
-     * @hide should move to NetworkAgentConfig.
      */
+    @Hide
     public void explicitlySelected(boolean acceptUnvalidated) {
         explicitlySelected(true /* explicitlySelected */, acceptUnvalidated);
     }
@@ -1336,8 +1330,8 @@ public abstract class NetworkAgent {
      * {@code true}, the system will interpret this as the user having accepted partial connectivity
      * on this network. Thus, the system will switch to the network and consider it validated even
      * if it only provides partial connectivity, but the network is not otherwise treated specially.
-     * @hide should move to NetworkAgentConfig.
      */
+    @Hide
     public void explicitlySelected(boolean explicitlySelected, boolean acceptUnvalidated) {
         send(reg -> reg.sendExplicitlySelected(explicitlySelected, acceptUnvalidated));
     }
@@ -1351,7 +1345,11 @@ public abstract class NetworkAgent {
     public void onNetworkUnwanted() {
         unwanted();
     }
-    /** @hide TODO delete once subclasses have moved to onNetworkUnwanted. */
+
+    /**
+     * TODO delete once subclasses have moved to onNetworkUnwanted.
+     */
+    @Hide
     protected void unwanted() {
     }
 
@@ -1363,7 +1361,11 @@ public abstract class NetworkAgent {
     public void onBandwidthUpdateRequested() {
         pollLceData();
     }
-    /** @hide TODO delete once subclasses have moved to onBandwidthUpdateRequested. */
+
+    /**
+     * TODO delete once subclasses have moved to onBandwidthUpdateRequested.
+     */
+    @Hide
     protected void pollLceData() {
     }
 
@@ -1387,7 +1389,11 @@ public abstract class NetworkAgent {
     public void onValidationStatus(@ValidationStatus int status, @Nullable Uri redirectUri) {
         networkStatus(status, null == redirectUri ? "" : redirectUri.toString());
     }
-    /** @hide TODO delete once subclasses have moved to onValidationStatus */
+
+    /**
+     * TODO delete once subclasses have moved to onValidationStatus
+     */
+    @Hide
     protected void networkStatus(int status, String redirectUrl) {
     }
 
@@ -1403,7 +1409,11 @@ public abstract class NetworkAgent {
     public void onSaveAcceptUnvalidated(boolean accept) {
         saveAcceptUnvalidated(accept);
     }
-    /** @hide TODO delete once subclasses have moved to onSaveAcceptUnvalidated */
+
+    /**
+     * TODO delete once subclasses have moved to onSaveAcceptUnvalidated
+     */
+    @Hide
     protected void saveAcceptUnvalidated(boolean accept) {
     }
 
@@ -1449,7 +1459,11 @@ public abstract class NetworkAgent {
         startSocketKeepalive(msg);
         msg.recycle();
     }
-    /** @hide TODO delete once subclasses have moved to onStartSocketKeepalive */
+
+    /**
+     * TODO delete once subclasses have moved to onStartSocketKeepalive
+     */
+    @Hide
     protected void startSocketKeepalive(Message msg) {
         onSocketKeepaliveEvent(msg.arg1, SocketKeepalive.ERROR_UNSUPPORTED);
     }
@@ -1464,7 +1478,11 @@ public abstract class NetworkAgent {
         stopSocketKeepalive(msg);
         msg.recycle();
     }
-    /** @hide TODO delete once subclasses have moved to onStopSocketKeepalive */
+
+    /**
+     * TODO delete once subclasses have moved to onStopSocketKeepalive
+     */
+    @Hide
     protected void stopSocketKeepalive(Message msg) {
         onSocketKeepaliveEvent(msg.arg1, SocketKeepalive.ERROR_UNSUPPORTED);
     }
@@ -1480,7 +1498,11 @@ public abstract class NetworkAgent {
             @SocketKeepalive.KeepaliveEvent int event) {
         send(reg -> reg.sendSocketKeepaliveEvent(slot, event));
     }
-    /** @hide TODO delete once callers have moved to sendSocketKeepaliveEvent */
+
+    /**
+     * TODO delete once callers have moved to sendSocketKeepaliveEvent
+     */
+    @Hide
     public void onSocketKeepaliveEvent(int slot, int reason) {
         sendSocketKeepaliveEvent(slot, reason);
     }
@@ -1498,7 +1520,11 @@ public abstract class NetworkAgent {
         addKeepalivePacketFilter(msg);
         msg.recycle();
     }
-    /** @hide TODO delete once subclasses have moved to onAddKeepalivePacketFilter */
+
+    /**
+     * TODO delete once subclasses have moved to onAddKeepalivePacketFilter
+     */
+    @Hide
     protected void addKeepalivePacketFilter(Message msg) {
     }
 
@@ -1514,7 +1540,11 @@ public abstract class NetworkAgent {
         removeKeepalivePacketFilter(msg);
         msg.recycle();
     }
-    /** @hide TODO delete once subclasses have moved to onRemoveKeepalivePacketFilter */
+
+    /**
+     * TODO delete once subclasses have moved to onRemoveKeepalivePacketFilter
+     */
+    @Hide
     protected void removeKeepalivePacketFilter(Message msg) {
     }
 
@@ -1536,7 +1566,11 @@ public abstract class NetworkAgent {
     public void onSignalStrengthThresholdsUpdated(@NonNull int[] thresholds) {
         setSignalStrengthThresholds(thresholds);
     }
-    /** @hide TODO delete once subclasses have moved to onSetSignalStrengthThresholds */
+
+    /**
+     * TODO delete once subclasses have moved to onSetSignalStrengthThresholds
+     */
+    @Hide
     protected void setSignalStrengthThresholds(int[] thresholds) {
     }
 
@@ -1549,7 +1583,11 @@ public abstract class NetworkAgent {
     public void onAutomaticReconnectDisabled() {
         preventAutomaticReconnect();
     }
-    /** @hide TODO delete once subclasses have moved to onAutomaticReconnectDisabled */
+
+    /**
+     * TODO delete once subclasses have moved to onAutomaticReconnectDisabled
+     */
+    @Hide
     protected void preventAutomaticReconnect() {
     }
 
@@ -1661,7 +1699,7 @@ public abstract class NetworkAgent {
         send(reg -> reg.sendRemoveAllDscpPolicies());
     }
 
-    /** @hide */
+    @Hide
     protected void log(final String s) {
         Log.d(LOG_TAG, "NetworkAgent: " + s);
     }

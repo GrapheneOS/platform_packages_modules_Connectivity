@@ -23,6 +23,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIV
 import static com.android.net.module.util.DnsHttpsPacket.TYPE_HTTPS;
 import static com.android.net.module.util.DnsPacketUtils.DnsRecordParser.domainNameToLabels;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,9 +49,8 @@ import java.util.Objects;
 /**
  * Defines basic data for DNS protocol based on RFC 1035.
  * Subclasses create the specific format used in DNS packet.
- *
- * @hide
  */
+@Hide
 public class DnsPacket {
     /**
      * Type of the canonical name for an alias. Refer to RFC 1035 section 3.2.2.

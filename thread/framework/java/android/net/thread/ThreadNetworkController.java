@@ -21,6 +21,7 @@ import static java.util.Objects.requireNonNull;
 import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -100,7 +101,7 @@ public final class ThreadNetworkController {
     @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     public static final int EPHEMERAL_KEY_IN_USE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         DEVICE_ROLE_STOPPED,
@@ -111,14 +112,14 @@ public final class ThreadNetworkController {
     })
     public @interface DeviceRole {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"STATE_"},
             value = {STATE_DISABLED, STATE_ENABLED, STATE_DISABLING})
     public @interface EnabledState {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"EPHEMERAL_KEY_"},
@@ -137,11 +138,11 @@ public final class ThreadNetworkController {
 
     /**
      * The maximum lifetime of an ephemeral key.
-     * @hide
      */
+    @Hide
     @NonNull private static final Duration EPHEMERAL_KEY_LIFETIME_MAX = Duration.ofMinutes(10);
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({THREAD_VERSION_1_3})
     public @interface ThreadVersion {}
@@ -165,7 +166,7 @@ public final class ThreadNetworkController {
     private final Map<Consumer<ThreadConfiguration>, ConfigurationCallbackProxy>
             mConfigurationCallbackMap = new HashMap<>();
 
-    /** @hide */
+    @Hide
     public ThreadNetworkController(@NonNull IThreadNetworkController controllerService) {
         requireNonNull(controllerService, "controllerService cannot be null");
         mControllerService = controllerService;
@@ -840,8 +841,8 @@ public final class ThreadNetworkController {
      *     forbids using test network as an upstream.
      * @param executor the executor to execute {@code receiver}
      * @param receiver the receiver to receive result of this operation
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @RequiresPermission(
             allOf = {"android.permission.THREAD_NETWORK_PRIVILEGED", permission.NETWORK_SETTINGS})

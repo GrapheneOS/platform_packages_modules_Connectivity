@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -42,8 +43,8 @@ import java.util.concurrent.Executor;
  * functions can be overridden.  If the bearer needs more interaction, it can
  * override addNetworkRequest and removeNetworkRequest which will give it each
  * request that passes their current filters.
- * @hide
- **/
+ */
+@Hide
 // TODO(b/187083878): factor out common code between this and NetworkFactoryLegacyImpl
 class NetworkFactoryImpl extends NetworkFactoryLegacyImpl {
     private static final boolean DBG = NetworkFactory.DBG;

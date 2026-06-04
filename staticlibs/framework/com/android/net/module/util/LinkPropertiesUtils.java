@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.LinkAddress;
@@ -33,8 +34,8 @@ import java.util.function.Function;
 
 /**
  * Collection of link properties utilities.
- * @hide
  */
+@Hide
 public final class LinkPropertiesUtils {
 
     public static final int MIN_MTU    = 68;

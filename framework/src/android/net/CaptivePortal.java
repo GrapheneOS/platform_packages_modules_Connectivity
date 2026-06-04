@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -89,7 +90,7 @@ public class CaptivePortal implements Parcelable {
 
     private final IBinder mBinder;
 
-    /** @hide */
+    @Hide
     public CaptivePortal(@NonNull IBinder binder) {
         mBinder = binder;
     }
@@ -201,9 +202,8 @@ public class CaptivePortal implements Parcelable {
      *
      * The operation is asynchronous. The uid is only guaranteed to have access when
      * the provided OutcomeReceiver is called.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK)
     // OutcomeReceiver is not available on R, but the mainline version of this
     // class is only available on S+.

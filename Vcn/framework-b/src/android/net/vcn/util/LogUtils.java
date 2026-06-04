@@ -16,12 +16,13 @@
 
 package android.net.vcn.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.ParcelUuid;
 
 import com.android.net.module.util.HexDump;
 
-/** @hide */
+@Hide
 public class LogUtils {
     /**
      * Returns the hash of the subscription group in hexadecimal format.

@@ -19,6 +19,7 @@ package com.android.net.module.util.ip;
 import static android.net.INetd.IF_STATE_DOWN;
 import static android.net.INetd.IF_STATE_UP;
 
+import android.annotation.Hide;
 import android.net.INetd;
 import android.net.InterfaceConfigurationParcel;
 import android.net.LinkAddress;
@@ -35,9 +36,8 @@ import java.net.InetAddress;
  * Encapsulates the multiple IP configuration operations performed on an interface.
  *
  * TODO: refactor/eliminate the redundant ways to set and clear addresses.
- *
- * @hide
  */
+@Hide
 public class InterfaceController {
     private static final boolean DBG = false;
 

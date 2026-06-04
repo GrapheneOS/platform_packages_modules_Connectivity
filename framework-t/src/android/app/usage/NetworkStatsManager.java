@@ -26,6 +26,7 @@ import static android.net.NetworkTemplate.MATCH_WIFI;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -117,9 +118,10 @@ public class NetworkStatsManager {
     private static final String TAG = "NetworkStatsManager";
     private static final boolean DBG = false;
 
-    /** @hide */
+    @Hide
     public static final int CALLBACK_LIMIT_REACHED = 0;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_RELEASED = 1;
 
     /**
@@ -127,8 +129,8 @@ public class NetworkStatsManager {
      *
      * Requests registered with a threshold lower than this will only be triggered once this minimum
      * is reached.
-     * @hide
      */
+    @Hide
     public static final long MIN_THRESHOLD_BYTES = 2 * 1_048_576L; // 2MiB
 
     private final Context mContext;
@@ -137,8 +139,8 @@ public class NetworkStatsManager {
     /**
      * @deprecated Use {@link NetworkStatsDataMigrationUtils#PREFIX_XT}
      * instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final String PREFIX_DEV = "dev";
 
@@ -158,7 +160,8 @@ public class NetworkStatsManager {
     @FlaggedApi(Flags.FLAG_NETSTATS_PER_QUERY_FLAGS)
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int FLAG_POLL_FORCE = 1 << 1;
-    /** @hide */
+
+    @Hide
     // TODO: Remove this flag and make the feature always on as it cannot be false in any case.
     public static final int FLAG_AUGMENT_WITH_SUBSCRIPTION_PLAN = 1 << 2;
 
@@ -166,8 +169,8 @@ public class NetworkStatsManager {
 
     /**
      * Flags to control the behavior of network statistics queries.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
         FLAG_POLL_ON_OPEN,
@@ -188,7 +191,7 @@ public class NetworkStatsManager {
     private int mFlags;
     private boolean mAugmentWithSubscriptionPlan = true;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public NetworkStatsManager(Context context, INetworkStatsService service) {
         mContext = context;
@@ -196,7 +199,7 @@ public class NetworkStatsManager {
         setPollOnOpen(true);
     }
 
-    /** @hide */
+    @Hide
     public INetworkStatsService getBinder() {
         return mService;
     }
@@ -247,7 +250,7 @@ public class NetworkStatsManager {
         }
     }
 
-    /** @hide */
+    @Hide
     // TODO: Remove this method as the feature cannot be disabled in any case.
     public void setAugmentWithSubscriptionPlan(boolean augmentWithSubscriptionPlan) {
         mAugmentWithSubscriptionPlan = augmentWithSubscriptionPlan;
@@ -688,7 +691,7 @@ public class NetworkStatsManager {
             NetworkStats.Bucket.TAG_NONE, NetworkStats.Bucket.STATE_ALL);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public NetworkStats queryDetailsForUid(@NonNull NetworkTemplate template,
             long startTime, long endTime, int uid) throws SecurityException {
@@ -886,8 +889,8 @@ public class NetworkStatsManager {
      * not allowed to be disabled by the all external callers.
      *
      * @throws IllegalArgumentException if flags contains any invalid flags.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public int sanitizeQueryFlags(@NetworkStatsQueryFlags int flags) {
         if ((flags & ~MASK_REQUESTABLE_FLAGS) != 0) {
@@ -1163,8 +1166,9 @@ public class NetworkStatsManager {
         public abstract void onThresholdReached(int networkType, @Nullable String subscriberId);
 
         /**
-         * @hide used for internal bookkeeping
+         * used for internal bookkeeping
          */
+        @Hide
         private DataUsageRequest request;
 
         /**

@@ -16,11 +16,12 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
+
 /**
  * This class provides native functionality for BPF event polling.
- *
- * @hide
  */
+@Hide
 public class BpfEventPoller {
     /** Starts loopback event polling. */
     public static native void nativeInitLoopbackEventConsumer();

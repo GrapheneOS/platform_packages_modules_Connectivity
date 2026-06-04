@@ -16,6 +16,7 @@
 
 package com.android.server.remoteauth.jni;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.internal.annotations.Keep;
@@ -24,9 +25,8 @@ import com.android.server.remoteauth.jni.INativeRemoteAuthService.IPlatform;
 /**
  * A service providing a proxy between Rust implementation and {@link
  * com.android.server.remoteauth.RemoteAuthService}.
- *
- * @hide
  */
+@Hide
 public class NativeRemoteAuthService {
     private static final String TAG = NativeRemoteAuthService.class.getSimpleName();
 
@@ -55,8 +55,8 @@ public class NativeRemoteAuthService {
      *     platform
      * @param platformHandle a handle associated with the platform object, used to pass the response
      *     to the specific platform
-     * @hide
      */
+    @Hide
     @Keep
     public void sendRequest(
             int connectionId, byte[] request, long responseHandle, long platformHandle) {

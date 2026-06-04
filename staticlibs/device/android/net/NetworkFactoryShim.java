@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Looper;
@@ -33,9 +34,8 @@ import java.io.PrintWriter;
  * Known implementations:
  * - {@link NetworkFactoryImpl}: For Android S+
  * - {@link NetworkFactoryLegacyImpl}: For Android R-
- *
- * @hide
  */
+@Hide
 interface NetworkFactoryShim {
     void register(String logTag);
 

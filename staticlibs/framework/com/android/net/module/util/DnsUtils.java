@@ -16,14 +16,14 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
 /**
  * Dns common utility functions.
- *
- * @hide
  */
+@Hide
 public class DnsUtils {
 
     private DnsUtils() { }

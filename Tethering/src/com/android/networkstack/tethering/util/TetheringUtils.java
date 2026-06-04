@@ -30,6 +30,7 @@ import static android.net.TetheringManager.TETHERING_WIFI;
 import static android.net.TetheringManager.TETHERING_WIFI_P2P;
 import static android.net.TetheringManager.TETHERING_WIGIG;
 
+import android.annotation.Hide;
 import android.net.TetherStatsParcel;
 import android.net.TetheringManager.TetheringRequest;
 import android.util.Log;
@@ -46,9 +47,8 @@ import java.util.Arrays;
 
 /**
  * The classes and the methods for tethering utilization.
- *
- * @hide
  */
+@Hide
 public class TetheringUtils {
     static {
         System.loadLibrary(getTetheringJniLibraryName());

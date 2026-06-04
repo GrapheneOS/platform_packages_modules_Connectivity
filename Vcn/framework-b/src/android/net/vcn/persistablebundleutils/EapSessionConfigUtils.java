@@ -19,6 +19,7 @@ package android.net.vcn.persistablebundleutils;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.eap.EapSessionConfig;
 import android.net.eap.EapSessionConfig.EapAkaConfig;
@@ -39,9 +40,8 @@ import java.util.Objects;
 
 /**
  * Provides utility methods to convert EapSessionConfig to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PRIVATE)
 public final class EapSessionConfigUtils {
     private static final String EAP_ID_KEY = "EAP_ID_KEY";

@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.time.Duration;
@@ -25,9 +26,8 @@ import java.util.Objects;
  * API configuration parameters for advertising the mDNS service.
  *
  * <p>Use {@link MdnsAdvertisingOptions.Builder} to create {@link MdnsAdvertisingOptions}.
- *
- * @hide
  */
+@Hide
 public class MdnsAdvertisingOptions {
 
     private static MdnsAdvertisingOptions sDefaultOptions;

@@ -17,6 +17,7 @@
 package android.net;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -74,7 +75,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
     /** Specifier describes a server network, i.e., the device is the Bluetooth peripheral. */
     public static final int ROLE_SERVER = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "ROLE_", value = {
         ROLE_ANY,
@@ -98,7 +99,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
     /** Use 6lowpan header compression as specified in rfc6282. */
     public static final int HEADER_COMPRESSION_6LOWPAN = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "HEADER_COMPRESSION_", value = {
         HEADER_COMPRESSION_ANY,
@@ -132,7 +133,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
         mPsm = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     public L2capNetworkSpecifier(@Role int role, @HeaderCompression int headerCompression,
             MacAddress remoteAddress, int psm) {
         mRole = role;
@@ -173,9 +174,8 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
     /**
      * Checks whether the given L2capNetworkSpecifier is valid as part of a server network
      * reservation request.
-     *
-     * @hide
      */
+    @Hide
     public boolean isValidServerReservationSpecifier() {
         // The ROLE_SERVER offer can be satisfied by a ROLE_ANY request.
         if (mRole != ROLE_SERVER) return false;
@@ -194,9 +194,8 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
 
     /**
      * Checks whether the given L2capNetworkSpecifier is valid as part of a client network request.
-     *
-     * @hide
      */
+    @Hide
     public boolean isValidClientRequestSpecifier() {
         // The ROLE_CLIENT offer can be satisfied by a ROLE_ANY request.
         if (mRole != ROLE_CLIENT) return false;
@@ -293,7 +292,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         if (!(other instanceof L2capNetworkSpecifier)) return false;
@@ -321,7 +320,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @Nullable
     public NetworkSpecifier redact() {
@@ -335,13 +334,13 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
         return redactedSpecifier;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(mRole, mHeaderCompression, mRemoteAddress, mPsm);
     }
 
-    /** @hide */
+    @Hide
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof L2capNetworkSpecifier)) return false;
@@ -353,7 +352,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
                 && mPsm == rhs.mPsm;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         final String role;

@@ -19,6 +19,7 @@ import static android.net.IpSecManager.INVALID_RESOURCE_ID;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,37 +59,35 @@ import java.util.concurrent.Executor;
 public final class IpSecTransform implements AutoCloseable {
     private static final String TAG = "IpSecTransform";
 
-    /** @hide */
+    @Hide
     public static final int MODE_TRANSPORT = 0;
 
-    /** @hide */
+    @Hide
     public static final int MODE_TUNNEL = 1;
 
-    /** @hide */
+    @Hide
     public static final int ENCAP_NONE = 0;
 
     /**
      * IPsec traffic will be encapsulated within UDP, but with 8 zero-value bytes between the UDP
      * header and payload. This prevents traffic from being interpreted as ESP or IKEv2.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENCAP_ESPINUDP_NON_IKE = 1;
 
     /**
      * IPsec traffic will be encapsulated within UDP as per
      * <a href="https://tools.ietf.org/html/rfc3948">RFC 3498</a>.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENCAP_ESPINUDP = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {ENCAP_NONE, ENCAP_ESPINUDP, ENCAP_ESPINUDP_NON_IKE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface EncapType {}
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public IpSecTransform(Context context, IpSecConfig config) {
         mContext = context;
@@ -204,7 +203,7 @@ public final class IpSecTransform implements AutoCloseable {
     private final Context mContext;
     private final CloseGuard mCloseGuard = CloseGuard.get();
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public int getResourceId() {
         synchronized(mLock) {
@@ -256,9 +255,8 @@ public final class IpSecTransform implements AutoCloseable {
      *
      * <p>Use this callback to receive status information regarding a NAT-T keepalive session
      * by registering it when calling {@link #startNattKeepalive}.
-     *
-     * @hide
      */
+    @Hide
     public static class NattKeepaliveCallback {
         /** The specified {@code Network} is not connected. */
         public static final int ERROR_INVALID_NETWORK = 1;

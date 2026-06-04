@@ -38,6 +38,7 @@ import static com.android.server.vcn.metrics.VcnStatsLog.VCN_UNDERLYING_NETWORK_
 import static com.android.server.vcn.metrics.VcnStatsLog.VCN_UNDERLYING_NETWORK_SWITCHED__OLD_NETWORK__TRANSPORT_MASK_UNSPECIFIED;
 import static com.android.server.vcn.metrics.VcnStatsLog.VCN_UNDERLYING_NETWORK_SWITCHED__OLD_NETWORK__TRANSPORT_MASK_WIFI;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -53,7 +54,7 @@ public class VcnMetrics {
     private UnderlyingNetworkCounts mLastUnderlyingNetworkCounts =
             new UnderlyingNetworkCounts(0, 0, 0);
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"GATEWAY_TEARDOWN_REASON_"},
@@ -65,7 +66,7 @@ public class VcnMetrics {
             })
     public @interface GatewayTeardownReason {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"TRANSPORT_MASK_"},
@@ -77,7 +78,7 @@ public class VcnMetrics {
             })
     public @interface TransportMask {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"VALIDATION_STATUS_"},
@@ -89,7 +90,7 @@ public class VcnMetrics {
             })
     public @interface ValidationStatus {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"IPSEC_PACKET_LOSS_RESULT_TYPE_"},
@@ -103,7 +104,7 @@ public class VcnMetrics {
             })
     public @interface IpSecPacketLossResultType {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"VCN_RECOVERY_REASON_"},

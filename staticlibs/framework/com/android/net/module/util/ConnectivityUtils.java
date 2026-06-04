@@ -17,6 +17,7 @@
 package com.android.net.module.util;
 
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.net.Inet6Address;
@@ -24,8 +25,8 @@ import java.net.InetAddress;
 
 /**
  * Various utilities used in connectivity code.
- * @hide
  */
+@Hide
 public final class ConnectivityUtils {
     private ConnectivityUtils() {}
 

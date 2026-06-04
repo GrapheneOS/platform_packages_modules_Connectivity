@@ -16,14 +16,16 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
+
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
 /**
  * Collection of utilities to work with IPv4 addresses.
- * @hide
  */
+@Hide
 public class Inet4AddressUtils {
 
     /**
@@ -113,8 +115,8 @@ public class Inet4AddressUtils {
      * @param netmask as a {@code Inet4Address}.
      * @return the network prefix length
      * @throws IllegalArgumentException the specified netmask was not contiguous.
-     * @hide
      */
+    @Hide
     public static int netmaskToPrefixLength(Inet4Address netmask) {
         // inetAddressToInt returns an int in *network* byte order.
         int i = inet4AddressToIntHTH(netmask);

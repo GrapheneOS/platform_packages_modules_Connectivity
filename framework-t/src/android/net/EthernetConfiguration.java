@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,9 +41,8 @@ import java.util.Objects;
  * - Future Evolution:
  *   This class is meant to progressively replace EthernetNetworkUpdateRequest in EthernetManager's
  *   {@code @SystemApi} and be exposed through {@code @SystemApi} getters as well.
- *
- * @hide
  */
+@Hide
 public class EthernetConfiguration implements Parcelable {
     /**
      * Static IP configuration data (static IPv4 address, IPv4 gateway, DNS servers, etc.)
@@ -58,23 +58,23 @@ public class EthernetConfiguration implements Parcelable {
     /**
      * There is no metered override configuration of this interface, which means the system is in
      * charge of determining the metered status until a user or app explicitly sets it.
-     * @hide
      */
+    @Hide
     public static final int METERED_OVERRIDE_NONE = 0;
 
     /**
      * The interface is configured to be force metered.
-     * @hide
      */
+    @Hide
     public static final int METERED_OVERRIDE_FORCE_METERED = 1;
 
     /**
      * The interface is configured to be force unmetered.
-     * @hide
      */
+    @Hide
     public static final int METERED_OVERRIDE_FORCE_UNMETERED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "METERED_OVERRIDE_", value = {METERED_OVERRIDE_NONE,
             METERED_OVERRIDE_FORCE_METERED, METERED_OVERRIDE_FORCE_UNMETERED})
     public @interface MeteredOverride {}
@@ -88,22 +88,22 @@ public class EthernetConfiguration implements Parcelable {
 
     /**
      * This configuration is not persisted across boot.
-     * @hide
      */
+    @Hide
     public static final int PERSISTENCE_NOT_PERSISTED = 0;
 
     /**
      * This configuration is persisted across boot.
-     * @hide
      */
+    @Hide
     public static final int PERSISTENCE_IS_PERSISTED = 1;
 
     /**
      * Indicates whether this ethernet configuration should be persisted across boot for the
      * associated user.
      * More persistence types will be introduced in the future for multi-user management.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "PERSISTENCE_", value = {PERSISTENCE_IS_PERSISTED, PERSISTENCE_NOT_PERSISTED})
     public @interface Persistence {}
 

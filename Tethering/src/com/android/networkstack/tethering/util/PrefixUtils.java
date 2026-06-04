@@ -16,6 +16,7 @@
 
 package com.android.networkstack.tethering.util;
 
+import android.annotation.Hide;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -28,9 +29,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 
-/**
- * @hide
- */
+@Hide
 public class PrefixUtils {
     private static final IpPrefix[] MIN_NON_FORWARDABLE_PREFIXES = {
             pfx("127.0.0.0/8"),     // IPv4 loopback

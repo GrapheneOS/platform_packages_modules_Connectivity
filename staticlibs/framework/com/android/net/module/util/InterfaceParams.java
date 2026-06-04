@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.net.MacAddress;
 import android.text.TextUtils;
 
@@ -32,9 +33,8 @@ import java.net.SocketException;
  * and IpServer (sub)components need most or all of this information at some
  * point during their lifecycles, so pass only this simplified object around
  * which can be created once when IpClient/IpServer are told to start.
- *
- * @hide
  */
+@Hide
 public class InterfaceParams {
     public final String name;
     public final int index;

@@ -18,6 +18,7 @@ package com.android.server.connectivity;
 
 import static android.net.QosCallbackException.EX_TYPE_FILTER_NONE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.IQosCallback;
 import android.net.Network;
@@ -39,9 +40,8 @@ import java.util.Objects;
  * <p/>
  * This is a satellite class of {@link com.android.server.ConnectivityService} and not meant
  * to be used in other contexts.
- *
- * @hide
  */
+@Hide
 class QosCallbackAgentConnection implements IBinder.DeathRecipient {
     private static final String TAG = QosCallbackAgentConnection.class.getSimpleName();
     private static final boolean DBG = false;

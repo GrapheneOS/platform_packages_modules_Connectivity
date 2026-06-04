@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -23,8 +24,8 @@ import android.os.Parcelable;
 
 /**
  * A class to communicate configuration info about a local network through {@link NetworkAgent}.
- * @hide
  */
+@Hide
 // TODO : @SystemApi
 public final class LocalNetworkConfig implements Parcelable {
     @Nullable

@@ -26,6 +26,7 @@ import static com.android.net.module.util.NetworkStackConstants.ARP_REQUEST;
 import static com.android.net.module.util.NetworkStackConstants.ETHER_ADDR_LEN;
 import static com.android.net.module.util.NetworkStackConstants.IPV4_ADDR_LEN;
 
+import android.annotation.Hide;
 import android.net.MacAddress;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -39,9 +40,8 @@ import java.nio.ByteBuffer;
 /**
  * Defines basic data and operations needed to build and parse packets for the
  * ARP protocol.
- *
- * @hide
  */
+@Hide
 public class ArpPacket {
     private static final String TAG = "ArpPacket";
 

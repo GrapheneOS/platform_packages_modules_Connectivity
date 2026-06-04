@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,8 +40,8 @@ import java.util.StringJoiner;
  * A class representing a configuration for multicast routing.
  *
  * Internal usage to Connectivity
- * @hide
  */
+@Hide
 // @SystemApi(client = MODULE_LIBRARIES)
 public final class MulticastRoutingConfig implements Parcelable {
     private static final String TAG = MulticastRoutingConfig.class.getSimpleName();
@@ -58,7 +59,7 @@ public final class MulticastRoutingConfig implements Parcelable {
      */
     public static final int FORWARD_WITH_MIN_SCOPE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "FORWARD_" }, value = {
             FORWARD_NONE,
@@ -72,7 +73,7 @@ public final class MulticastRoutingConfig implements Parcelable {
      */
     public static final int MULTICAST_SCOPE_NONE = -1;
 
-    /** @hide */
+    @Hide
     public static final MulticastRoutingConfig CONFIG_FORWARD_NONE =
             new MulticastRoutingConfig(FORWARD_NONE, MULTICAST_SCOPE_NONE, null);
 

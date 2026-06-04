@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -26,9 +27,8 @@ import android.text.TextUtils;
 
 /**
  * Collection of connectivity settings utilities.
- *
- * @hide
  */
+@Hide
 public class ConnectivitySettingsUtils {
     public static final String TAG = ConnectivitySettingsUtils.class.getSimpleName();
     public static final int PRIVATE_DNS_MODE_OFF = 1;

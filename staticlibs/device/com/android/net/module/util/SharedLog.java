@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.text.TextUtils;
@@ -34,9 +35,8 @@ import java.util.StringJoiner;
  * Class to centralize logging functionality for tethering.
  *
  * All access to class methods other than dump() must be on the same thread.
- *
- * @hide
  */
+@Hide
 public class SharedLog {
     private static final int DEFAULT_MAX_RECORDS = 500;
     private static final String COMPONENT_DELIMITER = ".";

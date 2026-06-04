@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,9 +29,8 @@ import java.util.Set;
 
 /**
  * An inclusive range of UIDs.
- *
- * @hide
  */
+@Hide
 public final class UidRange implements Parcelable {
     public final int start;
     public final int stop;
@@ -183,9 +183,8 @@ public final class UidRange implements Parcelable {
 
     /**
      * Compare if the given UID range sets have the same UIDs.
-     *
-     * @hide
      */
+    @Hide
     public static boolean hasSameUids(@Nullable Set<UidRange> uids1,
             @Nullable Set<UidRange> uids2) {
         if (null == uids1) return null == uids2;

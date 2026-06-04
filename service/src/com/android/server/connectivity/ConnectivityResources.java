@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -28,8 +29,8 @@ import com.android.net.module.util.DeviceConfigUtils;
 /**
  * Utility to obtain the {@link com.android.server.ConnectivityService} {@link Resources}, in the
  * ServiceConnectivityResources APK.
- * @hide
  */
+@Hide
 public class ConnectivityResources {
     @NonNull
     private final Context mContext;

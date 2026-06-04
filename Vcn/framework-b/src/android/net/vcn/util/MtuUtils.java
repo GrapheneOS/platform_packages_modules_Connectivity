@@ -36,6 +36,7 @@ import static com.android.net.module.util.NetworkStackConstants.IPV6_MIN_MTU;
 import static java.lang.Math.max;
 import static java.util.Collections.unmodifiableMap;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.ipsec.ike.ChildSaProposal;
 import android.util.ArrayMap;
@@ -45,7 +46,7 @@ import android.util.Slog;
 import java.util.List;
 import java.util.Map;
 
-/** @hide */
+@Hide
 public class MtuUtils {
     private static final String TAG = MtuUtils.class.getSimpleName();
     /**

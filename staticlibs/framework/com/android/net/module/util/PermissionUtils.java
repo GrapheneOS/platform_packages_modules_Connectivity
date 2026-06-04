@@ -24,6 +24,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,8 +41,8 @@ import java.util.List;
 
 /**
  * Collection of permission utilities.
- * @hide
  */
+@Hide
 public final class PermissionUtils {
     /**
      * Return true if the context has one of given permission.

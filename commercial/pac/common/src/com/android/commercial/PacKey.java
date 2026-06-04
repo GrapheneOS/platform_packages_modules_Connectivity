@@ -16,6 +16,7 @@
 
 package com.android.commercial;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.Uri;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Optional;
  * uniquely identified by - the URL from which it is downloaded. - and the network for which this
  * PAC script is intended to be used. If not specified, the script is intended on the default
  * network.
- *
- * @hide
  */
+@Hide
 public final class PacKey implements Parcelable {
     public final Uri pacUrl;
     public final Optional<Integer> networkId;

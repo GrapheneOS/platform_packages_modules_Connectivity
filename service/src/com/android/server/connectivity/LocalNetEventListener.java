@@ -23,6 +23,7 @@ import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_C
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_LOCAL_NETWORK_ACCESS;
 
 import android.annotation.ChecksSdkIntAtLeast;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresApi;
 import android.app.AppOpsManager;
@@ -43,9 +44,8 @@ import java.io.FileDescriptor;
  * LocalNetEventListener reports metrics on local net access. It uses a MessageQueue to listen
  * for events in the ebpf local net note op ring buffer and then calls into native code to consume
  * the ring buffer.
- *
- * @hide
  */
+@Hide
 public class LocalNetEventListener {
     private static final String TAG = LocalNetEventListener.class.getSimpleName();
     // See {@link android.app.AppOpsManager#OPSTR_ACCESS_LOCAL_NETWORK}

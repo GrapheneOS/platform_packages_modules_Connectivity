@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.util.Log;
@@ -28,8 +29,8 @@ import java.net.UnknownHostException;
 
 /**
  * Collection of utilities to interact with {@link InetAddress}
- * @hide
  */
+@Hide
 public class InetAddressUtils {
 
     private static final String TAG = InetAddressUtils.class.getSimpleName();
@@ -39,8 +40,8 @@ public class InetAddressUtils {
     /**
      * Writes an InetAddress to a parcel. The address may be null. This is likely faster than
      * calling writeSerializable.
-     * @hide
      */
+    @Hide
     public static void parcelInetAddress(Parcel parcel, InetAddress address, int flags) {
         byte[] addressArray = (address != null) ? address.getAddress() : null;
         parcel.writeByteArray(addressArray);
@@ -56,8 +57,8 @@ public class InetAddressUtils {
     /**
      * Reads an InetAddress from a parcel. Returns null if the address that was written was null
      * or if the data is invalid.
-     * @hide
      */
+    @Hide
     public static InetAddress unparcelInetAddress(Parcel in) {
         byte[] addressArray = in.createByteArray();
         if (addressArray == null) {

@@ -32,6 +32,7 @@ import static com.android.net.module.util.DnsUtils.equalsIgnoreDnsCase;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,13 +93,17 @@ public final class DnsResolver {
     @FlaggedApi(com.android.tethering.flags.Flags.FLAG_ENCRYPTED_CLIENT_HELLO_DNS)
     public static final int TYPE_HTTPS = 65;
     // TODO: add below constants as part of QueryType and the public API
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PTR = 12;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_TXT = 16;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_SRV = 33;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_ANY = 255;
 
     @IntDef(prefix = { "FLAG_" }, value = {
@@ -722,9 +727,8 @@ public final class DnsResolver {
 
     /**
      * Class to retrieve DNS response
-     *
-     * @hide
      */
+    @Hide
     public static final class DnsResponse {
         public final @NonNull byte[] answerbuf;
         public final int rcode;

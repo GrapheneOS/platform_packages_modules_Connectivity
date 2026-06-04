@@ -17,6 +17,7 @@
 package android.net.dns;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.DnsResolver;
@@ -61,9 +62,8 @@ public class HttpsEndpoint {
      *
      * <p>Note if the caller doesn't have {@code INTERNET} permission, the list of IP addresses will
      * not be sorted properly according to RFC 6724.
-     *
-     * @hide
      */
+    @Hide
     public HttpsEndpoint(@NonNull Network network, @NonNull List<HttpsRecord> httpsRecords,
             @NonNull List<InetAddress> ipAddresses) {
         mHttpsRecords = httpsRecords;

@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,9 +43,8 @@ public final class DataElement implements Parcelable {
      * We only keep those data element types used for encoding and decoding from the specs.
      * Please read the nearby specs for learning more about each data type and use it as the only
      * source.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
             DataType.SALT,
             DataType.PRIVATE_IDENTITY,
@@ -93,8 +93,8 @@ public final class DataElement implements Parcelable {
 
     /**
      * @return {@code true} if this is identity type.
-     * @hide
      */
+    @Hide
     public boolean isIdentityDataType() {
         return mKey == DataType.PRIVATE_IDENTITY
                 || mKey == DataType.TRUSTED_IDENTITY
@@ -104,8 +104,8 @@ public final class DataElement implements Parcelable {
 
     /**
      * @return {@code true} if this is test data element type.
-     * @hide
      */
+    @Hide
     public static boolean isTestDeType(int type) {
         return type >= DataType.TEST_DE_BEGIN && type <= DataType.TEST_DE_END;
     }

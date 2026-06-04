@@ -16,6 +16,7 @@
 
 package com.android.server.nearby.managers;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.nearby.ScanFilter;
 import android.nearby.ScanRequest;
@@ -92,9 +93,8 @@ public class MergedDiscoveryRequest {
 
     /**
      * The medium where the broadcast request should be sent.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({Medium.BLE})
     public @interface Medium {
         int BLE = 1;

@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,7 +58,8 @@ import java.util.Objects;
  * (IPv4 or IPv6).
  */
 public final class RouteInfo implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(value = {
             RTN_UNICAST,
             RTN_UNREACHABLE,
@@ -237,18 +239,15 @@ public final class RouteInfo implements Parcelable {
      * @param destination the destination address and prefix in an {@link IpPrefix}
      * @param gateway the {@link InetAddress} to route packets through
      * @param iface the interface name to send packets on
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public RouteInfo(@Nullable IpPrefix destination, @Nullable InetAddress gateway,
             @Nullable String iface) {
         this(destination, gateway, iface, RTN_UNICAST);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public RouteInfo(@Nullable LinkAddress destination, @Nullable InetAddress gateway,
             @Nullable String iface) {
@@ -269,18 +268,17 @@ public final class RouteInfo implements Parcelable {
      *
      * @param destination the destination address and prefix in an {@link IpPrefix}
      * @param gateway the {@link InetAddress} to route packets through
-     *
-     * @hide
      */
+    @Hide
     public RouteInfo(@Nullable IpPrefix destination, @Nullable InetAddress gateway) {
         this(destination, gateway, null);
     }
 
     /**
-     * @hide
      *
      * TODO: Remove this.
      */
+    @Hide
     @UnsupportedAppUsage
     public RouteInfo(@Nullable LinkAddress destination, @Nullable InetAddress gateway) {
         this(destination, gateway, null);
@@ -290,9 +288,8 @@ public final class RouteInfo implements Parcelable {
      * Constructs a default {@code RouteInfo} object.
      *
      * @param gateway the {@link InetAddress} to route packets through
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public RouteInfo(@NonNull InetAddress gateway) {
         this((IpPrefix) null, gateway, null);
@@ -303,37 +300,28 @@ public final class RouteInfo implements Parcelable {
      *
      * @param destination the {@link IpPrefix} describing the address and prefix
      *                    length of the subnet.
-     *
-     * @hide
      */
+    @Hide
     public RouteInfo(@NonNull IpPrefix destination) {
         this(destination, null, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public RouteInfo(@NonNull LinkAddress destination) {
         this(destination, null, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public RouteInfo(@NonNull IpPrefix destination, @RouteType int type) {
         this(destination, null, null, type);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static RouteInfo makeHostRoute(@NonNull InetAddress host, @Nullable String iface) {
         return makeHostRoute(host, null, iface);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static RouteInfo makeHostRoute(@Nullable InetAddress host, @Nullable InetAddress gateway,
             @Nullable String iface) {
         if (host == null) return null;
@@ -365,8 +353,8 @@ public final class RouteInfo implements Parcelable {
 
     /**
      * TODO: Convert callers to use IpPrefix and then remove.
-     * @hide
      */
+    @Hide
     @NonNull
     public LinkAddress getDestinationLinkAddress() {
         return new LinkAddress(mDestination.getAddress(), mDestination.getPrefixLength());
@@ -426,40 +414,40 @@ public final class RouteInfo implements Parcelable {
      * Indicates if this route is an unreachable default route.
      *
      * @return {@code true} if it's an unreachable route with prefix length of 0.
-     * @hide
      */
+    @Hide
     private boolean isUnreachableDefaultRoute() {
         return mType == RTN_UNREACHABLE && mDestination.getPrefixLength() == 0;
     }
 
     /**
      * Indicates if this route is an IPv4 default route.
-     * @hide
      */
+    @Hide
     public boolean isIPv4Default() {
         return isDefaultRoute() && mDestination.getAddress() instanceof Inet4Address;
     }
 
     /**
      * Indicates if this route is an IPv4 unreachable default route.
-     * @hide
      */
+    @Hide
     public boolean isIPv4UnreachableDefault() {
         return isUnreachableDefaultRoute() && mDestination.getAddress() instanceof Inet4Address;
     }
 
     /**
      * Indicates if this route is an IPv6 default route.
-     * @hide
      */
+    @Hide
     public boolean isIPv6Default() {
         return isDefaultRoute() && mDestination.getAddress() instanceof Inet6Address;
     }
 
     /**
      * Indicates if this route is an IPv6 unreachable default route.
-     * @hide
      */
+    @Hide
     public boolean isIPv6UnreachableDefault() {
         return isUnreachableDefaultRoute() && mDestination.getAddress() instanceof Inet6Address;
     }
@@ -469,8 +457,8 @@ public final class RouteInfo implements Parcelable {
      *
      * @return {@code true} if the destination has a prefix length of 32 or 128 for IPv4 or IPv6,
      * respectively.
-     * @hide
      */
+    @Hide
     public boolean isHostRoute() {
         return mIsHost;
     }
@@ -502,9 +490,8 @@ public final class RouteInfo implements Parcelable {
      * @param routes a Collection of RouteInfos to chose from
      * @param dest the InetAddress your trying to get to
      * @return the RouteInfo from the Collection that best fits the given address
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Nullable
     public static RouteInfo selectBestRoute(Collection<RouteInfo> routes, InetAddress dest) {
@@ -557,9 +544,8 @@ public final class RouteInfo implements Parcelable {
      * {@code RouteInfo} objects with different interfaces are treated as different routes because
      * *usually* on Android different interfaces use different routing tables, and moving a route
      * to a new routing table never constitutes an update, but is always a remove and an add.
-     *
-     * @hide
      */
+    @Hide
     public static class RouteKey {
         @NonNull private final IpPrefix mDestination;
         @Nullable private final InetAddress mGateway;
@@ -596,9 +582,8 @@ public final class RouteInfo implements Parcelable {
     /**
      * Get {@code RouteKey} of this {@code RouteInfo}.
      * @return a {@code RouteKey} object.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public RouteKey getRouteKey() {
         return new RouteKey(mDestination, mGateway, mInterface);

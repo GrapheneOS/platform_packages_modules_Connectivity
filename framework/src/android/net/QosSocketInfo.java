@@ -19,6 +19,7 @@ package android.net;
 import static android.system.OsConstants.SOCK_DGRAM;
 import static android.system.OsConstants.SOCK_STREAM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -71,8 +72,8 @@ public final class QosSocketInfo implements Parcelable {
      * The parcel file descriptor wrapped around the socket's file descriptor.
      *
      * @return the parcel file descriptor of the socket
-     * @hide
      */
+    @Hide
     @NonNull
     public ParcelFileDescriptor getParcelFileDescriptor() {
         return mParcelFileDescriptor;
@@ -106,8 +107,8 @@ public final class QosSocketInfo implements Parcelable {
      * The socket type of the socket passed in when this QosSocketInfo object was constructed.
      *
      * @return the socket type of the socket.
-     * @hide
      */
+    @Hide
     public int getSocketType()  {
         return mSocketType;
     }
@@ -204,8 +205,8 @@ public final class QosSocketInfo implements Parcelable {
 
     /**
      * Used when sending QosSocketInfo to telephony, which does not need access to the socket FD.
-     * @hide
      */
+    @Hide
     public void writeToParcelWithoutFd(@NonNull final Parcel dest, final int flags) {
         writeToParcelInternal(dest, flags, /*includeFd=*/ false);
     }

@@ -19,6 +19,7 @@ package android.net.nsd;
 import static android.permission.flags.Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,9 +47,8 @@ public final class DiscoveryRequest implements Parcelable {
 
     /**
      * Flags for {@link DiscoveryRequest#getFlags()}.
-     *
-     * @hide
      */
+    @Hide
     @LongDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_NO_PICKER,
             FLAG_SHOW_PICKER,
@@ -207,9 +207,8 @@ public final class DiscoveryRequest implements Parcelable {
 
     /**
      * Returns the service discovery protocol.
-     *
-     * @hide
      */
+    @Hide
     public int getProtocolType() {
         return mProtocolType;
     }
@@ -407,7 +406,7 @@ public final class DiscoveryRequest implements Parcelable {
             this(NsdManager.PROTOCOL_DNS_SD, serviceType);
         }
 
-        /** @hide */
+        @Hide
         public Builder(int protocolType, @NonNull String serviceType) {
             NsdManager.checkProtocol(protocolType);
             mProtocolType = protocolType;
@@ -424,9 +423,8 @@ public final class DiscoveryRequest implements Parcelable {
          *
          * @throws IllegalArgumentException if {@code serviceType} is {@code null} or an empty
          * string
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setServiceType(@NonNull String serviceType) {
             if (TextUtils.isEmpty(serviceType)) {

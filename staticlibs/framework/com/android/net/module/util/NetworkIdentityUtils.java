@@ -16,13 +16,14 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
 /**
  * Utilities to examine {@link android.net.NetworkIdentity}.
- * @hide
  */
+@Hide
 public class NetworkIdentityUtils {
     /**
      * Scrub given IMSI on production builds.

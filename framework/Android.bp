@@ -375,6 +375,7 @@ java_library {
     sdk_version: "module_current",
     libs: [
         "androidx.annotation_annotation",
+        "framework-annotations-lib",
         "framework-connectivity-pre-jarjar",
     ],
     jarjar_rules: ":framework-connectivity-jarjar-rules",

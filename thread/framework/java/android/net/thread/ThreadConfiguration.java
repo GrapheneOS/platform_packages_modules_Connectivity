@@ -16,6 +16,7 @@
 package android.net.thread;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -68,9 +69,8 @@ public final class ThreadConfiguration implements Parcelable {
      *
      * <p>Note it costs significantly more power to operate as a Border Router, so this is typically
      * only enabled for wired Android devices (e.g. TV or display).
-     *
-     * @hide
      */
+    @Hide
     public boolean isBorderRouterEnabled() {
         return mBorderRouterEnabled;
     }
@@ -82,9 +82,8 @@ public final class ThreadConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if DHCPv6 Prefix Delegation is enabled.
-     *
-     * @hide
      */
+    @Hide
     public boolean isDhcpv6PdEnabled() {
         return mDhcpv6PdEnabled;
     }
@@ -189,8 +188,8 @@ public final class ThreadConfiguration implements Parcelable {
          * <p>Defaults to {@code true} if this method is not called.
          *
          * @see ThreadConfiguration#isBorderRouterEnabled
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setBorderRouterEnabled(boolean enabled) {
             this.mBorderRouterEnabled = enabled;
@@ -216,9 +215,8 @@ public final class ThreadConfiguration implements Parcelable {
          *
          * <p>Enabling this feature will allow Thread devices to connect to the internet/cloud over
          * IPv6.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setDhcpv6PdEnabled(boolean enabled) {
             this.mDhcpv6PdEnabled = enabled;

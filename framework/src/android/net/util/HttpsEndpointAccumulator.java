@@ -29,6 +29,7 @@ import static com.android.net.module.util.DnsPacket.TYPE_CNAME;
 import static com.android.net.module.util.DnsPacket.TYPE_SOA;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.DnsResolver;
@@ -67,9 +68,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Accumulates the results of concurrent A/AAAA/HTTPS DNS queries.
- *
- * @hide
  */
+@Hide
 public class HttpsEndpointAccumulator implements DnsResolver.Callback<byte[]> {
 
     // As specified in RFC 9460 section 5.1, clients should wait 50 ms before starting optimistic

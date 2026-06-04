@@ -19,6 +19,7 @@ package com.android.networkstack.tethering;
 import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 import static android.net.NetworkCapabilities.TRANSPORT_TEST;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.LinkProperties;
@@ -31,9 +32,7 @@ import com.android.networkstack.tethering.util.InterfaceSet;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
-/**
- * @hide
- */
+@Hide
 public final class TetheringInterfaceUtils {
     private static final InetAddress IN6ADDR_ANY = getByAddress(
             new byte[] {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});

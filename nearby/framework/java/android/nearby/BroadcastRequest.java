@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -39,7 +40,7 @@ public abstract class BroadcastRequest {
     /** Broadcast type for advertising using nearby presence protocol. */
     public static final int BROADCAST_TYPE_NEARBY_PRESENCE = 3;
 
-    /** @hide **/
+    @Hide
     // Currently, only Nearby Presence broadcast is supported, in the future
     // broadcasting using other nearby specifications will be added.
     @Retention(RetentionPolicy.SOURCE)
@@ -69,7 +70,7 @@ public abstract class BroadcastRequest {
      */
     public static final int PRESENCE_VERSION_V1 = 1;
 
-    /** @hide **/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({PRESENCE_VERSION_UNKNOWN, PRESENCE_VERSION_V0, PRESENCE_VERSION_V1})
     public @interface BroadcastVersion {
@@ -82,18 +83,16 @@ public abstract class BroadcastRequest {
 
     /**
      * The medium where the broadcast request should be sent.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({MEDIUM_BLE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Medium {}
 
     /**
      * Creates a {@link BroadcastRequest} from parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static BroadcastRequest createFromParcel(Parcel in) {
         int type = in.readInt();
@@ -161,9 +160,8 @@ public abstract class BroadcastRequest {
 
     /**
      * Writes the BroadcastRequest to the parcel.
-     *
-     * @hide
      */
+    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
         dest.writeInt(mVersion);

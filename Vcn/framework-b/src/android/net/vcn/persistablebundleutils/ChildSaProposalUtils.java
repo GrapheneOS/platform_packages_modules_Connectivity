@@ -18,6 +18,7 @@ package android.net.vcn.persistablebundleutils;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.ipsec.ike.ChildSaProposal;
 import android.net.vcn.util.PersistableBundleUtils;
@@ -30,9 +31,8 @@ import java.util.Objects;
 
 /**
  * Provides utility methods to convert ChildSaProposal to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PRIVATE)
 public final class ChildSaProposalUtils extends SaProposalUtilsBase {
     /** Serializes a ChildSaProposal to a PersistableBundle. */

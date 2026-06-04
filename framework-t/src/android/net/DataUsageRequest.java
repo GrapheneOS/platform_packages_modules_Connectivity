@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.net.NetworkTemplate;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
  * {@link android.app.usage.NetworkStatsManager#registerDataUsageCallback}.
  * If no {@code uid}s are set, callbacks are restricted to device-owners,
  * carrier-privileged apps, or system apps.
- *
- * @hide
  */
+@Hide
 public final class DataUsageRequest implements Parcelable {
 
     public static final String PARCELABLE_KEY = "DataUsageRequest";

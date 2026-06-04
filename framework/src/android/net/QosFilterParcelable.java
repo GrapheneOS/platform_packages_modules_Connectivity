@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -33,9 +34,8 @@ import java.util.Objects;
  * registered.
  * <p/>
  * This is not meant to be used in other contexts.
- *
- * @hide
  */
+@Hide
 public final class QosFilterParcelable implements Parcelable {
 
     private static final String LOG_TAG = QosFilterParcelable.class.getSimpleName();

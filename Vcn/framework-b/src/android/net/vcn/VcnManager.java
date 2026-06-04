@@ -17,6 +17,7 @@ package android.net.vcn;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,7 +83,8 @@ public class VcnManager {
     @NonNull private static final String TAG = VcnManager.class.getSimpleName();
 
     // TODO: b/366598445: Expose and use Context.VCN_MANAGEMENT_SERVICE
-    /** @hide */
+
+    @Hide
     public static final String VCN_MANAGEMENT_SERVICE_STRING = "vcn_management";
 
     private static final String CC_KEY_PREFIX = "android.net.vcn.";
@@ -94,9 +96,8 @@ public class VcnManager {
      * than, or equal to this threshold.
      *
      * <p>Defaults to -70, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_WIFI_ENTRY_RSSI_INT =
             CC_KEY_PREFIX + "key_network_selection_wifi_entry_rssi_int";
@@ -108,9 +109,8 @@ public class VcnManager {
      * the VCN will attempt to migrate away from the Carrier WiFi network.
      *
      * <p>Defaults to -74, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_WIFI_EXIT_RSSI_INT =
             CC_KEY_PREFIX + "key_network_selection_wifi_exit_rssi_int";
@@ -119,9 +119,8 @@ public class VcnManager {
      * Key for the interval to poll IpSecTransformState for packet loss monitoring
      *
      * <p>Defaults to 10, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_POLL_INTERVAL_SEC_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_poll_interval_sec_int";
@@ -137,9 +136,8 @@ public class VcnManager {
      * monitor and log the loss rates for informational purposes.
      *
      * <p>Defaults to 12, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_PERCENT_THD_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_percent_thd_int";
@@ -154,9 +152,8 @@ public class VcnManager {
      * <p>The default value is -1. It means there's no maximum limit enforced, prioritizing
      * detection of lossy networks. To reduce false positives, consider setting an appropriate
      * maximum threshold.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_MAX_SEQ_INC_PER_SEC_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_max_seq_inc_per_sec_int";
@@ -168,9 +165,8 @@ public class VcnManager {
      * <p>This is to ensure that enough packets are received to make the calculation reliable.
      *
      * <p>Defaults to 100, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_MIN_SEQ_INC_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_min_seq_inc_int";
@@ -182,9 +178,8 @@ public class VcnManager {
      * <p>This is to avoid using stale data.
      *
      * <p>Defaults to 20, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_MAX_TIME_DIFF_SEC_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_max_time_diff_sec_int";
@@ -198,9 +193,8 @@ public class VcnManager {
      * or hitting a timeout
      *
      * <p>Defaults to 2 seconds, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_POLL_INTERVAL_SEC_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_rapid_poll_interval_sec_int";
@@ -209,9 +203,8 @@ public class VcnManager {
      * Key for the timer to exit the rapid packet loss detection mode.
      *
      * <p>Defaults to 30 seconds, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_DURATION_SEC_INT =
             CC_KEY_PREFIX + "key_network_selection_ipsec_loss_detect_rapid_duration_sec_int";
@@ -223,9 +216,8 @@ public class VcnManager {
      *
      * <p>NOTE: Updating the penalty timeouts resets the backoff sequence. The next failure will
      * trigger the first timeout from the new list.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY =
             CC_KEY_PREFIX + "key_network_selection_penalty_timeout_min_int_array";
@@ -236,9 +228,8 @@ public class VcnManager {
      * Key for transports that need to be marked as restricted by the VCN
      *
      * <p>Defaults to [TRANSPORT_WIFI] if the config does not exist
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_RESTRICTED_TRANSPORTS_INT_ARRAY =
             CC_KEY_PREFIX + "key_restricted_transports_int_array";
 
@@ -249,9 +240,8 @@ public class VcnManager {
      * enter {@link ConnectedState}.
      *
      * <p>Defaults to 30, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_SAFE_MODE_TIMEOUT_SEC_INT =
             CC_KEY_PREFIX + "key_safe_mode_timeout_sec_int";
@@ -263,18 +253,16 @@ public class VcnManager {
      * aggregated over the various tunnels.
      *
      * <p>Defaults to 1, unless overridden by carrier config
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String KEY_TUNNEL_AGGREGATION_SA_COUNT_MAX_INT =
             CC_KEY_PREFIX + "key_tunnel_aggregation_sa_count_max_int";
 
     /**
      * List of Carrier Config options to extract from Carrier Config bundles.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final String[] VCN_RELATED_CARRIER_CONFIG_KEYS =
             new String[] {
@@ -305,9 +293,8 @@ public class VcnManager {
      *
      * @param ctx the application context for this manager
      * @param service the VcnManagementService binder backing this manager
-     *
-     * @hide
      */
+    @Hide
     public VcnManager(@NonNull Context ctx, @NonNull IVcnManagementService service) {
         mContext = requireNonNull(ctx, "missing context");
         mService = requireNonNull(service, "missing service");
@@ -315,9 +302,8 @@ public class VcnManager {
 
     /**
      * Get all currently registered VcnNetworkPolicyChangeListeners for testing purposes.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     @NonNull
     public static Map<VcnNetworkPolicyChangeListener, VcnUnderlyingNetworkPolicyListenerBinder>
@@ -406,12 +392,12 @@ public class VcnManager {
 
     // TODO(b/180537630): remove all VcnUnderlyingNetworkPolicyListener refs once Telephony is using
     // the new VcnNetworkPolicyChangeListener API
+
     /**
      * VcnUnderlyingNetworkPolicyListener is the interface through which internal system components
      * can register to receive updates for VCN-underlying Network policies from the System Server.
-     *
-     * @hide
      */
+    @Hide
     public interface VcnUnderlyingNetworkPolicyListener extends VcnNetworkPolicyChangeListener {}
 
     /**
@@ -423,8 +409,8 @@ public class VcnManager {
      * @throws SecurityException if the caller does not have the required permission
      * @throws IllegalStateException if the specified VcnUnderlyingNetworkPolicyListener is already
      *     registered
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
     public void addVcnUnderlyingNetworkPolicyListener(
             @NonNull Executor executor, @NonNull VcnUnderlyingNetworkPolicyListener listener) {
@@ -437,8 +423,8 @@ public class VcnManager {
      * <p>If the specified listener is not currently registered, this is a no-op.
      *
      * @param listener the VcnUnderlyingNetworkPolicyListener that will be removed
-     * @hide
      */
+    @Hide
     public void removeVcnUnderlyingNetworkPolicyListener(
             @NonNull VcnUnderlyingNetworkPolicyListener listener) {
         removeVcnNetworkPolicyChangeListener(listener);
@@ -458,8 +444,8 @@ public class VcnManager {
      *     this Network.
      * @throws SecurityException if the caller does not have permission NETWORK_FACTORY
      * @return the VcnUnderlyingNetworkPolicy to be used for this Network.
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY)
     public VcnUnderlyingNetworkPolicy getUnderlyingNetworkPolicy(
@@ -589,7 +575,7 @@ public class VcnManager {
                 policy.isTeardownRequested(), policy.getMergedNetworkCapabilities());
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         VCN_STATUS_CODE_NOT_CONFIGURED,
@@ -631,7 +617,7 @@ public class VcnManager {
      */
     public static final int VCN_STATUS_CODE_SAFE_MODE = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         VCN_ERROR_CODE_INTERNAL_ERROR,
@@ -776,9 +762,8 @@ public class VcnManager {
     /**
      * Binder wrapper for added VcnNetworkPolicyChangeListeners to receive signals from System
      * Server.
-     *
-     * @hide
      */
+    @Hide
     private static class VcnUnderlyingNetworkPolicyListenerBinder
             extends IVcnUnderlyingNetworkPolicyListener.Stub {
         @NonNull private final Executor mExecutor;
@@ -799,9 +784,8 @@ public class VcnManager {
 
     /**
      * Binder wrapper for VcnStatusCallbacks to receive signals from VcnManagementService.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public static class VcnStatusCallbackBinder extends IVcnStatusCallback.Stub {
         @NonNull private final Executor mExecutor;

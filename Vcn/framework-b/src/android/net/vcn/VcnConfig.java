@@ -23,6 +23,7 @@ import static android.net.vcn.util.PersistableBundleUtils.INTEGER_SERIALIZER;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,7 +61,7 @@ import java.util.Set;
 public final class VcnConfig implements Parcelable {
     @NonNull private static final String TAG = VcnConfig.class.getSimpleName();
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"TRANSPORT_"},
@@ -109,9 +110,8 @@ public final class VcnConfig implements Parcelable {
 
     /**
      * Deserializes a VcnConfig from a PersistableBundle.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public VcnConfig(@NonNull PersistableBundle in) {
         mPackageName = in.getString(PACKAGE_NAME_KEY);
@@ -167,9 +167,8 @@ public final class VcnConfig implements Parcelable {
 
     /**
      * Retrieve the package name of the provisioning app.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getProvisioningPackageName() {
         return mPackageName;
@@ -193,18 +192,16 @@ public final class VcnConfig implements Parcelable {
 
     /**
      * Returns whether or not this VcnConfig is restricted to test networks.
-     *
-     * @hide
      */
+    @Hide
     public boolean isTestModeProfile() {
         return mIsTestModeProfile;
     }
 
     /**
      * Serializes this object to a PersistableBundle.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public PersistableBundle toPersistableBundle() {
         final PersistableBundle result = new PersistableBundle();
@@ -360,8 +357,8 @@ public final class VcnConfig implements Parcelable {
          * is enabled will require the MANAGE_TEST_NETWORKS permission.
          *
          * @return this {@link Builder} instance, for chaining
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setIsTestModeProfile() {
             mIsTestModeProfile = true;

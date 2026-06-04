@@ -39,6 +39,7 @@ import static android.text.format.DateUtils.WEEK_IN_MILLIS;
 
 import static com.android.net.module.util.NetworkStatsUtils.multiplySafeByRational;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -124,8 +125,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
      * @param bucketDurationMillis duration of the buckets in this object, in milliseconds.
      * @param useFastDataInput true if using {@link FastDataInput} is preferred. Otherwise, false.
      * @param storeTransportTypes true if storing transport types is supported. Otherwise, false.
-     * @hide
      */
+    @Hide
     public NetworkStatsCollection(long bucketDurationMillis, boolean useFastDataInput,
             boolean storeTransportTypes) {
         mBucketDurationMillis = bucketDurationMillis;
@@ -134,12 +135,12 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         reset();
     }
 
-    /** @hide */
+    @Hide
     public void clear() {
         reset();
     }
 
-    /** @hide */
+    @Hide
     public void reset() {
         mStats.clear();
         mStartMillis = Long.MAX_VALUE;
@@ -148,7 +149,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         mDirty = false;
     }
 
-    /** @hide */
+    @Hide
     public long getStartMillis() {
         return mStartMillis;
     }
@@ -156,8 +157,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
     /**
      * Return first atomic bucket in this collection, which is more conservative
      * than {@link #mStartMillis}.
-     * @hide
      */
+    @Hide
     public long getFirstAtomicBucketMillis() {
         if (mStartMillis == Long.MAX_VALUE) {
             return Long.MAX_VALUE;
@@ -166,32 +167,32 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         }
     }
 
-    /** @hide */
+    @Hide
     public long getEndMillis() {
         return mEndMillis;
     }
 
-    /** @hide */
+    @Hide
     public long getTotalBytes() {
         return mTotalBytes;
     }
 
-    /** @hide */
+    @Hide
     public boolean isDirty() {
         return mDirty;
     }
 
-    /** @hide */
+    @Hide
     public void clearDirty() {
         mDirty = false;
     }
 
-    /** @hide */
+    @Hide
     public boolean isEmpty() {
         return mStartMillis == Long.MAX_VALUE && mEndMillis == Long.MIN_VALUE;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public long roundUp(long time) {
         if (time == Long.MIN_VALUE || time == Long.MAX_VALUE
@@ -207,7 +208,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public long roundDown(long time) {
         if (time == Long.MIN_VALUE || time == Long.MAX_VALUE
@@ -222,12 +223,12 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         }
     }
 
-    /** @hide */
+    @Hide
     public int[] getRelevantUids(@NetworkStatsAccess.Level int accessLevel) {
         return getRelevantUids(accessLevel, Binder.getCallingUid());
     }
 
-    /** @hide */
+    @Hide
     public int[] getRelevantUids(@NetworkStatsAccess.Level int accessLevel,
                 final int callerUid) {
         final ArrayList<Integer> uids = new ArrayList<>();
@@ -248,8 +249,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
     /**
      * Combine all {@link NetworkStatsHistory} in this collection which match
      * the requested parameters.
-     * @hide
      */
+    @Hide
     public NetworkStatsHistory getHistory(NetworkTemplate template, SubscriptionPlan augmentPlan,
             int uid, int set, int tag, int fields, long start, long end,
             @NetworkStatsAccess.Level int accessLevel, int callerUid) {
@@ -375,8 +376,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
      * @param end - end of the range, timestamp in milliseconds since the epoch.
      * @param accessLevel - caller access level.
      * @param callerUid - caller UID.
-     * @hide
      */
+    @Hide
     public NetworkStats getSummary(NetworkTemplate template, long start, long end,
             @NetworkStatsAccess.Level int accessLevel, int callerUid) {
         final long now = System.currentTimeMillis();
@@ -422,8 +423,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
 
     /**
      * Record given {@link android.net.NetworkStats.Entry} into this collection.
-     * @hide
      */
+    @Hide
     public void recordData(NetworkIdentitySet ident, int uid, int set, int tag, long start,
             long end, NetworkStats.Entry entry) {
         final NetworkStatsHistory history = findOrCreateHistory(ident, uid, set, tag);
@@ -433,9 +434,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
 
     /**
      * Record given {@link NetworkStatsHistory} into this collection.
-     *
-     * @hide
      */
+    @Hide
     public void recordHistory(@NonNull Key key, @NonNull NetworkStatsHistory history) {
         Objects.requireNonNull(key);
         Objects.requireNonNull(history);
@@ -453,9 +453,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
     /**
      * Record all {@link NetworkStatsHistory} contained in the given collection
      * into this collection.
-     *
-     * @hide
      */
+    @Hide
     public void recordCollection(@NonNull NetworkStatsCollection another) {
         Objects.requireNonNull(another);
         for (int i = 0; i < another.mStats.size(); i++) {
@@ -486,7 +485,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void read(InputStream in) throws IOException {
         if (mUseFastDataInput) {
@@ -530,7 +529,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void write(OutputStream out) throws IOException {
         write((DataOutput) new DataOutputStream(out));
@@ -573,8 +572,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
      * See {@code NetworkStatsService#maybeUpgradeLegacyStatsLocked}.
      *
      * @deprecated
-     * @hide
      */
+    @Hide
     @Deprecated
     public void readLegacyNetwork(File file) throws IOException {
         final AtomicFile inputFile = new AtomicFile(file);
@@ -619,8 +618,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
      * See {@code NetworkStatsService#maybeUpgradeLegacyStatsLocked}.
      *
      * @deprecated
-     * @hide
      */
+    @Hide
     @Deprecated
     public void readLegacyUid(File file, boolean onlyTags) throws IOException {
         final AtomicFile inputFile = new AtomicFile(file);
@@ -690,8 +689,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
      * Remove any {@link NetworkStatsHistory} attributed to the requested UID,
      * moving any {@link NetworkStats#TAG_NONE} series to
      * {@link TrafficStats#UID_REMOVED}.
-     * @hide
      */
+    @Hide
     public void removeUids(int[] uids) {
         final ArrayList<Key> knownKeys = new ArrayList<>();
         knownKeys.addAll(mStats.keySet());
@@ -714,8 +713,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
 
     /**
      * Remove histories which contains or is before the cutoff timestamp.
-     * @hide
      */
+    @Hide
     public void removeHistoryBefore(long cutoffMillis) {
         final ArrayList<Key> knownKeys = new ArrayList<>();
         knownKeys.addAll(mStats.keySet());
@@ -751,7 +750,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         return keys;
     }
 
-    /** @hide */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         for (Key key : getSortedKeys()) {
             pw.print("ident="); pw.print(key.ident.toString());
@@ -766,7 +765,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         }
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long tag) {
         final long start = proto.start(tag);
 
@@ -790,7 +789,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
         proto.end(start);
     }
 
-    /** @hide */
+    @Hide
     public void dumpCheckin(PrintWriter pw, long start, long end) {
         dumpCheckin(pw, start, end, new NetworkTemplate.Builder(MATCH_MOBILE)
                 .setMeteredness(METERED_YES).build(), "cell");
@@ -979,9 +978,8 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
     /**
      * Compare two {@link NetworkStatsCollection} instances and returning a human-readable
      * string description of difference for debugging purpose.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static String compareStats(NetworkStatsCollection migrated,
                                       NetworkStatsCollection legacy, boolean allowKeyChange) {
@@ -1041,13 +1039,17 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
      * a certain record in the {@link NetworkStatsCollection} object.
      */
     public static final class Key {
-        /** @hide */
+
+        @Hide
         public final NetworkIdentitySet ident;
-        /** @hide */
+
+        @Hide
         public final int uid;
-        /** @hide */
+
+        @Hide
         public final int set;
-        /** @hide */
+
+        @Hide
         public final int tag;
 
         private final int mHashCode;
@@ -1064,7 +1066,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
             this(new NetworkIdentitySet(Objects.requireNonNull(ident)), uid, set, tag);
         }
 
-        /** @hide */
+        @Hide
         public Key(@NonNull NetworkIdentitySet ident, int uid, int set, int tag) {
             this.ident = Objects.requireNonNull(ident);
             this.uid = uid;
@@ -1088,7 +1090,7 @@ public class NetworkStatsCollection implements FileRotator.Reader, FileRotator.W
             return false;
         }
 
-        /** @hide */
+        @Hide
         public static int compare(@NonNull Key left, @NonNull Key right) {
             Objects.requireNonNull(left);
             Objects.requireNonNull(right);

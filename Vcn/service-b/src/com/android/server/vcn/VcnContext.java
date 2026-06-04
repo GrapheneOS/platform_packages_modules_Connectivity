@@ -16,6 +16,7 @@
 
 package com.android.server.vcn;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Looper;
@@ -24,9 +25,8 @@ import java.util.Objects;
 
 /**
  * A simple class to pass around context information.
- *
- * @hide
  */
+@Hide
 public class VcnContext {
     @NonNull private final Context mContext;
     @NonNull private final Looper mLooper;

@@ -22,6 +22,7 @@ import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 import static com.android.net.module.util.CollectionUtils.toIntArray;
 import static com.android.net.module.util.NetworkCapabilitiesUtils.deduceTransportTypeForLegacyNetworkType;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.NetworkIdentitySetProto;
 import android.util.proto.ProtoOutputStream;
@@ -40,9 +41,8 @@ import java.util.Set;
 /**
  * Identity of a {@code iface}, defined by the set of {@link NetworkIdentity}
  * active on that interface.
- *
- * @hide
  */
+@Hide
 public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
     private static final int VERSION_INIT = 1;
     private static final int VERSION_ADD_ROAMING = 2;
@@ -62,12 +62,12 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
         super();
     }
 
-    /** @hide */
+    @Hide
     public NetworkIdentitySet(@NonNull Set<NetworkIdentity> ident) {
         super(ident);
     }
 
-    /** @hide */
+    @Hide
     public NetworkIdentitySet(DataInput in) throws IOException {
         final int version = in.readInt();
         final int size = in.readInt();
@@ -144,8 +144,8 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
 
     /**
      * Method to serialize this object into a {@code DataOutput}.
-     * @hide
      */
+    @Hide
     public void writeToStream(DataOutput out, boolean storeTransportTypes) throws IOException {
         if (storeTransportTypes) {
             out.writeInt(VERSION_ADD_TRANSPORT_TYPES);
@@ -171,8 +171,8 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
 
     /**
      * @return whether any {@link NetworkIdentity} in this set is considered metered.
-     * @hide
      */
+    @Hide
     public boolean isAnyMemberMetered() {
         if (isEmpty()) {
             return false;
@@ -187,8 +187,8 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
 
     /**
      * @return whether any {@link NetworkIdentity} in this set is considered roaming.
-     * @hide
      */
+    @Hide
     public boolean isAnyMemberRoaming() {
         if (isEmpty()) {
             return false;
@@ -204,8 +204,8 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
     /**
      * @return whether any {@link NetworkIdentity} in this set is considered on the default
      *         network.
-     * @hide
      */
+    @Hide
     public boolean areAllMembersOnDefaultNetwork() {
         if (isEmpty()) {
             return true;
@@ -220,9 +220,8 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
 
     /**
      * Writes an optional string to a {@link DataOutput} stream.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void writeOptionalString(DataOutput out, String value) throws IOException {
         if (value != null) {
@@ -255,8 +254,8 @@ public class NetworkIdentitySet extends HashSet<NetworkIdentity> {
 
     /**
      * Method to dump this object into proto debug file.
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long tag) {
         final long start = proto.start(tag);
 

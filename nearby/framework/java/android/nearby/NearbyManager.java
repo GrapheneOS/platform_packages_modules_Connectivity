@@ -19,6 +19,7 @@ package android.nearby;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,9 +62,8 @@ public class NearbyManager {
 
     /**
      * Represents the scanning state.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
             ScanStatus.UNKNOWN,
             ScanStatus.SUCCESS,
@@ -104,9 +104,8 @@ public class NearbyManager {
 
     /**
      * Powered off finding modes.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"POWERED_OFF_FINDING_MODE"},
             value = {

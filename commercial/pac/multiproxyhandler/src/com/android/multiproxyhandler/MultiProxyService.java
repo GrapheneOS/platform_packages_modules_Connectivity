@@ -15,14 +15,13 @@
  */
 package com.android.multiproxyhandler;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class MultiProxyService extends Service {
     private static final String TAG = "MultiProxyService";
 

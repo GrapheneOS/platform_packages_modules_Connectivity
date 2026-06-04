@@ -16,10 +16,12 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
+
 /**
  * Collection of flag constants shared across modules.
- * @hide
  */
+@Hide
 public class ConnectivityCommonFlags {
 
     /**

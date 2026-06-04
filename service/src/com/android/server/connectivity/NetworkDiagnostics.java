@@ -27,6 +27,7 @@ import static com.android.net.module.util.NetworkStackConstants.IPV6_MIN_MTU;
 import static com.android.net.module.util.NetworkStackConstants.IPV6_MTU;
 import static com.android.net.module.util.NetworkStackConstants.IP_MTU;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TargetApi;
@@ -103,9 +104,8 @@ import javax.net.ssl.SSLSocketFactory;
  * The supplied timeout bounds the entire diagnostic process.  Each specific
  * check class must implement this upper bound on measurements in whichever
  * manner is most appropriate and effective.
- *
- * @hide
  */
+@Hide
 public class NetworkDiagnostics {
     private static final String TAG = "NetworkDiagnostics";
 

@@ -16,6 +16,7 @@
 
 package android.net.netstats.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -60,8 +61,8 @@ public abstract class NetworkStatsProvider {
     /**
      * Return the binder invoked by the service and redirect function calls to the overridden
      * methods.
-     * @hide
      */
+    @Hide
     @NonNull
     public INetworkStatsProvider getProviderBinder() {
         return mProviderBinder;
@@ -70,9 +71,8 @@ public abstract class NetworkStatsProvider {
     /**
      * Store the binder that was returned by the service when successfully registering. Note that
      * the provider cannot be re-registered. Hence this method can only be called once per provider.
-     *
-     * @hide
      */
+    @Hide
     public void setProviderCallbackBinder(@NonNull INetworkStatsProviderCallback binder) {
         if (mProviderCbBinder != null) {
             throw new IllegalArgumentException("provider is already registered");
@@ -83,9 +83,8 @@ public abstract class NetworkStatsProvider {
     /**
      * Get the binder that was returned by the service when successfully registering. Or null if the
      * provider was never registered.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public INetworkStatsProviderCallback getProviderCallbackBinder() {
         return mProviderCbBinder;
@@ -94,9 +93,8 @@ public abstract class NetworkStatsProvider {
     /**
      * Get the binder that was returned by the service when successfully registering. Throw an
      * {@link IllegalStateException} if the provider is not registered.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public INetworkStatsProviderCallback getProviderCallbackBinderOrThrow() {
         if (mProviderCbBinder == null) {

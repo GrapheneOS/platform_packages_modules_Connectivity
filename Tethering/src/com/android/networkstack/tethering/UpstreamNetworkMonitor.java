@@ -29,6 +29,7 @@ import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN;
 import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.ConnectivityManager.NetworkCallback;
@@ -77,9 +78,8 @@ import java.util.Set;
  * All callback methods are run on the same thread as the specified target
  * state machine.  This class does not require locking when accessed from this
  * thread.  Access from other threads is not advised.
- *
- * @hide
  */
+@Hide
 public class UpstreamNetworkMonitor {
     private static final String TAG = UpstreamNetworkMonitor.class.getSimpleName();
     private static final boolean DBG = false;

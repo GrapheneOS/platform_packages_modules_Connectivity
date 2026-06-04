@@ -26,6 +26,7 @@ import static android.net.connectivity.ConnectivityCompatChanges.RUN_NATIVE_NSD_
 import static com.android.tethering.flags.Flags.FLAG_NSD_SERVICE_PICKER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -406,8 +407,8 @@ public final class NsdManager {
 
     /**
      * A regex for the acceptable format of a type or subtype label.
-     * @hide
      */
+    @Hide
     public static final String TYPE_LABEL_REGEX = "_[a-zA-Z0-9-_]{1,61}[a-zA-Z0-9]";
 
     /**
@@ -423,8 +424,8 @@ public final class NsdManager {
      * (0x2e); so the NsdManager API does not allow everything the RFC allows. This may be revisited
      * in the future, but using arbitrary bytes makes logging and testing harder, and using other
      * characters would probably be a bad idea for interoperability for apps.
-     * @hide
      */
+    @Hide
     public static final String SUBTYPE_LABEL_REGEX = "_["
             + "\\x20-\\x2b"
             + "\\x2d"
@@ -437,8 +438,8 @@ public final class NsdManager {
      * When it matches, matcher group 1 is an optional leading subtype when using legacy dot syntax
      * (_subtype._type._tcp). Matcher group 2 is the actual type, and matcher group 3 contains
      * optional comma-separated subtypes.
-     * @hide
      */
+    @Hide
     public static final String TYPE_REGEX =
             // Optional leading subtype (_subtype._type._tcp)
             // (?: xxx) is a non-capturing parenthesis, don't capture the dot
@@ -486,98 +487,124 @@ public final class NsdManager {
      */
     public static final int NSD_STATE_ENABLED = 2;
 
-    /** @hide */
+    @Hide
     public static final int DISCOVER_SERVICES                       = 1;
-    /** @hide */
+
+    @Hide
     public static final int DISCOVER_SERVICES_STARTED               = 2;
-    /** @hide */
+
+    @Hide
     public static final int DISCOVER_SERVICES_FAILED                = 3;
-    /** @hide */
+
+    @Hide
     public static final int SERVICE_FOUND                           = 4;
-    /** @hide */
+
+    @Hide
     public static final int SERVICE_LOST                            = 5;
 
-    /** @hide */
+    @Hide
     public static final int STOP_DISCOVERY                          = 6;
-    /** @hide */
+
+    @Hide
     public static final int STOP_DISCOVERY_FAILED                   = 7;
-    /** @hide */
+
+    @Hide
     public static final int STOP_DISCOVERY_SUCCEEDED                = 8;
 
-    /** @hide */
+    @Hide
     public static final int REGISTER_SERVICE                        = 9;
-    /** @hide */
+
+    @Hide
     public static final int REGISTER_SERVICE_FAILED                 = 10;
-    /** @hide */
+
+    @Hide
     public static final int REGISTER_SERVICE_SUCCEEDED              = 11;
 
-    /** @hide */
+    @Hide
     public static final int UNREGISTER_SERVICE                      = 12;
-    /** @hide */
+
+    @Hide
     public static final int UNREGISTER_SERVICE_FAILED               = 13;
-    /** @hide */
+
+    @Hide
     public static final int UNREGISTER_SERVICE_SUCCEEDED            = 14;
 
-    /** @hide */
+    @Hide
     public static final int RESOLVE_SERVICE                         = 15;
-    /** @hide */
+
+    @Hide
     public static final int RESOLVE_SERVICE_FAILED                  = 16;
-    /** @hide */
+
+    @Hide
     public static final int RESOLVE_SERVICE_SUCCEEDED               = 17;
 
-    /** @hide */
+    @Hide
     public static final int DAEMON_CLEANUP                          = 18;
-    /** @hide */
+
+    @Hide
     public static final int DAEMON_STARTUP                          = 19;
 
-    /** @hide */
+    @Hide
     public static final int MDNS_SERVICE_EVENT                      = 20;
 
-    /** @hide */
+    @Hide
     public static final int REGISTER_CLIENT                         = 21;
-    /** @hide */
+
+    @Hide
     public static final int UNREGISTER_CLIENT                       = 22;
 
-    /** @hide */
+    @Hide
     public static final int MDNS_DISCOVERY_MANAGER_EVENT            = 23;
 
-    /** @hide */
+    @Hide
     public static final int STOP_RESOLUTION                         = 24;
-    /** @hide */
+
+    @Hide
     public static final int STOP_RESOLUTION_FAILED                  = 25;
-    /** @hide */
+
+    @Hide
     public static final int STOP_RESOLUTION_SUCCEEDED               = 26;
 
-    /** @hide */
+    @Hide
     public static final int REGISTER_SERVICE_CALLBACK               = 27;
-    /** @hide */
+
+    @Hide
     public static final int REGISTER_SERVICE_CALLBACK_FAILED        = 28;
-    /** @hide */
+
+    @Hide
     public static final int REGISTER_SERVICE_CALLBACK_SUCCEEDED     = 29;
-    /** @hide */
+
+    @Hide
     public static final int SERVICE_UPDATED                         = 30;
-    /** @hide */
+
+    @Hide
     public static final int SERVICE_UPDATED_LOST                    = 31;
 
-    /** @hide */
+    @Hide
     public static final int UNREGISTER_SERVICE_CALLBACK             = 32;
-    /** @hide */
+
+    @Hide
     public static final int UNREGISTER_SERVICE_CALLBACK_SUCCEEDED   = 33;
-    /** @hide */
+
+    @Hide
     public static final int REGISTER_OFFLOAD_ENGINE                 = 34;
-    /** @hide */
+
+    @Hide
     public static final int UNREGISTER_OFFLOAD_ENGINE               = 35;
-    /** @hide */
+
+    @Hide
     public static final int INJECT_PROXY_OFFLOAD_ENGINE_RESPONSE    = 36;
-    /** @hide */
+
+    @Hide
     public static final int CHECK_PERMISSION_FOR_SERVICE            = 37;
-    /** @hide */
+
+    @Hide
     public static final int OFFLOAD_ENGINE_SERVICE_INFO_UPDATE      = 38;
 
     /** Dns based service discovery protocol */
     public static final int PROTOCOL_DNS_SD = 0x0001;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"PROTOCOL_"}, value = {
             PROTOCOL_DNS_SD,
@@ -586,16 +613,14 @@ public final class NsdManager {
 
     /**
      * The minimum TTL seconds which is allowed for a service registration.
-     *
-     * @hide
      */
+    @Hide
     public static final long TTL_SECONDS_MIN = 30L;
 
     /**
      * The maximum TTL seconds which is allowed for a service registration.
-     *
-     * @hide
      */
+    @Hide
     public static final long TTL_SECONDS_MAX = 10 * 3600L;
 
     private static final SparseArray<String> EVENT_NAMES = new SparseArray<>();
@@ -635,7 +660,7 @@ public final class NsdManager {
         EVENT_NAMES.put(UNREGISTER_CLIENT, "UNREGISTER_CLIENT");
     }
 
-    /** @hide */
+    @Hide
     public static String nameOf(int event) {
         String name = EVENT_NAMES.get(event);
         if (name == null) {
@@ -1114,9 +1139,9 @@ public final class NsdManager {
      * {@link android.content.Context#getSystemService Context.getSystemService()} to retrieve
      * {@link android.content.Context#NSD_SERVICE Context.NSD_SERVICE}.
      * @param service the Binder interface
-     * @hide - hide this because it takes in a parameter of type INsdManager, which
      * is a system private class.
      */
+    @Hide
     public NsdManager(Context context, INsdManager service) {
         mContext = context;
         // Use a common singleton thread ConnectivityThread to be shared among all nsd tasks.
@@ -1313,7 +1338,7 @@ public final class NsdManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
     public static final int FAILURE_PERMISSION_DENIED = 7;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             FAILURE_OPERATION_NOT_RUNNING,
@@ -1321,7 +1346,7 @@ public final class NsdManager {
     public @interface StopOperationFailureCode {
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             FAILURE_ALREADY_ACTIVE,
@@ -1331,7 +1356,7 @@ public final class NsdManager {
     public @interface ResolutionFailureCode {
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             SERVICE_PERMISSION_GRANTED,
@@ -2490,9 +2515,8 @@ public final class NsdManager {
      *
      * <p>Keys are used to reserve hostnames or service names while the service/host is temporarily
      * inactive, so registrations with a key and just a hostname or a service name are acceptable.
-     *
-     * @hide
      */
+    @Hide
     public static void checkServiceInfoForRegistration(NsdServiceInfo serviceInfo) {
         Objects.requireNonNull(serviceInfo, "NsdServiceInfo cannot be null");
 

@@ -21,6 +21,7 @@ import static android.net.NetworkStats.TAG_ALL;
 import static android.net.NetworkStats.UID_ALL;
 import static android.provider.DeviceConfig.NAMESPACE_TETHERING;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.net.NetworkStats;
@@ -52,9 +53,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Creates {@link NetworkStats} instances by parsing various {@code /proc/}
  * files as needed.
- *
- * @hide
  */
+@Hide
 public class NetworkStatsFactory {
     static {
         System.loadLibrary("service-connectivity");

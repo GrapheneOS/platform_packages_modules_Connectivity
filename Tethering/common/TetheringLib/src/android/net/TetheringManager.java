@@ -19,6 +19,7 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -134,7 +135,7 @@ public class TetheringManager {
     @SystemApi
     public static final String EXTRA_ERRORED_TETHER = "erroredArray";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, value = {
             TETHERING_WIFI,
@@ -202,8 +203,8 @@ public class TetheringManager {
      * WIGIG tethering type. Use a separate type to prevent
      * conflicts with TETHERING_WIFI
      * This type is only used internally by the tethering module
-     * @hide
      */
+    @Hide
     public static final int TETHERING_WIGIG = 6;
 
     /**
@@ -219,8 +220,8 @@ public class TetheringManager {
 
     /**
      * The int value of last tethering type.
-     * @hide
      */
+    @Hide
     public static final int MAX_TETHERING_TYPE = TETHERING_VIRTUAL;
 
     private static String typeToString(@TetheringType int type) {
@@ -237,7 +238,7 @@ public class TetheringManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             TETHER_ERROR_NO_ERROR,
@@ -247,7 +248,7 @@ public class TetheringManager {
     public @interface EntitlementResult {
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             TETHER_ERROR_NO_ERROR,
@@ -263,7 +264,7 @@ public class TetheringManager {
     public @interface TetheringIfaceError {
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             TETHER_ERROR_SERVICE_UNAVAIL,
@@ -276,7 +277,7 @@ public class TetheringManager {
     public @interface StartTetheringError {
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             TETHER_ERROR_NO_ERROR,
@@ -323,18 +324,20 @@ public class TetheringManager {
     public static final int TETHER_ERROR_UNKNOWN_REQUEST = 17;
     @FlaggedApi(Flags.FLAG_TETHERING_WITH_SOFT_AP_CONFIG)
     public static final int TETHER_ERROR_DUPLICATE_REQUEST = 18;
+
     /**
      * Never used outside Tethering.java.
-     * @hide
      */
+    @Hide
     public static final int TETHER_ERROR_BLUETOOTH_SERVICE_PENDING = 19;
+
     /**
      * Never used outside Tethering.java.
-     * @hide
      */
+    @Hide
     public static final int TETHER_ERROR_SOFT_AP_CALLBACK_PENDING = 20;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, value = {
             TETHER_HARDWARE_OFFLOAD_STOPPED,
@@ -399,7 +402,7 @@ public class TetheringManager {
         getConnector(c -> c.registerTetheringEventCallback(mCallback, pkgName));
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void finalize() throws Throwable {
         final String pkgName = mContext.getOpPackageName();
@@ -769,8 +772,8 @@ public class TetheringManager {
 
     /**
      * Connectivity scopes for {@link TetheringRequest.Builder#setConnectivityScope}.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CONNECTIVITY_SCOPE_", value = {
             CONNECTIVITY_SCOPE_GLOBAL,
@@ -794,37 +797,38 @@ public class TetheringManager {
      */
     @SuppressLint("UnflaggedApi")
     public static final class TetheringRequest implements Parcelable {
+
         /**
          * Tethering started by an explicit call to startTethering.
-         * @hide
          */
+        @Hide
         public static final int REQUEST_TYPE_EXPLICIT = 0;
 
         /**
          * Tethering implicitly started by broadcasts (LOHS and P2P). Can never be pending.
-         * @hide
          */
+        @Hide
         public static final int REQUEST_TYPE_IMPLICIT = 1;
 
         /**
          * Tethering started by the legacy tether() call. Can only happen on V-.
-         * @hide
          */
+        @Hide
         public static final int REQUEST_TYPE_LEGACY = 2;
 
         /**
          * Tethering started but there was no pending request found. This may happen if Tethering is
          * started and immediately stopped before the link layer goes up, or if we get a link layer
          * event without a prior call to startTethering (e.g. adb shell cmd wifi start-softap).
-         * @hide
          */
+        @Hide
         public static final int REQUEST_TYPE_PLACEHOLDER = 3;
 
         /**
          * Type of request, used to keep track of whether the request was explicitly sent by
          * startTethering, implicitly created by broadcasts, or via legacy tether().
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "TYPE_", value = {
                 REQUEST_TYPE_EXPLICIT,
@@ -837,9 +841,7 @@ public class TetheringManager {
         /** A configuration set for TetheringRequest. */
         private final TetheringRequestParcel mRequestParcel;
 
-        /**
-         * @hide
-         */
+        @Hide
         @FlaggedApi(Flags.FLAG_TETHERING_WITH_SOFT_AP_CONFIG)
         public TetheringRequest(@NonNull final TetheringRequestParcel request) {
             mRequestParcel = request;
@@ -1087,8 +1089,8 @@ public class TetheringManager {
 
         /**
          * Check whether the two addresses are ipv4 and in the same prefix.
-         * @hide
          */
+        @Hide
         public static boolean checkStaticAddressConfiguration(
                 @NonNull final LinkAddress localIPv4Address,
                 @NonNull final LinkAddress clientAddress) {
@@ -1101,8 +1103,8 @@ public class TetheringManager {
         /**
          * Returns the default connectivity scope for the given tethering type. Usually this is
          * CONNECTIVITY_SCOPE_GLOBAL, except for NCM which for historical reasons defaults to local.
-         * @hide
          */
+        @Hide
         public static @ConnectivityScope int getDefaultConnectivityScope(int tetheringType) {
             return tetheringType != TETHERING_NCM
                     ? CONNECTIVITY_SCOPE_GLOBAL
@@ -1111,8 +1113,8 @@ public class TetheringManager {
 
         /**
          * Checks whether the requested connectivity scope is allowed.
-         * @hide
          */
+        @Hide
         private static boolean checkConnectivityScope(int type, int scope) {
             if (scope == CONNECTIVITY_SCOPE_GLOBAL) return true;
             return type == TETHERING_USB || type == TETHERING_ETHERNET || type == TETHERING_NCM;
@@ -1130,8 +1132,8 @@ public class TetheringManager {
         /**
          * Sets the UID of the app that sent this request. This should always be overridden when
          * receiving TetheringRequest from an external source.
-         * @hide
          */
+        @Hide
         public void setUid(int uid) {
             mRequestParcel.uid = uid;
         }
@@ -1139,8 +1141,8 @@ public class TetheringManager {
         /**
          * Sets the package name of the app that sent this request. This should always be overridden
          * when receiving a TetheringRequest from an external source.
-         * @hide
          */
+        @Hide
         public void setPackageName(String packageName) {
             mRequestParcel.packageName = packageName;
         }
@@ -1168,16 +1170,16 @@ public class TetheringManager {
 
         /**
          * Get a TetheringRequestParcel from the configuration
-         * @hide
          */
+        @Hide
         public TetheringRequestParcel getParcel() {
             return mRequestParcel;
         }
 
         /**
          * Get the type of the request.
-         * @hide
          */
+        @Hide
         public @RequestType int getRequestType() {
             return mRequestParcel.requestType;
         }
@@ -1245,8 +1247,8 @@ public class TetheringManager {
          * Returns true if the other TetheringRequest "fuzzy" matches this one. This is used
          * internally to match tracked requests with external requests from API calls, and to reject
          * additional requests that the link layer has no capacity for.
-         * @hide
          */
+        @Hide
         public boolean fuzzyMatches(final TetheringRequest other) {
             if (other == null) return false;
             final int type = getTetheringType();
@@ -1274,9 +1276,7 @@ public class TetheringManager {
                     && Objects.equals(parcel.packageName, otherParcel.packageName);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public boolean equalsIgnoreUidPackage(TetheringRequest otherRequest) {
             TetheringRequestParcel parcel = getParcel();
             TetheringRequestParcel otherParcel = otherRequest.getParcel();
@@ -1544,8 +1544,8 @@ public class TetheringManager {
          * policy restrictions.
          *
          * @param supportedTypes a set of @TetheringType which is supported.
-         * @hide
          */
+        @Hide
         default void onSupportedTetheringTypes(@NonNull Set<Integer> supportedTypes) {}
 
         /**
@@ -1703,9 +1703,8 @@ public class TetheringManager {
 
     /**
      * Covert DownStreamInterface collection to interface String array list. Internal use only.
-     *
-     * @hide
      */
+    @Hide
     public static ArrayList<String> toIfaces(Collection<TetheringInterface> tetherIfaces) {
         final ArrayList<String> ifaces = new ArrayList<>();
         for (TetheringInterface tether : tetherIfaces) {
@@ -1738,7 +1737,7 @@ public class TetheringManager {
         private final String[] mTetherableUsbRegexs;
         private final String[] mTetherableWifiRegexs;
 
-        /** @hide */
+        @Hide
         public TetheringInterfaceRegexps(@NonNull String[] tetherableBluetoothRegexs,
                 @NonNull String[] tetherableUsbRegexs, @NonNull String[] tetherableWifiRegexs) {
             mTetherableBluetoothRegexs = tetherableBluetoothRegexs.clone();
@@ -1924,8 +1923,8 @@ public class TetheringManager {
 
     /**
      * Unpack bitmap to a set of bit position intergers.
-     * @hide
      */
+    @Hide
     public static ArraySet<Integer> unpackBits(long val) {
         final ArraySet<Integer> result = new ArraySet<>(Long.bitCount(val));
         int bitPos = 0;
@@ -2080,8 +2079,8 @@ public class TetheringManager {
      * Get the set of tethered dhcp ranges.
      *
      * @deprecated This API just return the default value which is not used in DhcpServer.
-     * @hide
      */
+    @Hide
     @Deprecated
     public @NonNull String[] getTetheredDhcpRanges() {
         mCallback.waitForStarted();
@@ -2155,8 +2154,8 @@ public class TetheringManager {
      * this method apply to any test networks that are already present on the system.
      *
      * @throws SecurityException If the caller doesn't have the NETWORK_SETTINGS permission.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.NETWORK_SETTINGS)
     public void setPreferTestNetworks(final boolean prefer) {
         Log.i(TAG, "setPreferTestNetworks caller: " + mContext.getOpPackageName());

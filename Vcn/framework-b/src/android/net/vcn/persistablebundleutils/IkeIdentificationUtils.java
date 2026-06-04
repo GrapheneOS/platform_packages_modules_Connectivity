@@ -18,6 +18,7 @@ package android.net.vcn.persistablebundleutils;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.InetAddresses;
 import android.net.ipsec.ike.IkeDerAsn1DnIdentification;
@@ -40,9 +41,8 @@ import javax.security.auth.x500.X500Principal;
 
 /**
  * Abstract utility class to convert IkeIdentification to/from PersistableBundle.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PRIVATE)
 public final class IkeIdentificationUtils {
     private static final String ID_TYPE_KEY = "ID_TYPE_KEY";

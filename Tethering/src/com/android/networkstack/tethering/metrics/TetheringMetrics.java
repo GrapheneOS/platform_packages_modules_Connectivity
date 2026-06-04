@@ -55,6 +55,7 @@ import static android.net.TetheringManager.TETHER_ERROR_UNKNOWN_IFACE;
 import static android.net.TetheringManager.TETHER_ERROR_UNSUPPORTED;
 import static android.net.TetheringManager.TETHER_ERROR_UNTETHER_IFACE_ERROR;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.usage.NetworkStats;
 import android.app.usage.NetworkStatsManager;
@@ -93,9 +94,8 @@ import java.util.Arrays;
  *
  * $ adb shell cmd stats print-logs
  * $ adb logcat | grep statsd OR $ adb logcat -b stats
- *
- * @hide
  */
+@Hide
 public class TetheringMetrics {
     private static final String TAG = TetheringMetrics.class.getSimpleName();
     private static final boolean DBG = false;

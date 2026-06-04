@@ -21,6 +21,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.os.Parcelable;
 import android.os.Parcel;
 
@@ -36,9 +37,8 @@ import java.util.Arrays;
  *
  * The DnsSdTxtRecord object stores the entire TXT data as a single byte array, traversing it
  * as need be to implement its various methods.
- * @hide
- *
  */
+@Hide
 public class DnsSdTxtRecord implements Parcelable {
     private static final byte mSeparator = '=';
 

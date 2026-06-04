@@ -27,6 +27,7 @@ import static android.net.vcn.util.PersistableBundleUtils.PersistableBundleWrapp
 
 import static com.android.server.VcnManagementService.LOCAL_LOG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TargetApi;
@@ -51,7 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** @hide */
+@Hide
 @TargetApi(Build.VERSION_CODES.BAKLAVA)
 class NetworkPriorityClassifier {
     @NonNull private static final String TAG = NetworkPriorityClassifier.class.getSimpleName();

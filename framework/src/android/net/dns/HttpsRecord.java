@@ -17,6 +17,7 @@
 package android.net.dns;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,9 +57,8 @@ public class HttpsRecord {
 
     /**
      * Used by the platform to construct a {@link HttpsRecord}.
-     *
-     * @hide
      */
+    @Hide
     public HttpsRecord(@NonNull Network network, @Nullable LinkProperties linkProperties,
             @NonNull DnsHttpsRecord httpsRecord) {
         Objects.requireNonNull(httpsRecord, "HTTPS DNS record cannot be null");
@@ -135,9 +135,8 @@ public class HttpsRecord {
      *
      * <p>Used by the platform to make it easier to filter out IPv4 addresses, the public API
      * is instead {@link #getIpAddressHints()}.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull List<InetAddress> getIpv4Hints() {
         return mRecord.getIpv4Hints();
     }
@@ -147,9 +146,8 @@ public class HttpsRecord {
      *
      * <p>Used by the platform to make it easier to filter out IPv6 addresses, the public API
      * is instead {@link #getIpAddressHints()}.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull List<InetAddress> getIpv6Hints() {
         return mRecord.getIpv6Hints();
     }

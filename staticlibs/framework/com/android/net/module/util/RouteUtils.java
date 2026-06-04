@@ -16,7 +16,9 @@
 
 package com.android.net.module.util;
 
-/** @hide */
+import android.annotation.Hide;
+
+@Hide
 // RouteUtils is now empty, because some new methods will be added to it soon and it is less
 // expensive to keep it empty than to remove it now and add it again later.
 public class RouteUtils {

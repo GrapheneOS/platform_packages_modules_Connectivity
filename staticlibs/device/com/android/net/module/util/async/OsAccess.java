@@ -16,6 +16,7 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
 import android.os.ParcelFileDescriptor;
 import android.system.StructPollfd;
 
@@ -24,9 +25,8 @@ import java.io.IOException;
 
 /**
  * Provides access to all relevant OS functions..
- *
- * @hide
  */
+@Hide
 public abstract class OsAccess {
     /** Closes the given file, suppressing IO exceptions. */
     public abstract void close(ParcelFileDescriptor fd);

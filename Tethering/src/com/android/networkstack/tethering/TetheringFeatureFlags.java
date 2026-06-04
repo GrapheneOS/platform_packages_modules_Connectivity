@@ -16,13 +16,14 @@
 
 package com.android.networkstack.tethering;
 
+import android.annotation.Hide;
+
 import com.android.net.module.util.DeviceConfigUtils;
 
 /**
  * The class that contains Tethering feature flags;
- *
- * @hide
  */
+@Hide
 public class TetheringFeatureFlags {
     /**
      * A feature flag to control whether the automatic forced choosing upstreams is enabled.

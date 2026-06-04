@@ -16,15 +16,15 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.List;
 
 /**
  * Listener interface for mDNS service instance discovery events.
- *
- * @hide
  */
+@Hide
 public interface MdnsServiceBrowserListener {
 
     /**

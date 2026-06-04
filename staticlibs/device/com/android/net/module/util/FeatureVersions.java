@@ -16,11 +16,13 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
+
 /**
  * Class to centralize feature version control that requires a specific module or a specific
  * module version.
- * @hide
  */
+@Hide
 public class FeatureVersions {
     /**
      * This constant is used to do bitwise shift operation to create module ids.

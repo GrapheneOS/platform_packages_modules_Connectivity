@@ -16,14 +16,15 @@
 
 package android.net.vcn.util;
 
+import android.annotation.Hide;
+
 /**
  * OneWayBoolean is an abstraction for a boolean that MUST only ever be flipped from false to true
  *
  * <p>This class allows the providing of a guarantee that a flag will never be flipped back after
  * being set.
- *
- * @hide
  */
+@Hide
 public class OneWayBoolean {
     private boolean mValue = false;
 

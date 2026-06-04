@@ -19,6 +19,7 @@ package com.android.net.module.util;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 import static com.android.net.module.util.DnsPacket.ParseException;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -34,9 +35,8 @@ import java.util.List;
 
 /**
  * A utility to convert the byte array of SvcParamValue to other types.
- *
- * @hide
  */
+@Hide
 public class SvcParamUtils {
 
     /**

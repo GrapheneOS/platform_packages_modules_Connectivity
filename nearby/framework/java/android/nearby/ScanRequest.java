@@ -17,6 +17,7 @@
 package android.nearby;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -62,11 +63,11 @@ public final class ScanRequest implements Parcelable {
      * results without starting BLE scans themselves.
      */
     public static final int SCAN_MODE_NO_POWER = -1;
+
     /**
      * A special scan mode to indicate that client only wants to use CHRE to scan.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCAN_MODE_CHRE_ONLY = 3;
     /**
      * Used to read a ScanRequest from a Parcel.
@@ -257,13 +258,13 @@ public final class ScanRequest implements Parcelable {
         return Objects.hash(mScanType, mScanMode, mBleEnabled, mOffloadOnly, mWorkSource);
     }
 
-    /** @hide **/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({SCAN_TYPE_FAST_PAIR, SCAN_TYPE_NEARBY_PRESENCE})
     public @interface ScanType {
     }
 
-    /** @hide **/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({SCAN_MODE_LOW_LATENCY, SCAN_MODE_BALANCED,
             SCAN_MODE_LOW_POWER,

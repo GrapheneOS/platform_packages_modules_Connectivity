@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.SystemClock;
@@ -29,9 +30,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
 
-/**
- * @hide
- */
+@Hide
 // Exported to Mainline modules; cannot use annotations
 // @android.ravenwood.annotation.RavenwoodKeepWholeClass
 // TODO: b/374174952 This is an exact copy of frameworks/base/core/java/android/util/LocalLog.java.

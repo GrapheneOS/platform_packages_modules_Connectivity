@@ -16,6 +16,7 @@
 
 package android.net.connectivity;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.os.Build;
@@ -32,8 +33,8 @@ import androidx.annotation.RequiresApi;
  * accessed after an API level check (enforced by the linter), or to limited hidden symbols in this
  * class which is also annotated with @RequiresApi (so API level checks are also enforced by the
  * linter).
- * @hide
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.S)
 public class ConnectivityInternalApiUtil {
 

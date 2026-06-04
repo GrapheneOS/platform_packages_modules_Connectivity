@@ -16,11 +16,12 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
+
 /**
  * The list of error code for parsing mDNS response.
- *
- * @hide
  */
+@Hide
 public class MdnsResponseErrorCode {
     public static final int SUCCESS = 0;
     public static final int ERROR_NOT_RESPONSE_MESSAGE = 1;

@@ -188,6 +188,7 @@ import static com.android.server.connectivity.ConnectivityFlags.WIFI_DATA_INACTI
 
 import android.Manifest;
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresApi;
@@ -483,9 +484,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/**
- * @hide
- */
+@Hide
 @TargetApi(Build.VERSION_CODES.S)
 public class ConnectivityService extends IConnectivityManager.Stub
         implements BroadcastReceiveHelper.Delegate {
@@ -16018,8 +16017,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
      * @param ranges The uid ranges which will treat VPN as the only preferred network. Clear the
      *               setting for this session if the array is empty. Null is not allowed, the
      *               method will use {@link Objects#requireNonNull(Object)} to check this variable.
-     * @hide
      */
+    @Hide
     @Override
     public void setVpnNetworkPreference(String session, UidRange[] ranges) {
         Objects.requireNonNull(ranges);
