@@ -430,6 +430,14 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
         return mFirstEvaluationConcludedTime;
     }
 
+    /**
+     * @return whether this network is specific to the app that registered the networkAgent.
+     */
+    public boolean isAppSpecificNetwork() {
+        return mIsAppSpecificNetwork;
+    }
+
+
     // Delay between when the network is disconnected and when the native network is destroyed.
     public int teardownDelayMs;
 

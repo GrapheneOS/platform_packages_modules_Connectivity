@@ -11066,10 +11066,13 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         // The maps are available only after 25Q2 release
         // Skip this for restricted networks on automotive devices until we have a way to identify
-        // vehicle networks which should be exempt from LNP.
-        if (!mDeps.isAtLeastB() || shouldSkipLnpOnAutomotive(nai)) {
+        // vehicle networks which should be exempt from LNP, and for app-specific networks.
+        if (!mDeps.isAtLeastB()
+                || shouldSkipLnpOnAutomotive(nai)
+                || shouldSkipLnpOnAppSpecificNetwork(nai)) {
             return;
         }
+
 
         final boolean newLnpShouldApply = shouldApplyLnp(newLp, newHasGlobalProxy);
         final boolean oldLnpShouldApply = shouldApplyLnp(oldLp, oldHasGlobalProxy);
@@ -15977,6 +15980,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 && !nai.networkCapabilities.hasCapability(NET_CAPABILITY_NOT_RESTRICTED)
                 &&  Build.VERSION.SDK_INT == Build.VERSION_CODES.CINNAMON_BUN;
     }
+
+    // Temporary workaround for app-specific networks to ensure OEMs do not encounter any issues
+    // when upgrading to Android 17.
+    // TODO(b/519640818): Remove this in M-2026-08.
+    private boolean shouldSkipLnpOnAppSpecificNetwork(@NonNull final NetworkAgentInfo nai) {
+        return nai.isAppSpecificNetwork();
+    }
+
 
     /**
      * Used by automotive devices to set the network preferences used to direct traffic at an
