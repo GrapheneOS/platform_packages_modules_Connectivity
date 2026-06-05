@@ -80,6 +80,7 @@ import android.net.ipsec.ike.TunnelModeChildSessionParams;
 import android.net.ipsec.ike.exceptions.IkeException;
 import android.net.ipsec.ike.exceptions.IkeInternalException;
 import android.net.ipsec.ike.exceptions.IkeProtocolException;
+import android.net.vcn.Flags;
 import android.net.vcn.VcnGatewayConnectionConfig;
 import android.net.vcn.VcnManager;
 import android.net.vcn.VcnTransportInfo;
@@ -1040,7 +1041,7 @@ public class VcnGatewayConnection extends StateMachine {
     /**
      * Attempt to release mWakeLock - this can only be done if the Handler is null (meaning the
      * StateMachine has been shutdown and thus has no business keeping the WakeLock) or if there are
-     * no more messags left to process in the Handler queue (at which point the WakeLock can be
+     * no more messages left to process in the Handler queue (at which point the WakeLock can be
      * released until more messages must be processed).
      */
     private void maybeReleaseWakeLock() {
@@ -1299,6 +1300,10 @@ public class VcnGatewayConnection extends StateMachine {
     void setSafeModeAlarm() {
         if (!mConnectionConfig.isSafeModeEnabled()) {
             logVdbg("setSafeModeAlarm: safe mode disabled");
+            return;
+        }
+        if (Flags.safeModeRequiresUnderlyingNetwork() && mUnderlying == null) {
+            logInfo("No underlying network; skipping safe mode alarm scheduling");
             return;
         }
 
@@ -1583,8 +1588,16 @@ public class VcnGatewayConnection extends StateMachine {
 
         protected void handleSafeModeTimeoutExceeded() {
             mSafeModeTimeoutAlarm = null;
-            logInfo("Entering safe mode after timeout exceeded");
 
+            // Prevent safe mode entry if underlying network is null. We actively cancel the
+            // safe mode alarm if the underlying network is lost, so this is unlikely to occur
+            // but still a good safeguard.
+            if (Flags.safeModeRequiresUnderlyingNetwork() && mUnderlying == null) {
+                logInfo("Safe mode timeout exceeded but no underlying network; ignoring");
+                return;
+            }
+
+            logInfo("Entering safe mode after timeout exceeded");
             // Connectivity for this GatewayConnection is broken; tear down the Network.
             teardownNetwork();
             if (!mIsInSafeMode) {
@@ -1635,6 +1648,10 @@ public class VcnGatewayConnection extends StateMachine {
 
                     if (mUnderlying != null) {
                         transitionTo(mConnectingState);
+                    } else if (Flags.safeModeRequiresUnderlyingNetwork()) {
+                        // There should be no active alarms in this state, but we cancels again for
+                        // clarity if there's no underlying network.
+                        cancelSafeModeAlarm();
                     }
                     break;
                 case EVENT_DISCONNECT_REQUESTED:
@@ -1662,6 +1679,34 @@ public class VcnGatewayConnection extends StateMachine {
         @Override
         protected boolean isValidToken(int token) {
             return (token == TOKEN_ALL || token == mCurrentToken);
+        }
+
+        void updateSafeModeAlarmOnUnderlyingNetworkChange(
+                UnderlyingNetworkRecord oldUnderlying, UnderlyingNetworkRecord newUnderlying) {
+            if (!Flags.safeModeRequiresUnderlyingNetwork()) {
+                return;
+            }
+            if (newUnderlying == null) {
+                // No validated underlying network available. Cancel the safe mode alarm so
+                // it does not tick during the delayed network loss disconnect window.
+                cancelSafeModeAlarm();
+                return;
+            }
+
+            // Transitioned from having no validated underlying network to having one.
+            if (oldUnderlying == null) {
+                if (getCurrentState() == mConnectedState
+                        && mNetworkAgent != null
+                        && mNetworkAgent.mValidationStatus == VcnMetrics.VALIDATION_STATUS_VALID) {
+                    // Underlying network has recovered before VCN was even invalidated. Return
+                    // without scheduling the safe mode alarm to avoid entering safe mode that will
+                    // cause unnecessary underlying network restarts.
+                    return;
+                }
+                // Start a safe mode timer (if not already present) in case VCN fails to
+                // re-establish or re-validate.
+                setSafeModeAlarm();
+            }
         }
     }
 
@@ -1711,7 +1756,9 @@ public class VcnGatewayConnection extends StateMachine {
         protected void processStateMsg(Message msg) {
             switch (msg.what) {
                 case EVENT_UNDERLYING_NETWORK_CHANGED: // Fallthrough
+                    final UnderlyingNetworkRecord oldUnderlying = mUnderlying;
                     mUnderlying = ((EventUnderlyingNetworkChangedInfo) msg.obj).newUnderlying;
+                    updateSafeModeAlarmOnUnderlyingNetworkChange(oldUnderlying, mUnderlying);
 
                     // If we received a new underlying network, continue.
                     if (mUnderlying != null) {
@@ -1795,6 +1842,7 @@ public class VcnGatewayConnection extends StateMachine {
                 case EVENT_UNDERLYING_NETWORK_CHANGED:
                     final UnderlyingNetworkRecord oldUnderlying = mUnderlying;
                     mUnderlying = ((EventUnderlyingNetworkChangedInfo) msg.obj).newUnderlying;
+                    updateSafeModeAlarmOnUnderlyingNetworkChange(oldUnderlying, mUnderlying);
 
                     if (oldUnderlying == null) {
                         // This should never happen, but if it does, there's likely a nasty bug.
@@ -2222,6 +2270,7 @@ public class VcnGatewayConnection extends StateMachine {
         private void handleUnderlyingNetworkChanged(@NonNull Message msg) {
             final UnderlyingNetworkRecord oldUnderlying = mUnderlying;
             mUnderlying = ((EventUnderlyingNetworkChangedInfo) msg.obj).newUnderlying;
+            updateSafeModeAlarmOnUnderlyingNetworkChange(oldUnderlying, mUnderlying);
 
             if (mUnderlying == null) {
                 logInfo("Underlying network lost");
@@ -2231,7 +2280,7 @@ public class VcnGatewayConnection extends StateMachine {
                 return;
             }
 
-            // mUnderlying assumed non-null, given check above.
+            // --- Non-null network received ---
             // If network changed, migrate. Otherwise, update any existing networkAgent.
             if (oldUnderlying == null || !oldUnderlying.network.equals(mUnderlying.network)) {
                 logInfo("Migrating to new network: " + mUnderlying.network);
@@ -2335,6 +2384,7 @@ public class VcnGatewayConnection extends StateMachine {
                 case EVENT_UNDERLYING_NETWORK_CHANGED:
                     final UnderlyingNetworkRecord oldUnderlying = mUnderlying;
                     mUnderlying = ((EventUnderlyingNetworkChangedInfo) msg.obj).newUnderlying;
+                    updateSafeModeAlarmOnUnderlyingNetworkChange(oldUnderlying, mUnderlying);
 
                     // If new underlying is null, all networks were lost; go back to disconnected.
                     if (mUnderlying == null) {

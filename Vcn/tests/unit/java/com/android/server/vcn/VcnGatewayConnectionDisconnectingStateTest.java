@@ -17,22 +17,41 @@
 package com.android.server.vcn;
 
 
+import static android.net.vcn.Flags.FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+
+import android.net.LinkProperties;
+import android.net.NetworkAgentConfig;
+import android.net.NetworkCapabilities;
+import android.net.NetworkProvider;
+import android.net.NetworkScore;
+import android.platform.test.annotations.EnableFlags;
+import com.android.server.vcn.VcnGatewayConnection.VcnNetworkAgent;
+import com.android.server.vcn.metrics.VcnMetrics;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+@EnableFlags(FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK)
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class VcnGatewayConnectionDisconnectingStateTest extends VcnGatewayConnectionTestBase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Before
     public void setUp() throws Exception {
         super.setUp();
@@ -101,5 +120,70 @@ public class VcnGatewayConnectionDisconnectingStateTest extends VcnGatewayConnec
 
         assertEquals(mGatewayConnection.mDisconnectingState, mGatewayConnection.getCurrentState());
         assertFalse(mGatewayConnection.isQuitting());
+    }
+
+    @Test
+    public void testUnderlyingNetworkChanged_networkLost_cancelsSafeModeAlarm() throws Exception {
+        // SafeMode alarm is scheduled when exiting DisconnectedState (during setUp)
+        verifySafeModeTimeoutAlarmAndGetCallback(false /* expectCanceled */);
+
+        // Trigger network loss
+        mGatewayConnection
+                .getUnderlyingNetworkControllerCallback()
+                .onSelectedUnderlyingNetworkChanged(null);
+        mTestLooper.dispatchAll();
+
+        // Verify safe mode alarm was cancelled
+        verify(mSafeModeTimeoutAlarm).cancel();
+    }
+
+    @Test
+    public void testUnderlyingNetworkChanged_networkLossRecovered_schedulesSafeModeAlarm()
+            throws Exception {
+        // Create a spy VcnNetworkAgent and set it to VcnGatewayConnection to simulate a
+        // validated VCN network
+        final VcnNetworkAgent realAgent =
+                new VcnNetworkAgent(
+                        mVcnContext,
+                        "TAG",
+                        new NetworkCapabilities(),
+                        new LinkProperties(),
+                        new NetworkScore.Builder().build(),
+                        new NetworkAgentConfig.Builder().build(),
+                        mock(NetworkProvider.class),
+                        (agent) -> {},
+                        (agent, status) -> {});
+        final VcnNetworkAgent spyAgent = spy(realAgent);
+        mGatewayConnection.setNetworkAgent(spyAgent);
+
+        // Set validation status to VALID. In ConnectedState, this would cause recovery to skip
+        // scheduling the safe mode alarm. But in DisconnectingState, it should still be scheduled.
+        spyAgent.logAndUpdateValidationStatus(mVcnMetrics, VcnMetrics.VALIDATION_STATUS_VALID);
+
+        // SafeMode alarm is scheduled when exiting DisconnectedState (during transition to
+        // DisconnectingState in setUp)
+        verifySafeModeTimeoutAlarmAndGetCallback(false /* expectCanceled */);
+
+        // Trigger network loss
+        mGatewayConnection
+                .getUnderlyingNetworkControllerCallback()
+                .onSelectedUnderlyingNetworkChanged(null);
+        mTestLooper.dispatchAll();
+
+        // Verify safe mode alarm was cancelled
+        verify(mSafeModeTimeoutAlarm).cancel();
+
+        // Clear mock invocations to verify new alarm independently
+        clearInvocations(mDeps, mSafeModeTimeoutAlarm);
+
+        // Trigger network recovery
+        mGatewayConnection
+                .getUnderlyingNetworkControllerCallback()
+                .onSelectedUnderlyingNetworkChanged(TEST_UNDERLYING_NETWORK_RECORD_2);
+        mTestLooper.dispatchAll();
+
+        // Verify safe mode alarm was scheduled (even though VCN was "valid", because we are not in
+        // ConnectedState)
+        verifySafeModeTimeoutAlarmAndGetCallback(false /* expectCanceled */);
     }
 }

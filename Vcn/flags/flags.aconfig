@@ -26,3 +26,13 @@ flag {
         purpose: PURPOSE_BUGFIX
      }
 }
+
+flag {
+     name: "safe_mode_requires_underlying_network"
+     namespace: "vcn"
+     description: "Avoid entering safe mode when there is no underlying network"
+     bug: "231331975"
+     metadata {
+        purpose: PURPOSE_BUGFIX
+     }
+}
