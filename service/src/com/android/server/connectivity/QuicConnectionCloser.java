@@ -272,6 +272,19 @@ public class QuicConnectionCloser {
         }
     }
 
+    /**
+     * Returns whether the UID is bypassing a non-bypassable VPN on the specified network.
+     */
+    private boolean isBypassingNonBypassableVpn(int uid, int netId) {
+        for (final NetworkAgentInfo nai : mNetworkAgentInfos.values()) {
+            if (nai.isVPN() && nai.networkCapabilities.appliesToUid(uid)
+                    && !nai.netAgentConfig().allowBypass) {
+                return nai.network().netId != netId;
+            }
+        }
+        return false;
+    }
+
     private NetworkAgentInfo getNetworkAgentInfoForNetId(int netId) {
         return mNetworkAgentInfos.get(new Network(netId));
     }
@@ -284,6 +297,8 @@ public class QuicConnectionCloser {
         ensureRunningOnHandlerThread();
 
         Log.d(TAG, "Close QUIC socket for " + info + ", destroySocket=" + destroySocket);
+        if (isBypassingNonBypassableVpn(info.uid, info.netId)) return false;
+
         final NetworkAgentInfo nai = getNetworkAgentInfoForNetId(info.netId);
         if (nai == null) {
             // The network has gone away already
@@ -370,6 +385,11 @@ public class QuicConnectionCloser {
      */
     private void handleRegisterQuicConnectionCloseInfo(final QuicConnectionCloseInfo info) {
         ensureRunningOnHandlerThread();
+
+        if (isBypassingNonBypassableVpn(info.uid, info.netId)) {
+            Log.d(TAG, "Skip registration for UID " + info.uid + " due to non-bypassable VPN");
+            return;
+        }
 
         if (mRegisteredQuicConnectionCloseInfos.size()
                 >= MAX_REGISTERED_QUIC_CONNECTION_CLOSE_INFO) {
