@@ -16,6 +16,7 @@
 
 package com.android.server.vcn;
 
+import static android.net.vcn.Flags.FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK;
 import static com.android.server.vcn.VcnGatewayConnection.VcnIkeSession;
 
 import static org.junit.Assert.assertEquals;
@@ -26,18 +27,24 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.net.ipsec.ike.IkeSessionParams;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
+@EnableFlags(FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK)
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class VcnGatewayConnectionConnectingStateTest extends VcnGatewayConnectionTestBase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private VcnIkeSession mIkeSession;
 
     @Before
@@ -141,5 +148,23 @@ public class VcnGatewayConnectionConnectingStateTest extends VcnGatewayConnectio
 
         assertEquals(mGatewayConnection.mDisconnectingState, mGatewayConnection.getCurrentState());
         assertFalse(mGatewayConnection.isQuitting());
+    }
+
+    @Test
+    public void testNetworkLostCancelsSafeModeAlarm() throws Exception {
+        // SafeMode alarm is scheduled when exiting DisconnectedState (during setUp)
+        verifySafeModeTimeoutAlarmAndGetCallback(false /* expectCanceled */);
+
+        // Trigger network loss
+        mGatewayConnection
+                .getUnderlyingNetworkControllerCallback()
+                .onSelectedUnderlyingNetworkChanged(null);
+        mTestLooper.dispatchAll();
+
+        // Verify transition to DisconnectingState
+        assertEquals(mGatewayConnection.mDisconnectingState, mGatewayConnection.getCurrentState());
+
+        // Verify safe mode alarm was cancelled
+        verify(mSafeModeTimeoutAlarm).cancel();
     }
 }

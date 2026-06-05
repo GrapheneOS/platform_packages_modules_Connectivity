@@ -27,6 +27,7 @@ import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED;
 import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
+import static android.net.vcn.Flags.FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK;
 import static android.net.vcn.VcnGatewayConnectionConfig.VCN_GATEWAY_OPTION_ENABLE_DATA_STALL_RECOVERY_WITH_MOBILITY;
 import static android.net.vcn.util.PersistableBundleUtils.PersistableBundleWrapper;
 
@@ -38,6 +39,7 @@ import static com.android.server.vcn.VcnGatewayConnection.VcnNetworkAgent;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,6 +47,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -66,15 +69,19 @@ import android.net.vcn.VcnTransportInfo;
 import android.net.wifi.WifiInfo;
 import android.os.ParcelUuid;
 import android.os.Process;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.SubscriptionInfo;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.internal.util.WakeupMessage;
 import com.android.server.vcn.TelephonySubscriptionTracker.TelephonySubscriptionSnapshot;
 import com.android.server.vcn.routeselection.UnderlyingNetworkRecord;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -90,9 +97,12 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
+@EnableFlags(FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK)
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class VcnGatewayConnectionTest extends VcnGatewayConnectionTestBase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final int TEST_UID = Process.myUid() + 1;
 
     private static final String LOOPBACK_IFACE = "lo";
@@ -413,5 +423,33 @@ public class VcnGatewayConnectionTest extends VcnGatewayConnectionTestBase {
                 true /* isInTestMode */,
                 carrierConfig,
                 TimeUnit.SECONDS.toMillis(carrierConfigTimeoutSeconds));
+    }
+
+    @Test
+    public void testHandleSafeModeTimeoutExceeded_ignoredWhenUnderlyingNetworkLost()
+            throws Exception {
+        // Set network to non-null so setSafeModeAlarm() succeeds
+        mGatewayConnection.setUnderlyingNetwork(TEST_UNDERLYING_NETWORK_RECORD_1);
+
+        // Directly schedule the safe mode alarm
+        mGatewayConnection.setSafeModeAlarm();
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mDeps).newWakeupMessage(
+                any(),
+                any(),
+                eq(VcnGatewayConnection.SAFEMODE_TIMEOUT_ALARM),
+                runnableCaptor.capture());
+
+        // Simulate underlying network loss (set to null)
+        mGatewayConnection.setUnderlyingNetwork(null);
+
+        // Trigger the safe mode alarm
+        runnableCaptor.getValue().run();
+        mTestLooper.dispatchAll();
+
+        // Verify safe mode was NOT entered
+        assertFalse(mGatewayConnection.isInSafeMode());
+        verify(mGatewayStatusCallback, never()).onSafeModeStatusChanged();
     }
 }

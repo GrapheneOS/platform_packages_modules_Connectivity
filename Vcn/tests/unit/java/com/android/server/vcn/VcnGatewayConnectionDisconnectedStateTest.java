@@ -17,6 +17,7 @@
 package com.android.server.vcn;
 
 import static android.net.IpSecManager.IpSecTunnelInterface;
+import static android.net.vcn.Flags.FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK;
 
 import static com.android.server.vcn.VcnGatewayConnection.DUMMY_ADDR;
 
@@ -31,6 +32,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.net.IpSecManager;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -38,12 +41,16 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.server.vcn.metrics.VcnMetrics;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+@EnableFlags(FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK)
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class VcnGatewayConnectionDisconnectedStateTest extends VcnGatewayConnectionTestBase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Before
     public void setUp() throws Exception {
         super.setUp();
@@ -108,7 +115,6 @@ public class VcnGatewayConnectionDisconnectedStateTest extends VcnGatewayConnect
         assertFalse(mGatewayConnection.isQuitting());
         verify(mGatewayStatusCallback, never()).onQuit();
         verify(mVcnMetrics, never()).logVcnGatewayTeardown(anyInt());
-        // No safe mode timer changes expected.
     }
 
     @Test
@@ -118,7 +124,6 @@ public class VcnGatewayConnectionDisconnectedStateTest extends VcnGatewayConnect
 
         assertNull(mGatewayConnection.getCurrentState());
         verify(mIpSecSvc).deleteTunnelInterface(eq(TEST_IPSEC_TUNNEL_RESOURCE_ID), any());
-        verifySafeModeTimeoutAlarmAndGetCallback(true /* expectCanceled */);
         assertTrue(mGatewayConnection.isQuitting());
         verify(mGatewayStatusCallback).onQuit();
         verify(mVcnMetrics).logVcnGatewayTeardown(anyInt());
