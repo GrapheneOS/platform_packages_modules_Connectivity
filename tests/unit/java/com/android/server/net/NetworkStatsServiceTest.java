@@ -73,14 +73,14 @@ import static com.android.server.net.NetworkStatsService.ACTION_NETWORK_STATS_PO
 import static com.android.server.net.NetworkStatsService.ACTION_NETWORK_STATS_UPDATED;
 import static com.android.server.net.NetworkStatsService.BROADCAST_NETWORK_STATS_UPDATED_RATE_LIMIT_ENABLED_FLAG;
 import static com.android.server.net.NetworkStatsService.DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS;
-import static com.android.server.net.NetworkStatsService.DEFAULT_TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES;
+import static com.android.server.net.NetworkStatsService.DEFAULT_TRAFFIC_STATS_CACHE_MAX_ENTRIES;
 import static com.android.server.net.NetworkStatsService.NETSTATS_FASTDATAINPUT_FALLBACKS_COUNTER_NAME;
 import static com.android.server.net.NetworkStatsService.NETSTATS_FASTDATAINPUT_SUCCESSES_COUNTER_NAME;
 import static com.android.server.net.NetworkStatsService.NETSTATS_IMPORT_ATTEMPTS_COUNTER_NAME;
 import static com.android.server.net.NetworkStatsService.NETSTATS_IMPORT_FALLBACKS_COUNTER_NAME;
 import static com.android.server.net.NetworkStatsService.NETSTATS_IMPORT_SUCCESSES_COUNTER_NAME;
 import static com.android.server.net.NetworkStatsService.TRAFFICSTATS_CLIENT_RATE_LIMIT_CACHE_ENABLED_FLAG;
-import static com.android.server.net.NetworkStatsService.TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG;
+import static com.android.tethering.flags.Flags.FLAG_NETSTATS_USE_SINCE_BOOT_COLLECTION;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -88,6 +88,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -97,6 +98,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -130,7 +132,6 @@ import android.net.TestNetworkSpecifier;
 import android.net.TetherStatsParcel;
 import android.net.TetheringManager;
 import android.net.UnderlyingNetworkInfo;
-import android.net.netstats.StatsResult;
 import android.net.netstats.TrafficStatsRateLimitCacheConfig;
 import android.net.netstats.provider.INetworkStatsProviderCallback;
 import android.net.wifi.WifiInfo;
@@ -192,6 +193,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -482,6 +484,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
     class TestDependencies extends NetworkStatsService.Dependencies {
         private int mCompareStatsInvocation = 0;
         private NetworkStats.Entry mMockedTrafficStatsNativeStat = null;
+        private final Map<String, NetworkStatsRecorder> mRecorders = new HashMap<>();
 
         @Override
         public File getLegacyStatsDir() {
@@ -626,26 +629,18 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         }
 
         @Override
-        public boolean isTrafficStatsServiceRateLimitCacheEnabled(Context ctx,
-                boolean isClientCacheEnabled) {
-            return !isClientCacheEnabled && mFeatureFlags.getOrDefault(
-                    TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG, false);
+        public boolean isAconfigFlagEnabled(@NonNull String flag) {
+            if (flag.equals(FLAG_NETSTATS_USE_SINCE_BOOT_COLLECTION)) {
+                return true;
+            }
+            fail("Flag not mocked: " + flag);
+            return false;
         }
 
         @Override
         public boolean enabledBroadcastNetworkStatsUpdatedRateLimiting(Context ctx) {
             return mFeatureFlags.getOrDefault(
                     BROADCAST_NETWORK_STATS_UPDATED_RATE_LIMIT_ENABLED_FLAG, true);
-        }
-
-        @Override
-        public int getTrafficStatsRateLimitCacheExpiryDuration() {
-            return DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS;
-        }
-
-        @Override
-        public int getTrafficStatsServiceRateLimitCacheMaxEntries() {
-            return DEFAULT_TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES;
         }
 
         @Override
@@ -656,7 +651,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
                             .setIsCacheEnabled(mFeatureFlags.getOrDefault(
                                     TRAFFICSTATS_CLIENT_RATE_LIMIT_CACHE_ENABLED_FLAG, false))
                             .setExpiryDurationMs(DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS)
-                            .setMaxEntries(DEFAULT_TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES)
+                            .setMaxEntries(DEFAULT_TRAFFIC_STATS_CACHE_MAX_ENTRIES)
                             .build();
             return config;
         }
@@ -669,6 +664,26 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         public void setChangeEnabled(long changeId, boolean enabled) {
             mCompatChanges.put(changeId, enabled);
         }
+
+        @Override
+        public NetworkStatsRecorder makeRecorder(FileRotator fileRotator,
+                NetworkStats.NonMonotonicObserver<String> observer, DropBoxManager dropBox,
+                String cookie, long bucketDuration, boolean onlyTags, boolean wipeOnError,
+                boolean useFastDataInput, boolean storeTransportTypes, @Nullable File statsDir) {
+            final NetworkStatsRecorder recorder = spy(super.makeRecorder(fileRotator, observer,
+                    dropBox, cookie, bucketDuration, onlyTags, wipeOnError, useFastDataInput,
+                    storeTransportTypes, statsDir));
+            // Exclude recorders created to migrate legacy data
+            if (statsDir != null && statsDir.equals(mStatsDir)) {
+                mRecorders.put(cookie, recorder);
+            }
+            return recorder;
+        }
+
+        public NetworkStatsRecorder getRecorder(String cookie) {
+            return mRecorders.get(cookie);
+        }
+
         @Nullable
         @Override
         public NetworkStats.Entry nativeGetTotalStat() {
@@ -2573,102 +2588,6 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         assertTrue(mService.getRateLimitCacheConfig().isCacheEnabled);
     }
 
-    @FeatureFlag(name = TRAFFICSTATS_CLIENT_RATE_LIMIT_CACHE_ENABLED_FLAG)
-    @FeatureFlag(name = TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG)
-    @Test
-    public void testTrafficStatsRateLimitCache_clientCacheEnabledDisableServiceCache()
-            throws Exception {
-        mDeps.setChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, true);
-        doTestTrafficStatsRateLimitCache(false /* expectCached */);
-    }
-
-    @FeatureFlag(name = TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG, enabled = false)
-    @Test
-    public void testTrafficStatsRateLimitCache_disabledWithCompatChangeEnabled() throws Exception {
-        mDeps.setChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, true);
-        doTestTrafficStatsRateLimitCache(false /* expectCached */);
-    }
-
-    @FeatureFlag(name = TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG)
-    @Test
-    public void testTrafficStatsRateLimitCache_enabledWithCompatChangeEnabled() throws Exception {
-        mDeps.setChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, true);
-        doTestTrafficStatsRateLimitCache(true /* expectCached */);
-    }
-
-    @FeatureFlag(name = TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG, enabled = false)
-    @Test
-    public void testTrafficStatsRateLimitCache_disabledWithCompatChangeDisabled() throws Exception {
-        mDeps.setChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, false);
-        doTestTrafficStatsRateLimitCache(false /* expectCached */);
-    }
-
-    @FeatureFlag(name = TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG)
-    @DevSdkIgnoreRule.IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    @Test
-    public void testTrafficStatsRateLimitCache_enabledWithCompatChangeDisabled_belowV()
-            throws Exception {
-        mDeps.setChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, false);
-        doTestTrafficStatsRateLimitCache(false /* expectCached */);
-    }
-
-    @FeatureFlag(name = TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG)
-    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    @Test
-    public void testTrafficStatsRateLimitCache_enabledWithCompatChangeDisabled_vOrAbove()
-            throws Exception {
-        mDeps.setChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, false);
-        doTestTrafficStatsRateLimitCache(true /* expectCached */);
-    }
-
-    private void doTestTrafficStatsRateLimitCache(boolean expectCached) throws Exception {
-        mockDefaultSettings();
-        // Calling uid is not injected into the service, use the real uid to pass the caller check.
-        final int myUid = Process.myUid();
-        mockTrafficStatsValues(64L, 3L, 1024L, 8L);
-        assertTrafficStatsValues(TEST_IFACE, myUid, 64L, 3L, 1024L, 8L);
-
-        // Verify the values are cached.
-        incrementCurrentTime(DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS / 2);
-        mockTrafficStatsValues(65L, 8L, 1055L, 9L);
-        if (expectCached) {
-            assertTrafficStatsValues(TEST_IFACE, myUid, 64L, 3L, 1024L, 8L);
-        } else {
-            assertTrafficStatsValues(TEST_IFACE, myUid, 65L, 8L, 1055L, 9L);
-        }
-
-        // Verify the values are updated after cache expiry.
-        incrementCurrentTime(DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS);
-        assertTrafficStatsValues(TEST_IFACE, myUid, 65L, 8L, 1055L, 9L);
-    }
-
-    private void mockTrafficStatsValues(long rxBytes, long rxPackets,
-            long txBytes, long txPackets) {
-        // In practice, keys and operations are not used and filled with default values when
-        // returned by JNI layer.
-        final NetworkStats.Entry entry = new NetworkStats.Entry(IFACE_ALL, UID_ALL, SET_DEFAULT,
-                TAG_NONE, METERED_NO, ROAMING_NO, DEFAULT_NETWORK_NO,
-                rxBytes, rxPackets, txBytes, txPackets, 0L);
-        mDeps.setNativeStat(entry);
-    }
-
-    // Assert for 3 different API return values respectively.
-    private void assertTrafficStatsValues(String iface, int uid, long rxBytes, long rxPackets,
-            long txBytes, long txPackets) {
-        assertStatsResultEquals(mService.getTotalStats(), rxBytes, rxPackets, txBytes, txPackets);
-        assertStatsResultEquals(mService.getIfaceStats(iface), rxBytes, rxPackets, txBytes,
-                txPackets);
-        assertStatsResultEquals(mService.getUidStats(uid), rxBytes, rxPackets, txBytes, txPackets);
-    }
-
-    private void assertStatsResultEquals(StatsResult stats, long rxBytes, long rxPackets,
-            long txBytes, long txPackets) {
-        assertEquals(rxBytes, stats.rxBytes);
-        assertEquals(rxPackets, stats.rxPackets);
-        assertEquals(txBytes, stats.txBytes);
-        assertEquals(txPackets, stats.txPackets);
-    }
-
     private void assertShouldRunComparison(boolean expected, boolean isDebuggable) {
         assertEquals("shouldRunComparison (debuggable=" + isDebuggable + "): ",
                 expected, mService.shouldRunComparison());
@@ -3316,5 +3235,62 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
             receiver.assertBroadcastIntentReceived();
         }
         receiver.assertNoBroadcastIntentReceived();
+    }
+
+    @Test
+    public void testReturnStatsFromSnapshotSinceBoot() throws Exception {
+        final NetworkStatsRecorder uidRecorder = mDeps.getRecorder(PREFIX_UID);
+        final NetworkStatsRecorder uidTagRecorder = mDeps.getRecorder(PREFIX_UID_TAG);
+        final InOrder inOrder = inOrder(uidRecorder, uidTagRecorder);
+
+        // Device boots at t=TEST_START
+        mockDefaultSettings();
+        NetworkStateSnapshot[] states = new NetworkStateSnapshot[] {buildWifiState()};
+        mockNetworkStatsSummary(buildEmptyStats());
+        mockNetworkStatsUidDetail(buildEmptyStats());
+        mService.notifyNetworkStatus(NETWORKS_WIFI, states, getActiveIface(states),
+                new UnderlyingNetworkInfo[0]);
+        forcePollAndWaitForIdle();
+
+        // Add some data at t=TEST_START+1000
+        incrementCurrentTime(1000L);
+        mockNetworkStatsUidDetail(new NetworkStats(getElapsedRealtime(), 2)
+                .insertEntry(TEST_IFACE, UID_RED, SET_DEFAULT, TAG_NONE, 3000L, 30L, 6000L, 60L, 0L)
+                .insertEntry(TEST_IFACE, UID_RED, SET_DEFAULT, 0xF00D, 1000L, 10L, 1000L, 10L, 0L));
+        forcePollAndWaitForIdle();
+
+        // Query within the "since boot" snapshot duration.
+        final long queryStart = TEST_START;
+        final long queryEnd = Long.MAX_VALUE;
+        NetworkStats stats = mSession.getSummaryForAllUid(sTemplateWifi, queryStart, queryEnd,
+                /* includeTags= */true);
+        assertEquals(2, stats.size());
+        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+                DEFAULT_NETWORK_YES, 3000L, 30L, 6000L, 60L, 0);
+        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
+                DEFAULT_NETWORK_YES, 1000L, 10L, 1000L, 10L, 0);
+
+        // No load from disk should have happened
+        inOrder.verify(uidRecorder, never()).getOrLoadCompleteLocked();
+        inOrder.verify(uidTagRecorder, never()).getOrLoadCompleteLocked();
+
+        // Then query a period starting before boot, the whole collection should be loaded
+        final long earlyStart = TEST_START - 1L;
+        stats = mSession.getSummaryForAllUid(sTemplateWifi, earlyStart, queryEnd, true);
+        inOrder.verify(uidRecorder, times(1)).getOrLoadCompleteLocked();
+        inOrder.verify(uidTagRecorder, times(1)).getOrLoadCompleteLocked();
+        assertEquals(2, stats.size());
+        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
+                DEFAULT_NETWORK_YES, 3000L, 30L, 6000L, 60L, 0);
+        assertValues(stats, IFACE_ALL, UID_RED, SET_DEFAULT, 0xF00D, METERED_NO, ROAMING_NO,
+                DEFAULT_NETWORK_YES, 1000L, 10L, 1000L, 10L, 0);
+
+        // Even if data rotates, already queried data should still be returned without reloading
+        incrementCurrentTime(mSettings.getUidConfig().deleteAgeMillis + 1);
+        uidTagRecorder.maybePersistLocked(currentTimeMillis());
+        stats = mSession.getSummaryForAllUid(sTemplateWifi, queryStart, queryEnd, true);
+        assertEquals(2, stats.size());
+        inOrder.verify(uidRecorder, never()).getOrLoadCompleteLocked();
+        inOrder.verify(uidTagRecorder, never()).getOrLoadCompleteLocked();
     }
 }

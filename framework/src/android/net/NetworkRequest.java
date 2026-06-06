@@ -36,6 +36,7 @@ import static android.net.NetworkCapabilities.RES_ID_UNSET;
 import static android.net.NetworkCapabilities.TRANSPORT_TEST;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -141,28 +142,30 @@ import java.util.Set;
  *  <network-capabilities-declaration xmlns:android="http://schemas.android.com/apk/res/android">
  *     <uses-network-capability android:name="NET_CAPABILITY_PRIORITIZE_LATENCY"/>
  *     <uses-network-capability android:name="NET_CAPABILITY_PRIORITIZE_BANDWIDTH"/>
+ *     <uses-network-capability android:name="NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS"/>
  * </network-capabilities-declaration>
  *  }
  *  </pre>
  * Look up the specific capability to learn whether its usage requires this self-certification.
  */
 public class NetworkRequest implements Parcelable {
+
     /**
      * The first requestId value that will be allocated.
-     * @hide only used by ConnectivityService.
      */
+    @Hide
     public static final int FIRST_REQUEST_ID = 1;
 
     /**
      * The requestId value that represents the absence of a request.
-     * @hide only used by ConnectivityService.
      */
+    @Hide
     public static final int REQUEST_ID_NONE = -1;
 
     /**
      * The {@link NetworkCapabilities} that define this request.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final @NonNull NetworkCapabilities networkCapabilities;
 
@@ -170,16 +173,16 @@ public class NetworkRequest implements Parcelable {
      * Identifies the request.  NetworkRequests should only be constructed by
      * the Framework and given out to applications as tokens to be used to identify
      * the request.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final int requestId;
 
     /**
      * Set for legacy requests and the default.  Set to TYPE_NONE for none.
      * Causes CONNECTIVITY_ACTION broadcasts to be sent.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public final int legacyType;
 
@@ -229,9 +232,8 @@ public class NetworkRequest implements Parcelable {
      *       creates a NetworkRequest, it does not have a type; the type is set
      *       by the system depending on the method used to file the request
      *       (requestNetwork, registerNetworkCallback, etc.).
-     *
-     * @hide
      */
+    @Hide
     public static enum Type {
         NONE,
         LISTEN,
@@ -245,14 +247,11 @@ public class NetworkRequest implements Parcelable {
 
     /**
      * The type of the request. This is only used by the system and is always NONE elsewhere.
-     *
-     * @hide
      */
+    @Hide
     public final Type type;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkRequest(NetworkCapabilities nc, int legacyType, int rId, Type type) {
         if (nc == null) {
             throw new NullPointerException();
@@ -272,9 +271,7 @@ public class NetworkRequest implements Parcelable {
         this.type = type;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkRequest(NetworkRequest that) {
         networkCapabilities = new NetworkCapabilities(that.networkCapabilities);
         requestId = that.requestId;
@@ -396,8 +393,8 @@ public class NetworkRequest implements Parcelable {
          *
          * @param nc The superseding {@code NetworkCapabilities} instance.
          * @return The builder to facilitate chaining.
-         * @hide
          */
+        @Hide
         public Builder setCapabilities(NetworkCapabilities nc) {
             mNetworkCapabilities.set(nc);
             return this;
@@ -414,7 +411,6 @@ public class NetworkRequest implements Parcelable {
          *
          * @param uids The UIDs as a set of {@code Range<Integer>}, or null for everything.
          * @return The builder to facilitate chaining.
-         * @hide
          */
         @NonNull
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -435,8 +431,6 @@ public class NetworkRequest implements Parcelable {
          *
          * @param capability The capability to add to forbidden capability list.
          * @return The builder to facilitate chaining.
-         *
-         * @hide
          */
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -452,8 +446,6 @@ public class NetworkRequest implements Parcelable {
          *
          * @param capability The forbidden capability to remove.
          * @return The builder to facilitate chaining.
-         *
-         * @hide
          */
         @NonNull
         @SuppressLint("BuilderSetStyle")
@@ -506,16 +498,13 @@ public class NetworkRequest implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder setLinkUpstreamBandwidthKbps(int upKbps) {
             mNetworkCapabilities.setLinkUpstreamBandwidthKbps(upKbps);
             return this;
         }
-        /**
-         * @hide
-         */
+
+        @Hide
         public Builder setLinkDownstreamBandwidthKbps(int downKbps) {
             mNetworkCapabilities.setLinkDownstreamBandwidthKbps(downKbps);
             return this;
@@ -598,7 +587,6 @@ public class NetworkRequest implements Parcelable {
          * {@link android.Manifest.permission#NETWORK_SIGNAL_STRENGTH_WAKEUP} permission
          *
          * @param signalStrength the bearer-specific signal strength.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.NETWORK_SIGNAL_STRENGTH_WAKEUP)
@@ -616,9 +604,8 @@ public class NetworkRequest implements Parcelable {
          *   2. For the requests that explicitly add or remove NET_CAPABILITY_NOT_VCN_MANAGED,
          *      or has clear intention of tracking specific network,
          *      do not alter them to allow user fire request that suits their need.
-         *
-         * @hide
          */
+        @Hide
         private void deduceNotVcnManagedCapability(final NetworkCapabilities nc) {
             if (!mShouldDeduceNotVcnManaged) return;
             for (final int cap : nc.getCapabilities()) {
@@ -694,18 +681,16 @@ public class NetworkRequest implements Parcelable {
 
     /**
      * Returns true iff. this NetworkRequest is of type LISTEN.
-     *
-     * @hide
      */
+    @Hide
     public boolean isListen() {
         return type == Type.LISTEN;
     }
 
     /**
      * Returns true iff. this NetworkRequest is of type LISTEN_FOR_BEST.
-     *
-     * @hide
      */
+    @Hide
     public boolean isListenForBest() {
         return type == Type.LISTEN_FOR_BEST;
     }
@@ -722,18 +707,16 @@ public class NetworkRequest implements Parcelable {
      *
      * For full detail of how isRequest() is used for pairing Networks with
      * NetworkRequests read rematchNetworkAndRequests().
-     *
-     * @hide
      */
+    @Hide
     public boolean isRequest() {
         return type == Type.REQUEST || type == Type.BACKGROUND_REQUEST || type == Type.RESERVATION;
     }
 
     /**
      * Returns true iff. this NetworkRequest is of type BACKGROUND_REQUEST.
-     *
-     * @hide
      */
+    @Hide
     public boolean isBackgroundRequest() {
         return type == Type.BACKGROUND_REQUEST;
     }
@@ -747,8 +730,6 @@ public class NetworkRequest implements Parcelable {
 
     /**
      * @see Builder#addForbiddenCapability(int)
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     // TODO : @FlaggedApi(Flags.FLAG_FORBIDDEN_CAPABILITY) and public instead of @SystemApi
@@ -787,7 +768,6 @@ public class NetworkRequest implements Parcelable {
      *
      * Note: This could return {@link Process#INVALID_UID} if the {@link NetworkRequest} object was
      * not obtained from {@link ConnectivityManager}.
-     * @hide
      */
     @SystemApi
     public int getRequestorUid() {
@@ -799,7 +779,6 @@ public class NetworkRequest implements Parcelable {
      *
      * Note: This could return {@code null} if the {@link NetworkRequest} object was not obtained
      * from {@link ConnectivityManager}.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -823,7 +802,12 @@ public class NetworkRequest implements Parcelable {
     }
 
     public int hashCode() {
-        return Objects.hash(requestId, legacyType, networkCapabilities, type);
+        int result = 1;
+        result = 31 * result + requestId;
+        result = 31 * result + legacyType;
+        result = 31 * result + networkCapabilities.hashCode();
+        result = 31 * result + Objects.hashCode(type);
+        return result;
     }
 
     /**
@@ -843,7 +827,6 @@ public class NetworkRequest implements Parcelable {
      *
      * Get all the enterprise identifiers set on this {@code NetworkCapability}
      * @return array of all the enterprise identifiers.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public @NonNull @NetworkCapabilities.EnterpriseId int[] getEnterpriseIds() {
@@ -857,7 +840,6 @@ public class NetworkRequest implements Parcelable {
      *
      * @param enterpriseId the enterprise capability identifier to be tested for.
      * @return {@code true} if set on this instance.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean hasEnterpriseId(
@@ -869,8 +851,6 @@ public class NetworkRequest implements Parcelable {
      * Gets all the forbidden capabilities set on this {@code NetworkRequest} instance.
      *
      * @return an array of forbidden capability values for this instance.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

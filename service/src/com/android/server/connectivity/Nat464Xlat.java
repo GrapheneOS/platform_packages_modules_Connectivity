@@ -22,6 +22,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_TEST;
 import static com.android.net.module.util.CollectionUtils.contains;
 import static com.android.net.module.util.HandlerUtils.ensureRunningOnHandlerThread;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.ConnectivityManager;
@@ -54,9 +55,8 @@ import java.util.Objects;
  * Class to manage a 464xlat CLAT daemon. Nat464Xlat is not thread safe and should be manipulated
  * from a consistent and unique thread context. It is the responsibility of ConnectivityService to
  * call into this class from its own Handler thread.
- *
- * @hide
  */
+@Hide
 public class Nat464Xlat {
     private static final String TAG = Nat464Xlat.class.getSimpleName();
 
@@ -145,7 +145,7 @@ public class Nat464Xlat {
         // Only run clat on networks that have a global IPv6 address and don't have a native IPv4
         // address.
         LinkProperties lp = nai.linkProperties;
-        final boolean isIpv6OnlyNetwork = (lp != null) && lp.hasGlobalIpv6Address()
+        final boolean isIpv6OnlyNetwork = (lp != null) && lp.hasAnyGlobalIpv6Address()
                 && !lp.hasIpv4Address();
 
         // If the network tells us it doesn't use clat, respect that.

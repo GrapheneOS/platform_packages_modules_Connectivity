@@ -17,6 +17,7 @@
 package android.net.nsd;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,8 +39,6 @@ import java.util.Objects;
  * The OffloadServiceInfo class contains all the necessary information the OffloadEngine needs to
  * know about how to offload an mDns service. The OffloadServiceInfo is keyed on
  * {@link OffloadServiceInfo.Key} which is a (serviceName, serviceType) pair.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_REGISTER_NSD_OFFLOAD_ENGINE_API)
 @SystemApi
@@ -86,9 +85,8 @@ public final class OffloadServiceInfo implements Parcelable {
      * Creates a new OffloadServiceInfo object from a Parcel.
      *
      * @param in The Parcel to read the object from.
-     *
-     * @hide
      */
+    @Hide
     public OffloadServiceInfo(@NonNull Parcel in) {
         mKey = in.readParcelable(Key.class.getClassLoader(),
                 Key.class);
@@ -168,9 +166,8 @@ public final class OffloadServiceInfo implements Parcelable {
 
     /**
      * Create a new OffloadServiceInfo with payload updated.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public OffloadServiceInfo withOffloadPayload(@NonNull byte[] offloadPayload) {
         return new OffloadServiceInfo(
@@ -180,6 +177,22 @@ public final class OffloadServiceInfo implements Parcelable {
                 offloadPayload,
                 this.getPriority(),
                 this.getOffloadType()
+        );
+    }
+
+    /**
+     * Create a new OffloadServiceInfo with offload type updated.
+     */
+    @Hide
+    @NonNull
+    public OffloadServiceInfo withOffloadType(long offloadType) {
+        return new OffloadServiceInfo(
+                this.mKey,
+                this.mSubtypes,
+                this.mHostname,
+                this.mOffloadPayload,
+                this.mPriority,
+                offloadType
         );
     }
 
@@ -266,9 +279,8 @@ public final class OffloadServiceInfo implements Parcelable {
          * Creates a new OffloadServiceInfoKey object from a Parcel.
          *
          * @param in The Parcel to read the object from.
-         *
-         * @hide
          */
+        @Hide
         public Key(@NonNull Parcel in) {
             mServiceName = in.readString();
             mServiceType = in.readString();

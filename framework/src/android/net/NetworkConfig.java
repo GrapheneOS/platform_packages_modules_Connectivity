@@ -16,13 +16,15 @@
 
 package android.net;
 
+import android.annotation.Hide;
+
 import java.util.Locale;
 
 /**
  * Describes the buildtime configuration of a network.
  * Holds settings read from resources.
- * @hide
  */
+@Hide
 public class NetworkConfig {
     /**
      * Human readable string

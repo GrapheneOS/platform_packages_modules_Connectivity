@@ -23,6 +23,7 @@ import static com.android.server.nearby.NearbyService.TAG;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -57,16 +58,20 @@ import service.proto.Blefilter;
 /** Discovery provider that uses CHRE Nearby Nanoapp to do scanning. */
 public class ChreDiscoveryProvider extends AbstractDiscoveryProvider {
     // Nanoapp ID reserved for Nearby Presence.
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final long NANOAPP_ID = 0x476f6f676c001031L;
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final int NANOAPP_MESSAGE_TYPE_FILTER = 3;
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final int NANOAPP_MESSAGE_TYPE_FILTER_RESULT = 4;
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final int NANOAPP_MESSAGE_TYPE_CONFIG = 5;
 
@@ -270,7 +275,7 @@ public class ChreDiscoveryProvider extends AbstractDiscoveryProvider {
         @Override
         public void onNanoAppRestart(long nanoAppId) {
             // TODO(b/221082271): hooked with upper level codes.
-            Log.i(TAG, String.format("CHRE NanoApp %d restart.", nanoAppId));
+            Log.i(TAG, String.format("CHRE NanoApp 0x%x restart.", nanoAppId));
         }
 
         @Override

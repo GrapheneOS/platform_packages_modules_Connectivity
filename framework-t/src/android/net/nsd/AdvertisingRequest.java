@@ -16,6 +16,7 @@
 package android.net.nsd;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,8 +39,8 @@ public final class AdvertisingRequest implements Parcelable {
 
     /**
      * Only update the registration without sending exit and re-announcement.
-     * @hide
      */
+    @Hide
     public static final long NSD_ADVERTISING_UPDATE_ONLY = 1;
 
     // TODO: if apps are allowed to set hostnames, the below doc should be updated to mention that
@@ -54,18 +55,18 @@ public final class AdvertisingRequest implements Parcelable {
 
     /**
      * Don't announce the subtype of the service.
-     * @hide
      */
+    @Hide
     public static final long FLAG_SKIP_SUBTYPE_ANNOUNCEMENTS = 1L << 63;
 
     /**
      * Only for hardware offload, if this flag is set, NsdManager will only send callbacks to
      * registered OffloadEngine, and not reply to mDNS queries by itself.
-     * @hide
      */
+    @Hide
     public static final long FLAG_OFFLOAD_ONLY = 1L << 62;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = {"FLAG_"}, value = {
             FLAG_SKIP_PROBING,
@@ -100,9 +101,7 @@ public final class AdvertisingRequest implements Parcelable {
     @Nullable
     private final Duration mTtl;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = {"NSD_ADVERTISING"}, value = {
             NSD_ADVERTISING_UPDATE_ONLY,
@@ -148,9 +147,8 @@ public final class AdvertisingRequest implements Parcelable {
      * Returns the time interval that the resource records may be cached on a DNS resolver.
      *
      * The value will be {@code null} if it's not specified with the {@link #Builder}.
-     *
-     * @hide
      */
+    @Hide
     // @FlaggedApi(NsdManager.Flags.NSD_CUSTOM_TTL_ENABLED)
     @Nullable
     public Duration getTtl() {
@@ -216,8 +214,8 @@ public final class AdvertisingRequest implements Parcelable {
          * Creates a new {@link Builder} object.
          * @param serviceInfo the {@link NsdServiceInfo} describing the service to advertise.
          * @param protocolType the advertising protocol to use.
-         * @hide
          */
+        @Hide
         public Builder(@NonNull NsdServiceInfo serviceInfo, @ProtocolType int protocolType) {
             mServiceInfo = serviceInfo;
             mProtocolType = protocolType;
@@ -259,8 +257,8 @@ public final class AdvertisingRequest implements Parcelable {
          * @param ttl the maximum duration that the DNS resource records will be cached
          *
          * @see AdvertisingRequest#getTtl
-         * @hide
          */
+        @Hide
         // @FlaggedApi(NsdManager.Flags.NSD_CUSTOM_TTL_ENABLED)
         @NonNull
         public Builder setTtl(@Nullable Duration ttl) {

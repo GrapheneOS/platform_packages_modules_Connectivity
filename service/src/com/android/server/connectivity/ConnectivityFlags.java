@@ -38,12 +38,6 @@ public final class ConnectivityFlags {
     public static final String NO_REMATCH_ALL_REQUESTS_ON_REGISTER =
             "no_rematch_all_requests_on_register";
 
-    public static final String CARRIER_SERVICE_CHANGED_USE_CALLBACK =
-            "carrier_service_changed_use_callback_version";
-
-    public static final String REQUEST_RESTRICTED_WIFI =
-            "request_restricted_wifi";
-
     public static final String INGRESS_TO_VPN_ADDRESS_FILTERING =
             "ingress_to_vpn_address_filtering";
 
@@ -67,12 +61,6 @@ public final class ConnectivityFlags {
 
     public static final String CLOSE_QUIC_CONNECTION = "close_quic_connection";
 
-    public static final String CONSTRAINED_DATA_SATELLITE_OPTIN =
-            "constrained_data_satellite_optin";
-
-    public static final String CONSTRAINED_DATA_SATELLITE_METRICS =
-            "constrained_data_satellite_metrics";
-
     public static final String SATISFIED_BY_LOCAL_NETWORK_METRICS =
             "satisfied_by_local_network_metrics";
 
@@ -88,18 +76,7 @@ public final class ConnectivityFlags {
     public static final String EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN =
             "early_link_properties_update_for_vpn";
 
-    /**
-     * Kill switch for the PermissionMonitor refactoring that centralizes intent
-     * receiving and dispatching within the {@link BroadcastReceiveHelper}.
-     * If enabled, the refactored logic in {@link BroadcastReceiveHelper} will be used.
-     * If disabled, the PermissionMonitor will revert to its previous implementation
-     * for receiving and dispatching intents.
-     *
-     * This flag is introduced as a risk mitigation strategy in case issues are
-     * discovered with the new refactored implementation.
-     */
-    public static final String USE_BROADCAST_RECEIVE_HELPER_FOR_PERMISSION_MONITOR =
-            "use_broadcast_receive_helper_for_permission_monitor";
+    public static final String OTT_NETWORK_SLICING = "ott_network_slicing";
 
     private boolean mNoRematchAllRequestsOnRegister;
 

@@ -190,6 +190,91 @@ public class UidRangeUtilsTest {
         assertEquals(expected, UidRangeUtils.removeRangeSetFromUidRange(uids1, set2));
     }
 
+    @Test
+    public void testRemoveUidsFromUidRange() {
+        final UidRange uids = new UidRange(10, 20);
+        final Set<Integer> toRemove = new ArraySet<>();
+        toRemove.add(16);
+        toRemove.add(15);
+        toRemove.add(12);
+
+        final ArraySet<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(10, 11));
+        expected.add(new UidRange(13, 14));
+        expected.add(new UidRange(17, 20));
+
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, toRemove));
+
+        // Test with UIDs outside the range
+        toRemove.add(5);
+        toRemove.add(25);
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, toRemove));
+
+        // Test with empty set
+        expected.clear();
+        expected.add(uids);
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, new ArraySet<>()));
+
+        // Test with all UIDs removed
+        toRemove.clear();
+        for (int i = 10; i <= 20; i++) toRemove.add(i);
+        assertTrue(UidRangeUtils.removeUidsFromUidRange(uids, toRemove).isEmpty());
+    }
+
+    @Test
+    public void testRemoveUidsFromUidRange_edgeCase() {
+        final UidRange uids = new UidRange(0, 5);
+        Set<Integer> toRemove = new ArraySet<>();
+        toRemove.add(4);
+        toRemove.add(0);
+
+        ArraySet<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(1, 3));
+        expected.add(new UidRange(5, 5));
+
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, toRemove));
+
+        toRemove = new ArraySet<>();
+        toRemove.add(5);
+        toRemove.add(1);
+
+        expected = new ArraySet<>();
+        expected.add(new UidRange(0, 0));
+        expected.add(new UidRange(2, 4));
+
+        assertEquals(expected, UidRangeUtils.removeUidsFromUidRange(uids, toRemove));
+    }
+
+    @Test
+    public void testRemoveRangeSetFromUidRange_edgeCase() {
+        final UidRange uids = new UidRange(0, 5);
+        final ArraySet<UidRange> set = new ArraySet<>();
+        set.add(new UidRange(4, 4));
+
+        final Set<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(0, 3));
+        expected.add(new UidRange(5, 5));
+
+        assertEquals(expected, UidRangeUtils.removeRangeSetFromUidRange(uids, set));
+    }
+
+    @Test
+    public void testRemoveRangeSetFromUidRange_boundaryCases() {
+        // Test removing the first UID
+        UidRange uids = new UidRange(0, 1);
+        ArraySet<UidRange> set = new ArraySet<>();
+        set.add(new UidRange(0, 0));
+        Set<UidRange> expected = new ArraySet<>();
+        expected.add(new UidRange(1, 1));
+        assertEquals(expected, UidRangeUtils.removeRangeSetFromUidRange(uids, set));
+
+        // Test removing everything
+        uids = new UidRange(0, 0);
+        set = new ArraySet<>();
+        set.add(new UidRange(0, 0));
+        assertTrue(UidRangeUtils.removeRangeSetFromUidRange(uids, set).isEmpty());
+    }
+
     private static void assertRangeOverlaps(@NonNull final String msg,
             @Nullable final Set<UidRange> s1,
             @Nullable final Set<UidRange> s2) {

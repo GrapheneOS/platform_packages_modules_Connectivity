@@ -28,8 +28,6 @@ import java.util.List;
 
 /**
  * Represents a private credential.
- *
- * @hide
  */
 @SystemApi
 public final class PrivateCredential extends PresenceCredential implements Parcelable {

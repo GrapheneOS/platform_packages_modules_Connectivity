@@ -30,13 +30,13 @@ import static android.net.TetheringManager.TETHERING_WIFI;
 import static android.net.TetheringManager.TETHERING_WIFI_P2P;
 import static android.net.TetheringManager.TETHERING_WIGIG;
 
+import android.annotation.Hide;
 import android.net.TetherStatsParcel;
 import android.net.TetheringManager.TetheringRequest;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import com.android.net.module.util.JniUtil;
 import com.android.net.module.util.bpf.TetherStatsValue;
 
 import java.io.FileDescriptor;
@@ -47,9 +47,8 @@ import java.util.Arrays;
 
 /**
  * The classes and the methods for tethering utilization.
- *
- * {@hide}
  */
+@Hide
 public class TetheringUtils {
     static {
         System.loadLibrary(getTetheringJniLibraryName());
@@ -59,9 +58,8 @@ public class TetheringUtils {
         (byte) 0xff, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
     };
 
-    /** The name should be com_android_networkstack_tethering_util_jni. */
     public static String getTetheringJniLibraryName() {
-        return JniUtil.getJniLibraryName(TetheringUtils.class.getPackage());
+        return "android_net_tethering_com_android_net_module_util_jni";
     }
 
     /**

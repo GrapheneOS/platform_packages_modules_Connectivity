@@ -19,6 +19,7 @@ package android.net;
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,8 +45,6 @@ import java.util.function.IntConsumer;
 
 /**
  * A class that manages and configures Ethernet interfaces.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.ETHERNET_SERVICE)
@@ -63,78 +62,68 @@ public class EthernetManager {
 
     /**
      * Indicates that Ethernet is disabled.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int ETHERNET_STATE_DISABLED = 0;
 
     /**
      * Indicates that Ethernet is enabled.
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int ETHERNET_STATE_ENABLED  = 1;
 
     /**
      * The interface is absent.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int STATE_ABSENT = 0;
 
     /**
      * The interface is present but link is down.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int STATE_LINK_DOWN = 1;
 
     /**
      * The interface is present and link is up.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int STATE_LINK_UP = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATE_", value = {STATE_ABSENT, STATE_LINK_DOWN, STATE_LINK_UP})
     @Retention(RetentionPolicy.SOURCE)
     public @interface InterfaceState {}
 
     /**
      * The interface currently does not have any specific role.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int ROLE_NONE = 0;
 
     /**
      * The interface is in client mode (e.g., connected to the Internet).
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int ROLE_CLIENT = 1;
 
     /**
      * Ethernet interface is in server mode (e.g., providing Internet access to tethered devices).
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int ROLE_SERVER = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "ROLE_", value = {ROLE_NONE, ROLE_CLIENT, ROLE_SERVER})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Role {}
 
     /**
      * A listener that receives notifications about the state of Ethernet interfaces on the system.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public interface InterfaceStateListener {
+
         /**
          * Called when an Ethernet interface changes state.
          *
@@ -143,7 +132,6 @@ public class EthernetManager {
          *              interface was removed.
          * @param role whether the interface is in client mode or server mode.
          * @param configuration the current IP configuration of the interface.
-         * @hide
          */
         @SystemApi(client = MODULE_LIBRARIES)
         void onInterfaceStateChanged(@NonNull String iface, @InterfaceState int state,
@@ -153,15 +141,16 @@ public class EthernetManager {
     /**
      * A listener interface to receive notification on changes in Ethernet.
      * This has never been a supported API. Use {@link InterfaceStateListener} instead.
-     * @hide
      */
+    @Hide
     public interface Listener extends InterfaceStateListener {
+
         /**
          * Called when Ethernet port's availability is changed.
          * @param iface Ethernet interface name
          * @param isAvailable {@code true} if Ethernet port exists.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         void onAvailabilityChanged(String iface, boolean isAvailable);
 
@@ -178,8 +167,8 @@ public class EthernetManager {
      * Applications will almost always want to use
      * {@link android.content.Context#getSystemService Context.getSystemService()} to retrieve
      * the standard {@link android.content.Context#ETHERNET_SERVICE Context.ETHERNET_SERVICE}.
-     * @hide
      */
+    @Hide
     public EthernetManager(Context context, IEthernetManager service) {
         mService = service;
     }
@@ -187,8 +176,8 @@ public class EthernetManager {
     /**
      * Get Ethernet configuration.
      * @return the Ethernet Configuration, contained in {@link IpConfiguration}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public IpConfiguration getConfiguration(String iface) {
         try {
@@ -200,8 +189,8 @@ public class EthernetManager {
 
     /**
      * Set Ethernet configuration.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setConfiguration(@NonNull String iface, @NonNull IpConfiguration config) {
         try {
@@ -213,8 +202,8 @@ public class EthernetManager {
 
     /**
      * Indicates whether the system currently has one or more Ethernet interfaces.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isAvailable() {
         return getAvailableInterfaces().length > 0;
@@ -224,8 +213,8 @@ public class EthernetManager {
      * Indicates whether the system has given interface.
      *
      * @param iface Ethernet interface name
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isAvailable(String iface) {
         try {
@@ -241,8 +230,8 @@ public class EthernetManager {
      *
      * @param listener A {@link Listener} to add.
      * @throws IllegalArgumentException If the listener is null.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void addListener(@NonNull Listener listener) {
         addListener(listener, BackgroundThread.getExecutor());
@@ -255,8 +244,8 @@ public class EthernetManager {
      * @param listener A {@link Listener} to add.
      * @param executor Executor to run callbacks on.
      * @throws IllegalArgumentException If the listener or executor is null.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void addListener(@NonNull Listener listener, @NonNull Executor executor) {
         addInterfaceStateListener(executor, listener);
@@ -275,7 +264,6 @@ public class EthernetManager {
      *
      * @param executor Executor to run callbacks on.
      * @param listener A {@link Listener} to add.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -285,16 +273,16 @@ public class EthernetManager {
     }
 
 
-    /** @hide */
+    @Hide
     public static final int LISTENER_FLAG_DEFAULT = 0;
 
     /**
      * Include callbacks for NCM interfaces which are not tracked by the regex.
-     * @hide
      */
+    @Hide
     public static final int LISTENER_FLAG_INCLUDE_NCM = 1 << 0;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "LISTENER_FLAG_" }, value = {
         LISTENER_FLAG_DEFAULT,
@@ -306,8 +294,8 @@ public class EthernetManager {
      * Listen to ethernet interface state changes
      *
      * Version of {@link #addInterfaceStateListener} that accepts flags for testing.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     public void addInterfaceStateListener(@NonNull Executor executor,
             @NonNull InterfaceStateListener listener, @ListenerFlag int flags) {
@@ -345,8 +333,8 @@ public class EthernetManager {
 
     /**
      * Returns an array of available Ethernet interface names.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String[] getAvailableInterfaces() {
         try {
@@ -360,7 +348,6 @@ public class EthernetManager {
      * Removes a listener.
      *
      * @param listener A {@link Listener} to remove.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public void removeInterfaceStateListener(@NonNull InterfaceStateListener listener) {
@@ -385,8 +372,8 @@ public class EthernetManager {
      * Removes a listener.
      * This has never been a supported API. Use {@link #removeInterfaceStateListener} instead.
      * @param listener A {@link Listener} to remove.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void removeListener(@NonNull Listener listener) {
         if (listener == null) {
@@ -397,23 +384,23 @@ public class EthernetManager {
 
     /**
      * Do not include test interfaces.
-     * @hide
      */
+    @Hide
     public static final int TEST_INTERFACE_MODE_NONE = 0;
 
     /**
      * Includes test interfaces as if they were present in the regex.
-     * @hide
      */
+    @Hide
     public static final int TEST_INTERFACE_MODE_ETHERNET = 1 << 0;
 
     /**
      * Includes test interfaces as if they were NCM interfaces.
-     * @hide
      */
+    @Hide
     public static final int TEST_INTERFACE_MODE_NCM      = 1 << 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TEST_INTERFACE_MODE_" }, value = {
         TEST_INTERFACE_MODE_NONE,
@@ -424,8 +411,8 @@ public class EthernetManager {
 
     /**
      * Version of {@code setIncludeTestInterfaces} that accepts mode flags.
-     * @hide
      */
+    @Hide
     public void setIncludeTestInterfaces(@TestInterfaceMode int mode) {
         try {
             mService.setIncludeTestInterfaces(mode);
@@ -438,7 +425,6 @@ public class EthernetManager {
      * Whether to treat interfaces created by {@link TestNetworkManager#createTapInterface}
      * as Ethernet interfaces. The effects of this method apply to any test interfaces that are
      * already present on the system.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public void setIncludeTestInterfaces(boolean include) {
@@ -591,11 +577,10 @@ public class EthernetManager {
      *                 interface name. On error, {@link OutcomeReceiver#onError} is called with more
      *                 information about the error.
      * @throws SecurityException if the process doesn't hold
-     *                          {@link android.Manifest.permission.MANAGE_ETHERNET_NETWORKS}.
+     *                          {@link android.Manifest.permission#MANAGE_ETHERNET_NETWORKS}.
      * @throws UnsupportedOperationException if the {@link NetworkCapabilities} are updated on a
      *                                       non-automotive device or this function is called on an
      *                                       unsupported interface.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -632,8 +617,7 @@ public class EthernetManager {
      *                 interface name. On error, {@link OutcomeReceiver#onError} is called with more
      *                 information about the error.
      * @throws SecurityException if the process doesn't hold
-     *                          {@link android.Manifest.permission.MANAGE_ETHERNET_NETWORKS}.
-     * @hide
+     *                          {@link android.Manifest.permission#MANAGE_ETHERNET_NETWORKS}.
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -668,8 +652,7 @@ public class EthernetManager {
      *                 interface name. On error, {@link OutcomeReceiver#onError} is called with more
      *                 information about the error.
      * @throws SecurityException if the process doesn't hold
-     *                          {@link android.Manifest.permission.MANAGE_ETHERNET_NETWORKS}.
-     * @hide
+     *                          {@link android.Manifest.permission#MANAGE_ETHERNET_NETWORKS}.
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -694,8 +677,6 @@ public class EthernetManager {
      * Change ethernet setting.
      *
      * @param enabled enable or disable ethernet settings.
-     *
-     * @hide
      */
     @RequiresPermission(anyOf = {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -722,8 +703,6 @@ public class EthernetManager {
      *
      * @param executor to run callbacks on.
      * @param listener to listen ethernet state changed.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -751,8 +730,6 @@ public class EthernetManager {
      * Removes a listener.
      *
      * @param listener to listen ethernet state changed.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -766,7 +743,6 @@ public class EthernetManager {
     /**
      * Returns an array of existing Ethernet interface names regardless whether the interface
      * is available or not currently.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ACCESS_NETWORK_STATE)
     @SystemApi(client = MODULE_LIBRARIES)

@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.INetworkOfferCallback;
 import android.net.NetworkCapabilities;
@@ -38,9 +39,8 @@ import java.util.Set;
  * a chance to fulfill.
  *
  * @see NetworkProvider#offerNetwork.
- *
- * @hide
  */
+@Hide
 public class NetworkOffer implements NetworkRanker.Scoreable {
     private static final String TAG = NetworkOffer.class.getSimpleName();
     @NonNull public final FullScore score;

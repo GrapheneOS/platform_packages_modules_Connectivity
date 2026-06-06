@@ -25,6 +25,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_ETHERNET;
 import static android.net.NetworkCapabilities.TRANSPORT_TEST;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 import static android.net.NetworkCapabilities.transportNamesOf;
+import static android.os.Process.INVALID_UID;
 import static android.system.OsConstants.EEXIST;
 import static android.system.OsConstants.EIO;
 import static android.system.OsConstants.ENOENT;
@@ -34,6 +35,7 @@ import static com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NET
 import static com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_DISALLOW_BYPASS_VPN_FOR_DELEGATE_UID_ENOENT;
 import static com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_DISALLOW_BYPASS_PRIVATE_DNS_FOR_DELEGATE_UID_ENOENT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -74,6 +76,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.Pair;
+import android.util.Range;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -93,6 +96,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -427,6 +431,13 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
         return mFirstEvaluationConcludedTime;
     }
 
+    /**
+     * @return whether this network is specific to the app that registered the networkAgent.
+     */
+    public boolean isAppSpecificNetwork() {
+        return mIsAppSpecificNetwork;
+    }
+
     // Delay between when the network is disconnected and when the native network is destroyed.
     public int teardownDelayMs;
 
@@ -509,15 +520,24 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
             nc.setOwnerUid(networkCapabilities.getOwnerUid());
         }
         if (mIsAppSpecificNetwork) {
-            if (!networkCapabilities.getUids().equals(nc.getUids())) {
-                Log.e(TAG, toShortString() + ": ignoring attempt to change uid from "
-                        + networkCapabilities.getUids() + " to " + nc.getUids());
-                nc.setUids(networkCapabilities.getUids());
+            final Set<Range<Integer>> requiredUids = new ArraySet<>();
+            requiredUids.add(new Range<>(creatorUid, creatorUid));
+            if (!requiredUids.equals(nc.getUids())) {
+                Log.i(TAG, toShortString() + ": enforcing UID to creator UID " + requiredUids);
+                nc.setUids(requiredUids);
             }
             if (nc.hasCapability(NET_CAPABILITY_NOT_RESTRICTED)) {
                 Log.e(TAG, toShortString() + ": ignoring attempt to add "
                         + NetworkCapabilities.capabilityNameOf(NET_CAPABILITY_NOT_RESTRICTED));
                 nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+            }
+            // Local network routes can take precedence over routes in other networks
+            // and making app that has CREATE_APP_SPECIFIC_NETWORK to get packets from
+            // any other app except itself.
+            if (nc.hasCapability(NET_CAPABILITY_LOCAL_NETWORK)) {
+                Log.e(TAG, toShortString() + ": ignoring attempt to add "
+                        + NetworkCapabilities.capabilityNameOf(NET_CAPABILITY_LOCAL_NETWORK));
+                nc.removeCapability(NET_CAPABILITY_LOCAL_NETWORK);
             }
         }
         restrictCapabilitiesFromNetworkAgent(nc, creatorUid, mHasAutomotiveFeature,
@@ -568,15 +588,15 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      * Inform ConnectivityService that the agent is half-connected.
      * arg1 = ARG_AGENT_SUCCESS or ARG_AGENT_FAILURE
      * obj = NetworkAgentInfo
-     * @hide
      */
+    @Hide
     public static final int EVENT_AGENT_REGISTERED = 1002;
 
     /**
      * Inform ConnectivityService that the agent was disconnected.
      * obj = NetworkAgentInfo
-     * @hide
      */
+    @Hide
     public static final int EVENT_AGENT_DISCONNECTED = 1003;
 
     /**
@@ -1588,9 +1608,8 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      * Sets the most recent ConnectivityReport for this network.
      *
      * <p>This should only be called from the ConnectivityService thread.
-     *
-     * @hide
      */
+    @Hide
     public void setConnectivityReport(@NonNull ConnectivityReport connectivityReport) {
         mConnectivityReport = connectivityReport;
     }
@@ -1600,9 +1619,8 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      * reported yet.
      *
      * <p>This should only be called from the ConnectivityService thread.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ConnectivityReport getConnectivityReport() {
         return mConnectivityReport;
@@ -1654,6 +1672,27 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
     }
 
     /**
+     * Get the delegate UIDs of the apps that are allowed to perform network traffic for captive.
+     */
+    public Set<Integer> getCaptivePortalDelegateUids() {
+        return new ArraySet<>(mCaptivePortalDelegateUids.values());
+    }
+
+    /**
+     * Clear all the delegate UIDs.
+     */
+    public void clearCaptivePortalDelegateUids() {
+        mCaptivePortalDelegateUids.clear();
+    }
+
+    /**
+     * Check if the given uid is the delegate uid of the given caller.
+     */
+    public boolean isCurrentUidDelegate(@NonNull CaptivePortalImpl caller, int uid) {
+        return uid == mCaptivePortalDelegateUids.getOrDefault(caller, INVALID_UID);
+    }
+
+    /**
      * Set the delegate UID of the app that is allowed to perform network traffic for captive
      * portal login, and configure the netd bypass rule with this delegated UID.
      *
@@ -1664,6 +1703,13 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      */
     public int setCaptivePortalDelegateUid(@NonNull final CaptivePortalImpl caller, int uid) {
         HandlerUtils.ensureRunningOnHandlerThread(mHandler);
+        if (!mConnServiceDeps.isAtLeastV()) {
+            // For Android U and below, only update the map and return. The connectivity service
+            // will handle the bypass rules configuration.
+            // per network bypass (setAllowBypassVpnOnNetwork) is only available on V+.
+            mCaptivePortalDelegateUids.put(caller, uid);
+            return 0;
+        }
         int errorCode = setAllowBypassVpnOnNetwork(true /* allow */, uid, network.netId);
         if (errorCode != 0 && errorCode != EEXIST) return errorCode;
         if (errorCode == EEXIST) {
@@ -1700,6 +1746,13 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
      */
     public int removeCaptivePortalDelegateUid(@NonNull final CaptivePortalImpl caller) {
         HandlerUtils.ensureRunningOnHandlerThread(mHandler);
+        if (!mConnServiceDeps.isAtLeastV()) {
+            // For Android U and below, only update the map and return. The connectivity service
+            // will handle the bypass rules configuration.
+            // per network bypass (setAllowBypassVpnOnNetwork) is only available on V+.
+            mCaptivePortalDelegateUids.remove(caller);
+            return 0;
+        }
         final Integer maybeDelegateUid = mCaptivePortalDelegateUids.remove(caller);
         if (maybeDelegateUid == null) return 0;
         if (mCaptivePortalDelegateUids.values().contains(maybeDelegateUid)) return 0;

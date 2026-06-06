@@ -15,6 +15,8 @@
  */
 package android.net.cts
 
+import android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS
+import android.Manifest.permission.CREATE_APP_SPECIFIC_NETWORK
 import android.Manifest.permission.NEARBY_WIFI_DEVICES
 import android.Manifest.permission.NETWORK_SETTINGS
 import android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE
@@ -54,6 +56,7 @@ import android.net.NetworkCapabilities.TRANSPORT_ETHERNET
 import android.net.NetworkCapabilities.TRANSPORT_TEST
 import android.net.NetworkCapabilities.TRANSPORT_VPN
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
+import android.net.NetworkCapabilities.TRANSPORT_WIFI_AWARE
 import android.net.NetworkInfo
 import android.net.NetworkProvider
 import android.net.NetworkReleasedException
@@ -88,14 +91,18 @@ import android.os.Process
 import android.os.SystemClock
 import android.platform.test.annotations.AppModeFull
 import android.system.Os
+import android.system.OsConstants.AF_INET
 import android.system.OsConstants.AF_INET6
 import android.system.OsConstants.IPPROTO_TCP
 import android.system.OsConstants.IPPROTO_UDP
 import android.system.OsConstants.SOCK_DGRAM
+import android.system.OsConstants.SOCK_STREAM
+import android.system.OsConstants.SOL_SOCKET
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.telephony.data.EpsBearerQosSessionAttributes
 import android.util.ArraySet
+import android.util.Range
 import androidx.test.InstrumentationRegistry
 import com.android.compatibility.common.util.SystemUtil.runShellCommand
 import com.android.compatibility.common.util.SystemUtil.runWithShellPermissionIdentity
@@ -106,6 +113,7 @@ import com.android.net.module.util.NetworkStackConstants.ETHER_MTU
 import com.android.net.module.util.NetworkStackConstants.IPV6_HEADER_LEN
 import com.android.net.module.util.NetworkStackConstants.IPV6_PROTOCOL_OFFSET
 import com.android.net.module.util.NetworkStackConstants.UDP_HEADER_LEN
+import com.android.net.module.util.SdkUtil
 import com.android.testutils.CompatUtil
 import com.android.testutils.ConnectivityModuleTest
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
@@ -138,6 +146,7 @@ import com.android.testutils.runAsShell
 import com.android.testutils.tryTest
 import com.android.testutils.waitForIdle
 import java.io.Closeable
+import java.io.FileDescriptor
 import java.io.IOException
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -192,6 +201,16 @@ private const val NO_CALLBACK_TIMEOUT = 200L
 private const val WORSE_NETWORK_SCORE = 65
 private const val BETTER_NETWORK_SCORE = 75
 private const val FAKE_NET_ID = 1098
+
+// These bit shifts and masks must be kept in sync with system/netd/include/Fwmark.h
+// LINT.IfChange
+private const val EXPLICITLY_SELECTED_BIT_MASK = 1 shl 16
+private const val PROTECTED_FROM_VPN_BIT_MASK = 1 shl 17
+private const val NETWORK_PERMISSION_BIT_SHIFT = 18
+private const val NETWORK_PERMISSION_BIT_MASK = 0xc0000
+private const val NETWORK_ID_MASK = 0xffff
+
+// LINT.ThenChange(//system/netd/include/Fwmark.h)
 private val instrumentation: Instrumentation
     get() = InstrumentationRegistry.getInstrumentation()
 private val realContext: Context
@@ -205,6 +224,7 @@ private fun Message(what: Int, arg1: Int, arg2: Int, obj: Any?) = Message.obtain
 
 private val LINK_ADDRESS = LinkAddress("2001:db8::1/64")
 private val REMOTE_ADDRESS = InetAddresses.parseNumericAddress("2001:db8::123")
+private val REMOTE_ADDRESS_V4 = InetAddresses.parseNumericAddress("192.0.2.11")
 private val PREFIX = IpPrefix("2001:db8::/64")
 private val NEXTHOP = InetAddresses.parseNumericAddress("fe80::abcd")
 
@@ -216,7 +236,6 @@ private val NEXTHOP = InetAddresses.parseNumericAddress("fe80::abcd")
 @DevSdkIgnoreRunner.RestoreDefaultNetwork
 // NetworkAgent is not updatable in R-, so this test does not need to be compatible with older
 // versions. NetworkAgent was also based on AsyncChannel before S so cannot be tested the same way.
-@IgnoreUpTo(Build.VERSION_CODES.R)
 @RunWith(DevSdkIgnoreRunner::class)
 class NetworkAgentTest {
     @get:Rule
@@ -343,9 +362,7 @@ class NetworkAgentTest {
         addCapability(NET_CAPABILITY_NOT_SUSPENDED)
         addCapability(NET_CAPABILITY_NOT_ROAMING)
         if (!transports.contains(TRANSPORT_VPN)) addCapability(NET_CAPABILITY_NOT_VPN)
-        if (SdkLevel.isAtLeastS()) {
-            addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
-        }
+        addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
         if (null != specifier) {
             setNetworkSpecifier(CompatUtil.makeEthernetNetworkSpecifier(specifier))
         }
@@ -904,7 +921,6 @@ class NetworkAgentTest {
             this != null && transports.all { hasTransport(it) }
 
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     fun testSetUnderlyingNetworksAndVpnSpecifier() {
         val mySessionId = "MySession12345"
         val request = NetworkRequest.Builder()
@@ -921,9 +937,7 @@ class NetworkAgentTest {
             addTransportType(TRANSPORT_VPN)
             removeCapability(NET_CAPABILITY_NOT_VPN)
             setTransportInfo(VpnTransportInfo(VpnManager.TYPE_VPN_SERVICE, mySessionId))
-            if (SdkLevel.isAtLeastS()) {
-                addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
-            }
+            addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
         }
         val defaultNetwork = mCM.activeNetwork
         assertNotNull(defaultNetwork)
@@ -1036,7 +1050,6 @@ class NetworkAgentTest {
     }
 
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     fun testAgentStartsInConnecting() {
         val mockContext = mock(Context::class.java)
         val mockCm = mock(ConnectivityManager::class.java)
@@ -1161,7 +1174,6 @@ class NetworkAgentTest {
     }
 
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     fun testSetLingerDuration() {
         // This test will create two networks and check that the one with the stronger
         // score wins out for a request that matches them both. And the weaker agent will
@@ -1239,7 +1251,6 @@ class NetworkAgentTest {
     }
 
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     fun testSetSubscriberId() {
         val imsi = UUID.randomUUID().toString()
         val config = NetworkAgentConfig.Builder().setSubscriberId(imsi).build()
@@ -1254,7 +1265,6 @@ class NetworkAgentTest {
     // TODO: Refactor helper functions to util class and move this test case to
     //  {@link android.net.cts.ConnectivityManagerTest}.
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     fun testRegisterBestMatchingNetworkCallback() {
         // Register best matching network callback with additional condition that will be
         // exercised later. This assumes the test network agent has NOT_VCN_MANAGED in it and
@@ -1309,6 +1319,148 @@ class NetworkAgentTest {
         bestMatchingCb.expect<Lost>(agent1.network!!)
 
         // tearDown() will unregister the requests and agents
+    }
+
+    private fun prepareSocketForFwmarkTest(
+        network: Network,
+        select: Boolean,
+        proto: Int,
+        addressFamily: Int,
+        destAddress: InetSocketAddress?
+    ): FileDescriptor {
+        val sockFd = if (proto == IPPROTO_TCP) {
+            Os.socket(addressFamily, SOCK_STREAM, IPPROTO_TCP)
+        } else {
+            Os.socket(addressFamily, SOCK_DGRAM, IPPROTO_UDP)
+        }
+        if (select) {
+            network.bindSocket(sockFd)
+        }
+        if (destAddress != null) {
+            Os.connect(sockFd, destAddress.address, destAddress.port)
+        }
+        return sockFd
+    }
+
+    private fun validateSocketFwmark(
+        sockFd: FileDescriptor,
+        network: Network,
+        expectExplicitlySelected: Boolean
+    ) {
+        val socketMark = Os.getsockoptInt(sockFd, SOL_SOCKET, 36 /* SO_MARK */)
+        val explicitlySelected = (socketMark and EXPLICITLY_SELECTED_BIT_MASK) != 0
+        val protectedFromVpn = (socketMark and PROTECTED_FROM_VPN_BIT_MASK) != 0
+        val networkPermission = (
+                (socketMark and NETWORK_PERMISSION_BIT_MASK) shr NETWORK_PERMISSION_BIT_SHIFT)
+        // TODO: Applying the verification method for the upper bit of netId that remains 0.
+        assertEquals(socketMark and NETWORK_ID_MASK, network.netId)
+        assertEquals(expectExplicitlySelected, explicitlySelected)
+        assertFalse(protectedFromVpn)
+        assertEquals(1, networkPermission) // This test APK has the CHANGE_NETWORK_STATE permission
+    }
+
+    @Test
+    fun testValidSocketFwmarkValue() {
+        // This test should be run starting with SDK version 36.1.
+        // TODO: @IgnoreUpTo doesn't support SDK_INT_FULL. We need a new annotation for it.
+        assumeTrue(Build.VERSION.SDK_INT_FULL > Build.VERSION_CODES_FULL.BAKLAVA)
+
+        data class TestCondition(
+            val net: Network,
+            val select: Boolean,
+            val proto: Int,
+            val addressFamily: Int,
+            val dest: InetSocketAddress?
+        )
+
+        val defaultNetworkCallback = TestableNetworkCallback()
+        mCM.registerDefaultNetworkCallback(defaultNetworkCallback)
+        val available = defaultNetworkCallback.eventuallyExpect<Available>()
+        val defaultNetwork = available.network
+        defaultNetworkCallback.expect<CapabilitiesChanged>(defaultNetwork)
+        val linkProperties = defaultNetworkCallback.expect<LinkPropertiesChanged>(defaultNetwork)
+        defaultNetworkCallback.expect<BlockedStatus>(defaultNetwork)
+        val afDefaultNet = if (linkProperties.lp.hasIPv6DefaultRoute()) {
+            AF_INET6
+        } else {
+            AF_INET
+        }
+        val address = if (afDefaultNet == AF_INET6) {
+            REMOTE_ADDRESS
+        } else {
+            REMOTE_ADDRESS_V4
+        }
+        val dest = InetSocketAddress(address, 32315 /* port */)
+
+        val (testAgent1, callback1) = createConnectedNetworkAgent()
+        val (testAgent2, callback2) = createConnectedNetworkAgent(specifier = "1")
+        val testNetwork1 = testAgent1.network!!
+        val testNetwork2 = testAgent2.network!!
+
+        val testSocketMap: MutableMap<TestCondition, FileDescriptor?> = mutableMapOf(
+            TestCondition(testNetwork1, true, IPPROTO_UDP, AF_INET6, null) to null,
+            TestCondition(testNetwork1, true, IPPROTO_TCP, AF_INET6, null) to null,
+            TestCondition(testNetwork2, true, IPPROTO_UDP, AF_INET6, null) to null,
+            TestCondition(testNetwork2, true, IPPROTO_TCP, AF_INET6, null) to null,
+            TestCondition(defaultNetwork, true, IPPROTO_UDP, afDefaultNet, null) to null,
+            TestCondition(defaultNetwork, true, IPPROTO_TCP, afDefaultNet, null) to null,
+            TestCondition(defaultNetwork, false, IPPROTO_UDP, afDefaultNet, dest) to null
+        )
+
+        fun prepareTestSockets(map: MutableMap<TestCondition, FileDescriptor?>) {
+            map.keys.forEach { cond ->
+                map[cond] = prepareSocketForFwmarkTest(
+                    cond.net, cond.select, cond.proto, cond.addressFamily, cond.dest)
+            }
+        }
+
+        fun closeSockets(map: MutableMap<TestCondition, FileDescriptor?>) {
+            map.keys.forEach { cond ->
+                if (map[cond] != null) {
+                    Os.close(map[cond])
+                    map[cond] = null
+                }
+            }
+        }
+
+        fun verifySockets(map: MutableMap<TestCondition, FileDescriptor?>) {
+            map.keys.forEach { cond ->
+                assertNotNull(map[cond])
+                validateSocketFwmark(map[cond]!!, cond.net, cond.select)
+            }
+        }
+
+        var retryCount = 0
+        val maxRetries = 1
+
+        try {
+            while (retryCount <= maxRetries) {
+                try {
+                    prepareTestSockets(testSocketMap)
+                    defaultNetworkCallback.assertNoCallback(
+                        NO_CALLBACK_TIMEOUT) { it is Lost || it is Available }
+                    break
+                } catch (e: AssertionError) {
+                    closeSockets(testSocketMap)
+                    retryCount++
+                    if (retryCount > maxRetries) {
+                        throw e
+                    }
+                }
+            }
+            // Even if the default network changes, below test verifySockets() will not fail,
+            // because the socket's fwmark remains after the network disconnection, and they
+            // are not connected TCP sockets, so not destroyed until test program closes it.
+            verifySockets(testSocketMap)
+        } finally {
+            // This block is the final cleanup, ensuring no resources are left open.
+            closeSockets(testSocketMap)
+            mCM.unregisterNetworkCallback(defaultNetworkCallback)
+            mCM.unregisterNetworkCallback(callback1)
+            mCM.unregisterNetworkCallback(callback2)
+            testAgent1.unregister()
+            testAgent2.unregister()
+        }
     }
 
     private class TestableQosCallback : QosCallback() {
@@ -2143,5 +2295,77 @@ class NetworkAgentTest {
             vpnType = VpnManager.TYPE_VPN_LEGACY,
             expectFiltering = false
         )
+    }
+
+    fun doTestAppSpecificNetworkPermission(permission: String?) {
+        // TODO: Remove adoptShellPermissionIdentity() in setUp
+        instrumentation.getUiAutomation().dropShellPermissionIdentity()
+
+        val nc = NetworkCapabilities.Builder()
+                .addTransportType(TRANSPORT_WIFI_AWARE)
+                .addCapability(NET_CAPABILITY_NOT_RESTRICTED)
+                .setUids(null)
+                .build()
+        val agent = createNetworkAgent(initialNc = nc)
+
+        if (permission != null) {
+            runAsShell(permission) {
+                agent.register()
+            }
+        } else {
+            assertThrows(SecurityException::class.java) { agent.register() }
+            return
+        }
+        agent.markConnected()
+
+        val myUid = Process.myUid()
+        val expectedUids = setOf(Range(myUid, myUid))
+        val cb = TestableNetworkCallback()
+
+        // Acquire NETWORK_SETTINGS permission to receive uids in CapabilitiesChanged callback
+        runAsShell(NETWORK_SETTINGS) {
+            mCM.registerNetworkCallback(NetworkRequest.Builder().clearCapabilities().build(), cb)
+
+            // Uid is set and NOT_RESTRICTED is removed
+            cb.eventuallyExpect<CapabilitiesChanged> {
+                it.network == agent.network &&
+                        it.caps.uids!!.equals(expectedUids) &&
+                        !it.caps.hasCapability(NET_CAPABILITY_NOT_RESTRICTED)
+            }
+
+            // Attempt to change uid and make network non-restricted is ignored
+            nc.setSingleUid(myUid + 1)
+            nc.addCapability(NET_CAPABILITY_NOT_RESTRICTED)
+            agent.sendNetworkCapabilities(nc)
+            cb.assertNoCallback() {
+                it is CapabilitiesChanged && it.network == agent.network && (
+                        !it.caps.uids!!.equals(expectedUids) ||
+                        it.caps.hasCapability(NET_CAPABILITY_NOT_RESTRICTED))
+            }
+        }
+    }
+
+    @Test
+    fun testAppSpecificNetworkPermission_WithCreateAppSpecificNetworkPermission() {
+        // The CREATE_APP_SPECIFIC_NETWORK permission was introduced in the 25Q4 release. However,
+        // this was granted to the SHELL only in the 26Q2 release, so this test runs on 26Q2+.
+        // Testing in this way on 25Q4 would require adding the permission to the manifest,
+        // which would make it more difficult to test that the operation fails if the app does
+        // not have any of the necessary permissions.
+        assumeTrue(SdkUtil.isAtLeast26Q2())
+        doTestAppSpecificNetworkPermission(CREATE_APP_SPECIFIC_NETWORK)
+    }
+
+    @Test
+    fun testAppSpecificNetworkPermission_WithUseRestrictedNetworksPermission() {
+        // The USE_RESTRICTED_NETWORKS permission allowed creating app-specific networks only on
+        // 25Q2.
+        assumeTrue(!SdkUtil.isAtLeast25Q4() && SdkLevel.isAtLeastB())
+        doTestAppSpecificNetworkPermission(CONNECTIVITY_USE_RESTRICTED_NETWORKS)
+    }
+
+    @Test
+    fun testAppSpecificNetworkPermission_WithoutPermission() {
+        doTestAppSpecificNetworkPermission(permission = null)
     }
 }

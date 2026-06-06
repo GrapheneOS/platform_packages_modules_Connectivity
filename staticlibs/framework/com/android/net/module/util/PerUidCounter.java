@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -24,9 +25,8 @@ import com.android.internal.annotations.VisibleForTesting;
 /**
  * Keeps track of the counters under different uid, fire exception if the counter
  * exceeded the specified maximum value.
- *
- * @hide
  */
+@Hide
 public class PerUidCounter {
     private final int mMaxCountPerUid;
 

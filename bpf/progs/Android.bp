@@ -40,8 +40,8 @@ cc_library_headers {
         "-Werror",
         "-Wextra",
     ],
-    sdk_version: "30",
-    min_sdk_version: "30",
+    sdk_version: "current",
+    min_sdk_version: "apex_inherit",
     apex_available: [
         "//apex_available:platform",
         "com.android.tethering",
@@ -51,6 +51,8 @@ cc_library_headers {
         "//packages/modules/Connectivity/bpf/netd",
         "//packages/modules/Connectivity/service",
         "//packages/modules/Connectivity/service/native/libs/libclat",
+        "//packages/modules/Connectivity/service/native/libs/libeventpolling",
+        "//packages/modules/Connectivity/service/native/libs/libeventpolling_test",
         "//packages/modules/Connectivity/Tethering",
         "//packages/modules/Connectivity/service/native",
         "//packages/modules/Connectivity/tests/native/connectivity_native_test",
@@ -68,13 +70,42 @@ cc_library_headers {
         "-Wall",
         "-Werror",
     ],
-    sdk_version: "30",
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
     // This header is for internal use within the tethering module.
     // Platform code should use bpf_prog_platform_headers instead.
     visibility: [
         "//packages/modules/Connectivity/bpf:__subpackages__",
+        "//packages/modules/Connectivity/service/libconnectivity",
     ],
+    apex_available: [
+        "com.android.tethering",
+    ],
+}
+
+python_binary_host {
+    name: "verify_btf",
+    srcs: [
+        "verify_btf.py",
+    ],
+}
+
+cc_genrule {
+    name: "bpf_prog_verification",
+    // Not including @funcs version as they are loaded on 6.6.118+ kernel where
+    // there are no known issues that verify_btf.py can verify.
+    srcs: [
+        ":clatd.o",
+        ":dscpPolicy.o",
+        ":netd.o",
+        ":offload.o",
+        ":test.o",
+    ],
+    out: ["bpf_verification_sentinel.h"],
+    tools: [
+        "bpftool",
+        "verify_btf",
+    ],
+    cmd: "$(location verify_btf) $(location bpftool) $(in) && touch $(out)",
     apex_available: [
         "com.android.tethering",
     ],
@@ -91,10 +122,26 @@ bpf {
 }
 
 bpf {
+    name: "clatd@funcs.o",
+    srcs: ["clatd@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
+}
+
+bpf {
     name: "dscpPolicy.o",
     srcs: ["dscpPolicy.c"],
     include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
     sub_dir: "mainline",
+}
+
+bpf {
+    name: "dscpPolicy@funcs.o",
+    srcs: ["dscpPolicy@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
 }
 
 bpf {
@@ -105,6 +152,14 @@ bpf {
 }
 
 bpf {
+    name: "netd@funcs.o",
+    srcs: ["netd@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
+}
+
+bpf {
     name: "offload.o",
     srcs: ["offload.c"],
     include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
@@ -112,8 +167,24 @@ bpf {
 }
 
 bpf {
+    name: "offload@funcs.o",
+    srcs: ["offload@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
+}
+
+bpf {
     name: "test.o",
     srcs: ["test.c"],
     include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
     sub_dir: "mainline",
+}
+
+bpf {
+    name: "test@funcs.o",
+    srcs: ["test@funcs.c"],
+    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    sub_dir: "mainline",
+    cflags: ["-DBPF_USE_FUNCS"],
 }

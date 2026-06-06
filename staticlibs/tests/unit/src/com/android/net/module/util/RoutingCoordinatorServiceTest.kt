@@ -41,8 +41,7 @@ class RoutingCoordinatorServiceTest {
     val mService = RoutingCoordinatorService(
             mNetd,
             mGetAllNetworksSupplier,
-            mContext,
-            false /* bluetoothTetheringUseRandomAddress */
+            mContext
     )
 
     @Test

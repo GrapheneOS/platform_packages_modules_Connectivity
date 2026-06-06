@@ -65,6 +65,7 @@ import static android.net.ConnectivityManager.FIREWALL_RULE_ALLOW;
 import static android.net.ConnectivityManager.FIREWALL_RULE_DENY;
 import static android.system.OsConstants.EINVAL;
 
+import android.annotation.Hide;
 import android.os.Build;
 import android.os.Process;
 import android.os.ServiceSpecificException;
@@ -86,9 +87,8 @@ import java.util.StringJoiner;
 
 /**
  * The classes and the methods for BpfNetMaps utilization.
- *
- * @hide
  */
+@Hide
 // Note that this class should be put into bootclasspath instead of static libraries.
 // Because modules could have different copies of this class if this is statically linked,
 // which would be problematic if the definitions in these modules are not synchronized.
@@ -327,9 +327,8 @@ public class BpfNetMapsUtils {
      *
      * @return True if the network is blocked. Otherwise, false.
      * @throws ServiceSpecificException if the read fails.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isUidNetworkingBlocked(final int uid, boolean isNetworkMetered,
             IBpfMap<S32, U32> configurationMap,
             IBpfMap<S32, UidOwnerValue> uidOwnerMap,

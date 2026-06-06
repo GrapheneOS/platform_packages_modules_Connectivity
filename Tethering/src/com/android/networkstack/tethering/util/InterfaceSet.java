@@ -16,15 +16,15 @@
 
 package com.android.networkstack.tethering.util;
 
+import android.annotation.Hide;
+
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.StringJoiner;
 
 
-/**
- * @hide
- */
+@Hide
 public class InterfaceSet {
     public final Set<String> ifnames;
 

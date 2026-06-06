@@ -17,9 +17,9 @@ use crate::jnames::{SEND_REQUEST_MNAME, SEND_REQUEST_MSIG};
 use crate::unique_jvm;
 use anyhow::anyhow;
 use jni::errors::Error as JNIError;
-use jni::objects::{GlobalRef, JMethodID, JObject, JValue};
+use jni::objects::{GlobalRef, JByteArray, JMethodID, JObject, JValue};
 use jni::signature::TypeSignature;
-use jni::sys::{jbyteArray, jint, jlong, jvalue};
+use jni::sys::{jint, jlong};
 use jni::{JNIEnv, JavaVM};
 use log::{debug, error, info};
 use std::collections::HashMap;
@@ -105,7 +105,7 @@ impl JavaPlatform {
     /// Creates JavaPlatform and associates with unique handle id
     pub fn create(
         java_platform_native: JObject<'_>,
-    ) -> Result<Arc<Mutex<impl Platform>>, JNIError> {
+    ) -> Result<Arc<Mutex<impl Platform + use<>>>, JNIError> {
         let platform_handle = generate_platform_handle();
         let platform = Arc::new(Mutex::new(JavaPlatform::new(
             platform_handle,
@@ -121,8 +121,8 @@ impl JavaPlatform {
         vm: &'static Arc<JavaVM>,
         java_platform_native: JObject,
     ) -> Result<JavaPlatform, JNIError> {
-        vm.attach_current_thread().and_then(|env| {
-            let platform_class = env.get_object_class(java_platform_native)?;
+        vm.attach_current_thread().and_then(|mut env| {
+            let platform_class = env.get_object_class(&java_platform_native)?;
             let platform_native_obj = env.new_global_ref(java_platform_native)?;
             let send_request_method: JMethodID =
                 env.get_method_id(platform_class, SEND_REQUEST_MNAME, SEND_REQUEST_MSIG)?;
@@ -154,22 +154,26 @@ impl Platform for JavaPlatform {
         self.map_futures.lock().unwrap().insert(response_handle, callback);
         self.vm
             .attach_current_thread()
-            .and_then(|env| {
+            .and_then(|mut env| {
                 let request_jbytearray = env.byte_array_from_slice(request)?;
-                // Safety: request_jbytearray is safely instantiated above.
-                let request_jobject = unsafe { JObject::from_raw(request_jbytearray) };
+                let request_jobject = JObject::from(request_jbytearray);
 
-                let _ = env.call_method_unchecked(
-                    self.platform_native_obj.as_obj(),
-                    self.send_request_method_id,
-                    type_signature.ret,
-                    &[
-                        jvalue::from(JValue::Int(connection_id)),
-                        jvalue::from(JValue::Object(request_jobject)),
-                        jvalue::from(JValue::Long(response_handle)),
-                        jvalue::from(JValue::Long(self.platform_handle)),
-                    ],
-                );
+                // SAFETY: We know the type signature of `send_request_method_id` is the same as
+                // the type signature we are calling at, and the arguments provided match that type
+                // signature.
+                let _ = unsafe {
+                    env.call_method_unchecked(
+                        self.platform_native_obj.as_obj(),
+                        self.send_request_method_id,
+                        type_signature.ret,
+                        &[
+                            JValue::Int(connection_id).as_jni(),
+                            JValue::Object(&request_jobject).as_jni(),
+                            JValue::Long(response_handle).as_jni(),
+                            JValue::Long(self.platform_handle).as_jni(),
+                        ],
+                    )
+                };
                 Ok(info!(
                     "{} successfully sent-message, waiting for response {}:{}",
                     function_name!(),
@@ -190,15 +194,18 @@ impl JavaPlatform {
             self.platform_handle,
             response_handle
         );
-        if let Some(mut callback) = self.map_futures.lock().unwrap().remove(&response_handle) {
-            callback.on_response(response.to_vec());
-        } else {
-            error!(
-                "Failed to find TX for {} and {}:{}",
-                function_name!(),
-                self.platform_handle,
-                response_handle
-            );
+        match self.map_futures.lock().unwrap().remove(&response_handle) {
+            Some(mut callback) => {
+                callback.on_response(response.to_vec());
+            }
+            _ => {
+                error!(
+                    "Failed to find TX for {} and {}:{}",
+                    function_name!(),
+                    self.platform_handle,
+                    response_handle
+                );
+            }
         }
     }
 
@@ -210,25 +217,28 @@ impl JavaPlatform {
             self.platform_handle,
             response_handle
         );
-        if let Some(mut callback) = self.map_futures.lock().unwrap().remove(&response_handle) {
-            callback.on_error(error_code);
-        } else {
-            error!(
-                "Failed to find callback for {} and {}:{}",
-                function_name!(),
-                self.platform_handle,
-                response_handle
-            );
+        match self.map_futures.lock().unwrap().remove(&response_handle) {
+            Some(mut callback) => {
+                callback.on_error(error_code);
+            }
+            _ => {
+                error!(
+                    "Failed to find callback for {} and {}:{}",
+                    function_name!(),
+                    self.platform_handle,
+                    response_handle
+                );
+            }
         }
     }
 }
 
 /// Returns successful response from remote device
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJavaPlatform_native_on_send_request_success(
     env: JNIEnv,
     _: JObject,
-    app_response: jbyteArray,
+    app_response: JByteArray,
     platform_handle: jlong,
     response_handle: jlong,
 ) {
@@ -237,8 +247,8 @@ pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJa
 }
 
 fn native_on_send_request_success(
-    env: JNIEnv<'_>,
-    app_response: jbyteArray,
+    mut env: JNIEnv<'_>,
+    app_response: JByteArray,
     platform_handle: jlong,
     response_handle: jlong,
 ) {
@@ -256,7 +266,7 @@ fn native_on_send_request_success(
 }
 
 /// Notifies about failure to receive a response from remote device
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJavaPlatform_native_on_send_request_error(
     env: JNIEnv,
     _: JObject,
@@ -269,7 +279,7 @@ pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJa
 }
 
 fn native_on_send_request_error(
-    env: JNIEnv<'_>,
+    mut env: JNIEnv<'_>,
     error_code: jint,
     platform_handle: jlong,
     response_handle: jlong,

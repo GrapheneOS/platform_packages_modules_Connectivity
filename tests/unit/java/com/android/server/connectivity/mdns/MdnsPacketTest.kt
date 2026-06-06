@@ -28,9 +28,6 @@ import org.junit.runner.RunWith
 
 @RunWith(DevSdkIgnoreRunner::class)
 class MdnsPacketTest {
-    private fun makeFlags(isLabelCountLimitEnabled: Boolean = false): MdnsFeatureFlags =
-            MdnsFeatureFlags.newBuilder()
-                    .setIsLabelCountLimitEnabled(isLabelCountLimitEnabled).build()
     @Test
     fun testParseQuery() {
         // Probe packet with 1 question for Android.local, and 4 additionalRecords with 4 addresses
@@ -42,7 +39,7 @@ class MdnsPacketTest {
                 "010db8000000000000000000000789"
 
         val bytes = HexDump.hexStringToByteArray(packetHex)
-        val reader = MdnsPacketReader(bytes, bytes.size, makeFlags())
+        val reader = MdnsPacketReader(bytes, bytes.size)
         val packet = MdnsPacket.parse(reader)
 
         assertEquals(123, packet.transactionId)
@@ -80,7 +77,8 @@ class MdnsPacketTest {
 
         val bytes = HexDump.hexStringToByteArray(packetWithErrorHex)
         val reader = MdnsPacketReader(
-                bytes, bytes.size, makeFlags(isLabelCountLimitEnabled = true))
+                bytes, bytes.size
+        )
         assertFailsWith<MdnsPacket.ParseException> {
             MdnsPacket.parse(reader)
         }

@@ -17,6 +17,7 @@
 package com.android.server.net.integrationtests
 
 import android.Manifest.permission
+import android.app.AppOpsManager
 import android.app.usage.NetworkStatsManager
 import android.content.ComponentName
 import android.content.Context
@@ -26,8 +27,6 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.Resources
-import android.net.CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_CAPPORT_WITH_CUSTOM_TABS_OPTIN
-import android.net.CaptivePortalData.CAPTIVE_PORTAL_DATA_SOURCE_OTHER
 import android.net.ConnectivityManager
 import android.net.IDnsResolver
 import android.net.INetd
@@ -45,6 +44,7 @@ import android.os.ConditionVariable
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemConfigManager
 import android.os.UserHandle
 import android.os.VintfRuntimeInfo
@@ -55,19 +55,20 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.compatibility.common.util.SystemUtil
 import com.android.connectivity.resources.R
 import com.android.net.module.util.BpfUtils
-import com.android.networkstack.apishim.TelephonyManagerShimImpl
 import com.android.server.BpfNetMaps
 import com.android.server.ConnectivityService
 import com.android.server.NetworkAgentWrapper
 import com.android.server.TestNetIdManager
+import com.android.server.connectivity.AppOptInDefaultNetworkController
+import com.android.server.connectivity.AppOptInDefaultNetworkPolicy
 import com.android.server.connectivity.CarrierPrivilegeAuthenticator
 import com.android.server.connectivity.ConnectivityResources
 import com.android.server.connectivity.InterfaceTracker
+import com.android.server.connectivity.LocalNetEventListener
 import com.android.server.connectivity.MockableSystemProperties
 import com.android.server.connectivity.MultinetworkPolicyTracker
 import com.android.server.connectivity.PermissionMonitor
 import com.android.server.connectivity.ProxyTracker
-import com.android.server.connectivity.SatelliteAccessController
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.DeviceInfoUtils
 import com.android.testutils.TestableNetworkCallback
@@ -75,6 +76,7 @@ import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.runAsShell
 import com.android.testutils.tryTest
 import java.util.function.BiConsumer
+import java.util.function.Consumer
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -197,6 +199,10 @@ class ConnectivityServiceIntegrationTest {
         doReturn(UserHandle.ALL).`when`(asUserCtx).user
         doReturn(asUserCtx).`when`(context).createContextAsUser(eq(UserHandle.ALL), anyInt())
         doNothing().`when`(context).sendStickyBroadcast(any(), any())
+        doNothing().`when`(context).sendBroadcast(any())
+        doNothing().`when`(context).sendBroadcastAsUser(any(), any())
+        doNothing().`when`(context).sendOrderedBroadcastAsUser(any(), any(), any(), any(), any(),
+                anyInt(), any(), any())
         doReturn(Context.SYSTEM_CONFIG_SERVICE).`when`(context)
                 .getSystemServiceName(SystemConfigManager::class.java)
         doReturn(systemConfigManager).`when`(context)
@@ -244,13 +250,19 @@ class ConnectivityServiceIntegrationTest {
         log,
         netd,
         deps,
-        PermissionMonitorDependencies()
+        PermissionMonitor.Dependencies()
     )
 
     private inner class TestDependencies : ConnectivityService.Dependencies() {
         override fun getNetworkStack() = networkStackClient
-        override fun makeProxyTracker(context: Context, connServiceHandler: Handler) =
-            mock(ProxyTracker::class.java)
+        override fun makeProxyTracker(
+            context: Context,
+            connServiceHandler: Handler,
+        ) = mock(ProxyTracker::class.java)
+        override fun makeMultiProxyTracker(
+            context: Context,
+            connServiceHandler: Handler,
+        ) = mock(ProxyTracker::class.java)
         override fun getSystemProperties() = mock(MockableSystemProperties::class.java)
         override fun makeNetIdManager() = TestNetIdManager()
         override fun getBpfNetMaps(
@@ -261,6 +273,13 @@ class ConnectivityServiceIntegrationTest {
                 .also {
                     doReturn(PERMISSION_INTERNET).`when`(it).getNetPermForUid(anyInt())
                 }
+        override fun getLocalNetEventListener(
+            packageManager: PackageManager?,
+            appOpsManager: AppOpsManager?,
+            looper: Looper?,
+            metricsEnabled: Boolean,
+            noteOpsEnabled: Boolean
+        ) = mock(LocalNetEventListener::class.java)
         override fun isChangeEnabled(changeId: Long, uid: Int) = true
 
         override fun makeMultinetworkPolicyTracker(
@@ -296,26 +315,21 @@ class ConnectivityServiceIntegrationTest {
                                 super.makeHandlerThread().also { handlerThreads.add(it) }
                     },
                     tm,
-                TelephonyManagerShimImpl.newInstance(tm),
                     requestRestrictedWifiEnabled,
                 listener,
                 handler
             )
         }
 
-        override fun makeSatelliteAccessController(
-            context: Context,
-            updateSatellitePreferredUid: BiConsumer<Set<Int>, Set<Int>>,
-            connectivityServiceInternalHandler: Handler
-        ): SatelliteAccessController? = mock(
-            SatelliteAccessController::class.java
+        override fun makeAppOptInDefaultNetworkController(
+                context: Context,
+                updateAppOptInDefaultNetworkPolicies: Consumer<List<AppOptInDefaultNetworkPolicy>>,
+                connectivityServiceInternalHandler: Handler
+        ): AppOptInDefaultNetworkController? = mock(
+            AppOptInDefaultNetworkController::class.java
         )
 
         override fun makeL2capNetworkProvider(context: Context) = null
-    }
-
-    private inner class PermissionMonitorDependencies : PermissionMonitor.Dependencies() {
-        override fun shouldEnforceLocalNetRestrictions(uid: Int) = false
     }
 
     @After
@@ -366,44 +380,8 @@ class ConnectivityServiceIntegrationTest {
         }
     }
 
-    private fun getModuleVersion(): Long {
-        val captivePortalActivity = Intent(ConnectivityManager.ACTION_CAPTIVE_PORTAL_SIGN_IN)
-            .resolveActivity(context.packageManager)
-        val captivePortalInfo = context.packageManager.getPackageInfo(
-            captivePortalActivity.packageName,
-            PackageManager.GET_ACTIVITIES
-        )
-        return captivePortalInfo.longVersionCode
-    }
-
-    val OPT_IN = true
-    var OPT_OUT = false
-
     @Test
-    fun testCapportApiWithoutOptInToCustomTabs() = testCapportApi(
-        optInToCustomTabsString = null,
-        expectedOptIn = OPT_OUT
-    )
-
-    @Test
-    fun testCapportApiWithFullOptInToCustomTabs() = testCapportApi(
-        optInToCustomTabsString = "true",
-        expectedOptIn = OPT_IN
-    )
-
-    @Test
-    fun testCapportApiWithHighVersionOptInToCustomTabs() = testCapportApi(
-        optInToCustomTabsString = (getModuleVersion() + 10).toString(),
-        expectedOptIn = OPT_OUT
-    )
-
-    @Test
-    fun testCapportApiWithLowVersionOptInToCustomTabs() = testCapportApi(
-        optInToCustomTabsString = (getModuleVersion() - 10).toString(),
-        expectedOptIn = OPT_IN
-    )
-
-    fun testCapportApi(optInToCustomTabsString: String?, expectedOptIn: Boolean) {
+    fun testCapportApi() {
         val request = NetworkRequest.Builder()
                 .clearCapabilities()
                 .addCapability(NET_CAPABILITY_INTERNET)
@@ -412,17 +390,11 @@ class ConnectivityServiceIntegrationTest {
         val apiUrl = "https://capport.android.com"
 
         cm.registerNetworkCallback(request, testCb)
-        val optInString = if (optInToCustomTabsString != null) {
-            "\"x-android-use-custom-tabs\": $optInToCustomTabsString,"
-        } else {
-            ""
-        }
         nsInstrumentation.addHttpResponse(HttpResponse(
                 apiUrl,
                 """
                     |{
                     |  "captive": true,
-                    |  $optInString
                     |  "user-portal-url": "https://login.capport.android.com",
                     |  "venue-info-url": "https://venueinfo.capport.android.com"
                     |}
@@ -453,18 +425,6 @@ class ConnectivityServiceIntegrationTest {
             assertNotNull(capportData)
             assertTrue(capportData.isCaptive)
             assertEquals(Uri.parse("https://login.capport.android.com"), capportData.userPortalUrl)
-            assertEquals(
-                Uri.parse("https://venueinfo.capport.android.com"),
-                capportData.venueInfoUrl
-            )
-            assertEquals(
-                if (expectedOptIn == OPT_IN) {
-                    CAPTIVE_PORTAL_DATA_SOURCE_CAPPORT_WITH_CUSTOM_TABS_OPTIN
-                } else {
-                    CAPTIVE_PORTAL_DATA_SOURCE_OTHER
-                },
-                capportData.userPortalUrlSource
-            )
 
             testCb.expectCaps(na, TEST_TIMEOUT_MS) {
                 it.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL) &&

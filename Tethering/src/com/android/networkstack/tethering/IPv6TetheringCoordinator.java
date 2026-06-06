@@ -16,6 +16,7 @@
 
 package com.android.networkstack.tethering;
 
+import android.annotation.Hide;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -42,9 +43,8 @@ import java.util.Random;
  * This coordinator is responsible for evaluating the dedicated prefixes
  * assigned to the device and deciding how to divvy them up among downstream
  * interfaces.
- *
- * @hide
  */
+@Hide
 public class IPv6TetheringCoordinator {
     private static final String TAG = IPv6TetheringCoordinator.class.getSimpleName();
     private static final boolean DBG = false;
@@ -162,7 +162,7 @@ public class IPv6TetheringCoordinator {
     private void updateIPv6TetheringInterfaces() {
         for (IpServer ipServer : mNotifyList) {
             final LinkProperties lp = getInterfaceIPv6LinkProperties(ipServer);
-            ipServer.sendMessage(IpServer.CMD_IPV6_TETHER_UPDATE, getTtlAdjustment(), 0, lp);
+            ipServer.processMessage(IpServer.CMD_IPV6_TETHER_UPDATE, getTtlAdjustment(), 0, lp);
             break;
         }
     }
@@ -324,6 +324,6 @@ public class IPv6TetheringCoordinator {
     }
 
     private static void stopIPv6TetheringOn(IpServer ipServer) {
-        ipServer.sendMessage(IpServer.CMD_IPV6_TETHER_UPDATE, 0, 0, null);
+        ipServer.processMessage(IpServer.CMD_IPV6_TETHER_UPDATE, 0, 0, null);
     }
 }

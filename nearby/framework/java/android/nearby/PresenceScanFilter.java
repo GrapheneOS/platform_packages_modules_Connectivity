@@ -32,8 +32,6 @@ import java.util.Set;
 
 /**
  * Filter for scanning a nearby presence device.
- *
- * @hide
  */
 @SystemApi
 public final class PresenceScanFilter extends ScanFilter implements Parcelable {

@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -24,7 +25,7 @@ import android.util.Log;
 import java.net.InetAddress;
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public final class NattSocketKeepalive extends SocketKeepalive {
     /** The NAT-T destination port for IPsec */
     public static final int NATT_PORT = 4500;
@@ -67,9 +68,8 @@ public final class NattSocketKeepalive extends SocketKeepalive {
      *                    {@link Callback#onError(int)} with {@link #ERROR_INVALID_INTERVAL}.
      * @param flags Flags to enable/disable available options on this keepalive.
      * @param underpinnedNetwork The underpinned network of this keepalive.
-     *
-     * @hide
      */
+    @Hide
     @Override
     protected void startImpl(int intervalSec, int flags, Network underpinnedNetwork) {
         if (0 != (flags & ~FLAG_AUTOMATIC_ON_OFF)) {

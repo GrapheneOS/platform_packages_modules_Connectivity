@@ -20,14 +20,15 @@
  */
 package com.android.server.remoteauth.jni;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.Keep;
 
 /**
  * Exception thrown by native platform rust implementation of {@link
  * com.android.server.remoteauth.RemoteAuthService}.
- *
- * @hide
  */
+@Hide
 @Keep
 public class PlatformBadHandleException extends Exception {
     public PlatformBadHandleException(final String message) {

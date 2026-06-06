@@ -99,7 +99,7 @@ class MdnsInterfaceAdvertiserTest {
     private val announcer = mock(MdnsAnnouncer::class.java)
     private val prober = mock(MdnsProber::class.java)
     private val sharedlog = SharedLog("MdnsInterfaceAdvertiserTest")
-    private val flags = MdnsFeatureFlags.newBuilder()
+    private val flags = MdnsFeatureFlags.newBuilder().setAllFlagsForTesting()
             .setIsKnownAnswerSuppressionEnabled(true).build()
     @Suppress("UNCHECKED_CAST")
     private val probeCbCaptor = ArgumentCaptor.forClass(PacketRepeaterCallback::class.java)
@@ -330,7 +330,7 @@ class MdnsInterfaceAdvertiserTest {
                 "0000010000010000000000000C5F7465737473657276696365045F746370056C6F63616C00000C0001"
         )
         val src = InetSocketAddress(parseNumericAddress("2001:db8::456"), MdnsConstants.MDNS_PORT)
-        packetHandler.handlePacket(query, query.size, src)
+        packetHandler.handlePacket(MdnsPacket.parse(MdnsPacketReader(query, query.size)), src)
 
         val packetCaptor = ArgumentCaptor.forClass(MdnsPacket::class.java)
         val srcCaptor = ArgumentCaptor.forClass(InetSocketAddress::class.java)
@@ -409,7 +409,7 @@ class MdnsInterfaceAdvertiserTest {
                 "0000030000010000000000000C5F7465737473657276696365045F746370056C6F63616C00000C0001"
         )
 
-        packetHandler.handlePacket(query, query.size, src)
+        packetHandler.handlePacket(MdnsPacket.parse(MdnsPacketReader(query, query.size)), src)
 
         val packetCaptor = ArgumentCaptor.forClass(MdnsPacket::class.java)
         verify(repository).getReply(packetCaptor.capture(), eq(src))
@@ -438,7 +438,8 @@ class MdnsInterfaceAdvertiserTest {
                         "70056C6F63616C00"
         )
 
-        packetHandler.handlePacket(knownAnswers, knownAnswers.size, src)
+        packetHandler.handlePacket(
+            MdnsPacket.parse(MdnsPacketReader(knownAnswers, knownAnswers.size)), src)
 
         verify(repository, times(2)).getReply(packetCaptor.capture(), eq(src))
 
@@ -466,7 +467,8 @@ class MdnsInterfaceAdvertiserTest {
                         "616C00"
         )
 
-        packetHandler.handlePacket(knownAnswers2, knownAnswers2.size, src)
+        packetHandler.handlePacket(
+            MdnsPacket.parse(MdnsPacketReader(knownAnswers2, knownAnswers2.size)), src)
 
         verify(repository, times(3)).getReply(packetCaptor.capture(), eq(src))
 
@@ -500,7 +502,7 @@ class MdnsInterfaceAdvertiserTest {
                 "365045F746370056C6F63616C0000100001000000000000"
         )
         val src = InetSocketAddress(parseNumericAddress("2001:db8::456"), MdnsConstants.MDNS_PORT)
-        packetHandler.handlePacket(query, query.size, src)
+        packetHandler.handlePacket(MdnsPacket.parse(MdnsPacketReader(query, query.size)), src)
 
         val packetCaptor = ArgumentCaptor.forClass(MdnsPacket::class.java)
         verify(repository).getConflictingServices(packetCaptor.capture())

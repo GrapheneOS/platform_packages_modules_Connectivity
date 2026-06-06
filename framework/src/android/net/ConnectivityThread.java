@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.os.HandlerThread;
 import android.os.Looper;
 
@@ -24,8 +25,8 @@ import android.os.Looper;
  * connectivity operations such as AsyncChannel connections to system services.
  * Various connectivity manager objects can use this singleton as a common
  * resource for their handlers instead of creating separate threads of their own.
- * @hide
  */
+@Hide
 public final class ConnectivityThread extends HandlerThread {
 
     // A class implementing the lazy holder idiom: the unique static instance

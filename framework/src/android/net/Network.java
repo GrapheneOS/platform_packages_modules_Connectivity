@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -65,8 +66,8 @@ public class Network implements Parcelable {
 
     /**
      * The unique id of the network.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final int netId;
 
@@ -105,25 +106,18 @@ public class Network implements Parcelable {
     // requests). This only affects DNS queries made using this network object.
     private final boolean mPrivateDnsBypass;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public Network(int netId) {
         this(netId, false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Network(int netId, boolean privateDnsBypass) {
         this.netId = netId;
         this.mPrivateDnsBypass = privateDnsBypass;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public Network(@NonNull Network that) {
         this(that.netId, that.mPrivateDnsBypass);
@@ -158,8 +152,6 @@ public class Network implements Parcelable {
      * Obtain a Network object for which Private DNS is to be bypassed when attempting
      * to use {@link #getAllByName(String)}/{@link #getByName(String)} methods on the given
      * instance for hostname resolution.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull Network getPrivateDnsBypassingCopy() {
@@ -170,9 +162,8 @@ public class Network implements Parcelable {
      * Obtain a Network object that respects the Private DNS settings when attempting
      * to use {@link #getAllByName(String)}/{@link #getByName(String)} methods on the given
      * instance for hostname resolution.
-     *
-     * @hide
      */
+    @Hide
     // TODO : @SystemApi if this becomes useful.
     public @NonNull Network getPrivateDnsNonBypassingCopy() {
         return new Network(netId, false);
@@ -180,8 +171,6 @@ public class Network implements Parcelable {
 
     /**
      * Get the unique id of the network.
-     *
-     * @hide
      */
     @SystemApi
     public int getNetId() {
@@ -193,9 +182,8 @@ public class Network implements Parcelable {
      *
      * This flag must be kept in sync with the NETID_USE_LOCAL_NAMESERVERS flag
      * in system/netd/include/NetdClient.h.
-     *
-     * @hide
      */
+    @Hide
     public int getNetIdForResolv() {
         return mPrivateDnsBypass
                 ? (USE_LOCAL_NAMESERVERS_FLAG | netId)  // Non-portable DNS resolution flag.

@@ -33,6 +33,7 @@ import static com.android.net.module.util.NetworkStackConstants.RFC7421_PREFIX_L
 import static com.android.net.module.util.NetworkStackConstants.TAG_SYSTEM_NEIGHBOR;
 import static com.android.networkstack.tethering.util.TetheringUtils.getAllNodesForScopeId;
 
+import android.annotation.Hide;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
 import android.net.MacAddress;
@@ -79,9 +80,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  *     - Rewrite using Handler (and friends) so that AlarmManager can deliver
  *       "kick" messages when it's time to send a multicast RA.
- *
- * @hide
  */
+@Hide
 public class RouterAdvertisementDaemon {
     private static final String TAG = RouterAdvertisementDaemon.class.getSimpleName();
 

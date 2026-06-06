@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -24,7 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Thrown when a packet is invalid.
- * @hide
  */
 @SystemApi
 public final class InvalidPacketException extends Exception {
@@ -42,7 +42,7 @@ public final class InvalidPacketException extends Exception {
     /** Invalid packet length. */
     public static final int ERROR_INVALID_LENGTH = -23;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ERROR_" }, value = {
         ERROR_INVALID_IP_ADDRESS,

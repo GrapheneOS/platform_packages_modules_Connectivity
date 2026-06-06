@@ -16,6 +16,8 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 
 /**
@@ -28,14 +30,14 @@ import java.io.IOException;
  *     to write to, or the user calls enableWriteEvents(false)
  *
  * All operations except close() must be called on the EventManager thread.
- *
- * @hide
  */
+@Hide
 public interface AsyncFile {
+
     /**
      * Receives notifications when file readability or writeability changes.
-     * @hide
      */
+    @Hide
     public interface Listener {
         /** Invoked after the underlying file has been closed. */
         void onClosed(AsyncFile file);

@@ -1,218 +1,201 @@
-package: "com.android.net.flags"
+package: "com.android.tethering.flags"
 container: "com.android.tethering"
 
-# This file contains aconfig flags for toggling features entirely implemented within the tethering
-# module. Flags used from platform code must be in the android.net.platform.flags package in
-# frameworks/base.
+#
+# BPF-related flags
+#
 
 flag {
-  name: "set_data_saver_via_cm"
+    name: "permission_map_uid_migration"
+    namespace: "com_android_tethering"
+    description: "The flag enables the bpf permission map migration from appid to uid."
+    bug: "436242702"
+}
+
+flag {
+  name: "collect_beta_metrics"
+  namespace: "com_android_tethering"
+  description: "Enable metrics collection from beta users"
+  bug: "462217324"
+}
+
+flag {
+  name: "loopback_access_metrics"
+  namespace: "com_android_tethering"
+  description: "Enable collection of loopback access metrics"
+  bug: "441592715"
+}
+
+#
+# ConnectivityService, ConnectivityManager and related APIs flags
+#
+
+flag {
+  name: "net_capability_prioritize_unified_communications"
+  namespace: "com_android_tethering"
+  description: "Flag for NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS API"
+  bug: "430509489"
   is_exported: true
-  namespace: "android_core_networking"
-  description: "Set data saver through ConnectivityManager API"
-  bug: "297836825"
-  is_fixed_read_only: true
 }
 
 flag {
-  name: "support_is_uid_networking_blocked"
+  name: "enable_incall_service_api"
+  namespace: "com_android_tethering"
+  description: "Flag for supporting IncallService API"
+  bug: "430509489"
   is_exported: true
-  namespace: "android_core_networking"
-  description: "This flag controls whether isUidNetworkingBlocked is supported"
-  bug: "297836825"
-  is_fixed_read_only: true
 }
 
 flag {
-  name: "basic_background_restrictions_enabled"
+    name: "l4s_developer_option"
+    namespace: "com_android_tethering"
+    description: "Flag for supporting L4S global status API."
+    bug: "452488983"
+    is_exported: true
+}
+
+flag {
+  name: "enable_multi_proxy_system"
   is_exported: true
-  namespace: "android_core_networking"
-  description: "Block network access for apps in a low importance background state"
-  bug: "304347838"
-  is_fixed_read_only: true
+  namespace: "com_android_tethering"
+  description: "Enables the new multi-network proxy system."
+  bug: "463367733"
+}
+
+#
+# Tethering flags
+#
+
+flag {
+    name: "show_entitlement_ui_to_requesters"
+    namespace: "com_android_tethering"
+    description: "Show entitlement UI to the requesters, instead of only admin users."
+    bug: "376792293"
+}
+
+#
+# NSD flags
+#
+
+flag {
+  name: "nsd_query_with_known_answer"
+  namespace: "com_android_tethering"
+  description: "The querier should include its known answers within each query packet"
+  bug: "454491508"
 }
 
 flag {
-  name: "ipsec_transform_state"
+    name: "nsd_use_network_callback_for_local_networks"
+    namespace: "com_android_tethering"
+    description: "Use NetworkCallback to monitor local network changes for NSD."
+    bug: "452297472"
+}
+
+flag {
+    name: "nsd_mdns_scan_offload"
+    namespace: "com_android_tethering"
+    description: "A flag to control whether offload callbacks should be sent for interfaces that do not otherwise support mDNS."
+    bug: "395515556"
+    is_exported: true
+}
+
+flag {
+  name: "nsd_service_picker"
+  namespace: "com_android_tethering"
+  description: "Enable usage of a service picker for mDNS discovery"
+  bug: "454248446"
   is_exported: true
-  namespace: "android_core_networking_ipsec"
-  description: "The flag controls the access for getIpSecTransformState and IpSecTransformState"
-  bug: "308011229"
-  is_fixed_read_only: true
 }
 
 flag {
-  name: "tethering_with_soft_ap_config"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "The flag controls the access for the parcelable TetheringRequest with getSoftApConfiguration/setSoftApConfiguration API"
-  bug: "216524590"
-  is_fixed_read_only: true
+  name: "nsd_dual_query_for_unicast_response"
+  namespace: "com_android_tethering"
+  description: "A flag to control whether to send both unicast and multicast query packets."
+  bug: "452299542"
+}
+
+#
+# DNS flags
+#
+
+flag {
+    name: "encrypted_client_hello_dns"
+    namespace: "com_android_tethering"
+    description: "Enable new ECH-related DNS resolver changes"
+    bug: "419020719"
+    is_exported: true
 }
 
 flag {
-  name: "request_restricted_wifi"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for API to support requesting restricted wifi"
-  bug: "315835605"
-  is_fixed_read_only: true
+    name: "dns_manager_set_base_timeout"
+    namespace: "com_android_tethering"
+    description: "Flag to set base timeout to ResolverParamsParcel in DnsManager."
+    bug: "490028360"
 }
 
 flag {
-  name: "net_capability_local_network"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for local network capability API"
-  bug: "313000440"
-  is_fixed_read_only: true
+    name: "use_new_dns_proxy"
+    namespace: "com_android_tethering"
+    description: "Flag to enable use of Rust-based DNS proxy instead of dnsmasq"
+    bug: "500252905"
 }
 
 flag {
-  name: "support_transport_satellite"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for satellite transport API"
-  bug: "320514105"
-  is_fixed_read_only: true
+    name: "use_quiche_0_24"
+    namespace: "com_android_tethering"
+    description: "Use quiche 0.24.8 instead of 0.17.1"
+    bug: "513078214"
+}
+
+#
+# NetworkStats flags
+#
+
+flag {
+    name: "netstats_per_query_flags"
+    namespace: "com_android_tethering"
+    description: "Enable per-query flags for NetworkStatsManager APIs."
+    bug: "453906718"
+    is_exported: true
 }
 
 flag {
-  name: "nsd_subtypes_support_enabled"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for API to support nsd subtypes"
-  bug: "265095929"
-  is_fixed_read_only: true
+    name: "netstats_use_since_boot_collection"
+    namespace: "com_android_tethering"
+    description: "Use the 'since boot' collection for network stats queries within the current boot"
+    bug: "430990457"
+}
+
+#
+# staticlibs flags
+#
+
+flag {
+    name: "netlink_no_timeout"
+    namespace: "com_android_tethering"
+    description: "Disable timeout for netlink API calls."
+    bug: "455999579"
 }
 
 flag {
-  name: "register_nsd_offload_engine_api"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for API to register nsd offload engine"
-  bug: "301713539"
-  is_fixed_read_only: true
+    name: "packet_reader_no_throw"
+    namespace: "com_android_tethering"
+    description: "Use NoThrow methods in PacketReader and related classes."
+    bug: "476434241"
 }
 
-flag {
-  name: "metered_network_firewall_chains"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for metered network firewall chain API"
-  bug: "332628891"
-  is_fixed_read_only: true
-}
+#
+# APF API flags
+#
 
 flag {
-  name: "blocked_reason_oem_deny_chains"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for oem deny chains blocked reasons API"
-  bug: "328732146"
-  is_fixed_read_only: true
+    name: "deprecate_apfcapabilities_apis"
+    namespace: "com_android_tethering"
+    description: "Deprecate ApfCapabilities APIs"
+    bug: "349952314"
+    is_exported: true
 }
 
-flag {
-  name: "blocked_reason_network_restricted"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for BLOCKED_REASON_NETWORK_RESTRICTED API"
-  bug: "339559837"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "net_capability_not_bandwidth_constrained"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED API"
-  bug: "343823469"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "tethering_request_virtual"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for introducing TETHERING_VIRTUAL type"
-  bug: "340376953"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "netstats_add_entries"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for NetworkStats#addEntries API"
-  bug: "335680025"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "tethering_active_sessions_metrics"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for collecting tethering active sessions metrics"
-  bug: "354619988"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "ipv6_over_ble"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "API flag for IPv6 over BLE"
-  bug: "372936361"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "restrict_local_network"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for controlling access to the local network behind a new runtime permission. Requires ConnectivityCompatChanges.RESTRICT_LOCAL_NETWORK to enable feature."
-  bug: "388774939"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "mdns_advertising_improvement"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for MDNS advertising quality, reliability and performance improvement"
-  bug: "373270045"
-}
-
-flag {
-  name: "ethernet_desktop_config"
-  namespace: "android_core_networking"
-  description: "The flag controls support for ethernet configuration tracking and store by MAC address."
-  bug: "397536853"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "qos_filter_ip_range_matching"
-  namespace: "android_core_networking"
-  description: "Flag for API to provide IP address range based QoS socket matching."
-  bug: "406146808"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "netstats_transport_type"
-  is_exported: true
-  namespace: "android_core_networking"
-  description: "Flag for NetworkTemplate#get/setTransportType API"
-  bug: "419123367"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "carrier_aware_avoid_bad_wifi"
-  namespace: "android_core_networking"
-  description: "Flag for API to provide carrier-aware avoid bad Wi-Fi setting."
-  bug: "410976315"
-  is_fixed_read_only: true
-}
+#
+# Add other sections with 3 lines of comments to avoid merge conflicts
+#

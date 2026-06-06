@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,7 +33,6 @@ import java.util.Objects;
 
 /**
  * DSCP policy to be set on the requesting NetworkAgent.
- * @hide
  */
 @SystemApi
 public final class DscpPolicy implements Parcelable {
@@ -72,9 +72,8 @@ public final class DscpPolicy implements Parcelable {
 
     /**
      * Implement the Parcelable interface
-     *
-     * @hide
      */
+    @Hide
     public int describeContents() {
         return 0;
     }
@@ -221,7 +220,7 @@ public final class DscpPolicy implements Parcelable {
                 mDstAddr.hashCode(), mSrcPort, mProtocol, mDstPortRange.hashCode());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mPolicyId);
@@ -237,7 +236,7 @@ public final class DscpPolicy implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     DscpPolicy(@NonNull Parcel in) {
         this.mPolicyId = in.readInt();
         this.mDscp = in.readInt();
@@ -252,8 +251,8 @@ public final class DscpPolicy implements Parcelable {
         }
     }
 
-    /** @hide */
-    public @SystemApi static final @NonNull Parcelable.Creator<DscpPolicy> CREATOR =
+    @SystemApi
+    public static final @NonNull Parcelable.Creator<DscpPolicy> CREATOR =
             new Parcelable.Creator<DscpPolicy>() {
                 @Override
                 public DscpPolicy[] newArray(int size) {

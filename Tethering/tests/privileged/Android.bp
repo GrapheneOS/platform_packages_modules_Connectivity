@@ -24,7 +24,7 @@ java_defaults {
     jni_libs: [
         "libdexmakerjvmtiagent",
         "libstaticjvmtiagent",
-        "libcom_android_networkstack_tethering_util_jni",
+        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
     jni_uses_sdk_apis: true,
     jarjar_rules: ":TetheringTestsJarJarRules",
@@ -35,7 +35,6 @@ android_test {
     name: "TetheringPrivilegedTests",
     defaults: [
         "TetheringPrivilegedTestsJniDefaults",
-        "ConnectivityNextEnableDefaults",
     ],
     srcs: [
         "src/**/*.java",
@@ -50,8 +49,8 @@ android_test {
     static_libs: [
         "androidx.test.rules",
         "net-tests-utils",
-        "TetheringApiCurrentLib",
+        "TetheringApiStableLib",
     ],
     compile_multilib: "both",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
 }

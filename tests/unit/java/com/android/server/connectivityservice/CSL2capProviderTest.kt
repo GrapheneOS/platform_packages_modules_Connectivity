@@ -37,19 +37,17 @@ import android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH
 import android.net.NetworkRequest
 import android.net.NetworkSpecifier
 import android.net.RouteInfo
-import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
 import com.android.server.net.L2capNetwork.L2capIpClient
 import com.android.server.net.L2capPacketForwarder
-import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
+import com.android.testutils.AnyNetwork
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkCallback
 import com.android.testutils.TestableNetworkCallback.Event.Lost
 import com.android.testutils.TestableNetworkCallback.Event.Reserved
 import com.android.testutils.TestableNetworkCallback.Event.Unavailable
-import com.android.testutils.AnyNetwork
 import com.android.testutils.waitForIdle
 import java.io.IOException
 import java.util.Optional
@@ -78,7 +76,6 @@ private val REQUEST = NetworkRequest.Builder()
         .build()
 
 @RunWith(DevSdkIgnoreRunner::class)
-@IgnoreUpTo(Build.VERSION_CODES.R)
 @DevSdkIgnoreRunner.MonitorThreadLeak
 class CSL2capProviderTest : CSTest() {
     private val networkMonitor = mock<INetworkMonitor>()
@@ -106,6 +103,9 @@ class CSL2capProviderTest : CSTest() {
     @Before
     fun innerSetUp() {
         doReturn(btAdapter).`when`(bluetoothManager).getAdapter()
+        // This provides a single `btServerSocket` instance for all reservations which may lead to
+        // race conditions. Ideally there should be a socket factory in this test that creates
+        // a socket per reservation. See b/502547947 for more information.
         doReturn(btServerSocket).`when`(btAdapter).listenUsingInsecureL2capChannel()
         doReturn(PSM).`when`(btServerSocket).getPsm()
         doReturn(btDevice).`when`(btAdapter).getRemoteDevice(eq(REMOTE_MAC))
@@ -211,19 +211,22 @@ class CSL2capProviderTest : CSTest() {
     }
 
     @Test
-    fun testBlanketOffer_reservationWithCorrectSpecifier() {
-        var specifier = L2capNetworkSpecifier.Builder()
-                .setRole(ROLE_SERVER)
-                .setHeaderCompression(HEADER_COMPRESSION_6LOWPAN)
-                .build()
-        var nr = REQUEST.copyWithSpecifier(specifier)
+    fun testBlanketOffer_reservationWithCorrectSpecifier_6lowpan() {
+        val specifier = L2capNetworkSpecifier.Builder()
+            .setRole(ROLE_SERVER)
+            .setHeaderCompression(HEADER_COMPRESSION_6LOWPAN)
+            .build()
+        val nr = REQUEST.copyWithSpecifier(specifier)
         reserveNetwork(nr).expect<Reserved>()
+    }
 
-        specifier = L2capNetworkSpecifier.Builder()
-                .setRole(ROLE_SERVER)
-                .setHeaderCompression(HEADER_COMPRESSION_NONE)
-                .build()
-        nr = REQUEST.copyWithSpecifier(specifier)
+    @Test
+    fun testBlanketOffer_reservationWithCorrectSpecifier_none() {
+        val specifier = L2capNetworkSpecifier.Builder()
+            .setRole(ROLE_SERVER)
+            .setHeaderCompression(HEADER_COMPRESSION_NONE)
+            .build()
+        val nr = REQUEST.copyWithSpecifier(specifier)
         reserveNetwork(nr).expect<Reserved>()
     }
 

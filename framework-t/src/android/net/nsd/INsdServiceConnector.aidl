@@ -22,22 +22,27 @@ import android.net.nsd.INsdManagerCallback;
 import android.net.nsd.IOffloadEngine;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Messenger;
+import android.os.ResultReceiver;
 
 /**
  * Interface that NsdService implements for each NsdManager client.
  *
- * {@hide}
+ * @hide
  */
 interface INsdServiceConnector {
     void registerService(int listenerKey, in AdvertisingRequest advertisingRequest);
     void unregisterService(int listenerKey);
-    void discoverServices(int listenerKey, in DiscoveryRequest discoveryRequest);
+    void discoverServices(int listenerKey, in DiscoveryRequest discoveryRequest, int displayId);
     void stopDiscovery(int listenerKey);
     void resolveService(int listenerKey, in NsdServiceInfo serviceInfo);
     void startDaemon();
     void stopResolution(int listenerKey);
     void registerServiceInfoCallback(int listenerKey, in NsdServiceInfo serviceInfo);
+    void registerServiceInfoCallbackWithRequest(int listenerKey, in DiscoveryRequest discoveryRequest, int displayId);
     void unregisterServiceInfoCallback(int listenerKey);
     void registerOffloadEngine(String ifaceName, in IOffloadEngine cb, long offloadCapabilities, long offloadType);
     void unregisterOffloadEngine(in IOffloadEngine cb);
+    void injectOffloadEngineResponse(in NsdServiceInfo serviceInfo, boolean isServiceLost, String ifaceName);
+    void checkPermissionForService(String serviceName, String serviceType,
+            in ResultReceiver resultReceiver);
 }

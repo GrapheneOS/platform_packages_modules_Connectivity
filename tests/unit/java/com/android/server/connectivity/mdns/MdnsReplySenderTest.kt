@@ -277,7 +277,7 @@ class MdnsReplySenderTest {
             Unit = runningOnHandlerAndReturn { sender.queueReply(reply) }
 
     private fun buildFlags(enableKAS: Boolean): MdnsFeatureFlags {
-        return MdnsFeatureFlags.newBuilder()
+        return MdnsFeatureFlags.newBuilder().setAllFlagsForTesting()
                 .setIsKnownAnswerSuppressionEnabled(enableKAS).build()
     }
 
@@ -386,8 +386,7 @@ class MdnsReplySenderTest {
         val dPacket = datagramPacketCaptor.value
         val mdnsPacket = MdnsPacket.parse(MdnsPacketReader(
             dPacket.data,
-            dPacket.length,
-            buildFlags(enableKAS = false)
+            dPacket.length
         ))
         assertEquals(mdnsPacket.answers.toSet(), remainingAnswers.toSet())
     }

@@ -25,6 +25,7 @@ import static android.net.thread.ActiveOperationalDataset.LENGTH_PSKC;
 import static com.android.net.thread.flags.Flags.FLAG_THREAD_MOBILE_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -42,8 +43,6 @@ import java.util.Objects;
  *
  * <p>Using this class with {@link NetworkRequest} requires the app holding {@link
  * THREAD_NETWORK_PRIVILEGED} permission.
- *
- * @hide
  */
 @FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
 @SystemApi
@@ -90,9 +89,8 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
      *
      * <p>The full Active Operational Dataset rather than only the Network Key is needed in this
      * specifier because creating a partition requires full dataset.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
         if (!(other instanceof ThreadNetworkSpecifier)) {
@@ -109,9 +107,13 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
                 mActiveDataset.getNetworkKey(), otherSpecifier.mActiveDataset.getNetworkKey());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public NetworkSpecifier redact(long redactions) {
+        if (mActiveDataset == null) {
+            return new ThreadNetworkSpecifier.Builder(this).build();
+        }
+
         var redactedDatasetBuilder = new ActiveOperationalDataset.Builder(mActiveDataset);
         if ((redactions & REDACT_FOR_THREAD_NETWORK_PRIVILEGED) != 0
                 || (redactions & REDACT_FOR_ACCESS_FINE_LOCATION) != 0) {
@@ -134,7 +136,7 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
                 .build();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long getApplicableRedactions() {
         return REDACT_FOR_ACCESS_FINE_LOCATION | REDACT_FOR_THREAD_NETWORK_PRIVILEGED;
@@ -212,9 +214,8 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
         /**
          * Creates a new {@link Builder} object by copying the data in the given {@code specifier}
          * object.
-         *
-         * @hide
          */
+        @Hide
         public Builder(@NonNull ThreadNetworkSpecifier specifier) {
             mActiveDataset = specifier.mActiveDataset;
             mShouldCreatePartitionIfNotFound = specifier.mShouldCreatePartitionIfNotFound;

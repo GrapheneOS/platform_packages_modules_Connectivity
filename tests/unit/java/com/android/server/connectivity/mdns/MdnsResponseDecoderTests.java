@@ -18,6 +18,7 @@ package com.android.server.connectivity.mdns;
 
 import static android.net.InetAddresses.parseNumericAddress;
 
+import static com.android.server.connectivity.mdns.MdnsConstants.INTERFACE_INDEX_UNSPECIFIED;
 import static com.android.server.connectivity.mdns.util.MdnsUtils.Clock;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -213,7 +214,8 @@ public class MdnsResponseDecoderTests {
     private static final String MATTER_SERVICE_NAME = "_matter";
     private static final String[] MATTER_SERVICE_TYPE =
             new String[] {MATTER_SERVICE_NAME, "_tcp", "local"};
-    private final MdnsFeatureFlags defaultFlags = MdnsFeatureFlags.newBuilder().build();
+    private final MdnsFeatureFlags defaultFlags =
+            MdnsFeatureFlags.newBuilder().setAllFlagsForTesting().build();
 
     private ArraySet<MdnsResponse> responses;
 
@@ -313,32 +315,32 @@ public class MdnsResponseDecoderTests {
 
     @Test
     public void testIsComplete() {
-        MdnsResponse response = new MdnsResponse(responses.valueAt(0));
-        assertTrue(response.isComplete());
+        MdnsResponse.Builder builder = new MdnsResponse.Builder(responses.valueAt(0));
+        assertTrue(builder.build().isComplete());
 
-        response.clearPointerRecords();
+        builder.clearPointerRecords();
         // The service name is still known in MdnsResponse#getServiceName
-        assertTrue(response.isComplete());
+        assertTrue(builder.build().isComplete());
 
-        response = new MdnsResponse(responses.valueAt(0));
-        response.clearInet4AddressRecords();
-        assertFalse(response.isComplete());
+        builder = new MdnsResponse.Builder(responses.valueAt(0));
+        builder.clearInet4AddressRecords();
+        assertFalse(builder.build().isComplete());
 
-        response.addInet6AddressRecord(new MdnsInetAddressRecord(new String[] { "testhostname" },
+        builder.addInet6AddressRecord(new MdnsInetAddressRecord(new String[] { "testhostname" },
                 0L /* receiptTimeMillis */, false /* cacheFlush */, 1234L /* ttlMillis */,
                 parseNumericAddress("2008:db1::123")));
-        assertTrue(response.isComplete());
+        assertTrue(builder.build().isComplete());
 
-        response.clearInet6AddressRecords();
-        assertFalse(response.isComplete());
+        builder.clearInet6AddressRecords();
+        assertFalse(builder.build().isComplete());
 
-        response = new MdnsResponse(responses.valueAt(0));
-        response.setServiceRecord(null);
-        assertFalse(response.isComplete());
+        builder = new MdnsResponse.Builder(responses.valueAt(0));
+        builder.setServiceRecord(null);
+        assertFalse(builder.build().isComplete());
 
-        response = new MdnsResponse(responses.valueAt(0));
-        response.setTextRecord(null);
-        assertFalse(response.isComplete());
+        builder = new MdnsResponse.Builder(responses.valueAt(0));
+        builder.setTextRecord(null);
+        assertFalse(builder.build().isComplete());
     }
 
     @Test
@@ -349,8 +351,8 @@ public class MdnsResponseDecoderTests {
         packet.setSocketAddress(
                 new InetSocketAddress(MdnsConstants.getMdnsIPv6Address(), MdnsConstants.MDNS_PORT));
 
-        final MdnsPacket parsedPacket = MdnsResponseDecoder.parseResponse(
-                data6, data6.length, defaultFlags);
+        final MdnsPacket parsedPacket = MdnsPacket.parse(
+                new MdnsPacketReader(data6, data6.length), /* responseOnly= */true);
         assertNotNull(parsedPacket);
 
         final Network network = mock(Network.class);
@@ -509,7 +511,7 @@ public class MdnsResponseDecoderTests {
     @Test
     public void testDecodeWithAddressesReplaced_PerAddressTypeCacheFlushDisabled()
             throws IOException {
-        final MdnsFeatureFlags flags = MdnsFeatureFlags.newBuilder()
+        final MdnsFeatureFlags flags = MdnsFeatureFlags.newBuilder().setAllFlagsForTesting()
                 .setIsCacheFlushPerAddressTypeEnabled(false)
                 .build();
         MdnsResponse response = makeMdnsResponse(0, DATAIN_SERVICE_NAME_1, List.of(
@@ -525,12 +527,13 @@ public class MdnsResponseDecoderTests {
         final MdnsResponseDecoder decoder = new MdnsResponseDecoder(mClock, null);
         final byte[] removedAddrResponse = makeResponsePacket(List.of(
                 DATAIN_PTR_1, DATAIN_SERVICE_1, DATAIN_IPV6_2));
-        final MdnsPacket parsedPacket = MdnsResponseDecoder.parseResponse(
-                removedAddrResponse, removedAddrResponse.length, flags);
+        final MdnsPacket parsedPacket = MdnsPacket.parse(
+                new MdnsPacketReader(removedAddrResponse, removedAddrResponse.length),
+                /* responseOnly= */true);
         assertNotNull(parsedPacket);
 
         final ArraySet<MdnsResponse> updatedResponses = new ArraySet<>(decoder.augmentResponses(
-                parsedPacket, List.of(response), MdnsSocket.INTERFACE_INDEX_UNSPECIFIED,
+                parsedPacket, List.of(response), INTERFACE_INDEX_UNSPECIFIED,
                 mock(Network.class), flags).first);
 
         assertEquals(1, updatedResponses.size());
@@ -673,7 +676,7 @@ public class MdnsResponseDecoderTests {
 
     private static MdnsResponse makeMdnsResponse(long time, String[] serviceName,
             List<PacketAndRecordClass> responseList) throws IOException {
-        final MdnsResponse response = new MdnsResponse(
+        final MdnsResponse.Builder builder = new MdnsResponse.Builder(
                 time, serviceName, 999 /* interfaceIndex */, mock(Network.class));
         for (PacketAndRecordClass responseData : responseList) {
             DatagramPacket packet =
@@ -683,20 +686,20 @@ public class MdnsResponseDecoderTests {
             reader.skip(2); // skip record type indication.
             // Apply the right kind of record to the response.
             if (responseData.recordClass == MdnsInet4AddressRecord.class) {
-                response.addInet4AddressRecord(new MdnsInet4AddressRecord(name, reader));
+                builder.addInet4AddressRecord(new MdnsInet4AddressRecord(name, reader));
             } else if (responseData.recordClass == MdnsInet6AddressRecord.class) {
-                response.addInet6AddressRecord(new MdnsInet6AddressRecord(name, reader));
+                builder.addInet6AddressRecord(new MdnsInet6AddressRecord(name, reader));
             } else if (responseData.recordClass == MdnsPointerRecord.class) {
-                response.addPointerRecord(new MdnsPointerRecord(name, reader));
+                builder.addPointerRecord(new MdnsPointerRecord(name, reader));
             } else if (responseData.recordClass == MdnsServiceRecord.class) {
-                response.setServiceRecord(new MdnsServiceRecord(name, reader));
+                builder.setServiceRecord(new MdnsServiceRecord(name, reader));
             } else if (responseData.recordClass == MdnsTextRecord.class) {
-                response.setTextRecord(new MdnsTextRecord(name, reader));
+                builder.setTextRecord(new MdnsTextRecord(name, reader));
             } else {
                 fail("Unsupported/unexpected MdnsRecord subtype used in test - invalid test!");
             }
         }
-        return response;
+        return builder.build();
     }
 
     private static byte[] makeResponsePacket(byte[] responseRecord) throws IOException {
@@ -740,12 +743,12 @@ public class MdnsResponseDecoderTests {
 
     private ArraySet<MdnsResponse> decode(MdnsResponseDecoder decoder, byte[] data,
             Collection<MdnsResponse> existingResponses) throws MdnsPacket.ParseException {
-        final MdnsPacket parsedPacket = MdnsResponseDecoder.parseResponse(
-                data, data.length, defaultFlags);
+        final MdnsPacket parsedPacket = MdnsPacket.parse(
+                new MdnsPacketReader(data, data.length), /* responseOnly= */true);
         assertNotNull(parsedPacket);
 
         return new ArraySet<>(decoder.augmentResponses(parsedPacket,
                 existingResponses,
-                MdnsSocket.INTERFACE_INDEX_UNSPECIFIED, mock(Network.class), defaultFlags).first);
+                INTERFACE_INDEX_UNSPECIFIED, mock(Network.class), defaultFlags).first);
     }
 }

@@ -19,6 +19,7 @@
 #include "DnsBpfHelper.h"
 
 #include <android-base/logging.h>
+#include <android-base/properties.h>
 #include <android-modules-utils/sdk_level.h>
 
 namespace android {
@@ -26,7 +27,7 @@ namespace net {
 
 #define RETURN_IF_RESULT_NOT_OK(result)                                                            \
   do {                                                                                             \
-    if (!result.ok()) {                                                                            \
+    if (!result.has_value()) {                                                                     \
       LOG(ERROR) << "L" << __LINE__ << " " << __func__ << ": " << strerror(result.error().code()); \
       return result.error();                                                                       \
     }                                                                                              \
@@ -55,11 +56,6 @@ static inline void waitForNetProgsLoaded() {
 }
 
 base::Result<void> DnsBpfHelper::init() {
-  if (!android::modules::sdklevel::IsAtLeastS()) {
-    LOG(ERROR) << __func__ << ": Unsupported before Android S.";
-    return base::Error(EOPNOTSUPP);
-  }
-
   if (!android::modules::sdklevel::IsAtLeastT()) {
     LOG(INFO) << "performing Android S mainline NetBpfload magic!";
     if (!mainlineNetBpfLoadDone()) {
@@ -94,7 +90,7 @@ base::Result<bool> DnsBpfHelper::isUidNetworkingBlocked(uid_t uid, bool metered)
   RETURN_IF_RESULT_NOT_OK(enabledRules);
 
   auto value = mUidOwnerMap.readValue(uid);
-  uint32_t uidRules = value.ok() ? value.value().rule : 0;
+  uint32_t uidRules = value.has_value() ? value.value().rule : 0;
 
   // For doze mode, battery saver, low power standby.
   if (isBlockedByUidRules(enabledRules.value(), uidRules)) return true;

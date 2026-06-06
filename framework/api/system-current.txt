@@ -1,4 +1,5 @@
-// Signature format: 2.0
+// Signature format: 6.0
+// - style=java
 package android.net {
 
   public class CaptivePortal implements android.os.Parcelable {
@@ -96,7 +97,7 @@ package android.net {
   public final class DscpPolicy implements android.os.Parcelable {
     method public int describeContents();
     method @Nullable public java.net.InetAddress getDestinationAddress();
-    method @Nullable public android.util.Range<java.lang.Integer> getDestinationPortRange();
+    method @Nullable public android.util.Range<Integer> getDestinationPortRange();
     method public int getDscpValue();
     method public int getPolicyId();
     method public int getProtocol();
@@ -112,13 +113,13 @@ package android.net {
     ctor public DscpPolicy.Builder(int, int);
     method @NonNull public android.net.DscpPolicy build();
     method @NonNull public android.net.DscpPolicy.Builder setDestinationAddress(@NonNull java.net.InetAddress);
-    method @NonNull public android.net.DscpPolicy.Builder setDestinationPortRange(@NonNull android.util.Range<java.lang.Integer>);
+    method @NonNull public android.net.DscpPolicy.Builder setDestinationPortRange(@NonNull android.util.Range<Integer>);
     method @NonNull public android.net.DscpPolicy.Builder setProtocol(int);
     method @NonNull public android.net.DscpPolicy.Builder setSourceAddress(@NonNull java.net.InetAddress);
     method @NonNull public android.net.DscpPolicy.Builder setSourcePort(int);
   }
 
-  public final class InvalidPacketException extends java.lang.Exception {
+  public final class InvalidPacketException extends Exception {
     ctor public InvalidPacketException(int);
     method public int getError();
     field public static final int ERROR_INVALID_IP_ADDRESS = -21; // 0xffffffeb
@@ -164,11 +165,11 @@ package android.net {
   }
 
   public class LinkAddress implements android.os.Parcelable {
-    ctor public LinkAddress(@NonNull java.net.InetAddress, @IntRange(from=0, to=128) int, int, int);
-    ctor public LinkAddress(@NonNull java.net.InetAddress, @IntRange(from=0, to=128) int, int, int, long, long);
-    ctor public LinkAddress(@NonNull java.net.InetAddress, @IntRange(from=0, to=128) int);
     ctor public LinkAddress(@NonNull String);
     ctor public LinkAddress(@NonNull String, int, int);
+    ctor public LinkAddress(@NonNull java.net.InetAddress, @IntRange(from=0, to=128) int);
+    ctor public LinkAddress(@NonNull java.net.InetAddress, @IntRange(from=0, to=128) int, int, int);
+    ctor public LinkAddress(@NonNull java.net.InetAddress, @IntRange(from=0, to=128) int, int, int, long, long);
     method public long getDeprecationTime();
     method public long getExpirationTime();
     method public boolean isGlobalPreferred();
@@ -186,7 +187,7 @@ package android.net {
     method public boolean addLinkAddress(@NonNull android.net.LinkAddress);
     method public boolean addPcscfServer(@NonNull java.net.InetAddress);
     method @NonNull public java.util.List<java.net.InetAddress> getAddresses();
-    method @NonNull public java.util.List<java.lang.String> getAllInterfaceNames();
+    method @NonNull public java.util.List<String> getAllInterfaceNames();
     method @NonNull public java.util.List<android.net.LinkAddress> getAllLinkAddresses();
     method @NonNull public java.util.List<android.net.RouteInfo> getAllRoutes();
     method @Nullable public android.net.Uri getCaptivePortalApiUrl();
@@ -230,8 +231,8 @@ package android.net {
   }
 
   public abstract class NetworkAgent {
-    ctor public NetworkAgent(@NonNull android.content.Context, @NonNull android.os.Looper, @NonNull String, @NonNull android.net.NetworkCapabilities, @NonNull android.net.LinkProperties, int, @NonNull android.net.NetworkAgentConfig, @Nullable android.net.NetworkProvider);
     ctor public NetworkAgent(@NonNull android.content.Context, @NonNull android.os.Looper, @NonNull String, @NonNull android.net.NetworkCapabilities, @NonNull android.net.LinkProperties, @NonNull android.net.NetworkScore, @NonNull android.net.NetworkAgentConfig, @Nullable android.net.NetworkProvider);
+    ctor public NetworkAgent(@NonNull android.content.Context, @NonNull android.os.Looper, @NonNull String, @NonNull android.net.NetworkCapabilities, @NonNull android.net.LinkProperties, int, @NonNull android.net.NetworkAgentConfig, @Nullable android.net.NetworkProvider);
     method @Nullable public android.net.Network getNetwork();
     method public void markConnected();
     method public void onAddKeepalivePacketFilter(int, @NonNull android.net.KeepalivePacketData);
@@ -339,7 +340,7 @@ package android.net {
     method @NonNull @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY) public android.net.NetworkCapabilities.Builder setRequestorUid(int);
     method @NonNull @RequiresPermission(android.Manifest.permission.NETWORK_SIGNAL_STRENGTH_WAKEUP) public android.net.NetworkCapabilities.Builder setSignalStrength(int);
     method @NonNull @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY) public android.net.NetworkCapabilities.Builder setSsid(@Nullable String);
-    method @NonNull public android.net.NetworkCapabilities.Builder setSubscriptionIds(@NonNull java.util.Set<java.lang.Integer>);
+    method @NonNull public android.net.NetworkCapabilities.Builder setSubscriptionIds(@NonNull java.util.Set<Integer>);
     method @NonNull public android.net.NetworkCapabilities.Builder setTransportInfo(@Nullable android.net.TransportInfo);
     method @NonNull @RequiresPermission(android.Manifest.permission.NETWORK_FACTORY) public android.net.NetworkCapabilities.Builder setUnderlyingNetworks(@Nullable java.util.List<android.net.Network>);
     method @NonNull public static android.net.NetworkCapabilities.Builder withoutDefaultCapabilities();
@@ -361,7 +362,7 @@ package android.net {
     method public void onNetworkUnneeded(@NonNull android.net.NetworkRequest);
   }
 
-  public class NetworkReleasedException extends java.lang.Exception {
+  public class NetworkReleasedException extends Exception {
     ctor public NetworkReleasedException();
   }
 
@@ -397,7 +398,7 @@ package android.net {
 
   public final class OemNetworkPreferences implements android.os.Parcelable {
     method public int describeContents();
-    method @NonNull public java.util.Map<java.lang.String,java.lang.Integer> getNetworkPreferences();
+    method @NonNull public java.util.Map<String, Integer> getNetworkPreferences();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.net.OemNetworkPreferences> CREATOR;
     field public static final int OEM_NETWORK_PREFERENCE_OEM_PAID = 1; // 0x1
@@ -422,10 +423,10 @@ package android.net {
     method public void onQosSessionLost(@NonNull android.net.QosSession);
   }
 
-  public static class QosCallback.QosCallbackRegistrationException extends java.lang.RuntimeException {
+  public static class QosCallback.QosCallbackRegistrationException extends RuntimeException {
   }
 
-  public final class QosCallbackException extends java.lang.Exception {
+  public final class QosCallbackException extends Exception {
     ctor public QosCallbackException(@NonNull String);
     ctor public QosCallbackException(@NonNull Throwable);
   }
@@ -455,8 +456,8 @@ package android.net {
   }
 
   public final class QosSocketInfo implements android.os.Parcelable {
-    ctor public QosSocketInfo(@NonNull android.net.Network, @NonNull java.net.Socket) throws java.io.IOException;
     ctor public QosSocketInfo(@NonNull android.net.Network, @NonNull java.net.DatagramSocket) throws java.io.IOException;
+    ctor public QosSocketInfo(@NonNull android.net.Network, @NonNull java.net.Socket) throws java.io.IOException;
     method public int describeContents();
     method @NonNull public java.net.InetSocketAddress getLocalSocketAddress();
     method @NonNull public android.net.Network getNetwork();
@@ -471,26 +472,26 @@ package android.net {
     method public int getMtu();
   }
 
-  public abstract class SocketKeepalive implements java.lang.AutoCloseable {
+  public abstract class SocketKeepalive implements AutoCloseable {
     method public final void start(@IntRange(from=0xa, to=0xe10) int, int, @Nullable android.net.Network);
     field public static final int ERROR_NO_SUCH_SLOT = -33; // 0xffffffdf
     field public static final int FLAG_AUTOMATIC_ON_OFF = 1; // 0x1
     field public static final int SUCCESS = 0; // 0x0
   }
 
-  public class SocketLocalAddressChangedException extends java.lang.Exception {
+  public class SocketLocalAddressChangedException extends Exception {
     ctor public SocketLocalAddressChangedException();
   }
 
-  public class SocketNotBoundException extends java.lang.Exception {
+  public class SocketNotBoundException extends Exception {
     ctor public SocketNotBoundException();
   }
 
-  public class SocketNotConnectedException extends java.lang.Exception {
+  public class SocketNotConnectedException extends Exception {
     ctor public SocketNotConnectedException();
   }
 
-  public class SocketRemoteAddressChangedException extends java.lang.Exception {
+  public class SocketRemoteAddressChangedException extends Exception {
     ctor public SocketRemoteAddressChangedException();
   }
 
@@ -532,9 +533,9 @@ package android.net.apf {
   public final class ApfCapabilities implements android.os.Parcelable {
     ctor public ApfCapabilities(int, int, int);
     method public int describeContents();
-    method public static boolean getApfDrop8023Frames();
-    method @NonNull public static int[] getApfEtherTypeBlackList();
-    method public boolean hasDataAccess();
+    method @Deprecated @FlaggedApi("com.android.tethering.flags.deprecate_apfcapabilities_apis") public static boolean getApfDrop8023Frames();
+    method @Deprecated @FlaggedApi("com.android.tethering.flags.deprecate_apfcapabilities_apis") @NonNull public static int[] getApfEtherTypeBlackList();
+    method @Deprecated @FlaggedApi("com.android.tethering.flags.deprecate_apfcapabilities_apis") public boolean hasDataAccess();
     method public void writeToParcel(android.os.Parcel, int);
     field public static final android.os.Parcelable.Creator<android.net.apf.ApfCapabilities> CREATOR;
     field public final int apfPacketFormat;

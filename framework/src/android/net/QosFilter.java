@@ -17,6 +17,7 @@
 package android.net;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 
@@ -30,13 +31,11 @@ import java.net.InetAddress;
  *
  * Used by the {@link com.android.server.ConnectivityService} to validate a {@link QosCallback}
  * is still able to receive a {@link QosSession}.
- *
- * @hide
  */
 @SystemApi
 public abstract class QosFilter {
 
-    /** @hide */
+    @Hide
     protected QosFilter() {
         // Ensure that all derived types are known, and known to be properly handled when being
         // passed to and from NetworkAgent.
@@ -60,9 +59,8 @@ public abstract class QosFilter {
      * be passed back to the {@link QosCallback} associated to this filter.
      *
      * @return the error code when present, otherwise the filter is valid
-     *
-     * @hide
      */
+    @Hide
     @QosCallbackException.ExceptionType
     public abstract int validate();
 

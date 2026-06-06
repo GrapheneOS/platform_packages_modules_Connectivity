@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,10 +27,10 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Helper class for Handler related utilities.
- *
- * @hide
  */
+@Hide
 public class HandlerUtils {
+
     /**
      * Runs the specified task synchronously for dump method.
      * <p>
@@ -60,9 +61,8 @@ public class HandlerUtils {
      * @return Returns true if the Runnable was successfully executed.
      *         Returns false on failure, usually because the
      *         looper processing the message queue is exiting.
-     *
-     * @hide
      */
+    @Hide
     public static boolean runWithScissorsForDump(@NonNull Handler h, @NonNull Runnable r,
                                                  long timeout) {
         if (r == null) {
@@ -110,8 +110,8 @@ public class HandlerUtils {
      * @param handler The handler whose thread to compare.
      * @throws IllegalStateException if the thread associated with the given handler is not the same
      *                               as the current running thread.
-     * @hide
      */
+    @Hide
     public static void ensureRunningOnHandlerThread(@NonNull Handler handler) {
         if (!isRunningOnHandlerThread(handler)) {
             throw new IllegalStateException(
@@ -126,9 +126,8 @@ public class HandlerUtils {
      * @param handler The handler whose thread to compare.
      * @return {@code true} if the thread associated with the given handler is the same as the
      *         current running thread, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isRunningOnHandlerThread(@NonNull Handler handler) {
         if (handler.getLooper().getThread() == Thread.currentThread()) {
             return true;

@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -59,7 +60,8 @@ import java.util.concurrent.Executor;
  * </ul>
  */
 public class ConnectivityDiagnosticsManager {
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final Map<ConnectivityDiagnosticsCallback, ConnectivityDiagnosticsBinder>
             sCallbacks = new ConcurrentHashMap<>();
@@ -67,13 +69,13 @@ public class ConnectivityDiagnosticsManager {
     private final Context mContext;
     private final IConnectivityManager mService;
 
-    /** @hide */
+    @Hide
     public ConnectivityDiagnosticsManager(Context context, IConnectivityManager service) {
         mContext = Objects.requireNonNull(context, "missing context");
         mService = Objects.requireNonNull(service, "missing IConnectivityManager");
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static boolean persistableBundleEquals(
             @Nullable PersistableBundle a, @Nullable PersistableBundle b) {
@@ -114,7 +116,7 @@ public class ConnectivityDiagnosticsManager {
          */
         public static final int NETWORK_VALIDATION_RESULT_SKIPPED = 3;
 
-        /** @hide */
+        @Hide
         @IntDef(
                 prefix = {"NETWORK_VALIDATION_RESULT_"},
                 value = {
@@ -160,7 +162,7 @@ public class ConnectivityDiagnosticsManager {
         // TODO: link to INetworkMonitor.NETWORK_VALIDATION_PROBE_PRIVDNS
         public static final int NETWORK_PROBE_PRIVATE_DNS = 0x40;
 
-        /** @hide */
+        @Hide
         @IntDef(
                 prefix = {"NETWORK_PROBE_"},
                 value = {
@@ -203,7 +205,7 @@ public class ConnectivityDiagnosticsManager {
         public static final String KEY_NETWORK_PROBES_ATTEMPTED_BITMASK =
                 "networkProbesAttempted";
 
-        /** @hide */
+        @Hide
         @StringDef(prefix = {"KEY_"}, value = {
                 KEY_NETWORK_VALIDATION_RESULT, KEY_NETWORK_PROBES_SUCCEEDED_BITMASK,
                 KEY_NETWORK_PROBES_ATTEMPTED_BITMASK})
@@ -377,7 +379,7 @@ public class ConnectivityDiagnosticsManager {
          */
         public static final int DETECTION_METHOD_TCP_METRICS = 2;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = {"DETECTION_METHOD_"},
@@ -419,7 +421,7 @@ public class ConnectivityDiagnosticsManager {
          */
         public static final String KEY_DNS_CONSECUTIVE_TIMEOUTS = "dnsConsecutiveTimeouts";
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @StringDef(prefix = {"KEY_"}, value = {
                 KEY_TCP_PACKET_FAIL_RATE,
@@ -604,14 +606,14 @@ public class ConnectivityDiagnosticsManager {
                 };
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class ConnectivityDiagnosticsBinder
             extends IConnectivityDiagnosticsCallback.Stub {
         @NonNull private final ConnectivityDiagnosticsCallback mCb;
         @NonNull private final Executor mExecutor;
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public ConnectivityDiagnosticsBinder(
                 @NonNull ConnectivityDiagnosticsCallback cb, @NonNull Executor executor) {
@@ -619,7 +621,7 @@ public class ConnectivityDiagnosticsManager {
             this.mExecutor = executor;
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public void onConnectivityReportAvailable(@NonNull ConnectivityReport report) {
             final long token = Binder.clearCallingIdentity();
@@ -632,7 +634,7 @@ public class ConnectivityDiagnosticsManager {
             }
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public void onDataStallSuspected(@NonNull DataStallReport report) {
             final long token = Binder.clearCallingIdentity();
@@ -645,7 +647,7 @@ public class ConnectivityDiagnosticsManager {
             }
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public void onNetworkConnectivityReported(
                 @NonNull Network network, boolean hasConnectivity) {
@@ -750,6 +752,7 @@ public class ConnectivityDiagnosticsManager {
             mService.registerConnectivityDiagnosticsCallback(
                     binder, request, mContext.getOpPackageName());
         } catch (RemoteException exception) {
+            sCallbacks.remove(callback);
             exception.rethrowFromSystemServer();
         }
     }

@@ -27,6 +27,7 @@ import static com.android.net.module.util.Inet4AddressUtils.prefixLengthToV4Netm
 
 import static java.util.Arrays.asList;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.IpPrefix;
 import android.net.LinkAddress;
@@ -40,6 +41,7 @@ import android.util.ArrayMap;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.modules.utils.build.SdkLevel;
 
 import java.io.PrintWriter;
 import java.net.Inet4Address;
@@ -62,8 +64,8 @@ import java.util.function.Supplier;
  * free address to downstream interfaces.
  *
  * This class is not thread-safe.
- * @hide
  */
+@Hide
 public class PrivateAddressCoordinator {
     // WARNING: Keep in sync with chooseDownstreamAddress
     public static final int PREFIX_LENGTH = 24;
@@ -110,21 +112,20 @@ public class PrivateAddressCoordinator {
         }
     }
 
-    public PrivateAddressCoordinator(Supplier<Network[]> getAllNetworksSupplier, Context context,
-            boolean bluetoothTetheringUseRandomAddress) {
-        this(getAllNetworksSupplier, new Dependencies(context), bluetoothTetheringUseRandomAddress);
+    public PrivateAddressCoordinator(Supplier<Network[]> getAllNetworksSupplier, Context context) {
+        this(getAllNetworksSupplier, new Dependencies(context));
     }
 
     @VisibleForTesting
     public PrivateAddressCoordinator(Supplier<Network[]> getAllNetworksSupplier,
-            Dependencies deps, boolean bluetoothTetheringUseRandomAddress) {
+            Dependencies deps) {
         mDownstreams = new ArrayMap<>();
         mUpstreamPrefixMap = new ArrayMap<>();
         mGetAllNetworksSupplier = getAllNetworksSupplier;
         mDeps = deps;
         mCachedAddresses = new ArrayMap<AddressKey, LinkAddress>();
         // Reserved static addresses for BLUETOOTH pre-T and WIFI_P2P.
-        if (!bluetoothTetheringUseRandomAddress) {
+        if (!SdkLevel.isAtLeastT()) {
             mCachedAddresses.put(new AddressKey(TETHERING_BLUETOOTH, CONNECTIVITY_SCOPE_GLOBAL),
                     new LinkAddress(LEGACY_BLUETOOTH_IFACE_ADDRESS));
         }

@@ -28,6 +28,7 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALIDATION_RESULT_FAILURE;
 import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALIDATION_RESULT_SUCCESS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -52,6 +53,9 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Pair;
+import android.util.SparseArray;
+
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.net.InetAddress;
 import java.util.ArrayList;
@@ -63,6 +67,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -118,9 +123,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *     [2] Once completed, NetworkMonitor checks if strict mode is in operation
  *         and if so enqueues another evaluation of Private DNS, as if from
  *         step A.5 above.
- *
- * @hide
  */
+@Hide
 public class DnsManager {
     private static final String TAG = DnsManager.class.getSimpleName();
     private static final PrivateDnsConfig PRIVATE_DNS_OFF = new PrivateDnsConfig();
@@ -130,6 +134,10 @@ public class DnsManager {
     private static final int DNS_RESOLVER_DEFAULT_SUCCESS_THRESHOLD_PERCENT = 25;
     private static final int DNS_RESOLVER_DEFAULT_MIN_SAMPLES = 8;
     private static final int DNS_RESOLVER_DEFAULT_MAX_SAMPLES = 64;
+    private static final int DNS_RESOLVER_BASE_TIMEOUT_MSEC = 3000;
+    private static final int DNS_RESOLVER_RETRY_COUNT = 2;
+
+    private final Dependencies mDeps;
 
     /**
      * Get PrivateDnsConfig.
@@ -154,6 +162,16 @@ public class DnsManager {
             Settings.Global.getUriFor(PRIVATE_DNS_MODE),
             Settings.Global.getUriFor(PRIVATE_DNS_SPECIFIER),
         };
+    }
+
+    /**
+     * Dependencies of DnsManager, for injection in tests.
+     */
+    @VisibleForTesting
+    public static class Dependencies {
+        public boolean shouldSetBaseTimeout() {
+            return com.android.tethering.flags.Flags.dnsManagerSetBaseTimeout();
+        }
     }
 
     public static class PrivateDnsValidationUpdate {
@@ -254,8 +272,7 @@ public class DnsManager {
     private final ConcurrentHashMap<Integer, PrivateDnsConfig> mPrivateDnsMap;
     // TODO: Replace the Map with SparseArrays.
     private final Map<Integer, PrivateDnsValidationStatuses> mPrivateDnsValidationMap;
-    private final Map<Integer, LinkProperties> mLinkPropertiesMap;
-    private final Map<Integer, NetworkCapabilities> mNetworkCapabilitiesMap;
+    private final SparseArray<ResolverParamsParcel> mLastParamsParcelMap;
 
     private int mSampleValidity;
     private int mSuccessThreshold;
@@ -263,14 +280,17 @@ public class DnsManager {
     private int mMaxSamples;
 
     public DnsManager(Context ctx, IDnsResolver dnsResolver) {
+        this(ctx, dnsResolver, new Dependencies());
+    }
+
+    public DnsManager(Context ctx, IDnsResolver dnsResolver, Dependencies deps) {
         mContext = ctx;
         mContentResolver = mContext.getContentResolver();
         mDnsResolver = dnsResolver;
         mPrivateDnsMap = new ConcurrentHashMap<>();
         mPrivateDnsValidationMap = new HashMap<>();
-        mLinkPropertiesMap = new HashMap<>();
-        mNetworkCapabilitiesMap = new HashMap<>();
-
+        mLastParamsParcelMap = new SparseArray<>();
+        mDeps = deps;
         // TODO: Create and register ContentObservers to track every setting
         // used herein, posting messages to respond to changes.
     }
@@ -282,8 +302,7 @@ public class DnsManager {
     public void removeNetwork(Network network) {
         mPrivateDnsMap.remove(network.getNetId());
         mPrivateDnsValidationMap.remove(network.getNetId());
-        mNetworkCapabilitiesMap.remove(network.getNetId());
-        mLinkPropertiesMap.remove(network.getNetId());
+        mLastParamsParcelMap.remove(network.getNetId());
     }
 
     // This is exclusively called by ConnectivityService#dumpNetworkDiagnostics() which
@@ -292,13 +311,28 @@ public class DnsManager {
         return mPrivateDnsMap.getOrDefault(network.getNetId(), PRIVATE_DNS_OFF);
     }
 
-    public PrivateDnsConfig updatePrivateDns(Network network, PrivateDnsConfig cfg) {
-        Log.w(TAG, "updatePrivateDns(" + network + ", " + cfg + ")");
-        return (cfg != null)
-                ? mPrivateDnsMap.put(network.getNetId(), cfg)
-                : mPrivateDnsMap.remove(network.getNetId());
+    /**
+     * Called by ConnectivityService when {@link PrivateDnsConfig} was updated for a Network.
+     */
+    public void onPrivateDnsConfigChanged(Network network, LinkProperties lp,
+            PrivateDnsConfig cfg) {
+        Log.w(TAG, "onPrivateDnsConfigChanged(" + network + ", " + cfg + ")");
+        final int netId = network.netId;
+        if (cfg != null) {
+            mPrivateDnsMap.put(netId, cfg);
+        } else {
+            mPrivateDnsMap.remove(netId);
+        }
+        final PrivateDnsConfig privateDnsCfg = (cfg == null) ? PRIVATE_DNS_OFF : cfg;
+        if (updateWithPrivateDnsConfig(getOrCreateParamsParcel(netId), lp, privateDnsCfg)) {
+            forceRestartPrivateDnsValidation(netId);
+        }
     }
 
+    /**
+     * Fill in the private DNS setting and servers in the provided LinkProperties using
+     * information tracked in this class.
+     */
     public void updatePrivateDnsStatus(int netId, LinkProperties lp) {
         // Use the PrivateDnsConfig data pushed to this class instance
         // from ConnectivityService.
@@ -322,7 +356,10 @@ public class DnsManager {
         }
     }
 
-    public void updatePrivateDnsValidation(PrivateDnsValidationUpdate update) {
+    /**
+     * Called by ConnectivityService when private DNS validation was updated for a Network
+     */
+    public void onPrivateDnsValidationUpdated(PrivateDnsValidationUpdate update) {
         final PrivateDnsValidationStatuses statuses = mPrivateDnsValidationMap.get(update.netId);
         if (statuses == null) return;
         statuses.updateStatus(update);
@@ -338,9 +375,12 @@ public class DnsManager {
      * the hashMap. To prevent concurrency issues, the hashMap should always be accessed from the
      * same thread.
      */
-    public void updateCapabilitiesForNetwork(int netId, @NonNull final NetworkCapabilities nc) {
-        mNetworkCapabilitiesMap.put(netId, nc);
-        sendDnsConfigurationForNetwork(netId);
+    public void onCapabilitiesChanged(int netId, @NonNull final NetworkCapabilities nc) {
+        final ResolverParamsParcel paramsParcel = getOrCreateParamsParcel(netId);
+        if (updateWithNetworkCapabilities(paramsParcel, nc) && isComplete(paramsParcel)) {
+            sendDnsConfigurationForNetwork(paramsParcel);
+            // TODO: Call flushVmDnsCache() to clear DNS cache.
+        }
     }
 
     /**
@@ -349,53 +389,47 @@ public class DnsManager {
      * When destroying network, the specific network will be removed from the hashMap.
      * The hashMap is always accessed on the same thread.
      */
-    public void noteDnsServersForNetwork(int netId, @NonNull LinkProperties lp) {
-        mLinkPropertiesMap.put(netId, lp);
-        sendDnsConfigurationForNetwork(netId);
+    public void onLinkPropertiesChanged(int netId, @NonNull LinkProperties newLp) {
+        final ResolverParamsParcel paramsParcel = getOrCreateParamsParcel(netId);
+        final PrivateDnsConfig privateDnsCfg = mPrivateDnsMap.getOrDefault(netId, PRIVATE_DNS_OFF);
+        if (updateWithLinkProperties(paramsParcel, newLp, privateDnsCfg)
+                && isComplete(paramsParcel)) {
+            Log.d(TAG, "Setting DNS servers for network " + netId + " to " + newLp.getDnsServers());
+            sendDnsConfigurationForNetwork(paramsParcel);
+            flushVmDnsCache();
+        }
+    }
+
+    /**
+     * Called by ConnectivityService to force-restart private DNS validation.
+     */
+    public void forceRestartPrivateDnsValidation(int netId) {
+        final ResolverParamsParcel paramsParcel = getOrCreateParamsParcel(netId);
+        if (isComplete(paramsParcel)) {
+            sendDnsConfigurationForNetwork(paramsParcel);
+            flushVmDnsCache();
+        }
     }
 
     /**
      * Send dns configuration parameters to resolver for a given network.
      */
-    public void sendDnsConfigurationForNetwork(int netId) {
-        final LinkProperties lp = mLinkPropertiesMap.get(netId);
-        final NetworkCapabilities nc = mNetworkCapabilitiesMap.get(netId);
-        if (lp == null || nc == null) return;
+    private void sendDnsConfigurationForNetwork(ResolverParamsParcel paramsParcel) {
         updateParametersSettings();
-        final ResolverParamsParcel paramsParcel = new ResolverParamsParcel();
-
-        // We only use the PrivateDnsConfig data pushed to this class instance
-        // from ConnectivityService because it works in coordination with
-        // NetworkMonitor to decide which networks need validation and runs the
-        // blocking calls to resolve Private DNS strict mode hostnames.
-        //
-        // At this time we do not attempt to enable Private DNS on non-Internet
-        // networks like IMS.
-        final PrivateDnsConfig privateDnsCfg = mPrivateDnsMap.getOrDefault(netId,
-                PRIVATE_DNS_OFF);
-        final boolean useTls = privateDnsCfg.mode != PRIVATE_DNS_MODE_OFF;
-        final boolean strictMode = privateDnsCfg.inStrictMode();
-
-        paramsParcel.netId = netId;
         paramsParcel.sampleValiditySeconds = mSampleValidity;
         paramsParcel.successThreshold = mSuccessThreshold;
         paramsParcel.minSamples = mMinSamples;
         paramsParcel.maxSamples = mMaxSamples;
-        paramsParcel.servers = makeStrings(lp.getDnsServers());
-        paramsParcel.domains = getDomainStrings(lp.getDomains());
-        paramsParcel.tlsName = strictMode ? privateDnsCfg.hostname : "";
-        paramsParcel.tlsServers =
-                strictMode ? makeStrings(getReachableAddressList(privateDnsCfg.ips, lp))
-                : useTls ? paramsParcel.servers  // Opportunistic
-                : new String[0];            // Off
-        paramsParcel.transportTypes = nc.getTransportTypes();
-        paramsParcel.meteredNetwork = nc.isMetered();
-        paramsParcel.interfaceNames = lp.getAllInterfaceNames().toArray(new String[0]);
-        paramsParcel.dohParams = makeDohParamsParcel(privateDnsCfg, lp);
+
+        if (mDeps.shouldSetBaseTimeout()) {
+            paramsParcel.baseTimeoutMsec = DNS_RESOLVER_BASE_TIMEOUT_MSEC;
+            paramsParcel.retryCount = DNS_RESOLVER_RETRY_COUNT;
+        }
 
         // Prepare to track the validation status of the DNS servers in the
         // resolver config when private DNS is in opportunistic or strict mode.
-        if (useTls) {
+        final int netId = paramsParcel.netId;
+        if (paramsParcel.tlsServers != null && paramsParcel.tlsServers.length > 0) {
             if (!mPrivateDnsValidationMap.containsKey(netId)) {
                 mPrivateDnsValidationMap.put(netId, new PrivateDnsValidationStatuses());
             }
@@ -413,10 +447,88 @@ public class DnsManager {
         }
     }
 
+    private ResolverParamsParcel getOrCreateParamsParcel(int netId) {
+        ResolverParamsParcel paramsParcel = mLastParamsParcelMap.get(netId);
+        if (paramsParcel == null) {
+            paramsParcel = new ResolverParamsParcel();
+            paramsParcel.netId = netId;
+            paramsParcel.tlsName = "";
+            mLastParamsParcelMap.put(netId, paramsParcel);
+        }
+        return paramsParcel;
+    }
+
+    private static boolean updateWithNetworkCapabilities(@NonNull ResolverParamsParcel paramsParcel,
+            @NonNull NetworkCapabilities nc) {
+        int[] transportTypes = nc.getTransportTypes();
+        boolean meteredNetwork = nc.isMetered();
+        boolean identical = Arrays.equals(paramsParcel.transportTypes, transportTypes)
+                && paramsParcel.meteredNetwork == meteredNetwork;
+        paramsParcel.transportTypes = transportTypes;
+        paramsParcel.meteredNetwork = meteredNetwork;
+        return !identical;
+    }
+
+    private static boolean updateWithLinkProperties(@NonNull ResolverParamsParcel paramsParcel,
+            @NonNull LinkProperties lp, @NonNull PrivateDnsConfig privateDnsCfg) {
+        final String[] servers = makeStrings(lp.getDnsServers());
+        final String[] domains = getDomainStrings(lp.getDomains());
+        final String[] interfaceNames = lp.getAllInterfaceNames().toArray(new String[0]);
+        final String[] tlsServers = getTlsServers(lp, privateDnsCfg);
+        final DohParamsParcel dohParamsParcel = makeDohParamsParcel(privateDnsCfg, lp);
+
+        final boolean identical = Arrays.equals(paramsParcel.servers, servers)
+                && Arrays.equals(paramsParcel.domains, domains)
+                && Arrays.equals(paramsParcel.interfaceNames, interfaceNames)
+                && Arrays.equals(paramsParcel.tlsServers, tlsServers)
+                && Objects.equals(paramsParcel.dohParams, dohParamsParcel);
+
+        paramsParcel.servers = servers;
+        paramsParcel.domains = domains;
+        paramsParcel.interfaceNames = interfaceNames;
+        paramsParcel.tlsServers = tlsServers;
+        paramsParcel.dohParams = dohParamsParcel;
+
+        return !identical;
+    }
+
+    private static boolean updateWithPrivateDnsConfig(@NonNull ResolverParamsParcel paramsParcel,
+            @NonNull LinkProperties lp, @NonNull PrivateDnsConfig privateDnsCfg) {
+        final String tlsName = privateDnsCfg.inStrictMode() ? privateDnsCfg.hostname : "";
+        final String[] tlsServers = getTlsServers(lp, privateDnsCfg);
+        final DohParamsParcel dohParamsParcel = makeDohParamsParcel(privateDnsCfg, lp);
+
+        final boolean identical = Objects.equals(paramsParcel.tlsName, tlsName)
+                && Arrays.equals(paramsParcel.tlsServers, tlsServers)
+                && Objects.equals(paramsParcel.dohParams, dohParamsParcel);
+
+        paramsParcel.tlsName = tlsName;
+        paramsParcel.tlsServers = tlsServers;
+        paramsParcel.dohParams = dohParamsParcel;
+
+        return !identical;
+    }
+
+    private static String[] getTlsServers(@NonNull LinkProperties lp,
+            @NonNull PrivateDnsConfig privateDnsCfg) {
+        return privateDnsCfg.inStrictMode()
+                ? makeStrings(getReachableAddressList(privateDnsCfg.ips, lp))
+                : privateDnsCfg.mode != PRIVATE_DNS_MODE_OFF
+                        ? makeStrings(lp.getDnsServers()) /* Opportunistic */
+                        : new String[0]; // Off
+    }
+
+    private static boolean isComplete(@NonNull ResolverParamsParcel paramsParcel) {
+        return paramsParcel.transportTypes != null
+                && paramsParcel.transportTypes.length > 0 // NetworkCapabilities were received
+                && paramsParcel.servers != null; // LinkProperties were received
+    }
+
     /**
      * Flush DNS caches and events work before boot has completed.
      */
-    public void flushVmDnsCache() {
+    @VisibleForTesting
+    void flushVmDnsCache() {
         /*
          * Tell the VMs to toss their DNS caches
          */
@@ -474,7 +586,7 @@ public class DnsManager {
      * @param addrs a Collection of InetAddresses
      * @return an array of Strings containing their host addresses
      */
-    private String[] makeStrings(Collection<InetAddress> addrs) {
+    private static String[] makeStrings(Collection<InetAddress> addrs) {
         String[] result = new String[addrs.size()];
         int i = 0;
         for (InetAddress addr : addrs) {
@@ -492,7 +604,7 @@ public class DnsManager {
     }
 
     @NonNull
-    private List<InetAddress> getReachableAddressList(@NonNull InetAddress[] ips,
+    private static List<InetAddress> getReachableAddressList(@NonNull InetAddress[] ips,
             @NonNull LinkProperties lp) {
         final ArrayList<InetAddress> out = new ArrayList<InetAddress>(Arrays.asList(ips));
         out.removeIf(ip -> !lp.isReachable(ip));
@@ -500,7 +612,7 @@ public class DnsManager {
     }
 
     @Nullable
-    private DohParamsParcel makeDohParamsParcel(@NonNull PrivateDnsConfig cfg,
+    private static DohParamsParcel makeDohParamsParcel(@NonNull PrivateDnsConfig cfg,
             @NonNull LinkProperties lp) {
         if (!cfg.ddrEnabled) {
             return null;

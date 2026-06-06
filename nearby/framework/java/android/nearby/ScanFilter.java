@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -23,16 +24,14 @@ import android.os.Parcel;
 
 /**
  * Filter for scanning a nearby device.
- *
- * @hide
  */
 @SystemApi
 public abstract class ScanFilter {
+
     /**
      * Creates a {@link ScanFilter} from the parcel.
-     *
-     * @hide
      */
+    @Hide
     public static ScanFilter createFromParcel(Parcel in) {
         int type = in.readInt();
         switch (type) {
@@ -51,9 +50,8 @@ public abstract class ScanFilter {
 
     /**
      * Constructs a Scan Filter.
-     *
-     * @hide
      */
+    @Hide
     ScanFilter(@ScanRequest.ScanType int type, @IntRange(from = 0, to = 127) int maxPathLoss) {
         mType = type;
         mMaxPathLoss = maxPathLoss;
@@ -61,9 +59,8 @@ public abstract class ScanFilter {
 
     /**
      * Constructs a Scan Filter.
-     *
-     * @hide
      */
+    @Hide
     ScanFilter(@ScanRequest.ScanType int type, Parcel in) {
         mType = type;
         mMaxPathLoss = in.readInt();
@@ -89,9 +86,8 @@ public abstract class ScanFilter {
     /**
      *
      * Writes the scan filter to the parcel.
-     *
-     * @hide
      */
+    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
         dest.writeInt(mMaxPathLoss);

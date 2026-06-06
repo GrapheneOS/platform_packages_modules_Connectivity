@@ -16,6 +16,7 @@
 
 package com.android.networkstack.tethering.util;
 
+import android.annotation.Hide;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -33,9 +34,8 @@ import java.util.function.Consumer;
  * receiver are safely ignored.
  *
  * Calls to startListening() and stopListening() must happen on the same thread.
- *
- * @hide
  */
+@Hide
 public class VersionedBroadcastListener {
     private static final boolean DBG = false;
 

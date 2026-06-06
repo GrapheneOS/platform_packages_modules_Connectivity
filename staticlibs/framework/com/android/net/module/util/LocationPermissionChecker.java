@@ -19,6 +19,7 @@ package com.android.net.module.util;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -42,9 +43,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * The methods used for location permission and location mode checking.
- *
- * @hide
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.R)
 public class LocationPermissionChecker {
 

@@ -16,6 +16,8 @@
 
 package com.android.net.module.util.wear;
 
+import android.annotation.Hide;
+
 import com.android.net.module.util.async.BufferedFile;
 import com.android.net.module.util.async.EventManager;
 import com.android.net.module.util.async.FileHandle;
@@ -28,9 +30,8 @@ import java.io.IOException;
  * Implements PacketFile based on a streaming file descriptor.
  *
  * Packets are delineated using network-order 2-byte length indicators.
- *
- * @hide
  */
+@Hide
 public final class StreamingPacketFile implements PacketFile, BufferedFile.Listener {
     private static final int HEADER_SIZE = 2;
 

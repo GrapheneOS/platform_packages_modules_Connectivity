@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A class holding data that can be included in a mDNS packet.
@@ -80,6 +81,17 @@ public class MdnsPacket {
      */
     @NonNull
     public static MdnsPacket parse(@NonNull MdnsPacketReader reader) throws ParseException {
+        return Objects.requireNonNull(parse(reader, false));
+    }
+
+    /**
+     * Parse the packet in the provided {@link MdnsPacketReader}.
+     *
+     * @param responseOnly If true, skip parsing non-reply packets, return null instead.
+     */
+    @Nullable
+    public static MdnsPacket parse(@NonNull MdnsPacketReader reader,
+            boolean responseOnly) throws ParseException {
         final int transactionId;
         final int flags;
         try {
@@ -89,7 +101,17 @@ public class MdnsPacket {
             throw new ParseException(MdnsResponseErrorCode.ERROR_END_OF_FILE,
                     "Reached the end of the mDNS response unexpectedly.", e);
         }
+        if (responseOnly && !isResponse(flags)) {
+            return null;
+        }
         return parseRecordsSection(reader, flags, transactionId);
+    }
+
+    /**
+     * @return whether the given DNS header flags show that the packet is a response.
+     */
+    public static boolean isResponse(int flags) {
+        return (flags & MdnsConstants.FLAGS_RESPONSE_MASK) == MdnsConstants.FLAGS_RESPONSE;
     }
 
     /**

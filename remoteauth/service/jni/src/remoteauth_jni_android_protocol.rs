@@ -22,7 +22,7 @@ use jni::sys::jboolean;
 use jni::JNIEnv;
 
 /// Initialize native library. Captures Java VM:
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_android_server_remoteauth_jni_NativeRemoteAuthJavaPlatform_native_init(
     env: JNIEnv,
     _: JObject,

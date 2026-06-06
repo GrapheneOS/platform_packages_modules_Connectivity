@@ -15,15 +15,15 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * This class is used to return an IpSecTransform resource Id and and corresponding status from the
  * IpSecService to an IpSecTransform object.
- *
- * @hide
  */
+@Hide
 public final class IpSecTransformResponse implements Parcelable {
     private static final String TAG = "IpSecTransformResponse";
 

@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,12 +58,12 @@ public final class MacAddress implements Parcelable {
      * The MacAddress zero MAC address.
      *
      * <p>Not publicly exposed or treated specially since the OUI 00:00:00 is registered.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final MacAddress ALL_ZEROS_ADDRESS = new MacAddress(0);
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNKNOWN,
@@ -72,7 +73,10 @@ public final class MacAddress implements Parcelable {
     })
     public @interface MacAddressType { }
 
-    /** @hide Indicates a MAC address of unknown type. */
+    /**
+     * Indicates a MAC address of unknown type.
+     */
+    @Hide
     public static final int TYPE_UNKNOWN = 0;
     /** Indicates a MAC address is a unicast address. */
     public static final int TYPE_UNICAST = 1;
@@ -192,9 +196,8 @@ public final class MacAddress implements Parcelable {
      *
      * @param addr a byte array.
      * @return true if the given byte array is not null and has the length of a MAC address.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMacAddress(byte[] addr) {
         return MacAddressUtils.isMacAddress(addr);
     }
@@ -207,9 +210,8 @@ public final class MacAddress implements Parcelable {
      * @param addr a byte array representing a MAC address.
      * @return the int constant representing the MAC address type of the MAC address represented
      * by the given byte array, or type UNKNOWN if the byte array is not a valid MAC address.
-     *
-     * @hide
      */
+    @Hide
     public static int macAddressType(byte[] addr) {
         if (!isMacAddress(addr)) {
             return TYPE_UNKNOWN;
@@ -225,9 +227,8 @@ public final class MacAddress implements Parcelable {
      * @param addr a String representation of a MAC address.
      * @return the byte representation of the MAC address.
      * @throws IllegalArgumentException if the given String is not a valid representation.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull byte[] byteAddrFromStringAddr(String addr) {
         Objects.requireNonNull(addr);
         String[] parts = addr.split(":");
@@ -253,15 +254,13 @@ public final class MacAddress implements Parcelable {
      * @param addr a byte array representation of a MAC address.
      * @return the String representation of the MAC address.
      * @throws IllegalArgumentException if the given byte array is not a valid representation.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String stringAddrFromByteAddr(byte[] addr) {
         if (!isMacAddress(addr)) {
             return null;
         }
-        return String.format("%02x:%02x:%02x:%02x:%02x:%02x",
-                addr[0], addr[1], addr[2], addr[3], addr[4], addr[5]);
+        return stringAddrFromBytes(addr[0], addr[1], addr[2], addr[3], addr[4], addr[5]);
     }
 
     private static byte[] byteAddrFromLongAddr(long addr) {
@@ -294,13 +293,13 @@ public final class MacAddress implements Parcelable {
     // Internal conversion function equivalent to stringAddrFromByteAddr(byteAddrFromLongAddr(addr))
     // that avoids the allocation of an intermediary byte[].
     private static @NonNull String stringAddrFromLongAddr(long addr) {
-        return String.format("%02x:%02x:%02x:%02x:%02x:%02x",
-                (addr >> 40) & 0xff,
-                (addr >> 32) & 0xff,
-                (addr >> 24) & 0xff,
-                (addr >> 16) & 0xff,
-                (addr >> 8) & 0xff,
-                addr & 0xff);
+        return stringAddrFromBytes(
+                (byte) (addr >> 40),
+                (byte) (addr >> 32),
+                (byte) (addr >> 24),
+                (byte) (addr >> 16),
+                (byte) (addr >> 8),
+                (byte) addr);
     }
 
     /**
@@ -335,9 +334,8 @@ public final class MacAddress implements Parcelable {
      * The locally assigned bit is always set to 1. The multicast bit is always set to 0.
      *
      * @return a random locally assigned, unicast MacAddress with Google OUI.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull MacAddress createRandomUnicastAddressWithGoogleBase() {
         return MacAddressUtils.createRandomUnicastAddress(BASE_GOOGLE_MAC, new SecureRandom());
     }
@@ -396,5 +394,49 @@ public final class MacAddress implements Parcelable {
         } catch (UnknownHostException e) {
             return null;
         }
+    }
+
+    private static @NonNull String stringAddrFromBytes(
+            byte b0, byte b1, byte b2, byte b3, byte b4, byte b5) {
+        final StringBuilder sb = new StringBuilder(17);
+        appendHexDigits(sb, b0);
+        sb.append(':');
+        appendHexDigits(sb, b1);
+        sb.append(':');
+        appendHexDigits(sb, b2);
+        sb.append(':');
+        appendHexDigits(sb, b3);
+        sb.append(':');
+        appendHexDigits(sb, b4);
+        sb.append(':');
+        appendHexDigits(sb, b5);
+        return sb.toString();
+    }
+
+    /**
+     * Appends two hexadecimal characters for the byte value to the {@link StringBuilder}.
+     *
+     * @param sb a StringBuilder to append to, non-null
+     * @param b a byte value
+     */
+    private static void appendHexDigits(@NonNull StringBuilder sb, byte b) {
+        sb.append(toLowHexDigit((byte) (b >> 4)));
+        sb.append(toLowHexDigit(b));
+    }
+
+    /**
+     * Returns the hexadecimal character for the low 4 bits of the byte value. The values in the
+     * range {@code 10-15} are returned as {@code "a-f"}, The values in the range {@code 0-9} are
+     * returned as {@code "0-9"}.
+     *
+     * @param b a value, only the low 4 bits {@code 0-3} of the value are used
+     * @return the hexadecimal character for the low 4 bits {@code 0-3} of the value
+     */
+    private static char toLowHexDigit(byte b) {
+        int i = 0xf & b;
+        if (i < 10) {
+            return (char) ('0' + i);
+        }
+        return (char) ('a' - 10 + i);
     }
 }

@@ -90,7 +90,7 @@ public class MdnsMultinetworkSocketClientTest {
         mHandler = new Handler(mHandlerThread.getLooper());
         mSocketKey = new SocketKey(1000 /* interfaceIndex */, "interface");
         mSocketClient = new MdnsMultinetworkSocketClient(mHandlerThread.getLooper(), mProvider,
-                mSharedLog, MdnsFeatureFlags.newBuilder().build());
+                mSharedLog, MdnsFeatureFlags.newBuilder().setAllFlagsForTesting().build());
         mHandler.post(() -> mSocketClient.setCallback(mCallback));
     }
 
@@ -196,7 +196,7 @@ public class MdnsMultinetworkSocketClientTest {
     }
 
     @Test
-    public void testReceivePacket() {
+    public void testReceivePacket() throws Exception {
         final SocketCallback callback = expectSocketCallback();
         final byte[] data = HexDump.hexStringToByteArray(
                 // scapy.raw(scapy.dns_compress(
@@ -222,7 +222,8 @@ public class MdnsMultinetworkSocketClientTest {
 
         // Send the data and verify the received records.
         final PacketHandler handler = handlerCaptor.getValue();
-        handler.handlePacket(data, data.length, null /* src */);
+        handler.handlePacket(
+                MdnsPacket.parse(new MdnsPacketReader(data, data.length)), null /* src */);
         final ArgumentCaptor<MdnsPacket> responseCaptor =
                 ArgumentCaptor.forClass(MdnsPacket.class);
         verify(mCallback).onResponseReceived(responseCaptor.capture(), any());
@@ -359,6 +360,64 @@ public class MdnsMultinetworkSocketClientTest {
         verify(mSocketCreationCallback).onSocketDestroyed(otherSocketKey);
         verify(mSocket).removePacketHandler(any());
         verify(otherSocket).removePacketHandler(any());
+    }
+
+    @Test
+    public void testOnNoSocketCreated_InvokedWhenOffloadCallbackIsRegisteredAfterNotifyOffload() {
+        mSocketClient.notifyOffloadStart(mSocketKey.getInterfaceName());
+        final SocketCallback callback = expectSocketCallback(mListener, null /* network */);
+        callback.onNoSocketCreated(mSocketKey);
+
+        verify(mSocketCreationCallback).onNoSocketCreated(mSocketKey);
+    }
+
+    @Test
+    public void testOnNoSocketCreated_InvokedWhenOffloadCallbackIsRegisteredBeforeNotifyOffload() {
+        final SocketCallback callback = expectSocketCallback(mListener, null /* network */);
+        callback.onNoSocketCreated(mSocketKey);
+        mSocketClient.notifyOffloadStart(mSocketKey.getInterfaceName());
+
+        verify(mSocketCreationCallback).onNoSocketCreated(mSocketKey);
+    }
+
+    @Test
+    public void testOnNoSocketCreated_NotInvokedWhenOffloadCallbackIsUnregistered() {
+        mSocketClient.notifyOffloadStart(mSocketKey.getInterfaceName());
+        mSocketClient.notifyOffloadStop(mSocketKey.getInterfaceName());
+        final SocketCallback callback = expectSocketCallback(mListener, null /* network */);
+        callback.onNoSocketCreated(mSocketKey);
+
+        verify(mSocketCreationCallback, never()).onNoSocketCreated(mSocketKey);
+    }
+
+    @Test
+    public void testOnNoSocketCreated_NotInvokedWhenOffloadCallbackIsNotRegistered() {
+        final SocketCallback callback = expectSocketCallback(mListener, null /* network */);
+        callback.onNoSocketCreated(mSocketKey);
+
+        verify(mSocketCreationCallback, never()).onNoSocketCreated(mSocketKey);
+    }
+
+    @Test
+    public void testOnNetworkWithNoSocketDestroyed_onSocketDestroyedIsInvoked() {
+        mSocketClient.notifyOffloadStart(mSocketKey.getInterfaceName());
+        final SocketCallback callback = expectSocketCallback(mListener, null /* network */);
+        callback.onNoSocketCreated(mSocketKey);
+
+        callback.onNetworkWithNoSocketDestroyed(mSocketKey);
+
+        verify(mSocketCreationCallback).onSocketDestroyed(mSocketKey);
+    }
+
+    @Test
+    public void testOnSocketDestroyedInvoked_whenNotifyOffloadStopIsInvoked() {
+        mSocketClient.notifyOffloadStart(mSocketKey.getInterfaceName());
+        final SocketCallback callback = expectSocketCallback(mListener, null /* network */);
+        callback.onNoSocketCreated(mSocketKey);
+
+        mSocketClient.notifyOffloadStop(mSocketKey.getInterfaceName());
+
+        verify(mSocketCreationCallback).onSocketDestroyed(mSocketKey);
     }
 
     @Test

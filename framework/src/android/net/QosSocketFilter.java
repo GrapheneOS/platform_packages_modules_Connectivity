@@ -26,6 +26,7 @@ import static android.system.OsConstants.IPPROTO_UDP;
 import static android.system.OsConstants.SOCK_DGRAM;
 import static android.system.OsConstants.SOCK_STREAM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ParcelFileDescriptor;
@@ -45,9 +46,8 @@ import java.util.Objects;
 
 /**
  * Filters a {@link QosSession} according to the binding on the provided {@link Socket}.
- *
- * @hide
  */
+@Hide
 public class QosSocketFilter extends QosFilter {
 
     private static final String TAG = QosSocketFilter.class.getSimpleName();
@@ -175,7 +175,7 @@ public class QosSocketFilter extends QosFilter {
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     @Override
     public boolean matchesLocalAddress(@NonNull final InetAddress address, final int startPort,
@@ -189,7 +189,7 @@ public class QosSocketFilter extends QosFilter {
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     @Override
     public boolean matchesRemoteAddress(@NonNull final InetAddress address, final int startPort,
@@ -224,7 +224,7 @@ public class QosSocketFilter extends QosFilter {
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     @Override
     public boolean matchesProtocol(final int protocol) {

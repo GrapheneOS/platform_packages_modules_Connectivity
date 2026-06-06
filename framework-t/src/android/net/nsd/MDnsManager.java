@@ -15,6 +15,7 @@
  */
 package android.net.nsd;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.mdns.aidl.DiscoveryInfo;
 import android.net.mdns.aidl.GetAddressInfo;
@@ -28,9 +29,8 @@ import android.util.Log;
 
 /**
  * A manager class for mdns service.
- *
- * @hide
  */
+@Hide
 public class MDnsManager {
     private static final String TAG = MDnsManager.class.getSimpleName();
     private final IMDns mMdns;

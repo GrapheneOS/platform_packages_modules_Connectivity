@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -71,9 +72,8 @@ public final class IpPrefix implements Parcelable {
      *
      * @param address the IP address. Must be non-null and exactly 4 or 16 bytes long.
      * @param prefixLength the prefix length. Must be &gt;= 0 and &lt;= (32 or 128) (IPv4 or IPv6).
-     *
-     * @hide
      */
+    @Hide
     public IpPrefix(@NonNull byte[] address, @IntRange(from = 0, to = 128) int prefixLength) {
         this.address = address.clone();
         this.prefixLength = prefixLength;
@@ -102,8 +102,6 @@ public final class IpPrefix implements Parcelable {
      * is silently converted to {@code 192.0.2.0/24}.
      *
      * @param prefix the prefix to parse
-     *
-     * @hide
      */
     @SystemApi
     public IpPrefix(@NonNull String prefix) {
@@ -199,8 +197,8 @@ public final class IpPrefix implements Parcelable {
      *
      * Note this is mathematical inclusion, so a prefix is always contained within itself.
      * @param otherPrefix the prefix to test
-     * @hide
      */
+    @Hide
     public boolean containsPrefix(@NonNull IpPrefix otherPrefix) {
         if (otherPrefix.getPrefixLength() < prefixLength) return false;
         final byte[] otherAddress = otherPrefix.getRawAddress();
@@ -208,16 +206,12 @@ public final class IpPrefix implements Parcelable {
         return Arrays.equals(otherAddress, address);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isIPv6() {
         return getAddress() instanceof Inet6Address;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isIPv4() {
         return getAddress() instanceof Inet4Address;
     }
@@ -254,8 +248,8 @@ public final class IpPrefix implements Parcelable {
     /**
      * Returns a comparator ordering IpPrefixes by length, shorter to longer.
      * Contents of the address will break ties.
-     * @hide
      */
+    @Hide
     public static Comparator<IpPrefix> lengthComparator() {
         return new Comparator<IpPrefix>() {
             @Override

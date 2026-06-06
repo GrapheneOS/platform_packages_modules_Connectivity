@@ -16,13 +16,14 @@
 
 package com.android.networkstack.tethering;
 
+import android.annotation.Hide;
+
 import com.android.net.module.util.DeviceConfigUtils;
 
 /**
  * The class that contains Tethering feature flags;
- *
- * @hide
  */
+@Hide
 public class TetheringFeatureFlags {
     /**
      * A feature flag to control whether the automatic forced choosing upstreams is enabled.
@@ -50,26 +51,14 @@ public class TetheringFeatureFlags {
             "tether_force_random_prefix_base_selection";
 
     /**
-     * A feature flag to control whether the synchronize state machine is enabled.
-     */
-    public static final String TETHER_ENABLE_SYNC_SM = "tether_enable_sync_sm";
-
-    /**
      * A feature flag to control whether the active sessions metrics should be enabled.
      * Disabled by default.
      */
     public static final String TETHER_ACTIVE_SESSIONS_METRICS = "tether_active_sessions_metrics";
 
     /**
-     * A feature flag to control whether the tethering local network agent should be enabled.
-     * Disabled by default.
+     * A kill switch to control whether the TETHERING_AND_P2P_GO_LOCAL_AGENT is enabled.
      */
-    public static final String TETHERING_LOCAL_NETWORK_AGENT = "tethering_local_network_agent";
-
-    /**
-     * A feature flag to control whether the Wifi P2P Group Owner local network agent
-     * should be enabled. Disabled by default. This depends on TETHERING_LOCAL_AGENT
-     * and will not be enabled if that flag is off.
-     */
-    public static final String WIFIP2PGO_LOCAL_NETWORK_AGENT = "wifip2pgo_local_network_agent";
+    public static final String TETHERING_AND_P2P_GO_LOCAL_AGENT =
+            "tethering_and_p2p_go_local_agent";
 }

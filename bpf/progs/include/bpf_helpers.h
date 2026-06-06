@@ -6,46 +6,15 @@
 
 #include "bpf_map_def.h"
 
-// Android Mainline BpfLoader when running on Android S (sdk=31)
-// Note: this value (and the following +1u's) are hardcoded in NetBpfLoad.cpp
-#define BPFLOADER_MAINLINE_S_VERSION 42u
-
-// Android Mainline BpfLoader when running on Android T (sdk=33)
-#define BPFLOADER_MAINLINE_T_VERSION (BPFLOADER_MAINLINE_S_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android U (sdk=34)
-#define BPFLOADER_MAINLINE_U_VERSION (BPFLOADER_MAINLINE_T_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android U QPR3
-#define BPFLOADER_MAINLINE_U_QPR3_VERSION (BPFLOADER_MAINLINE_U_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android V (sdk=35)
-#define BPFLOADER_MAINLINE_V_VERSION (BPFLOADER_MAINLINE_U_QPR3_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android 25Q2 (sdk=36 aka 36.0)
-#define BPFLOADER_MAINLINE_25Q2_VERSION (BPFLOADER_MAINLINE_V_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android 25Q3 (sdk 36.0+)
-#define BPFLOADER_MAINLINE_25Q3_VERSION (BPFLOADER_MAINLINE_25Q2_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android 25Q4 (sdk 36.1)
-#define BPFLOADER_MAINLINE_25Q4_VERSION (BPFLOADER_MAINLINE_25Q3_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android 26Q1 (sdk 36.1+)
-#define BPFLOADER_MAINLINE_26Q1_VERSION (BPFLOADER_MAINLINE_25Q4_VERSION + 1u)
-
-// Android Mainline BpfLoader when running on Android 26Q2 (sdk 37.0)
-#define BPFLOADER_MAINLINE_26Q2_VERSION (BPFLOADER_MAINLINE_26Q1_VERSION + 1u)
-
-/* You should #define BPFLOADER_{MIN/MAX}_VER before #include "bpf_helpers.h"
+/* You should #define NETBPFLOAD_{MINAPI/MAXAPI}_VER before #include "bpf_helpers.h"
  * to change which bpfloaders will process the resulting .o file.
  */
-#ifndef BPFLOADER_MIN_VER
-#error "You must define BPFLOADER_MIN_VER"  // inclusive, ie. >=
+#ifndef NETBPFLOAD_MINAPI_VER
+#error "You must define NETBPFLOAD_MINAPI_VER"  // inclusive, ie. >=
 #endif
 
-#ifndef BPFLOADER_MAX_VER
-#define BPFLOADER_MAX_VER 0x10000u  // exclusive, ie. < v1.0
+#ifndef NETBPFLOAD_MAXAPI_VER
+#define NETBPFLOAD_MAXAPI_VER 0x10000u  // exclusive, ie. < v1.0
 #endif
 
 /* place things in different elf sections */
@@ -70,9 +39,19 @@ struct kver_uint { unsigned int kver; };
 #define KVER_6_1  KVER(6, 1, 0)
 #define KVER_6_6  KVER(6, 6, 0)
 #define KVER_6_12 KVER(6, 12, 0)
+#define KVER_6_12_75 KVER(6, 12, 75)
+#define KVER_6_18 KVER(6, 18, 0)
+#define KVER_7_3  KVER(7, 3, 0)  // likely to be released in mid-Nov 2026, presumed LTS
 #define KVER_INF KVER_(0xFFFFFFFFu)
 
-#define KVER_IS_AT_LEAST(kver, a, b, c) ((kver).kver >= KVER(a, b, c).kver)
+#define KVER_IS_AT_LEAST3(kver, a, b, c) ((kver).kver >= KVER(a, b, c).kver)
+#define KVER_IS_AT_LEAST(kver, a, b) KVER_IS_AT_LEAST3(kver, a, b, 0)
+
+#define KVER_IS_BETWEEN3(a, b, c, kver, d, e, f) \
+    (KVER_IS_AT_LEAST3(kver, a, b, c) && !KVER_IS_AT_LEAST3(kver, d, e, f))
+
+#define KVER_IS_BETWEEN(a, b, kver, c, d) \
+    KVER_IS_BETWEEN3(a, b, 0, kver, c, d, 0)
 
 // Helpers for writing sdk level specific bpf programs
 //
@@ -94,29 +73,9 @@ struct kver_uint { unsigned int kver; };
 // as it's probably a bad idea to actually use them.
 
 struct sdk_level_uint { unsigned int sdk_level; };
-#define SDK_LEVEL_(v) ((struct sdk_level_uint){ .sdk_level = (v) })
-//      SDK_LEVEL_NONE   SDK_LEVEL_(0)    // mainline implies S+
-#define SDK_LEVEL_S      SDK_LEVEL_(3100) // Android 12     [31]
-//      SDK_LEVEL_Sv2    SDK_LEVEL_(3200) // Android 12L    [32]
-#define SDK_LEVEL_T      SDK_LEVEL_(3300) // Android 13     [33]
-#define SDK_LEVEL_U      SDK_LEVEL_(3400) // Android 14/U   [34]
-//      SDK_LEVEL_U_QPR1 SDK_LEVEL_(3401) // Android 14/U QPR1
-//      SDK_LEVEL_24Q1   SDK_LEVEL_(3402) // Android 14/U QPR2
-//      SDK_LEVEL_24Q2   SDK_LEVEL_(3403) // Android 14/U QPR3
-#define SDK_LEVEL_24Q3   SDK_LEVEL_(3500) // Android 15/V   [35]
-//      SDK_LEVEL_24Q4   SDK_LEVEL_(3501) // Android 15/V QPR1
-//      SDK_LEVEL_25Q1   SDK_LEVEL_(3502) // Android 15/V QPR2
-#define SDK_LEVEL_25Q2   SDK_LEVEL_(3600) // Android 16 (B) [36.0]
-//      SDK_LEVEL_25Q3   SDK_LEVEL_(3601) // Android 16 QPR
-#define SDK_LEVEL_25Q4   SDK_LEVEL_(3610) // Android 16.1   [36.1]
-//      SDK_LEVEL_26Q1   SDK_LEVEL_(3611) // Android 16.1 QPR
-#define SDK_LEVEL_26Q2   SDK_LEVEL_(3700) // Android 17 (C) [37.0]
-//      SDK_LEVEL_26Q3   SDK_LEVEL_(3701) // Android 17 QPR
-#define SDK_LEVEL_26Q4   SDK_LEVEL_(3710) // Android 17.1   [37.1]
-//      SDK_LEVEL_27Q1   SDK_LEVEL_(3711) // Android 17.1 QPR
-#define SDK_LEVEL_27Q2   SDK_LEVEL_(3800) // Android 18     [38.0]
+#define API(v) ((struct sdk_level_uint){ .sdk_level = NETBPFLOAD_##v##_VER })
 
-#define SDK_LEVEL_IS_AT_LEAST(lvl, v) ((lvl).sdk_level >= (SDK_LEVEL_##v).sdk_level)
+#define API_IS_AT_LEAST(lvl, v) ((lvl).sdk_level >= NETBPFLOAD_##v##_VER)
 
 /*
  * BPFFS (ie. /sys/fs/bpf) labelling is as follows:
@@ -142,10 +101,10 @@ struct sdk_level_uint { unsigned int sdk_level; };
  * See cs/p:aosp-master%20-file:prebuilts/%20file:genfs_contexts%20"genfscon%20bpf"
  */
 
-#define IS_VALID_PIN_DIR(min_loader, pin_subdir) \
+#define IS_VALID_PIN_DIR(min_api, pin_subdir) \
     ( \
         !__builtin_strcmp(pin_subdir, "tethering") || \
-        (min_loader >= BPFLOADER_MAINLINE_T_VERSION) && \
+        (NETBPFLOAD_##min_api##_VER >= NETBPFLOAD_T_VER) && \
             ( \
                 !__builtin_strcmp(pin_subdir, "net_private")   || \
                 !__builtin_strcmp(pin_subdir, "net_shared")    || \
@@ -157,14 +116,14 @@ struct sdk_level_uint { unsigned int sdk_level; };
 
 #define IS_EMPTY_STRING(s) !__builtin_strcmp(s, "")
 
-#define VALIDATE_SELINUX_CONTEXT(min_loader, pin_subdir) \
+#define VALIDATE_SELINUX_CONTEXT(min_api, pin_subdir) \
     _Static_assert(IS_EMPTY_STRING(pin_subdir) \
-                || IS_VALID_PIN_DIR(min_loader, pin_subdir), pin_subdir " is invalid"); \
+                || IS_VALID_PIN_DIR(min_api, pin_subdir), pin_subdir " is invalid"); \
     _Static_assert(IS_EMPTY_STRING(pin_subdir) \
-                || (min_loader >= BPFLOADER_MAINLINE_T_VERSION), "selinux_context requires T+")
+                || (NETBPFLOAD_##min_api##_VER >= NETBPFLOAD_T_VER), "selinux_context requires T+")
 
-#define VALIDATE_PIN_DIR(min_loader, pin_subdir) \
-    _Static_assert(IS_VALID_PIN_DIR(min_loader, pin_subdir), pin_subdir " is invalid")
+#define VALIDATE_PIN_DIR(min_api, pin_subdir) \
+    _Static_assert(IS_VALID_PIN_DIR(min_api, pin_subdir), pin_subdir " is invalid")
 
 #define CREATE_LOCATION(selinux_context) \
     __builtin_choose_expr(IS_EMPTY_STRING(selinux_context), "", "/sys/fs/bpf/" selinux_context "/tmp")
@@ -173,6 +132,9 @@ struct sdk_level_uint { unsigned int sdk_level; };
  * Helper functions called from eBPF programs written in C. These are
  * implemented in the kernel sources.
  */
+
+_Static_assert(sizeof(long) == 8, "eBPF is 64-bit arch");
+_Static_assert(sizeof(void*) == 8, "eBPF is 64-bit arch");
 
 /* generic functions */
 
@@ -192,8 +154,8 @@ struct sdk_level_uint { unsigned int sdk_level; };
  * This defines the map (hence this should not be used in a header file included
  * from multiple locations) and provides type safe accessors:
  *   ValueType * bpf_foo_map_lookup_elem(const KeyType *)
- *   int bpf_foo_map_update_elem(const KeyType *, const ValueType *, flags)
- *   int bpf_foo_map_delete_elem(const KeyType *)
+ *   long bpf_foo_map_update_elem(const KeyType *, const ValueType *, flags)
+ *   long bpf_foo_map_delete_elem(const KeyType *)
  *
  * This will make sure that if you change the type of a map you'll get compile
  * errors at any spots you forget to update with the new type.
@@ -207,20 +169,25 @@ struct sdk_level_uint { unsigned int sdk_level; };
 static void* (*bpf_map_lookup_elem_unsafe)(const void* map,
                                            const void* key) = (void*)BPF_FUNC_map_lookup_elem;
 static long (*bpf_map_update_elem_unsafe)(const void* map, const void* key,
-                                          const void* value, unsigned long long flags) = (void*)
+                                          const void* value, unsigned long flags) = (void*)
         BPF_FUNC_map_update_elem;
 static long (*bpf_map_delete_elem_unsafe)(const void* map,
                                           const void* key) = (void*)BPF_FUNC_map_delete_elem;
+typedef long (*callback)(const void *map, const void* key, void *value, void *ctx);
+static long (*bpf_for_each_map_elem_unsafe)(const void* map, callback fn, void *ctx, __u64 flags) =
+    (void*)BPF_FUNC_for_each_map_elem;
 static long (*bpf_ringbuf_output_unsafe)(const void* ringbuf,
                                          const void* data, __u64 size, __u64 flags) = (void*)
         BPF_FUNC_ringbuf_output;
 static void* (*bpf_ringbuf_reserve_unsafe)(const void* ringbuf,
                                            __u64 size, __u64 flags) = (void*)
         BPF_FUNC_ringbuf_reserve;
+static void (*bpf_ringbuf_discard_unsafe)(const void *data, __u64 flags) = (void *)
+    BPF_FUNC_ringbuf_discard;
 static void (*bpf_ringbuf_submit_unsafe)(const void* data, __u64 flags) = (void*)
         BPF_FUNC_ringbuf_submit;
 static void* (*bpf_sk_storage_get_unsafe) (const void* sk_storage, const void* sk,
-                                           const void* value, unsigned long long flags) = (void*)
+                                           const void* value, unsigned long flags) = (void*)
         BPF_FUNC_sk_storage_get;
 static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
                                              const void* sk) = (void*) BPF_FUNC_sk_storage_delete;
@@ -242,6 +209,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_DEVMAP_HASH	0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_HASH		0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_LPM_TRIE		BPF_F_NO_PREALLOC
+#define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_LRU_HASH		0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_MMAPABLE_ARRAY	BPF_F_MMAPABLE
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_PERCPU_ARRAY	0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_RINGBUF		0
@@ -251,9 +219,9 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
     (DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_##TYPE | ((num_entries) < 0 ? BPF_F_NO_PREALLOC : 0) | (mapflags))
 
 #define DEFINE_BPF_MAP_BASE(the_map, TYPE, keysize, valuesize, num_entries, usr, grp, md,       \
-                            selinux, pindir, minkver, maxkver, minloader, maxloader, mapflags)  \
-    VALIDATE_SELINUX_CONTEXT(minloader, selinux);                                               \
-    VALIDATE_PIN_DIR(minloader, pindir);                                                        \
+                            selinux, pindir, minkver, maxkver, minapi, maxapi, mapflags)        \
+    VALIDATE_SELINUX_CONTEXT(minapi, selinux);                                                  \
+    VALIDATE_PIN_DIR(minapi, pindir);                                                           \
     const struct bpf_map_def SECTION(".android_maps") the_map##_def = {                         \
         .type = BPF_MAP_TYPE_##TYPE,                                                            \
         .key_size = (keysize),                                                                  \
@@ -263,8 +231,8 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
         .uid = (usr),                                                                           \
         .gid = (grp),                                                                           \
         .mode = (md),                                                                           \
-        .bpfloader_min_ver = (minloader),                                                       \
-        .bpfloader_max_ver = (maxloader),                                                       \
+        .min_api_level_full = NETBPFLOAD_##minapi##_VER,                                        \
+        .max_api_level_full = NETBPFLOAD_##maxapi##_VER,                                        \
         .min_kver = (minkver).kver,                                                             \
         .max_kver = (maxkver).kver,                                                             \
         .create_location = CREATE_LOCATION(selinux),                                            \
@@ -290,18 +258,26 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
         __uint(max_entries, ABSOLUTE(num_entries));  \
     } the_map SECTION(".maps");
 
+#define function static inline __always_inline
+
+#ifdef BPF_USE_FUNCS
+  #define procedure static
+#else
+  #define procedure static inline __always_inline
+#endif
+
 // Type safe macro to declare a ring buffer and related output functions.
 // Compatibility:
 // * BPF ring buffers are only available kernels 5.8 and above. Any program
 //   accessing the ring buffer should set a program level min_kver >= 5.10,
 //   since 5.10 is the next LTS version.
 // * The definition below sets a map min_kver of 5.10 which requires targeting
-//   a BPFLOADER_MIN_VER >= BPFLOADER_S_VERSION.
+//   a NETBPFLOAD_MINAPI_VER >= NETBPFLOAD_S_VERSION.
 #define DEFINE_BPF_RINGBUF_EXT(the_map, ValueType, size_bytes, usr, grp, md,   \
-                               selinux, pindir, min_loader, max_loader)        \
+                               selinux, pindir, min_api, max_api)              \
     DEFINE_BPF_MAP_BASE(the_map, RINGBUF, 0, 0, size_bytes, usr, grp, md,      \
                         selinux, pindir, KVER_5_10, KVER_INF,                  \
-                        min_loader, max_loader, 0);                            \
+                        min_api, max_api, 0);                                  \
     DEFINE_LIBBPF_RINGBUF(the_map, size_bytes);                                \
                                                                                \
     _Static_assert((size_bytes) >= 4096, "min 4 kiB ringbuffer size");         \
@@ -309,52 +285,52 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
     _Static_assert(((size_bytes) & ((size_bytes) - 1)) == 0,                   \
                    "ring buffer size must be a power of two");                 \
                                                                                \
-    static inline __always_inline __unused int bpf_##the_map##_output(         \
-            const ValueType* v) {                                              \
+    function __unused long bpf_##the_map##_output(const ValueType* v) {        \
         return bpf_ringbuf_output_unsafe(&the_map, v, sizeof(*v), 0);          \
     }                                                                          \
                                                                                \
-    static inline __always_inline __unused                                     \
+    function __unused                                                          \
             ValueType* bpf_##the_map##_reserve() {                             \
         return bpf_ringbuf_reserve_unsafe(&the_map, sizeof(ValueType), 0);     \
     }                                                                          \
                                                                                \
-    static inline __always_inline __unused void bpf_##the_map##_submit(        \
-            const ValueType* v) {                                              \
+    function __unused void bpf_##the_map##_discard(const ValueType* v) {       \
+        return bpf_ringbuf_discard_unsafe(v, 0);                               \
+    }                                                                          \
+                                                                               \
+    function __unused void bpf_##the_map##_submit(const ValueType* v) {        \
         bpf_ringbuf_submit_unsafe(v, 0);                                       \
     }
 
 #define DEFINE_BPF_RINGBUF(the_map, ValueType, size_bytes, usr, grp, md)            \
     DEFINE_BPF_RINGBUF_EXT(the_map, ValueType, size_bytes, usr, grp, md,            \
                            DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR, \
-                           BPFLOADER_MIN_VER, BPFLOADER_MAX_VER)
+                           MINAPI, MAXAPI)
 
 // Type safe macro to declare a sk storage and related accessor functions.
 // BPF_MAP_TYPE_SK_STORAGE was introduced in kernel 5.2 but this map requires BTF and
 // BTF is enabled on kernel 5.10 or higher.
 #define DEFINE_BPF_SK_STORAGE_EXT(the_map, ValueType, usr, grp, md, selinux, pindir,    \
-                                  min_loader, max_loader, mapFlags)                     \
+                                  min_api, max_api, mapFlags)                           \
     DEFINE_BPF_MAP_BASE(the_map, SK_STORAGE, sizeof(uint32_t), sizeof(ValueType),       \
                         0, usr, grp, md, selinux, pindir,                               \
-                        KVER_5_10, KVER_INF, min_loader, max_loader, mapFlags);         \
+                        KVER_5_10, KVER_INF, min_api, max_api, mapFlags);               \
     DEFINE_LIBBPF_MAP(the_map, SK_STORAGE, uint32_t, ValueType, 0, mapFlags);           \
     BPF_ANNOTATE_KV_PAIR(the_map, uint32_t, ValueType);                                 \
                                                                                         \
-    static inline __always_inline __unused ValueType* bpf_##the_map##_get(              \
-            const struct bpf_sock* sk, const ValueType* v, unsigned long long flags) {  \
+    function __unused ValueType* bpf_##the_map##_get(                                   \
+            const struct bpf_sock* sk, const ValueType* v, unsigned long flags) {       \
         return bpf_sk_storage_get_unsafe(&the_map, sk, v, flags);                       \
     };                                                                                  \
                                                                                         \
-    static inline __always_inline __unused int bpf_##the_map##_delete(                  \
-            const struct bpf_sock* sk) {                                                \
+    function __unused long bpf_##the_map##_delete(const struct bpf_sock* sk) {          \
         return bpf_sk_storage_delete_unsafe(&the_map, sk);                              \
     };
 
 #define DEFINE_BPF_SK_STORAGE(the_map, TypeOfValue)                          \
     DEFINE_BPF_SK_STORAGE_EXT(the_map, TypeOfValue,                          \
                               AID_ROOT, AID_NET_BW_ACCT, 0060, "net_shared", \
-                              DEFAULT_BPF_PIN_SUBDIR,                        \
-                              BPFLOADER_MIN_VER, BPFLOADER_MAX_VER, 0)
+                              DEFAULT_BPF_PIN_SUBDIR, MINAPI, MAXAPI, 0)
 
 /* There exist buggy kernels with pre-T OS, that due to
  * kernel patch "[ALPS05162612] bpf: fix ubsan error"
@@ -365,7 +341,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 
 #ifdef THIS_BPF_PROGRAM_IS_FOR_TEST_PURPOSES_ONLY
 #define BPF_MAP_ASSERT_OK(type, entries, mode)
-#elif BPFLOADER_MIN_VER >= BPFLOADER_MAINLINE_T_VERSION
+#elif NETBPFLOAD_MINAPI_VER >= NETBPFLOAD_T_VER
 #define BPF_MAP_ASSERT_OK(type, entries, mode)
 #else
 #define BPF_MAP_ASSERT_OK(type, entries, mode) \
@@ -375,28 +351,35 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 
 /* type safe macro to declare a map and related accessor functions */
 #define DEFINE_BPF_MAP_EXT(the_map, TYPE, KeyType, ValueType, num_entries, usr, grp, md,         \
-                           selinux, pindir, min_loader, max_loader, mapFlags)                    \
+                           selinux, pindir, min_api, max_api, mapFlags)                          \
   DEFINE_BPF_MAP_BASE(the_map, TYPE, sizeof(KeyType), sizeof(ValueType),                         \
                       num_entries, usr, grp, md, selinux, pindir,                                \
-                      KVER_4_9, KVER_INF, min_loader, max_loader, mapFlags);                     \
+                      KVER_4_9, KVER_INF, min_api, max_api, mapFlags);                           \
     DEFINE_LIBBPF_MAP(the_map, TYPE, KeyType, ValueType, num_entries, mapFlags);                 \
     BPF_MAP_ASSERT_OK(BPF_MAP_TYPE_##TYPE, (num_entries), (md));                                 \
     _Static_assert(sizeof(KeyType) < 1024, "aosp/2370288 requires < 1024 byte keys");            \
     _Static_assert(sizeof(ValueType) < 65536, "aosp/2370288 requires < 65536 byte values");      \
     BPF_ANNOTATE_KV_PAIR(the_map, KeyType, ValueType);                                           \
                                                                                                  \
-    static inline __always_inline __unused ValueType* bpf_##the_map##_lookup_elem(               \
-            const KeyType* k) {                                                                  \
+    function __unused ValueType* bpf_##the_map##_lookup_elem(const KeyType* k) {                 \
         return bpf_map_lookup_elem_unsafe(&the_map, k);                                          \
     };                                                                                           \
                                                                                                  \
-    static inline __always_inline __unused int bpf_##the_map##_update_elem(                      \
-            const KeyType* k, const ValueType* v, unsigned long long flags) {                    \
+    function __unused long bpf_##the_map##_update_elem(                                          \
+            const KeyType* k, const ValueType* v, unsigned long flags) {                         \
         return bpf_map_update_elem_unsafe(&the_map, k, v, flags);                                \
     };                                                                                           \
                                                                                                  \
-    static inline __always_inline __unused int bpf_##the_map##_delete_elem(const KeyType* k) {   \
+    function __unused long bpf_##the_map##_delete_elem(const KeyType* k) {                       \
         return bpf_map_delete_elem_unsafe(&the_map, k);                                          \
+    };                                                                                           \
+                                                                                                 \
+    typedef long (for_each_##the_map##_callback)(                                                \
+        const void *map, const KeyType *k, ValueType *v, void *ctx);                             \
+                                                                                                 \
+    function __unused long bpf_for_each_##the_map##_elem(                                        \
+            for_each_##the_map##_callback fn, void *ctx) {                                       \
+        return bpf_for_each_map_elem_unsafe(&the_map, (callback)fn, ctx, 0);                     \
     };
 
 #ifndef BPF_OBJ_NAME
@@ -418,12 +401,12 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 // for maps not meant to be accessed from userspace
 #define DEFINE_BPF_MAP_KERNEL_INTERNAL(the_map, TYPE, KeyType, ValueType, num_entries)           \
     DEFINE_BPF_MAP_EXT(the_map, TYPE, KeyType, ValueType, num_entries, AID_ROOT, AID_ROOT, 0000, \
-                       "loader", DEFAULT_BPF_PIN_SUBDIR, BPFLOADER_MIN_VER, BPFLOADER_MAX_VER, 0)
+                       "loader", DEFAULT_BPF_PIN_SUBDIR, MINAPI, MAXAPI, 0)
 
 #define DEFINE_BPF_MAP_UGM(the_map, TYPE, KeyType, ValueType, num_entries, usr, grp, md) \
     DEFINE_BPF_MAP_EXT(the_map, TYPE, KeyType, ValueType, num_entries, usr, grp, md,     \
                        DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR,          \
-                       BPFLOADER_MIN_VER, BPFLOADER_MAX_VER, 0)
+                       MINAPI, MAXAPI, 0)
 
 #define DEFINE_BPF_MAP(the_map, TYPE, KeyType, ValueType, num_entries) \
     DEFINE_BPF_MAP_UGM(the_map, TYPE, KeyType, ValueType, num_entries, \
@@ -452,7 +435,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #define READ_ONCE(x) \
   ({ \
     _Static_assert(NATIVE_WORD(x), "READ_ONCE requires a native word size"); \
-    (*(const volatile typeof(x) *)&(x)) \
+    (*(const volatile typeof(x) *)&(x)); \
   })
 
 #define WRITE_ONCE(x, value) \
@@ -462,19 +445,19 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
   } while (0)
 
 // LLVM eBPF builtins: they directly generate BPF_LD_ABS/BPF_LD_IND (skb may be ignored?)
-unsigned long long load_byte(void* skb, unsigned long long off) asm("llvm.bpf.load.byte");
-unsigned long long load_half(void* skb, unsigned long long off) asm("llvm.bpf.load.half");
-unsigned long long load_word(void* skb, unsigned long long off) asm("llvm.bpf.load.word");
+unsigned long load_byte(void* skb, unsigned long off) asm("llvm.bpf.load.byte");
+unsigned long load_half(void* skb, unsigned long off) asm("llvm.bpf.load.half");
+unsigned long load_word(void* skb, unsigned long off) asm("llvm.bpf.load.word");
 
 static long (*bpf_probe_read)(void* dst, int size, void* unsafe_ptr) = (void*) BPF_FUNC_probe_read;
 static long (*bpf_probe_read_str)(void* dst, int size, void* unsafe_ptr) = (void*) BPF_FUNC_probe_read_str;
 static long (*bpf_probe_read_user)(void* dst, int size, const void* unsafe_ptr) = (void*)BPF_FUNC_probe_read_user;
 static long (*bpf_probe_read_user_str)(void* dst, int size, const void* unsafe_ptr) = (void*) BPF_FUNC_probe_read_user_str;
-static unsigned long long (*bpf_ktime_get_ns)(void) = (void*) BPF_FUNC_ktime_get_ns;
-static unsigned long long (*bpf_ktime_get_boot_ns)(void) = (void*)BPF_FUNC_ktime_get_boot_ns;
-static unsigned long long (*bpf_get_current_pid_tgid)(void) = (void*) BPF_FUNC_get_current_pid_tgid;
-static unsigned long long (*bpf_get_current_uid_gid)(void) = (void*) BPF_FUNC_get_current_uid_gid;
-static unsigned long long (*bpf_get_smp_processor_id)(void) = (void*) BPF_FUNC_get_smp_processor_id;
+static unsigned long (*bpf_ktime_get_ns)(void) = (void*) BPF_FUNC_ktime_get_ns;
+static unsigned long (*bpf_ktime_get_boot_ns)(void) = (void*)BPF_FUNC_ktime_get_boot_ns;
+static unsigned long (*bpf_get_current_pid_tgid)(void) = (void*) BPF_FUNC_get_current_pid_tgid;
+static unsigned long (*bpf_get_current_uid_gid)(void) = (void*) BPF_FUNC_get_current_uid_gid;
+static unsigned long (*bpf_get_smp_processor_id)(void) = (void*) BPF_FUNC_get_smp_processor_id;
 static long (*bpf_get_stackid)(void* ctx, void* map, uint64_t flags) = (void*) BPF_FUNC_get_stackid;
 static long (*bpf_get_current_comm)(void* buf, uint32_t buf_size) = (void*) BPF_FUNC_get_current_comm;
 // bpf_sk_fullsock requires 5.1+ kernel
@@ -488,7 +471,6 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 
 #define BPF_PROG_TYPE_bind4             BPF_PROG_TYPE_CGROUP_SOCK_ADDR
 #define BPF_PROG_TYPE_bind6             BPF_PROG_TYPE_CGROUP_SOCK_ADDR
-#define BPF_PROG_TYPE_cgroupskb         BPF_PROG_TYPE_CGROUP_SKB
 #define BPF_PROG_TYPE_cgroupsock        BPF_PROG_TYPE_CGROUP_SOCK
 #define BPF_PROG_TYPE_cgroupsockcreate  BPF_PROG_TYPE_CGROUP_SOCK
 #define BPF_PROG_TYPE_cgroupsockrelease BPF_PROG_TYPE_CGROUP_SOCK
@@ -515,7 +497,6 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 
 #define BPF_PROG_ATTACH_TYPE_bind4             BPF_CGROUP_INET4_BIND
 #define BPF_PROG_ATTACH_TYPE_bind6             BPF_CGROUP_INET6_BIND
-#define BPF_PROG_ATTACH_TYPE_cgroupskb         BPF_PROG_ATTACH_TYPE_DEFAULT
 #define BPF_PROG_ATTACH_TYPE_cgroupsock        BPF_PROG_ATTACH_TYPE_DEFAULT
 #define BPF_PROG_ATTACH_TYPE_cgroupsockcreate  BPF_CGROUP_INET_SOCK_CREATE
 #define BPF_PROG_ATTACH_TYPE_cgroupsockrelease BPF_CGROUP_INET_SOCK_RELEASE
@@ -538,10 +519,104 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 #define BPF_PROG_ATTACH_TYPE_sysctl            BPF_CGROUP_SYSCTL
 #define BPF_PROG_ATTACH_TYPE_xdp               BPF_PROG_ATTACH_TYPE_DEFAULT
 
-#define DEFINE_BPF_PROG_EXT(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,              \
-                            min_loader, max_loader, opt, selinux, pindir)                     \
-    VALIDATE_SELINUX_CONTEXT(min_loader, selinux);                                            \
-    VALIDATE_PIN_DIR(min_loader, pindir);                                                     \
+#define MACRO_AND_0_0 0
+#define MACRO_AND_0_1 0
+#define MACRO_AND_1_0 0
+#define MACRO_AND_1_1 1
+#define MACRO_AND_(a, b) MACRO_AND_ ## a ## _ ## b
+#define MACRO_AND(a, b) MACRO_AND_(a, b)
+
+#define MACRO_OR_0_0 0
+#define MACRO_OR_0_1 1
+#define MACRO_OR_1_0 1
+#define MACRO_OR_1_1 1
+#define MACRO_OR_(a, b) MACRO_OR_ ## a ## _ ## b
+#define MACRO_OR(a, b) MACRO_OR_(a, b)
+
+#define MACRO_NOT_0 1
+#define MACRO_NOT_1 0
+#define MACRO_NOT_(a) MACRO_NOT_ ## a
+#define MACRO_NOT(a) MACRO_NOT_(a)
+
+#ifdef BPF_USE_FUNCS
+// We only use @funcs version on 26Q2+ & 6.6.118+, so we can filter programs by max api & kver
+// MAX KVER is never 4_9
+#define PROG_USEFUL_MAXKVER_4_14    0
+#define PROG_USEFUL_MAXKVER_4_19    0
+#define PROG_USEFUL_MAXKVER_5_4     0
+#define PROG_USEFUL_MAXKVER_5_10    0
+#define PROG_USEFUL_MAXKVER_5_15    0
+#define PROG_USEFUL_MAXKVER_6_1     0
+#define PROG_USEFUL_MAXKVER_6_6     0
+#define PROG_USEFUL_MAXKVER_6_12    1
+#define PROG_USEFUL_MAXKVER_6_12_75 1
+#define PROG_USEFUL_MAXKVER_6_18    1
+#define PROG_USEFUL_MAXKVER_7_3     1
+#define PROG_USEFUL_MAXKVER_INF     1
+
+// MAX API is never MINAPI or S
+#define PROG_USEFUL_MAXAPI_T      0
+#define PROG_USEFUL_MAXAPI_U      0
+#define PROG_USEFUL_MAXAPI_V      0
+#define PROG_USEFUL_MAXAPI_25Q2   0
+#define PROG_USEFUL_MAXAPI_25Q4   0
+#define PROG_USEFUL_MAXAPI_26Q2   0
+#define PROG_USEFUL_MAXAPI_26Q3   1
+#define PROG_USEFUL_MAXAPI_26Q4   1
+#define PROG_USEFUL_MAXAPI_27Q1   1
+#define PROG_USEFUL_MAXAPI_27Q2   1
+#define PROG_USEFUL_MAXAPI_MAXAPI 1
+
+#define PROG_USEFUL(min_kv, max_kv, min_api, max_api) \
+    MACRO_AND(PROG_USEFUL_MAXKVER_##max_kv, PROG_USEFUL_MAXAPI_##max_api)
+#else
+// For normal version, we can strip programs that will ONLY ever be loaded by the @funcs version.
+// A program is thus useful if either min_kv < 6.6.118 OR min_api < 26Q2.
+#define PROG_USEFUL_MINKVER_4_9     1
+#define PROG_USEFUL_MINKVER_4_14    1
+#define PROG_USEFUL_MINKVER_4_19    1
+#define PROG_USEFUL_MINKVER_5_4     1
+#define PROG_USEFUL_MINKVER_5_10    1
+#define PROG_USEFUL_MINKVER_5_15    1
+#define PROG_USEFUL_MINKVER_6_1     1
+#define PROG_USEFUL_MINKVER_6_6     1
+#define PROG_USEFUL_MINKVER_6_12    0
+#define PROG_USEFUL_MINKVER_6_12_75 0
+#define PROG_USEFUL_MINKVER_6_18    0
+#define PROG_USEFUL_MINKVER_7_3     0
+// MIN KVER is never INF
+
+#if NETBPFLOAD_MINAPI_VER >= NETBPFLOAD_26Q2_VER
+#define PROG_USEFUL_MINAPI_MINAPI 0
+#else
+#define PROG_USEFUL_MINAPI_MINAPI 1
+#endif
+
+#define PROG_USEFUL_MINAPI_S      1
+#define PROG_USEFUL_MINAPI_T      1
+#define PROG_USEFUL_MINAPI_U      1
+#define PROG_USEFUL_MINAPI_V      1
+#define PROG_USEFUL_MINAPI_25Q2   1
+#define PROG_USEFUL_MINAPI_25Q4   1
+#define PROG_USEFUL_MINAPI_26Q2   0
+#define PROG_USEFUL_MINAPI_26Q3   0
+#define PROG_USEFUL_MINAPI_26Q4   0
+#define PROG_USEFUL_MINAPI_27Q1   0
+#define PROG_USEFUL_MINAPI_27Q2   0
+// MIN API is never MAXAPI
+
+#define PROG_USEFUL(min_kv, max_kv, min_api, max_api) \
+    MACRO_OR(PROG_USEFUL_MINKVER_##min_kv, PROG_USEFUL_MINAPI_##min_api)
+#endif
+
+#define DEFINE_BPF_PROG_EXT__1(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,           \
+                                min_api, max_api, opt, selinux, pindir)                       \
+    VALIDATE_SELINUX_CONTEXT(min_api, selinux);                                               \
+    VALIDATE_PIN_DIR(min_api, pindir);                                                        \
+    _Static_assert(!(opt).optional || (KVER_##max_kv).kver <= (KVER_5_10).kver,               \
+                   "optional programs must not be enabled on 5.10+");                         \
+    _Static_assert(!(opt).optional || NETBPFLOAD_##max_api##_VER <= NETBPFLOAD_25Q4_VER,      \
+                   "optional programs must not be enabled on 25Q4+");                         \
     const struct bpf_prog_def SECTION(".android_progs") TYPE##_##NAME##_##VER##_def = {       \
         .type = BPF_PROG_TYPE_##TYPE,                                                         \
         .attach_type = BPF_PROG_ATTACH_TYPE_##TYPE,                                           \
@@ -550,8 +625,8 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
         .min_kver = (KVER_##min_kv).kver,                                                     \
         .max_kver = (KVER_##max_kv).kver,                                                     \
         .optional = (opt).optional,                                                           \
-        .bpfloader_min_ver = (min_loader),                                                    \
-        .bpfloader_max_ver = (max_loader),                                                    \
+        .min_api_level_full = NETBPFLOAD_##min_api##_VER,                                     \
+        .max_api_level_full = NETBPFLOAD_##max_api##_VER,                                     \
         .create_location = CREATE_LOCATION(selinux),                                          \
         .pin_location = "/sys/fs/bpf/" pindir "/prog_" BPF_OBJ_NAME "_" #TYPE "_" #NAME "\0", \
         .name_idx = __builtin_strlen("/sys/fs/bpf/" pindir "/prog_" BPF_OBJ_NAME "_"),        \
@@ -559,10 +634,37 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
     SECTION(#TYPE "/" #NAME "$" #VER)                                                         \
     long TYPE##_##NAME##_##VER
 
-#define DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, min_kv, max_kv, opt) \
-    DEFINE_BPF_PROG_EXT(TYPE, NAME, VER, AID_ROOT, prog_gid, min_kv, max_kv,           \
-                        BPFLOADER_MIN_VER, BPFLOADER_MAX_VER, opt,                     \
-                        DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR)
+#define DEFINE_BPF_PROG_EXT__0(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,           \
+                               min_api, max_api, opt, selinux, pindir)                        \
+    static __attribute__((unused))                                                            \
+    long TYPE##_##NAME##_##VER
+
+#define DEFINE_BPF_PROG_EXT__(USEFUL, TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,    \
+                              min_api, max_api, opt, selinux, pindir)                         \
+    DEFINE_BPF_PROG_EXT__ ## USEFUL(TYPE, NAME, VER, prog_uid, prog_gid, min_kv, max_kv,      \
+                                    min_api, max_api, opt, selinux, pindir)
+
+// Same as above but expands any macros present in all arguments first
+#define DEFINE_BPF_PROG_EXT_(USEFUL, TYPE, NAME, VER, uid, gid, minKV, maxKV, minApi, maxApi, \
+                             opt, selinux, pindir) \
+       DEFINE_BPF_PROG_EXT__(USEFUL, TYPE, NAME, VER, uid, gid, minKV, maxKV, minApi, maxApi, \
+                             opt, selinux, pindir)
+
+// Change MANDATORY/OPTIONAL into token used for disambiguation, visible in section name post $
+#define BPF_OPT_MANDATORY
+#define BPF_OPT_OPTIONAL opt
+
+// note: BPF_API_* constants are declared in bpf_map_def.h
+
+#define CONCAT3_(a, b, c) a ## b ## c
+#define CONCAT3(a, b, c) CONCAT3_(a, b, c)
+#define BPF_GEN_VER(opt, kv, api) CONCAT3(BPF_OPT_ ## opt, kv, BPF_API_ ## api)
+
+// This version autogenerates the 'VER' (section) suffix
+#define DEFINE_BPF_PROG_EXT(TYPE, NAME, uid, gid, minKV, maxKV, minApi, maxApi, opt, selinux, pindir) \
+    DEFINE_BPF_PROG_EXT_(PROG_USEFUL(minKV, maxKV, minApi, maxApi), TYPE, NAME, \
+                         BPF_GEN_VER(opt, minKV, minApi), uid, gid, minKV, maxKV, minApi, maxApi, \
+                         opt, selinux, pindir)
 
 // Programs (here used in the sense of functions/sections) marked optional are allowed to fail
 // to load (for example due to missing kernel patches).
@@ -576,19 +678,18 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
 // ie. a non-optional program in a critical .o is mandatory for kernels matching the min/max kver.
 
 // programs requiring a kernel version >= min_kv && < max_kv
-#define DEFINE_BPF_PROG_KVER_RANGE(TYPE, NAME, VER, prog_gid, min_kv, max_kv) \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, min_kv, max_kv, MANDATORY)
-#define DEFINE_OPTIONAL_BPF_PROG_KVER_RANGE(TYPE, NAME, VER, prog_gid, min_kv, max_kv)  \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, min_kv, max_kv, OPTIONAL)
+#define DEFINE_BPF_PROG_KVER_RANGE(TYPE, NAME, prog_gid, min_kv, max_kv) \
+    DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, min_kv, max_kv, MINAPI, MAXAPI, MANDATORY, \
+                      DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR)
+
+#define DEFINE_OPTIONAL_BPF_PROG_KVER_RANGE(TYPE, NAME, prog_gid, min_kv, max_kv)  \
+    DEFINE_BPF_PROG_EXT(TYPE, NAME, AID_ROOT, prog_gid, min_kv, max_kv, MINAPI, 25Q4, OPTIONAL, \
+                        DEFAULT_BPF_MAP_SELINUX_CONTEXT, DEFAULT_BPF_PIN_SUBDIR)
 
 // programs requiring a kernel version >= min_kv
-#define DEFINE_BPF_PROG_KVER(TYPE, NAME, VER, prog_gid, min_kv)                 \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, min_kv, INF, MANDATORY)
-#define DEFINE_OPTIONAL_BPF_PROG_KVER(TYPE, NAME, VER, prog_gid, min_kv)        \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, min_kv, INF, OPTIONAL)
+#define DEFINE_BPF_PROG_KVER(TYPE, NAME, prog_gid, min_kv) \
+    DEFINE_BPF_PROG_KVER_RANGE(TYPE, NAME, prog_gid, min_kv, INF)
 
 // programs with no kernel version requirements
-#define DEFINE_BPF_PROG(TYPE, NAME, VER, prog_gid) \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, 4_9, INF, MANDATORY)
-#define DEFINE_OPTIONAL_BPF_PROG(TYPE, NAME, VER, prog_gid) \
-    DEFINE_BPF_PROG_KVER_RANGE_OPT(TYPE, NAME, VER, prog_gid, 4_9, INF, OPTIONAL)
+#define DEFINE_BPF_PROG(TYPE, NAME, prog_gid) \
+    DEFINE_BPF_PROG_KVER(TYPE, NAME, prog_gid, 4_9)

@@ -16,6 +16,7 @@
 
 package com.android.net.module.util.dhcp6;
 
+import android.annotation.Hide;
 import android.net.MacAddress;
 import android.util.Log;
 
@@ -44,9 +45,8 @@ import java.util.OptionalInt;
  * Defines basic data and operations needed to build and use packets for the
  * DHCPv6 protocol. Subclasses create the specific packets used at each
  * stage of the negotiation.
- *
- * @hide
  */
+@Hide
 public abstract class Dhcp6Packet {
     private static final String TAG = Dhcp6Packet.class.getSimpleName();
     /** DHCP constants copied from NetworkStackConstants.java */

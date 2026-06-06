@@ -28,7 +28,6 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.net.module.util.HexDump;
 import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.mdns.MdnsAnnouncer.BaseAnnouncementInfo;
 import com.android.server.connectivity.mdns.MdnsPacketRepeater.PacketRepeaterCallback;
@@ -416,18 +415,8 @@ public class MdnsInterfaceAdvertiser implements MulticastPacketReader.PacketHand
     }
 
     @Override
-    public void handlePacket(byte[] recvbuf, int length, InetSocketAddress src) {
-        final MdnsPacket packet;
-        try {
-            packet = MdnsPacket.parse(new MdnsPacketReader(recvbuf, length, mMdnsFeatureFlags));
-        } catch (MdnsPacket.ParseException e) {
-            mSharedLog.e("Error parsing mDNS packet", e);
-            if (DBG) {
-                mSharedLog.v("Packet: " + HexDump.toHexString(recvbuf, 0, length));
-            }
-            return;
-        }
-        // recvbuf and src are reused after this returns; ensure references to src are not kept.
+    public void handlePacket(MdnsPacket packet, InetSocketAddress src) {
+        // src is reused after this returns; ensure references to src are not kept.
         final InetSocketAddress srcCopy = new InetSocketAddress(src.getAddress(), src.getPort());
 
         Map<Integer, Integer> conflictingServices =
@@ -457,6 +446,11 @@ public class MdnsInterfaceAdvertiser implements MulticastPacketReader.PacketHand
         }
         if (answers == null) return;
         mReplySender.queueReply(answers);
+    }
+
+    @Override
+    public boolean acceptResponsesOnly() {
+        return false;
     }
 
     /**

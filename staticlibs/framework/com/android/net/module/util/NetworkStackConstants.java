@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.net.InetAddresses;
 import android.net.IpPrefix;
 
@@ -27,8 +28,8 @@ import java.util.List;
 
 /**
  * Network constants used by the network stack.
- * @hide
  */
+@Hide
 public final class NetworkStackConstants {
 
     /**
@@ -219,12 +220,20 @@ public final class NetworkStackConstants {
      */
     public static final int TCP_HEADER_MIN_LEN = 20;
     public static final int TCP_CHECKSUM_OFFSET = 16;
-    public static final byte TCPHDR_FIN = (byte) (1 << 0);
-    public static final byte TCPHDR_SYN = (byte) (1 << 1);
-    public static final byte TCPHDR_RST = (byte) (1 << 2);
-    public static final byte TCPHDR_PSH = (byte) (1 << 3);
-    public static final byte TCPHDR_ACK = (byte) (1 << 4);
-    public static final byte TCPHDR_URG = (byte) (1 << 5);
+    // These are all ints to ensure they are all positive (as a short, TCPHDR_FLAGS_MASK would be
+    // negative) and because kotlin bitwise operators only work on int.
+    public static final int TCPHDR_FIN = (1 << 0);
+    public static final int TCPHDR_SYN = (1 << 1);
+    public static final int TCPHDR_RST = (1 << 2);
+    public static final int TCPHDR_PSH = (1 << 3);
+    public static final int TCPHDR_ACK = (1 << 4);
+    public static final int TCPHDR_URG = (1 << 5);
+    public static final int TCPHDR_ECE = (1 << 6);
+    public static final int TCPHDR_CWR = (1 << 7);
+    public static final int TCPHDR_AE = (1 << 8);
+    public static final int TCPHDR_SYNACK = TCPHDR_SYN | TCPHDR_ACK;
+    public static final int TCPHDR_FLAGS_MASK = 0xfff;
+    public static final int TCPHDR_DOFF_MASK = 0xf000;
 
     /**
      * UDP constants.
@@ -284,6 +293,7 @@ public final class NetworkStackConstants {
     public static final int TYPE_TXT = 16;
     public static final int TYPE_AAAA = 28;
     public static final int TYPE_SRV = 33;
+    public static final int TYPE_ANY = 255;
 
     /**
      * IEEE802.11 standard constants.
@@ -334,6 +344,15 @@ public final class NetworkStackConstants {
      * <p>{@link #TEST_URL_EXPIRATION_TIME} must also be set to use this setting.
      */
     public static final String TEST_CAPTIVE_PORTAL_HTTP_URL = "test_captive_portal_http_url";
+    /**
+     * A test URL used to override configuration settings and overlays for the network validation
+     * fallback URL, when set in {@link android.provider.DeviceConfig} configuration.
+     *
+     * <p>This URL will be ignored if the host is not "localhost", and {@link
+     * #TEST_URL_EXPIRATION_TIME} must also be set to use this setting.
+     */
+    public static final String TEST_CAPTIVE_PORTAL_FALLBACK_URL =
+            "test_captive_portal_fallback_url";
     /**
      * Expiration time of the test URL, in ms, relative to {@link System#currentTimeMillis()}.
      *

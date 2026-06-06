@@ -25,6 +25,7 @@ import static android.net.NetworkScore.POLICY_YIELD_TO_BAD_WIFI;
 
 import static com.android.net.module.util.BitUtils.describeDifferences;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.NetworkAgentConfig;
@@ -52,40 +53,48 @@ public class FullScore {
     // Agent-managed policies are in NetworkScore. They start from 1.
     // CS-managed policies, counting from 63 downward
     // This network is validated. CS-managed because the source of truth is in NetworkCapabilities.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_IS_VALIDATED = 63;
 
     // This network has been validated at least once since it was connected.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_EVER_VALIDATED = 62;
 
     // This is a VPN and behaves as one for scoring purposes.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_IS_VPN = 61;
 
     // This network has been selected by the user manually from settings or a 3rd party app
     // at least once. @see NetworkAgentConfig#explicitlySelected.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_EVER_USER_SELECTED = 60;
 
     // The user has indicated in UI that this network should be used even if it doesn't
     // validate. @see NetworkAgentConfig#acceptUnvalidated.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_ACCEPT_UNVALIDATED = 59;
 
     // The user explicitly said in UI to avoid this network when unvalidated.
     // TODO : remove setAvoidUnvalidated and instead disconnect the network when the user
     // chooses to move away from this network, and remove this flag.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_AVOIDED_WHEN_UNVALIDATED = 58;
 
     // This network is unmetered. @see NetworkCapabilities.NET_CAPABILITY_NOT_METERED.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_IS_UNMETERED = 57;
 
     // This network is invincible. This is useful for offers until there is an API to listen
     // to requests.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_IS_INVINCIBLE = 56;
 
     // This network has undergone initial validation.
@@ -103,7 +112,8 @@ public class FullScore {
     // until a timeout expires, the agent disconnects, or the network no longer satisfies requests.
     // This network should lose to an identical network that has not been destroyed, but should
     // otherwise be scored exactly the same.
-    /** @hide */
+
+    @Hide
     public static final int POLICY_IS_DESTROYED = 54;
 
     // To help iterate when printing
@@ -309,8 +319,8 @@ public class FullScore {
      * DO NOT USE if not immediately collapsing back into a scalar. Instead, use
      * {@link #hasPolicy}.
      * @return the internal, version-dependent int representing the policies.
-     * @hide
      */
+    @Hide
     public long getPoliciesInternal() {
         return mPolicies;
     }

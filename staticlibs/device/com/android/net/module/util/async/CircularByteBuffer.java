@@ -16,13 +16,14 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
+
 import java.util.Arrays;
 
 /**
  * Implements a circular read-write byte buffer.
- *
- * @hide
  */
+@Hide
 public final class CircularByteBuffer implements ReadableByteBuffer {
     private final byte[] mBuffer;
     private final int mCapacity;

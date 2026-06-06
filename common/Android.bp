@@ -31,46 +31,74 @@ java_aconfig_library {
     name: "com.android.tethering.beta.test.flags-aconfig-java",
     aconfig_declarations: "tethering.beta.test.flags",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    min_sdk_version: "30",
-    apex_available: [
-        "com.android.tethering",
-    ],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 aconfig_declarations {
-    name: "tethering.mainline.beta.flags",
+    name: "tethering.mainline.beta.flags.deprecated",
     package: "com.android.tethering.mainline.beta",
     container: "com.android.tethering",
-    srcs: ["mainline_beta.aconfig"],
+    srcs: ["mainline_beta.aconfig.deprecated"],
 }
 
 java_aconfig_library {
-    name: "com.android.tethering.mainline.beta.flags-aconfig-java",
-    aconfig_declarations: "tethering.mainline.beta.flags",
+    name: "com.android.tethering.mainline.beta.flags-aconfig-java-deprecated",
+    aconfig_declarations: "tethering.mainline.beta.flags.deprecated",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    min_sdk_version: "30",
-    apex_available: [
-        "com.android.tethering",
-    ],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 aconfig_declarations {
-    name: "com.android.net.flags-aconfig",
-    package: "com.android.net.flags",
-    exportable: true,
+    name: "tethering.readonly.flags",
+    package: "com.android.tethering.readonly.flags",
+    container: "com.android.tethering",
+    srcs: ["mainline_beta_readonly.aconfig"],
+}
+
+cc_aconfig_library {
+    name: "libtetheringflags",
+    aconfig_declarations: "tethering.readonly.flags",
+    mode: "force-read-only",
+    shared: {
+        enabled: false,
+    },
+    min_sdk_version: "apex_inherit",
+    apex_available: ["com.android.tethering"],
+}
+
+aconfig_declarations {
+    name: "com.android.tethering.flags-aconfig",
+    package: "com.android.tethering.flags",
     container: "com.android.tethering",
     srcs: ["flags.aconfig"],
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
 }
 
 java_aconfig_library {
-    name: "com.android.net.flags-aconfig-java",
-    aconfig_declarations: "com.android.net.flags-aconfig",
+    name: "com.android.tethering.flags-aconfig-java",
+    aconfig_declarations: "com.android.tethering.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    min_sdk_version: "30",
-    apex_available: [
-        "com.android.tethering",
-    ],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
+}
+
+aconfig_declarations {
+    name: "com.android.net.flags-aconfig-deprecated",
+    package: "com.android.net.flags",
+    exportable: true,
+    container: "com.android.tethering",
+    srcs: ["flags.aconfig.deprecated"],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
+java_aconfig_library {
+    name: "com.android.net.flags-aconfig-java-deprecated",
+    aconfig_declarations: "com.android.net.flags-aconfig-deprecated",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 // This library MUST NOT be available to platform. This is because if the
@@ -79,13 +107,11 @@ java_aconfig_library {
 // there is no any safety mechanism that prevents the module from
 // deleting the flag by mistake, regressing on previous platform versions.
 java_aconfig_library {
-    name: "com.android.net.flags-aconfig-java-export",
-    aconfig_declarations: "com.android.net.flags-aconfig",
+    name: "com.android.net.flags-aconfig-java-export-deprecated",
+    aconfig_declarations: "com.android.net.flags-aconfig-deprecated",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    min_sdk_version: "30",
-    apex_available: [
-        "com.android.wifi",
-    ],
+    min_sdk_version: "31",
+    apex_available: ["com.android.wifi"],
     mode: "exported",
 }
 
@@ -101,10 +127,15 @@ java_aconfig_library {
     name: "com.android.net.thread.flags-aconfig-java",
     aconfig_declarations: "com.android.net.thread.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    min_sdk_version: "30",
-    apex_available: [
-        "com.android.tethering",
-    ],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
+}
+
+cc_aconfig_library {
+    name: "libthreadflags",
+    aconfig_declarations: "com.android.net.thread.flags-aconfig",
+    min_sdk_version: "apex_inherit",
+    apex_available: ["com.android.tethering"],
 }
 
 aconfig_declarations {
@@ -119,10 +150,8 @@ java_aconfig_library {
     name: "com.android.nearby.flags-aconfig-java",
     aconfig_declarations: "nearby_flags",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    min_sdk_version: "30",
-    apex_available: [
-        "com.android.tethering",
-    ],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 aconfig_declarations {
@@ -136,7 +165,7 @@ aconfig_declarations {
 java_aconfig_library {
     name: "networksecurity_flags_java_lib",
     aconfig_declarations: "com.android.networksecurity.flags-aconfig",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
     apex_available: ["com.android.tethering"],
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
@@ -149,7 +178,7 @@ java_library {
         "src/com/android/net/module/util/bpf/*.java",
     ],
     sdk_version: "module_current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     visibility: [
         // Do not add any lib. This library is only shared inside connectivity module
         // and its tests.
@@ -163,9 +192,7 @@ java_library {
         // version linked.
         "net-utils-device-common-struct-base",
     ],
-    apex_available: [
-        "com.android.tethering",
-    ],
+    apex_available: ["com.android.tethering"],
     lint: {
         strict_updatability_linting: true,
     },

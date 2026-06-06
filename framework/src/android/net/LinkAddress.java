@@ -26,6 +26,7 @@ import static android.system.OsConstants.RT_SCOPE_LINK;
 import static android.system.OsConstants.RT_SCOPE_SITE;
 import static android.system.OsConstants.RT_SCOPE_UNIVERSE;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -65,14 +66,12 @@ public class LinkAddress implements Parcelable {
 
     /**
      * Indicates the deprecation or expiration time is unknown
-     * @hide
      */
     @SystemApi
     public static final long LIFETIME_UNKNOWN = -1;
 
     /**
      * Indicates this address is permanent.
-     * @hide
      */
     @SystemApi
     public static final long LIFETIME_PERMANENT = Long.MAX_VALUE;
@@ -121,8 +120,8 @@ public class LinkAddress implements Parcelable {
     /**
      * Utility function to determines the scope of a unicast address. Per RFC 4291 section 2.5 and
      * RFC 6724 section 3.2.
-     * @hide
      */
+    @Hide
     private static int scopeForUnicastAddress(InetAddress addr) {
         if (addr.isAnyLocalAddress()) {
             return RT_SCOPE_HOST;
@@ -153,7 +152,6 @@ public class LinkAddress implements Parcelable {
 
     /**
      * @return true if the address is IPv6.
-     * @hide
      */
     @SystemApi
     public boolean isIpv6() {
@@ -165,8 +163,8 @@ public class LinkAddress implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return true if the address is IPv6.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean isIPv6() {
         return isIpv6();
@@ -174,7 +172,6 @@ public class LinkAddress implements Parcelable {
 
     /**
      * @return true if the address is IPv4 or is a mapped IPv4 address.
-     * @hide
      */
     @SystemApi
     public boolean isIpv4() {
@@ -235,7 +232,6 @@ public class LinkAddress implements Parcelable {
      * @param flags A bitmask of {@code IFA_F_*} values representing properties of the address.
      * @param scope An integer defining the scope in which the address is unique (e.g.,
      *              {@link OsConstants#RT_SCOPE_LINK} or {@link OsConstants#RT_SCOPE_SITE}).
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull InetAddress address, @IntRange(from = 0, to = 128) int prefixLength,
@@ -266,7 +262,6 @@ public class LinkAddress implements Parcelable {
      *                       {@link #LIFETIME_UNKNOWN} indicates this information is not available.
      *                       {@link #LIFETIME_PERMANENT} indicates this {@link LinkAddress} will
      *                       never expire.
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull InetAddress address, @IntRange(from = 0, to = 128) int prefixLength,
@@ -279,7 +274,6 @@ public class LinkAddress implements Parcelable {
      * The flags are set to zero and the scope is determined from the address.
      * @param address The IP address.
      * @param prefixLength The prefix length. Must be &gt;= 0 and &lt;= (32 or 128) (IPv4 or IPv6).
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull InetAddress address,
@@ -292,8 +286,8 @@ public class LinkAddress implements Parcelable {
      * Constructs a new {@code LinkAddress} from an {@code InterfaceAddress}.
      * The flags are set to zero and the scope is determined from the address.
      * @param interfaceAddress The interface address.
-     * @hide
      */
+    @Hide
     public LinkAddress(@NonNull InterfaceAddress interfaceAddress) {
         this(interfaceAddress.getAddress(),
              interfaceAddress.getNetworkPrefixLength());
@@ -303,7 +297,6 @@ public class LinkAddress implements Parcelable {
      * Constructs a new {@code LinkAddress} from a string such as "192.0.2.5/24" or
      * "2001:db8::1/64". The flags are set to zero and the scope is determined from the address.
      * @param address The string to parse.
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull String address) {
@@ -317,7 +310,6 @@ public class LinkAddress implements Parcelable {
      * @param address The string to parse.
      * @param flags The address flags.
      * @param scope The address scope.
-     * @hide
      */
     @SystemApi
     public LinkAddress(@NonNull String address, int flags, int scope) {
@@ -377,7 +369,6 @@ public class LinkAddress implements Parcelable {
      * @param other the {@code LinkAddress} to compare to.
      * @return {@code true} if both objects have the same address and prefix length, {@code false}
      * otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isSameAddressAs(@Nullable LinkAddress other) {
@@ -405,8 +396,8 @@ public class LinkAddress implements Parcelable {
     /**
      * Returns the prefix length of this {@code LinkAddress}.
      * TODO: Delete all callers and remove in favour of getPrefixLength().
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @IntRange(from = 0, to = 128)
     public int getNetworkPrefixLength() {
@@ -454,8 +445,6 @@ public class LinkAddress implements Parcelable {
      * @return The deprecation time in milliseconds. {@link #LIFETIME_UNKNOWN} indicates this
      * information is not available. {@link #LIFETIME_PERMANENT} indicates this {@link LinkAddress}
      * will never be deprecated.
-     *
-     * @hide
      */
     @SystemApi
     public long getDeprecationTime() {
@@ -469,39 +458,52 @@ public class LinkAddress implements Parcelable {
      * @return The expiration time in milliseconds. {@link #LIFETIME_UNKNOWN} indicates this
      * information is not available. {@link #LIFETIME_PERMANENT} indicates this {@link LinkAddress}
      * will never expire.
-     *
-     * @hide
      */
     @SystemApi
     public long getExpirationTime() {
         return expirationTime;
     }
 
+    private static boolean isValid(int flags) {
+        //  Note that addresses flagged as IFA_F_OPTIMISTIC are simultaneously flagged as
+        //  IFA_F_TENTATIVE (when the tentative state has cleared either DAD has succeeded or
+        //  failed, and both flags are cleared regardless).
+        return (flags & IFA_F_DADFAILED) == 0L
+                && ((flags & IFA_F_TENTATIVE) == 0L || (flags & IFA_F_OPTIMISTIC) != 0L);
+    }
+
+    private static boolean isPreferred(int flags) {
+        return isValid(flags) && (flags & IFA_F_DEPRECATED) == 0L;
+    }
+
+    private boolean isGlobal() {
+        return scope == RT_SCOPE_UNIVERSE && !isIpv6ULA();
+    }
+
+    /**
+     * Returns true if this {@code LinkAddress} is global scope and is valid (i.e., is not doing DAD
+     * and has not failed DAD).
+     */
+    @Hide
+    public boolean isGlobalValid() {
+        return isGlobal() && isValid(getFlags());
+    }
+
     /**
      * Returns true if this {@code LinkAddress} is global scope and preferred (i.e., not currently
      * deprecated).
-     *
-     * @hide
      */
     @SystemApi
     public boolean isGlobalPreferred() {
-        return (scope == RT_SCOPE_UNIVERSE
-                && !isIpv6ULA()
-                && isPreferred());
+        return isGlobal() && isPreferred(getFlags());
     }
 
     /**
      * Checks if the address is a preferred address.
-     *
-     * @hide
      */
+    @Hide
     public boolean isPreferred() {
-        //  Note that addresses flagged as IFA_F_OPTIMISTIC are simultaneously flagged as
-        //  IFA_F_TENTATIVE (when the tentative state has cleared either DAD has succeeded or
-        //  failed, and both flags are cleared regardless).
-        int flags = getFlags();
-        return (flags & (IFA_F_DADFAILED | IFA_F_DEPRECATED)) == 0L
-                && ((flags & IFA_F_TENTATIVE) == 0L || (flags & IFA_F_OPTIMISTIC) != 0L);
+        return isPreferred(getFlags());
     }
 
     /**

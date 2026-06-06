@@ -29,6 +29,7 @@ import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN;
 import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.ConnectivityManager.NetworkCallback;
@@ -47,8 +48,6 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.SharedLog;
-import com.android.networkstack.apishim.ConnectivityManagerShimImpl;
-import com.android.networkstack.apishim.common.ConnectivityManagerShim;
 import com.android.networkstack.tethering.util.PrefixUtils;
 
 import java.util.HashMap;
@@ -79,9 +78,8 @@ import java.util.Set;
  * All callback methods are run on the same thread as the specified target
  * state machine.  This class does not require locking when accessed from this
  * thread.  Access from other threads is not advised.
- *
- * @hide
  */
+@Hide
 public class UpstreamNetworkMonitor {
     private static final String TAG = UpstreamNetworkMonitor.class.getSimpleName();
     private static final boolean DBG = false;
@@ -158,12 +156,11 @@ public class UpstreamNetworkMonitor {
             Log.wtf(TAG, "default network callback is already registered");
             return;
         }
-        ConnectivityManagerShim mCmShim = ConnectivityManagerShimImpl.newInstance(mContext);
         mDefaultNetworkCallback = new UpstreamNetworkCallback(CALLBACK_DEFAULT_INTERNET);
         // TODO (b/382413665): By definition, a local network cannot be the system default,
         //  because it does not provide internet capability. Figure out whether this
         //  is enforced in ConnectivityService. Or what will happen for tethering if it happens.
-        mCmShim.registerSystemDefaultNetworkCallback(mDefaultNetworkCallback, mHandler);
+        cm().registerSystemDefaultNetworkCallback(mDefaultNetworkCallback, mHandler);
         if (mEntitlementMgr == null) {
             mEntitlementMgr = entitle;
         }

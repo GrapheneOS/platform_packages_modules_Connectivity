@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -26,8 +27,8 @@ import android.os.Parcelable;
  * Information about a local network.
  *
  * This is sent to ConnectivityManager.NetworkCallback.
- * @hide
  */
+@Hide
 // TODO : make public
 public final class LocalNetworkInfo implements Parcelable {
     @Nullable private final Network mUpstreamNetwork;

@@ -18,6 +18,7 @@ package android.net;
 
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.ResultReceiver;
 
@@ -29,7 +30,6 @@ import android.os.ResultReceiver;
  * build time.
  * TODO: investigate changing the tethering build rules so that Tethering can reference hidden
  * symbols from framework-tethering even when they are in a non-hidden class.
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class TetheringConstants {
@@ -65,29 +65,29 @@ public final class TetheringConstants {
     /**
      * Extra used for communicating with the TetherService and TetherProvisioningActivity.
      * Contains the subId of current active cellular upstream.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_TETHER_SUBID = "android.net.extra.TETHER_SUBID";
 
     /**
      * Extra used for telling TetherProvisioningActivity the entitlement package name and class
      * name to start UI entitlement check.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_TETHER_UI_PROVISIONING_APP_NAME =
             "android.net.extra.TETHER_UI_PROVISIONING_APP_NAME";
 
     /**
      * Extra used for telling TetherService the intent action to start silent entitlement check.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_TETHER_SILENT_PROVISIONING_ACTION =
             "android.net.extra.TETHER_SILENT_PROVISIONING_ACTION";
 
     /**
      * Extra used for TetherService to receive the response of provisioning check.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_TETHER_PROVISIONING_RESPONSE =
             "android.net.extra.TETHER_PROVISIONING_RESPONSE";
 }

@@ -94,8 +94,7 @@ public class MdnsPacketReaderTests {
                         + "0454455354" // label "TEST"
                         + "C006"); // PTR to second label.
         MdnsPacketReader packetReader = new MdnsPacketReader(
-                infinitePtrLoopData, infinitePtrLoopData.length,
-                MdnsFeatureFlags.newBuilder().setIsLabelCountLimitEnabled(true).build());
+                infinitePtrLoopData, infinitePtrLoopData.length);
         assertThrows(IOException.class, packetReader::readLabels);
     }
 }

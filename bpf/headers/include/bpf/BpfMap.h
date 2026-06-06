@@ -24,22 +24,29 @@
 #include <android-base/unique_fd.h>
 
 #include "BpfSyscallWrappers.h"
-#include "bpf/BpfUtils.h"
+#include "bpf/KernelUtils.h"
 
 #include <cstdio>
 #include <functional>
+
+#ifdef BPF_MAP_MAKE_VISIBLE_FOR_TESTING
+#undef BPFMAP_VERBOSE
+#define BPFMAP_VERBOSE
+#undef BPFMAP_VERBOSE_ABORT
+#define BPFMAP_VERBOSE_ABORT
+#endif
+
+#ifdef BPFMAP_VERBOSE
+#include <log/log.h>
+#endif
 
 namespace android {
 namespace bpf {
 
 using base::Result;
+using base::ResultError;
 using base::unique_fd;
 using std::function;
-
-#ifdef BPF_MAP_MAKE_VISIBLE_FOR_TESTING
-#undef BPFMAP_VERBOSE_ABORT
-#define BPFMAP_VERBOSE_ABORT
-#endif
 
 [[noreturn]] __attribute__((__format__(__printf__, 2, 3))) static inline
 void Abort(int __unused error, const char* __unused fmt, ...) {
@@ -59,6 +66,24 @@ void Abort(int __unused error, const char* __unused fmt, ...) {
     abort();
 }
 
+// We care about enabling SSO on 64-bit platforms
+// It turns out that our string implementation can SSO optimize 22 characters + (23rd) trailing NULL
+//
+// 32-bit userspace is obsolete, and SSO would require shortening the errors more than is reasonable
+//
+// For the curious: the initial u8 is a 7+1 bitfield and stores strlen * 2 + (is_short_flag=0),
+// though newer versions (_LIBCPP_ABI_VERSION >= 2), reverse the order
+#ifndef __ILP32__
+static_assert(sizeof(std::string) == 24);
+#endif
+
+// Our string implementation, on 64-bit platforms can fit up to 22 characters with SSO
+// The common case (ENOENT) shouldn't require heap memory allocation nor string formatting
+// Other errors will return (string argument passed to ErrnoErrorf) + ": " + strerror(errno)
+#define ERROR_FROM_ERRNO(f) ({ \
+  static_assert(__builtin_strlen(f ": ENOENT") <= 22, "ERROR_FROM_ERRNO - arg string too long"); \
+  (errno == ENOENT) ? ResultError(f ": ENOENT", ENOENT) : ErrnoErrorf("BpfMap::" f "() failed"); \
+})
 
 // This is a class wrapper for eBPF maps. The eBPF map is a special in-kernel
 // data structure that stores data in <Key, Value> pairs. It can be read/write
@@ -86,7 +111,7 @@ class BpfMapRO {
   protected:
     void abortOnMismatch(bool writable) const {
         if (!mMapFd.ok()) Abort(errno, "mMapFd %d is not valid", mMapFd.get());
-        if (isAtLeastKernelVersion(4, 14, 0)) {
+        if (isAtLeastKernelVersion(4, 14)) {
             int flags = bpfGetFdMapFlags(mMapFd);
             if (flags < 0) Abort(errno, "bpfGetFdMapFlags fail: flags=%d", flags);
             if (flags & BPF_F_WRONLY) Abort(0, "map is write-only (flags=0x%X)", flags);
@@ -111,25 +136,19 @@ class BpfMapRO {
 
     Result<Key> getFirstKey() const {
         Key firstKey;
-        if (getFirstMapKey(mMapFd, &firstKey)) {
-            return ErrnoErrorf("BpfMap::getFirstKey() failed");
-        }
+        if (getFirstMapKey(mMapFd, &firstKey)) return ERROR_FROM_ERRNO("getFirstKey");
         return firstKey;
     }
 
     Result<Key> getNextKey(const Key& key) const {
         Key nextKey;
-        if (getNextMapKey(mMapFd, &key, &nextKey)) {
-            return ErrnoErrorf("BpfMap::getNextKey() failed");
-        }
+        if (getNextMapKey(mMapFd, &key, &nextKey)) return ERROR_FROM_ERRNO("getNextKey");
         return nextKey;
     }
 
     Result<Value> readValue(const Key& key) const {
         Value value;
-        if (findMapEntry(mMapFd, &key, &value)) {
-            return ErrnoErrorf("BpfMap::readValue() failed");
-        }
+        if (findMapEntry(mMapFd, &key, &value)) return ERROR_FROM_ERRNO("readValue");
         return value;
     }
 
@@ -156,7 +175,8 @@ class BpfMapRO {
 
     // ~16KiB initial stack usage seems reasonable
     static constexpr int BATCHSIZE = 16384 / (sizeof(Key) + sizeof(Value));
-    static_assert(BATCHSIZE >= 256, "consider Key/Value size, whether incr mem limit, decr batch req");
+    static_assert(BATCHSIZE >= 15, "consider Key/Value size, whether incr mem limit, "
+                                    "decr batch req");
     static_assert(BATCHSIZE * sizeof(Key) + BATCHSIZE * sizeof(Value) <= 16384);
 
     Result<void> doBulkLookupAndMaybeDelete(bool del, const function<void(const Key &, const Value &)> &f) const {
@@ -169,7 +189,7 @@ class BpfMapRO {
         // is almost always enough for a bucket (which is what you'd expect, it's not a good
         // hashtable if there's lots of items in a single bucket)
         //
-        // Since we start with 256+ we shouldn't ever actually need to increase N...
+        // Since we start with 15+ we shouldn't ever actually need to increase N...
         // Also note that the 'true' condition is not really an infinite loop,
         // as we'll blow up the stack and crash instead of looping infinitely.
         // But that also shouldn't happen cause it would imply/require a ridiculously
@@ -182,9 +202,9 @@ class BpfMapRO {
                 uint32_t count = N; // how many to fetch (and possibly delete)
                 int rv = batchLookupAndMaybeDelete(mMapFd, first ? NULL : &batch, &batch, &keys, &values, &count, del);
                 if (rv && errno == ENOSPC) break;  // not enough space for full HASH bucket, go around the *outer* loop
-                if (rv && errno != ENOENT) return ErrnoErrorf("BpfMap::doBulkLookupAndMaybeDelete() failed");
-                // count is now how many *were* fetched (and possibly delete)
-                for (unsigned i = 0; i < count; ++i) f(keys[i], values[i]);
+                if (rv && errno != ENOENT) return ERROR_FROM_ERRNO("bulkLookup&Del");
+                // count is now how many *were* fetched (and possibly deleted)
+                if (f) for (unsigned i = 0; i < count; ++i) f(keys[i], values[i]);
                 if (rv) return {};  // ENOENT -> success
                 first = false;
             }
@@ -200,10 +220,10 @@ class BpfMapRO {
     // For all keys in the map call filter() - unless it errors out.
     Result<void> iterate(const function<Result<void>(const Key &)> &filter) const {
         Result<Key> curKey = getFirstKey();
-        while (curKey.ok()) {
+        while (curKey.has_value()) {
             const Result<Key> &nextKey = getNextKey(curKey.value());
             Result<void> status = filter(curKey.value());
-            if (!status.ok()) return status;
+            if (!status.has_value()) return status;
             curKey = nextKey;
         }
         if (curKey.error().code() == ENOENT) return {};
@@ -213,7 +233,7 @@ class BpfMapRO {
     // Does not allow early termination (via f erroring out) - may be implemented with bulk api
     Result<void> forAll(const function<void(const Key &)> &f) const {
         // No kernel bpfmap bulk lookup api which doesn't return both keys & values.
-        if (isAtLeastKernelVersion(5, 10, 0)) return doBulkLookupAndMaybeDelete(/*delete*/ false,
+        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/ false,
             [&f](const Key &key, const Value &) {
                 f(key);
             }
@@ -229,12 +249,12 @@ class BpfMapRO {
     // For all (key, value) pairs in the map call filter() - unless it errors out.
     Result<void> iterate(const function<Result<void>(const Key &, const Value &)> &filter) const {
         Result<Key> curKey = getFirstKey();
-        while (curKey.ok()) {
+        while (curKey.has_value()) {
             const Result<Key> &nextKey = getNextKey(curKey.value());
             Result<Value> curValue = readValue(curKey.value());
-            if (!curValue.ok()) return curValue.error();
+            if (!curValue.has_value()) return curValue.error();
             Result<void> status = filter(curKey.value(), curValue.value());
-            if (!status.ok()) return status;
+            if (!status.has_value()) return status;
             curKey = nextKey;
         }
         if (curKey.error().code() == ENOENT) return {};
@@ -243,7 +263,7 @@ class BpfMapRO {
 
     // Does not allow early termination (via f erroring out) - maybe implemented with bulk api
     Result<void> forAll(const function<void(const Key &, const Value &)> &f) const {
-        if (isAtLeastKernelVersion(5, 10, 0)) return doBulkLookupAndMaybeDelete(/*delete*/ false, f);
+        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/ false, f);
         return iterate(
             [&f](const Key &key, const Value &value) -> Result<void> {
                 f(key, value);
@@ -298,9 +318,28 @@ class BpfMapRO {
 
     Result<bool> isEmpty() const {
         auto key = getFirstKey();
-        if (key.ok()) return false;
+        if (key.has_value()) return false;
         if (key.error().code() == ENOENT) return true;
         return key.error();
+    }
+
+    // Best effort - in the presence of concurrent updates it may return weird values:
+    // this is because if we hit a deleted (while we iterate) key, the dump will resume
+    // from the very beginning, and thus double (or triple or more) counting can happen.
+    // It should be safe for arrays, and is most likely OK for hash maps on 5.10+
+    // where we'll use the bulk dump operations, which dump full hash buckets.
+    Result<uint32_t> count() const {
+        uint32_t i = 0;
+        auto res = forAll([&i](const Key&) { i++; });
+        if (!res.has_value()) return res.error();
+        return i;
+    }
+
+    // Note: this requires kernel 4.14+
+    Result<uint32_t> maxEntries() const {
+        int v = bpfGetFdMaxEntries(mMapFd);
+        if (v < 0) return ERROR_FROM_ERRNO("maxEntries");
+        return (uint32_t)v;
     }
 
   protected:
@@ -316,8 +355,8 @@ class BpfMapRW : public BpfMapRO<Key, Value> {
   public:
     using BpfMapRO<Key, Value>::BpfMapRO;
 
-    explicit BpfMapRW<Key, Value>(const char* pathname) {
-        mMapFd.reset(mapRetrieveRW(pathname));
+    explicit BpfMapRW<Key, Value>(const char* pathname, bool exclusive = false) {
+        mMapFd.reset(exclusive ? mapRetrieveExclusiveRW(pathname) : mapRetrieveRW(pathname));
         abortOnMismatch(/* writable */ true);
     }
 
@@ -327,9 +366,7 @@ class BpfMapRW : public BpfMapRO<Key, Value> {
     }
 
     Result<void> writeValue(const Key& key, const Value& value, uint64_t flags) {
-        if (writeToMapEntry(mMapFd, &key, &value, flags)) {
-            return ErrnoErrorf("BpfMap::writeValue() failed");
-        }
+        if (writeToMapEntry(mMapFd, &key, &value, flags)) return ERROR_FROM_ERRNO("writeValue");
         return {};
     }
 
@@ -341,11 +378,69 @@ class BpfMapRW : public BpfMapRO<Key, Value> {
         if (map_flags & BPF_F_RDONLY) Abort(0, "map_flags is read-only");
         mMapFd.reset(createMap(map_type, sizeof(Key), sizeof(Value), max_entries,
                                map_flags));
-        if (!mMapFd.ok()) return ErrnoErrorf("BpfMap::resetMap() failed");
+        if (!mMapFd.ok()) return ERROR_FROM_ERRNO("resetMap");
         abortOnMismatch(/* writable */ true);
         return {};
     }
 #endif
+};
+
+// a single global readonly 16 kiB block of zeroes.
+alignas(16384) static inline constinit const uint64_t zero16kb[16384 / sizeof(uint64_t)] = {};
+static_assert(sizeof(zero16kb) == 16384);
+
+template <class Value>
+class BpfArrayRW : public BpfMapRW<uint32_t, Value> {
+  protected:
+    using BpfMapRW<uint32_t, Value>::mMapFd;
+
+  public:
+    using BpfMapRW<uint32_t, Value>::getFirstKey;
+    using BpfMapRW<uint32_t, Value>::getNextKey;
+    using BpfMapRW<uint32_t, Value>::writeValue;
+
+    Result<void> wipe() {
+        if (isAtLeastKernelVersion(4, 14)) {
+            int max = bpfGetFdMaxEntries(mMapFd.get());  // requires 4.14+
+            if (max < 0) return ERROR_FROM_ERRNO("getMaxEntries");
+            uint32_t umax = static_cast<uint32_t>(max);
+
+            if (isAtLeastKernelVersion(5, 10)) {
+                constexpr size_t BUFSIZE = sizeof(zero16kb);
+                constexpr uint32_t BATCHSIZE = BUFSIZE / std::max(sizeof(uint32_t), sizeof(Value));
+                static_assert(BATCHSIZE >= 256, "consider Value: incr mem limit, decr batch req");
+                static_assert(BATCHSIZE * sizeof(Value) <= BUFSIZE, "does not fit in zero16kb");
+                static_assert(BATCHSIZE * sizeof(uint32_t) <= 16384, "too much stack for keys[]");
+
+                uint32_t keys[BATCHSIZE];
+                for (uint32_t k = 0; k < umax; /* effectively: k += BATCHSIZE */) {
+                    uint32_t n = std::min(umax - k, BATCHSIZE);
+                    for (uint32_t i = 0; i < n; ++i) keys[i] = k + i;
+                    if (batchUpdate(mMapFd, keys, zero16kb, &n))
+                        return ERROR_FROM_ERRNO("batchUpdate");
+                    k += n;
+                }
+           } else {
+               const Value v = {};
+
+               for (uint32_t k = 0; k < umax; ++k) {
+                   auto res = writeValue(k, v, BPF_EXIST);
+                   if (!res.has_value()) return res.error();
+               }
+           }
+           return {};
+        }
+
+        const Value v = {};
+        auto k = getFirstKey();
+        while (k.has_value()) {
+            auto res = writeValue(k.value(), v, BPF_EXIST);
+            if (!res.has_value()) return res.error();
+            k = getNextKey(k.value());
+        }
+        if (k.error().code() == ENOENT) return {};  // end
+        return k.error();
+    }
 };
 
 template <class Key, class Value>
@@ -361,46 +456,51 @@ class BpfMap : public BpfMapRW<Key, Value> {
     using BpfMapRW<Key, Value>::readValue;
 
     Result<void> deleteValue(const Key& key) {
-        if (deleteMapEntry(mMapFd, &key)) {
-            return ErrnoErrorf("BpfMap::deleteValue() failed");
-        }
+        if (deleteMapEntry(mMapFd, &key)) return ERROR_FROM_ERRNO("deleteValue");
         return {};
     }
 
     Result<Value> readAndDeleteValue(const Key& key) {
-        if (isAtLeastKernelVersion(5, 4, 0)) {
+        if (isAtLeastKernelVersion(5, 4)) {
             Value value;
             if (!findAndDeleteMapEntry(mMapFd, &key, &value)) return value;
-            if (errno == ENOENT) return ErrnoErrorf("BpfMap::readAndDeleteValue() failed");
+            if (errno == ENOENT) return ERROR_FROM_ERRNO("read&DeleteVal");
         };
 
         // fallback path in case of weird error and for pre-5.4 kernels
 
         Result<Value> v = readValue(key);
-        if (!v.ok()) return v;  // most likely ENOENT
+        if (!v.has_value()) return v;  // most likely ENOENT
         Result<void> res = deleteValue(key);
-        if (res.ok()) return v;
+        if (res.has_value()) return v;
         // We already have the data, not clear what to do on delete failure...
         // Let's just log something...
         // (but ignore ENOENT in case we're racing against someone else)
+#ifdef BPFMAP_VERBOSE
         if (res.error().code() != ENOENT)
             ALOGE("BpfMap::readAndDeleteValue(): read but failed to delete data %s",
                   strerror(res.error().code()));
+#endif
         return v;
     }
 
     Result<void> clear() {
+        if (isAtLeastKernelVersion(5, 10))
+            return doBulkLookupAndMaybeDelete(/* delete */ true, nullptr);
+
         while (true) {
             auto key = getFirstKey();
-            if (!key.ok()) {
+            if (!key.has_value()) {
                 if (key.error().code() == ENOENT) return {};  // empty: success
                 return key.error();                           // Anything else is an error
             }
             auto res = deleteValue(key.value());
-            if (!res.ok()) {
+            if (!res.has_value()) {
                 // Someone else could have deleted the key, so ignore ENOENT
                 if (res.error().code() == ENOENT) continue;
+#ifdef BPFMAP_VERBOSE
                 ALOGE("Failed to delete data %s", strerror(res.error().code()));
+#endif
                 return res.error();
             }
         }
@@ -408,13 +508,13 @@ class BpfMap : public BpfMapRW<Key, Value> {
 
     // Does not allow early termination (via f erroring out) - maybe implemented with bulk api
     Result<void> consume(const std::function<void(const Key&, const Value&)>& f) {
-        if (isAtLeastKernelVersion(5, 10, 0)) return doBulkLookupAndMaybeDelete(/*delete*/true, f);
+        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/true, f);
         Result<Key> curKey = getFirstKey();
-        while (curKey.ok()) {
+        while (curKey.has_value()) {
             const Result<Key> &nextKey = getNextKey(curKey.value());
             Result<Value> curValue = readAndDeleteValue(curKey.value());
             // on readAndDelete error (most likely ENOENT due to a delete race) move to next key...
-            if (curValue.ok()) f(curKey.value(), curValue.value());
+            if (curValue.has_value()) f(curKey.value(), curValue.value());
             curKey = nextKey;
         }
         if (curKey.error().code() == ENOENT) return {};

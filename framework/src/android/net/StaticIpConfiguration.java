@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -36,30 +37,32 @@ import java.util.Objects;
  * Class that describes static IP configuration.
  */
 public final class StaticIpConfiguration implements Parcelable {
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Nullable
     public LinkAddress ipAddress;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Nullable
     public InetAddress gateway;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @NonNull
     public final ArrayList<InetAddress> dnsServers;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Nullable
     public String domains;
 
-    /** @hide */
     @SystemApi
     public StaticIpConfiguration() {
         dnsServers = new ArrayList<>();
     }
 
-    /** @hide */
     @SystemApi
     public StaticIpConfiguration(@Nullable StaticIpConfiguration source) {
         this();
@@ -72,7 +75,6 @@ public final class StaticIpConfiguration implements Parcelable {
         }
     }
 
-    /** @hide */
     @SystemApi
     public void clear() {
         ipAddress = null;
@@ -195,7 +197,6 @@ public final class StaticIpConfiguration implements Parcelable {
 
     /**
      * Add a DNS server to this configuration.
-     * @hide
      */
     @SystemApi
     public void addDnsServer(@NonNull InetAddress server) {
@@ -206,7 +207,6 @@ public final class StaticIpConfiguration implements Parcelable {
      * Returns the network routes specified by this object. Will typically include a
      * directly-connected route for the IP address's local subnet and a default route.
      * @param iface Interface to include in the routes.
-     * @hide
      */
     @SystemApi
     public @NonNull List<RouteInfo> getRoutes(@Nullable String iface) {
@@ -232,8 +232,8 @@ public final class StaticIpConfiguration implements Parcelable {
      * contained in the LinkProperties will not be a complete picture of the link's configuration,
      * because any configuration information that is obtained dynamically by the network (e.g.,
      * IPv6 configuration) will not be included.
-     * @hide
      */
+    @Hide
     public @NonNull LinkProperties toLinkProperties(String iface) {
         LinkProperties lp = new LinkProperties();
         lp.setInterfaceName(iface);
@@ -253,7 +253,7 @@ public final class StaticIpConfiguration implements Parcelable {
     @NonNull
     @Override
     public String toString() {
-        StringBuffer str = new StringBuffer();
+        StringBuilder str = new StringBuilder();
 
         str.append("IP address ");
         if (ipAddress != null ) str.append(ipAddress).append(" ");
@@ -326,7 +326,7 @@ public final class StaticIpConfiguration implements Parcelable {
         dest.writeString(domains);
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull StaticIpConfiguration readFromParcel(Parcel in) {
         final StaticIpConfiguration s = new StaticIpConfiguration();
         s.ipAddress = in.readParcelable(null);

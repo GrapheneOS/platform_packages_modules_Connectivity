@@ -54,7 +54,7 @@ import android.os.UserHandle;
  * Interface that answers queries about, and allows changing, the
  * state of network connectivity.
  */
-/** {@hide} */
+/** @hide */
 interface IConnectivityManager
 {
     Network getActiveNetwork();
@@ -156,7 +156,7 @@ interface IConnectivityManager
     NetworkRequest requestNetwork(int uid, in NetworkCapabilities networkCapabilities, int reqType,
             in Messenger messenger, int timeoutSec, in IBinder binder, int legacy,
             int callbackFlags, String callingPackageName, String callingAttributionTag,
-            int declaredMethodsFlag);
+            int declaredMethodsFlag, boolean isProxyCallback);
 
     NetworkRequest pendingRequestForNetwork(in NetworkCapabilities networkCapabilities,
             in PendingIntent operation, String callingPackageName, String callingAttributionTag);
@@ -269,4 +269,6 @@ interface IConnectivityManager
 
     oneway void registerQuicConnectionClosePayload(in ParcelFileDescriptor pfd, in byte[] payload);
     oneway void unregisterQuicConnectionClosePayload(in ParcelFileDescriptor pfd);
+    void onOttCallStateChanged(int uid, boolean isAdded);
+    void allowLocalNetAccess(int uid, int ifIndex, in List<String> addresses);
 }

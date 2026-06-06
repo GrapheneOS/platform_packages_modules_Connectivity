@@ -20,6 +20,8 @@ import static android.system.OsConstants.ETH_P_IPV6;
 
 import static com.android.networkstack.tethering.util.TetheringUtils.getTetheringJniLibraryName;
 
+import android.annotation.Hide;
+
 import androidx.annotation.NonNull;
 
 import com.android.net.module.util.InterfaceParams;
@@ -29,9 +31,8 @@ import java.io.IOException;
 
 /**
  * The classes and the methods for BPF utilization.
- *
- * {@hide}
  */
+@Hide
 public class BpfUtils {
     static {
         System.loadLibrary(getTetheringJniLibraryName());

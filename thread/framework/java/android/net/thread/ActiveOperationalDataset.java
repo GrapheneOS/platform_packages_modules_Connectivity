@@ -24,6 +24,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,8 +68,6 @@ import java.util.Arrays;
  * <pre>{@code
  * ActiveOperationalDataset activeDataset = ActiveOperationalDataset.fromThreadTlvs(datasetTlvs);
  * }</pre>
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi
@@ -103,37 +102,37 @@ public final class ActiveOperationalDataset implements Parcelable {
     /** The maximum 2.4GHz channel. */
     public static final int CHANNEL_MAX_24_GHZ = 26;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_CHANNEL = 0;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_PAN_ID = 1;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_EXTENDED_PAN_ID = 2;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_NETWORK_NAME = 3;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_PSKC = 4;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_NETWORK_KEY = 5;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_MESH_LOCAL_PREFIX = 7;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_SECURITY_POLICY = 12;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_ACTIVE_TIMESTAMP = 14;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting public static final int TYPE_CHANNEL_MASK = 53;
 
-    /** @hide */
+    @Hide
     public static final byte MESH_LOCAL_PREFIX_FIRST_BYTE = (byte) 0xfd;
 
     private static final int LENGTH_CHANNEL = 3;
@@ -556,9 +555,8 @@ public final class ActiveOperationalDataset implements Parcelable {
     /**
      * Returns Thread TLVs which are not recognized by this device. The returned {@link SparseArray}
      * associates TLV values to their keys.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public SparseArray<byte[]> getUnknownTlvs() {
         return deepCloneSparseArray(mUnknownTlvs);
@@ -602,17 +600,18 @@ public final class ActiveOperationalDataset implements Parcelable {
         // SparseArray<byte[]> is not hashable
         int result = byteArraySparseArrayHashCode(mChannelMask);
         result = result * 31 + byteArraySparseArrayHashCode(mUnknownTlvs);
-        return result * 31 + deepHashCode(
-                mActiveTimestamp,
-                mNetworkName,
-                mExtendedPanId,
-                mPanId,
-                mChannel,
-                mChannelPage,
-                mPskc,
-                mNetworkKey,
-                mMeshLocalPrefix,
-                mSecurityPolicy);
+        return result * 31
+                + deepHashCode(
+                        mActiveTimestamp,
+                        mNetworkName,
+                        mExtendedPanId,
+                        mPanId,
+                        mChannel,
+                        mChannelPage,
+                        mPskc,
+                        mNetworkKey,
+                        mMeshLocalPrefix,
+                        mSecurityPolicy);
     }
 
     @Override
@@ -889,8 +888,8 @@ public final class ActiveOperationalDataset implements Parcelable {
          * @param meshLocalPrefix the prefix used for realm-local traffic within the mesh
          * @throws IllegalArgumentException if {@code meshLocalPrefix} doesn't start with {@code
          *     0xfd} or has length other than {@code LENGTH_MESH_LOCAL_PREFIX_BITS / 8}
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setMeshLocalPrefix(byte[] meshLocalPrefix) {
             final int prefixLength = meshLocalPrefix.length * 8;
@@ -920,9 +919,8 @@ public final class ActiveOperationalDataset implements Parcelable {
 
         /**
          * Sets additional unknown TLVs.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setUnknownTlvs(@NonNull SparseArray<byte[]> unknownTlvs) {
             requireNonNull(unknownTlvs, "unknownTlvs cannot be null");
@@ -930,7 +928,10 @@ public final class ActiveOperationalDataset implements Parcelable {
             return this;
         }
 
-        /** Adds one more unknown TLV. @hide */
+        /**
+         * Adds one more unknown TLV.
+         */
+        @Hide
         @VisibleForTesting
         @NonNull
         public Builder addUnknownTlv(int type, byte[] value) {
@@ -1046,9 +1047,8 @@ public final class ActiveOperationalDataset implements Parcelable {
 
         /**
          * Creates a new {@link SecurityPolicy} object from the Security Policy TLV value.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         @NonNull
         public static SecurityPolicy fromTlvValue(byte[] encodedSecurityPolicy) {
@@ -1070,9 +1070,8 @@ public final class ActiveOperationalDataset implements Parcelable {
 
         /**
          * Converts this {@link SecurityPolicy} object to Security Policy TLV value.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         @NonNull
         public byte[] toTlvValue() {

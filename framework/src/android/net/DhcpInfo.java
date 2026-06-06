@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -36,7 +37,10 @@ public class DhcpInfo implements Parcelable {
         super();
     }
 
-    /** copy constructor {@hide} */
+    /**
+     * copy constructor
+     */
+    @Hide
     public DhcpInfo(DhcpInfo source) {
         if (source != null) {
             ipAddress = source.ipAddress;

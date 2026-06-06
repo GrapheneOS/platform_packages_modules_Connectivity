@@ -16,12 +16,11 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
-/**
- * @hide
- */
+@Hide
 public class BitUtils {
     /**
      * Unpacks long value into an array of bits.

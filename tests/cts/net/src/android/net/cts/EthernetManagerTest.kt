@@ -46,10 +46,10 @@ import android.net.MacAddress
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED
+import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED
 import android.net.NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED
 import android.net.NetworkCapabilities.NET_CAPABILITY_TRUSTED
-import android.net.NetworkCapabilities.TRANSPORT_ETHERNET
 import android.net.NetworkCapabilities.TRANSPORT_TEST
 import android.net.NetworkCapabilities.TRANSPORT_USB
 import android.net.NetworkRequest
@@ -127,7 +127,7 @@ private val DEFAULT_IP_CONFIGURATION = IpConfiguration(
 )
 private val ETH_REQUEST: NetworkRequest = NetworkRequest.Builder()
         .addTransportType(TRANSPORT_TEST)
-        .addTransportType(TRANSPORT_ETHERNET)
+        .addCapability(NET_CAPABILITY_NOT_METERED)
         .removeCapability(NET_CAPABILITY_TRUSTED)
         .build()
 private val LOCAL_REQUEST: NetworkRequest = NetworkRequest.Builder()
@@ -323,6 +323,12 @@ class EthernetManagerTest {
         fun assertNoCallback() {
             val cb = events.poll(NO_CALLBACK_TIMEOUT_MS)
             assertNull(cb, "Expected no callback but got $cb")
+        }
+
+        fun assumeNoCallback() {
+            val cb = events.poll(0 /* timeout */)
+            // Note that assumeNull does not exist.
+            assumeTrue(cb == null)
         }
     }
 
@@ -617,7 +623,7 @@ class EthernetManagerTest {
         // check is explicitly *not* using an interface state listener.
         // Since restricted interfaces cannot be used for tethering,
         // assumeNoInterfaceForTetheringAvailable() is an okay proxy.
-        assumeNoInterfaceForTetheringAvailable()
+        assumeNoUnrestrictedInterfacesAvailable()
 
         // If an interface exists when the callback is registered, it is reported on registration.
         val iface = createInterface()
@@ -680,6 +686,15 @@ class EthernetManagerTest {
         }
     }
 
+    private fun assumeNoUnrestrictedInterfacesAvailable() {
+        val listener = EthernetStateListener()
+        addInterfaceStateListener(listener)
+
+        // Force interface state listener callbacks to be processed before proceeding.
+        setEthernetEnabled(ethernetEnabled)
+        listener.assumeNoCallback()
+    }
+
     @Test
     fun testCallbacks_forServerModeInterfaces() {
         // do not run this test if an interface that can be used for tethering already exists.
@@ -721,7 +736,7 @@ class EthernetManagerTest {
     @Test
     fun testCallbacks_withRunningInterfaces() {
         // Do not run this test when unrestricted interfaces are present. Refer to testCallbacks.
-        assumeNoInterfaceForTetheringAvailable()
+        assumeNoUnrestrictedInterfacesAvailable()
 
         // The interfaces must be created before setIncludeTestInterfaces is set to false, so the
         // test can ensure that the RTM_NEWLINK has been processed before proceeding.
@@ -1131,6 +1146,8 @@ class EthernetManagerTest {
 
     @Test
     fun testAddInterface_disableEnableEthernet() {
+        // The test calls setEthernetEnabled(false).
+        assumeFalse(isAdbOverEthernet())
         val listener = EthernetStateListener()
         addInterfaceStateListener(listener)
 
@@ -1199,6 +1216,8 @@ class EthernetManagerTest {
 
     @Test
     fun testGetInterfaceList_disableEnableEthernet() {
+        // The test calls setEthernetEnabled(false).
+        assumeFalse(isAdbOverEthernet())
         // Test that interface list can be obtained when ethernet is disabled.
         setEthernetEnabled(false)
         // Create two test interfaces and check the return list contains the interface names.

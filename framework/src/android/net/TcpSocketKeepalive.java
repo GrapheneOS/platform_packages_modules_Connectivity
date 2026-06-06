@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -23,7 +24,7 @@ import android.util.Log;
 
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public final class TcpSocketKeepalive extends SocketKeepalive {
 
     public TcpSocketKeepalive(@NonNull IConnectivityManager service,

@@ -21,6 +21,7 @@ import static android.net.ConnectivitySettingsManager.NETWORK_AVOID_BAD_WIFI;
 import static android.net.ConnectivitySettingsManager.NETWORK_CARRIER_AWARE_AVOID_BAD_WIFI;
 import static android.net.ConnectivitySettingsManager.NETWORK_METERED_MULTIPATH_PREFERENCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -72,9 +73,8 @@ import java.util.concurrent.RejectedExecutionException;
  * Disabling this reverts the device to a level of networking sophistication
  * circa 2012-13 by disabling disparate code paths each of which contribute to
  * maintaining continuous, working Internet connectivity.
- *
- * @hide
  */
+@Hide
 public class MultinetworkPolicyTracker {
     private class CarrierConfigChangeListener
             implements CarrierConfigManager.CarrierConfigChangeListener {

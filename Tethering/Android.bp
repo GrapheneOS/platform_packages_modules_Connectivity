@@ -22,7 +22,7 @@ package {
 java_defaults {
     name: "TetheringApiLevel",
     sdk_version: "module_current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
 }
 
 java_defaults {
@@ -53,7 +53,6 @@ java_defaults {
 java_defaults {
     name: "TetheringAndroidLibraryDefaults",
     srcs: [
-        "apishim/**/*.java",
         "src/**/*.java",
         ":framework-connectivity-shared-srcs",
         ":services-tethering-shared-srcs",
@@ -64,8 +63,10 @@ java_defaults {
     static_libs: [
         "androidx.annotation_annotation",
         "connectivity-net-module-utils-bpf",
-        "com.android.net.flags-aconfig-java",
+        "com.android.net.flags-aconfig-java-deprecated",
         "com.android.tethering.beta.test.flags-aconfig-java",
+        "com.android.tethering.flags-aconfig-java",
+        "com.android.tethering.mainline.beta.flags-aconfig-java-deprecated",
         "modules-utils-build",
         "modules-utils-statemachine",
         "networkstack-client",
@@ -79,6 +80,7 @@ java_defaults {
         "net-utils-connectivity-apks",
         "netd-client",
         "tetheringstatsprotos",
+        "android.net.platform.flags-aconfig-java-export",
     ],
     defaults: ["TetheringExternalLibs"],
     libs: [
@@ -91,31 +93,11 @@ java_defaults {
     },
 }
 
-// build tethering static library, used to compile both variants of the tethering.
-android_library {
-    name: "TetheringApiCurrentLib",
-    defaults: [
-        "ConnectivityNextEnableDefaults",
-        "TetheringAndroidLibraryDefaults",
-        "TetheringReleaseTargetSdk",
-    ],
-    static_libs: [
-        "NetworkStackApiCurrentShims",
-    ],
-    apex_available: ["com.android.tethering"],
-    lint: {
-        baseline_filename: "lint-baseline.xml",
-    },
-}
-
 android_library {
     name: "TetheringApiStableLib",
     defaults: [
         "TetheringAndroidLibraryDefaults",
         "TetheringReleaseTargetSdk",
-    ],
-    static_libs: [
-        "NetworkStackApiStableShims",
     ],
     apex_available: ["com.android.tethering"],
     lint: {
@@ -125,12 +107,10 @@ android_library {
 
 // Due to b/143733063, APK can't access a jni lib that is in APEX (but not in the APK).
 cc_library {
-    name: "libcom_android_networkstack_tethering_util_jni",
+    name: "libandroid_net_tethering_com_android_net_module_util_jni",
     sdk_version: "current",
-    apex_available: [
-        "com.android.tethering",
-    ],
-    min_sdk_version: "30",
+    apex_available: ["com.android.tethering"],
+    min_sdk_version: "31",
     header_libs: [
         "bpf_connectivity_headers",
     ],
@@ -172,7 +152,7 @@ java_defaults {
     name: "TetheringAppDefaults",
     privileged: true,
     jni_libs: [
-        "libcom_android_networkstack_tethering_util_jni",
+        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
     resource_dirs: [
         "res",
@@ -189,13 +169,47 @@ java_defaults {
     libs: [
         "framework-tethering.impl",
     ],
-    jarjar_rules: "jarjar-rules.txt",
+    jarjar_rules: ":TetheringJarJarRules",
     optimize: {
         proguard_flags_files: ["proguard.flags"],
     },
 }
 
+java_genrule {
+    name: "TetheringJarJarRules",
+    defaults: ["jarjar-rules-combine-defaults"],
+    srcs: [
+        ":TetheringJarJarRulesIntermediate",
+        ":framework-connectivity-jarjar-rules",
+    ],
+    out: ["TetheringJarJarRules.txt"],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
+java_genrule {
+    name: "TetheringJarJarRulesIntermediate",
+    tool_files: [
+        ":TetheringApiStableLib{.jar}",
+        "jarjar-excludes.txt",
+    ],
+    tools: [
+        "jarjar-rules-generator",
+    ],
+    out: ["TetheringJarJarRulesIntermediate.txt"],
+    cmd: "$(location jarjar-rules-generator) " +
+        "$(location :TetheringApiStableLib{.jar}) " +
+        "--prefix android.net.tethering " +
+        "--excludes $(location jarjar-excludes.txt) " +
+        "--output $(out)",
+    visibility: ["//visibility:private"],
+}
+
 // Updatable tethering packaged for finalized API
+filegroup {
+    name: "preinstalled-packages-com.android.networkstack.tethering.xml",
+    srcs: ["preinstalled-packages-com.android.networkstack.tethering.xml"],
+}
+
 android_app {
     name: "Tethering",
     defaults: [
@@ -206,21 +220,7 @@ android_app {
     manifest: "AndroidManifest.xml",
     use_embedded_native_libs: true,
     privapp_allowlist: ":privapp_allowlist_com.android.tethering",
-    apex_available: ["com.android.tethering"],
-    updatable: true,
-}
-
-android_app {
-    name: "TetheringNext",
-    defaults: [
-        "TetheringAppDefaults",
-        "ConnectivityNextEnableDefaults",
-    ],
-    static_libs: ["TetheringApiCurrentLib"],
-    certificate: "networkstack",
-    manifest: "AndroidManifest.xml",
-    use_embedded_native_libs: true,
-    privapp_allowlist: ":privapp_allowlist_com.android.tethering",
+    preinstall_allowlist: ":preinstalled-packages-com.android.networkstack.tethering.xml",
     apex_available: ["com.android.tethering"],
     lint: {
         error_checks: ["NewApi"],
@@ -236,7 +236,6 @@ sdk {
         "com.android.tethering",
     ],
     native_shared_libs: [
-        "libcom.android.tethering.dns_helper",
         "libnetd_updatable",
     ],
 }
@@ -245,13 +244,15 @@ java_library_static {
     name: "tetheringstatsprotos",
     proto: {
         type: "lite",
+        include_dirs: ["frameworks/proto_logging"],
     },
     srcs: [
         "src/com/android/networkstack/tethering/metrics/stats.proto",
     ],
     static_libs: ["tetheringprotos"],
     apex_available: ["com.android.tethering"],
-    min_sdk_version: "30",
+    sdk_version: "system_current",
+    min_sdk_version: "31",
 }
 
 genrule {

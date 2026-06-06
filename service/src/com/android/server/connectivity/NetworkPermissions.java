@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.net.INetd;
 
 /**
@@ -33,9 +34,8 @@ import android.net.INetd;
  *
  * This wrapper ensures that no new permission definitions, here or in aidl, conflict with any
  * existing permissions. This prevents unintended interactions or overrides.
- *
- * @hide
  */
+@Hide
 public class NetworkPermissions {
 
     /*
@@ -55,6 +55,12 @@ public class NetworkPermissions {
      * related permissions need to be cleaned.
      */
     public static final int TRAFFIC_PERMISSION_UNINSTALLED = -1;
+
+    /**
+     * PERMISSION_ACCESS_LOCAL_NETWORK indicates that the app can discover or connect to local
+     * network devices.
+     */
+    public static final int TRAFFIC_PERMISSION_ACCESS_LOCAL_NETWORK = 1;
 
     /**
      * PERMISSION_INTERNET indicates that the app can create AF_INET and AF_INET6 sockets.

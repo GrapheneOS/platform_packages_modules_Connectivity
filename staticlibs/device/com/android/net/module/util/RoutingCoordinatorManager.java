@@ -16,6 +16,7 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -36,9 +37,8 @@ import androidx.annotation.Nullable;
  * This class has following functionalities:
  * - Manage routes and forwarding for networks.
  * - Manage IPv4 prefix allocation for network interfaces.
- *
- * @hide
  */
+@Hide
 public class RoutingCoordinatorManager {
     @NonNull final Context mContext;
     @NonNull final IRoutingCoordinator mService;

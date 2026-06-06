@@ -35,7 +35,6 @@ import androidx.test.filters.SmallTest
 import com.android.net.module.util.BitUtils
 import com.android.server.CSTest
 import com.android.server.FromS
-import com.android.server.connectivity.ConnectivityFlags.CONSTRAINED_DATA_SATELLITE_METRICS
 import com.android.server.connectivity.FullScore
 import com.android.server.connectivity.FullScore.POLICY_IS_UNMETERED
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
@@ -250,21 +249,11 @@ class ConnectivitySampleMetricsTest : CSTest() {
 
     @Test
     fun testSampleConnectivityState_satelliteAccessInfo() {
-        doTestSampleConnectivityState_satelliteAccessInfo(true)
-    }
-
-    @FeatureFlags(flags = [Flag(CONSTRAINED_DATA_SATELLITE_METRICS, false)])
-    @Test
-    fun testSampleConnectivityState_satelliteAccessInfo_disabled() {
-        doTestSampleConnectivityState_satelliteAccessInfo(false)
-    }
-
-    private fun doTestSampleConnectivityState_satelliteAccessInfo(expectUpdated: Boolean) {
         val statsBefore = csHandler.onHandler { service.sampleConnectivityState() }
         assertEquals(0, statsBefore.satelliteAccessInfo.optinUidCount)
 
-        doReturn(3).`when`(satelliteAccessController).cachedOptInUidsCount
+        doReturn(3).`when`(appOptInDefaultNetworkController).cachedOptInUidsCount
         val statsAfter = csHandler.onHandler { service.sampleConnectivityState() }
-        assertEquals(if (expectUpdated) 3 else 0, statsAfter.satelliteAccessInfo.optinUidCount)
+        assertEquals(3, statsAfter.satelliteAccessInfo.optinUidCount)
     }
 }

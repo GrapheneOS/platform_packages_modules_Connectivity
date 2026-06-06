@@ -109,6 +109,7 @@ import android.net.TetheredClient;
 import android.net.TetheringCallbackStartedParcel;
 import android.net.TetheringConfigurationParcel;
 import android.net.TetheringInterface;
+import android.net.TetheringManager;
 import android.net.TetheringManager.TetheringRequest;
 import android.net.Uri;
 import android.net.ip.IpServer;
@@ -153,11 +154,8 @@ import com.android.net.module.util.FrameworkConnectivityStatsLog;
 import com.android.net.module.util.HandlerUtils;
 import com.android.net.module.util.NetdUtils;
 import com.android.net.module.util.RoutingCoordinatorManager;
+import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SharedLog;
-import com.android.networkstack.apishim.common.BluetoothPanShim;
-import com.android.networkstack.apishim.common.BluetoothPanShim.TetheredInterfaceCallbackShim;
-import com.android.networkstack.apishim.common.BluetoothPanShim.TetheredInterfaceRequestShim;
-import com.android.networkstack.apishim.common.UnsupportedApiLevelException;
 import com.android.networkstack.tethering.metrics.TetheringMetrics;
 import com.android.networkstack.tethering.metrics.TetheringStatsLog;
 import com.android.networkstack.tethering.util.InterfaceSet;
@@ -282,12 +280,12 @@ public class Tethering {
     private int mOffloadStatus = TETHER_HARDWARE_OFFLOAD_STOPPED;
 
     private EthernetManager.TetheredInterfaceRequest mEthernetIfaceRequest;
-    private TetheredInterfaceRequestShim mBluetoothIfaceRequest;
+    private TetheringManager.TetheredInterfaceRequest mBluetoothIfaceRequest;
     private String mConfiguredEthernetIface;
     private String mConfiguredBluetoothIface;
     private String mConfiguredVirtualIface;
     private EthernetCallback mEthernetCallback;
-    private TetheredInterfaceCallbackShim mBluetoothCallback;
+    private TetheringManager.TetheredInterfaceCallback mBluetoothCallback;
     private SettingsObserver mSettingsObserver;
     private BluetoothPan mBluetoothPan;
     private PanServiceListener mBluetoothPanListener;
@@ -369,7 +367,6 @@ public class Tethering {
 
         // Load tethering configuration.
         updateConfiguration();
-        mConfig.readEnableSyncSM(mContext);
 
         // Must be initialized after tethering configuration is loaded because BpfCoordinator
         // constructor needs to use the configuration.
@@ -461,7 +458,10 @@ public class Tethering {
         return mSettingsObserver;
     }
 
-    boolean isTetheringWithSoftApConfigEnabled() {
+    /**
+     * Check if tethering with SoftAp configuration is enabled.
+     */
+    public boolean isTetheringWithSoftApConfigEnabled() {
         return mDeps.isTetheringWithSoftApConfigEnabled();
     }
 
@@ -615,8 +615,7 @@ public class Tethering {
         if (type == TETHERING_BLUETOOTH && SdkLevel.isAtLeastT()) return;
 
         // Cannot happen: on S+, tetherableWigigRegexps is always empty.
-        if (type == TETHERING_WIGIG
-                && (SdkLevel.isAtLeastS() || !hasSystemFeature(PackageManager.FEATURE_WIFI))) {
+        if (type == TETHERING_WIGIG) {
             return;
         }
 
@@ -705,7 +704,13 @@ public class Tethering {
         processInterfaceStateChange(iface, false /* enabled */);
     }
 
-    void startTethering(final TetheringRequest request, final String callerPkg,
+    /**
+     * Start tethering.
+     * @param request The tethering request.
+     * @param callerPkg The caller package name.
+     * @param listener The listener to receive the result.
+     */
+    public void startTethering(final TetheringRequest request, final String callerPkg,
             final IIntResultListener listener) {
         mHandler.post(() -> {
             mLog.i("startTethering: " + request);
@@ -728,22 +733,30 @@ public class Tethering {
             if (request.isExemptFromEntitlementCheck()) {
                 mEntitlementMgr.setExemptedDownstreamType(type);
             } else {
-                mEntitlementMgr.startProvisioningIfNeeded(type,
-                        request.getShouldShowEntitlementUi());
+                mEntitlementMgr.startProvisioningIfNeeded(request);
             }
             enableTetheringInternal(true /* enabled */, request, listener);
             mTetheringMetrics.createBuilder(type, callerPkg);
         });
     }
 
-    void stopTethering(int type) {
+    /**
+     * Stop tethering.
+     * @param type The tethering type to stop.
+     */
+    public void stopTethering(int type) {
         mHandler.post(() -> {
             mLog.i("stopTethering: " + type);
             stopTetheringInternal(type);
         });
     }
 
-    void stopTetheringRequest(@NonNull final TetheringRequest request,
+    /**
+     * Stop tethering by request.
+     * @param request The tethering request to stop.
+     * @param listener The listener to receive the result.
+     */
+    public void stopTetheringRequest(@NonNull final TetheringRequest request,
             @NonNull final IIntResultListener listener) {
         if (!isTetheringWithSoftApConfigEnabled()) return;
         final boolean hasNetworkSettings = hasCallingPermission(NETWORK_SETTINGS);
@@ -1001,7 +1014,6 @@ public class Tethering {
 
     private void changeBluetoothTetheringSettings(@NonNull final BluetoothPan bluetoothPan,
             final boolean enable) {
-        final BluetoothPanShim panShim = mDeps.makeBluetoothPanShim(bluetoothPan);
         if (enable) {
             if (mBluetoothIfaceRequest != null) {
                 Log.d(TAG, "Bluetooth tethering settings already enabled");
@@ -1009,12 +1021,8 @@ public class Tethering {
             }
 
             mBluetoothCallback = new BluetoothCallback();
-            try {
-                mBluetoothIfaceRequest = panShim.requestTetheredInterface(mExecutor,
-                        mBluetoothCallback);
-            } catch (UnsupportedApiLevelException e) {
-                Log.wtf(TAG, "Use unsupported API, " + e);
-            }
+            mBluetoothIfaceRequest = bluetoothPan.requestTetheredInterface(mExecutor,
+                    mBluetoothCallback);
         } else {
             if (mBluetoothIfaceRequest == null) {
                 Log.d(TAG, "Bluetooth tethering settings already disabled");
@@ -1032,7 +1040,7 @@ public class Tethering {
 
     // BluetoothCallback is only called after T. Before T, PanService would call tether/untether to
     // notify bluetooth interface status.
-    private class BluetoothCallback implements TetheredInterfaceCallbackShim {
+    private class BluetoothCallback implements TetheringManager.TetheredInterfaceCallback {
         @Override
         public void onAvailable(String iface) {
             if (this != mBluetoothCallback) return;
@@ -1171,7 +1179,7 @@ public class Tethering {
      * These types start tethering on their respective ifaces via WIFI_(AP/P2P_STATE_CHANGED
      * broadcasts instead.
      */
-    void legacyTether(String iface, final IIntResultListener listener) {
+    public void legacyTether(String iface, final IIntResultListener listener) {
         mHandler.post(() -> handleLegacyTether(iface, listener));
     }
 
@@ -1192,7 +1200,13 @@ public class Tethering {
         // NOTE: If a CMD_TETHER_REQUESTED message is already in the IpServer's queue but not yet
         // processed, this will be a no-op and it will not return an error.
         tetherState.ipServer.enable(request);
-        if (request.getRequestType() == REQUEST_TYPE_PLACEHOLDER) {
+        // NOTE: USB placeholder requests are ignored from logging due to being expected as a result
+        // of the legacy setUsbTethering API. From CINNAMON_BUN, we should not expect any more usage
+        // of setUsbTethering.
+        boolean maybeLegacySetUsbTetheringRequest =
+                request.getTetheringType() == TETHERING_USB && !SdkUtil.isAtLeast26Q2();
+        if (request.getRequestType() == REQUEST_TYPE_PLACEHOLDER
+                && !maybeLegacySetUsbTetheringRequest) {
             Log.i(TAG, "Started tethering with placeholder request: " + request);
             TetheringStatsLog.write(
                     CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
@@ -1201,7 +1215,12 @@ public class Tethering {
         return TETHER_ERROR_NO_ERROR;
     }
 
-    void legacyUntether(String iface, final IIntResultListener listener) {
+    /**
+     * Legacy untether API.
+     * @param iface The interface to untether.
+     * @param listener The listener to receive the result.
+     */
+    public void legacyUntether(String iface, final IIntResultListener listener) {
         if (SdkLevel.isAtLeastB()) {
             // After V, the TetheringManager and ConnectivityManager tether and untether methods
             // throw UnsupportedOperationException, so this cannot happen in normal use. Ensure
@@ -1229,7 +1248,10 @@ public class Tethering {
         return TETHER_ERROR_NO_ERROR;
     }
 
-    void stopAllTethering() {
+    /**
+     * Stop all tethering of all types.
+     */
+    public void stopAllTethering() {
         stopTethering(TETHERING_WIFI);
         stopTethering(TETHERING_WIFI_P2P);
         stopTethering(TETHERING_USB);
@@ -1248,7 +1270,10 @@ public class Tethering {
         return tetherState.lastError;
     }
 
-    boolean isTetherProvisioningRequired() {
+    /**
+     * Check if tether provisioning is required.
+     */
+    public boolean isTetherProvisioningRequired() {
         final TetheringConfiguration cfg = mConfig;
         return mEntitlementMgr.isTetherProvisioningRequired(cfg);
     }
@@ -1853,7 +1878,12 @@ public class Tethering {
         return mContext.getSystemService(Context.ETHERNET_SERVICE) != null;
     }
 
-    void setUsbTethering(boolean enable, IIntResultListener listener) {
+    /**
+     * Enable or disable USB tethering.
+     * @param enable true to enable, false to disable.
+     * @param listener The listener to receive the result.
+     */
+    public void setUsbTethering(boolean enable, IIntResultListener listener) {
         mHandler.post(() -> {
             sendTetherResult(listener, setUsbTethering(enable));
         });
@@ -2182,7 +2212,7 @@ public class Tethering {
         protected void notifyDownstreamsOfNewUpstreamIface(InterfaceSet ifaces) {
             mCurrentUpstreamIfaceSet = ifaces;
             for (IpServer ipServer : mNotifyList) {
-                ipServer.sendMessage(IpServer.CMD_TETHER_CONNECTION_CHANGED, ifaces);
+                ipServer.processMessage(IpServer.CMD_TETHER_CONNECTION_CHANGED, ifaces);
             }
         }
 
@@ -2381,7 +2411,7 @@ public class Tethering {
                         IpServer who = (IpServer) message.obj;
                         if (VDBG) Log.d(TAG, "Tether Mode requested by " + who);
                         handleInterfaceServingStateActive(message.arg1, who);
-                        who.sendMessage(IpServer.CMD_TETHER_CONNECTION_CHANGED,
+                        who.processMessage(IpServer.CMD_TETHER_CONNECTION_CHANGED,
                                 mCurrentUpstreamIfaceSet);
                         // If there has been a change and an upstream is now
                         // desired, kick off the selection process.
@@ -2478,7 +2508,7 @@ public class Tethering {
                 switch (message.what) {
                     case EVENT_IFACE_SERVING_STATE_ACTIVE:
                         IpServer who = (IpServer) message.obj;
-                        who.sendMessage(mErrorNotification);
+                        who.processMessage(mErrorNotification);
                         break;
                     case CMD_CLEAR_ERROR:
                         mErrorNotification = TETHER_ERROR_NO_ERROR;
@@ -2493,7 +2523,7 @@ public class Tethering {
             void notify(int msgType) {
                 mErrorNotification = msgType;
                 for (IpServer ipServer : mNotifyList) {
-                    ipServer.sendMessage(msgType);
+                    ipServer.processMessage(msgType);
                 }
             }
 
@@ -2642,8 +2672,13 @@ public class Tethering {
         mUpstreamNetworkMonitor.startTrackDefaultNetwork(mEntitlementMgr);
     }
 
-    /** Get the latest value of the tethering entitlement check. */
-    void requestLatestTetheringEntitlementResult(int type, ResultReceiver receiver,
+    /**
+     * Get the latest value of the tethering entitlement check.
+     * @param type The tethering type.
+     * @param receiver The receiver to receive the result.
+     * @param showEntitlementUi Whether to show the entitlement UI.
+     */
+    public void requestLatestTetheringEntitlementResult(int type, ResultReceiver receiver,
             boolean showEntitlementUi) {
         if (receiver == null) return;
 
@@ -2654,7 +2689,7 @@ public class Tethering {
     }
 
     /** Register tethering event callback */
-    void registerTetheringEventCallback(ITetheringEventCallback callback) {
+    public void registerTetheringEventCallback(ITetheringEventCallback callback) {
         final int uid = mDeps.getBinderCallingUid();
         final boolean hasSystemPrivilege = hasCallingPermission(NETWORK_SETTINGS)
                 || hasCallingPermission(PERMISSION_MAINLINE_NETWORK_STACK)
@@ -2684,7 +2719,7 @@ public class Tethering {
     }
 
     /** Unregister tethering event callback */
-    void unregisterTetheringEventCallback(ITetheringEventCallback callback) {
+    public void unregisterTetheringEventCallback(ITetheringEventCallback callback) {
         mHandler.post(() -> {
             mTetheringEventCallbacks.unregister(callback);
         });
@@ -2836,10 +2871,13 @@ public class Tethering {
         return types;
     }
 
-    // if ro.tether.denied = true we default to no tethering
-    // gservices could set the secure setting to 1 though to enable it on a build where it
-    // had previously been turned off.
-    boolean isTetheringAllowed() {
+    /**
+     * Check if tethering is allowed.
+     *
+     * If ro.tether.denied = true we default to no tethering. gservices could set the secure setting
+     * to 1 though to enable it on a build where it had previously been turned off.
+     */
+    public boolean isTetheringAllowed() {
         final int defaultVal = mDeps.isTetheringDenied() ? 0 : 1;
         final boolean tetherSupported = Settings.Global.getInt(mContext.getContentResolver(),
                 Settings.Global.TETHER_SUPPORTED, defaultVal) != 0;
@@ -2847,7 +2885,10 @@ public class Tethering {
                 && !mUserManager.hasUserRestriction(UserManager.DISALLOW_CONFIG_TETHERING);
     }
 
-    boolean isTetheringSupported() {
+    /**
+     * Check if tethering is supported.
+     */
+    public boolean isTetheringSupported() {
         return mSupportedTypeBitmap > 0;
     }
 
@@ -2947,7 +2988,11 @@ public class Tethering {
         pw.decreaseIndent();
     }
 
-    void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter writer, @Nullable String[] args) {
+    /**
+     * Dump tethering state.
+     */
+    public void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter writer,
+            @Nullable String[] args) {
         if (mContext.checkCallingOrSelfPermission(android.Manifest.permission.DUMP)
                 != PERMISSION_GRANTED) {
             writer.println("Permission Denial: can't dump.");
@@ -3110,7 +3155,12 @@ public class Tethering {
         return Arrays.copyOf(strarray, strarray.length);
     }
 
-    void setPreferTestNetworks(final boolean prefer, IIntResultListener listener) {
+    /**
+     * Set whether to prefer test networks.
+     * @param prefer true to prefer test networks, false otherwise.
+     * @param listener The listener to receive the result.
+     */
+    public void setPreferTestNetworks(final boolean prefer, IIntResultListener listener) {
         mHandler.post(() -> {
             mUpstreamNetworkMonitor.setPreferTestNetworks(prefer);
             sendTetherResult(listener, TETHER_ERROR_NO_ERROR);

@@ -21,6 +21,7 @@ import static android.net.ConnectivityManager.PROFILE_NETWORK_PREFERENCE_DEFAULT
 import static android.net.NetworkCapabilities.NET_ENTERPRISE_ID_1;
 import static android.net.NetworkCapabilities.NET_ENTERPRISE_ID_5;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.net.ConnectivityManager.ProfileNetworkPreferencePolicy;
@@ -33,7 +34,6 @@ import java.util.Objects;
 /**
  * Network preferences to be set for the user profile
  * {@link ProfileNetworkPreferencePolicy}.
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class ProfileNetworkPreference implements Parcelable {
@@ -216,8 +216,8 @@ public final class ProfileNetworkPreference implements Parcelable {
          * Valid values starts from PROFILE_NETWORK_PREFERENCE_ENTERPRISE_ID_1 to
          * NetworkCapabilities.NET_ENTERPRISE_ID_5.
          * @return True if valid else false
-         * @hide
          */
+        @Hide
         private boolean isEnterpriseIdentifierValid(
                 @NetworkCapabilities.EnterpriseId int identifier) {
             if ((identifier >= NET_ENTERPRISE_ID_1)

@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -39,41 +40,41 @@ import java.util.concurrent.Executor;
  * {@code ACTION_CAPTIVE_PORTAL_SIGN_IN} activity.
  */
 public class CaptivePortal implements Parcelable {
+
     /**
      * Response code from the captive portal application, indicating that the portal was dismissed
      * and the network should be re-validated.
      * @see ICaptivePortal#appResponse(int)
      * @see android.net.INetworkMonitor#notifyCaptivePortalAppFinished(int)
-     * @hide
      */
     @SystemApi
     public static final int APP_RETURN_DISMISSED    = 0;
+
     /**
      * Response code from the captive portal application, indicating that the user did not login and
      * does not want to use the captive portal network.
      * @see ICaptivePortal#appResponse(int)
      * @see android.net.INetworkMonitor#notifyCaptivePortalAppFinished(int)
-     * @hide
      */
     @SystemApi
     public static final int APP_RETURN_UNWANTED     = 1;
+
     /**
      * Response code from the captive portal application, indicating that the user does not wish to
      * login but wants to use the captive portal network as-is.
      * @see ICaptivePortal#appResponse(int)
      * @see android.net.INetworkMonitor#notifyCaptivePortalAppFinished(int)
-     * @hide
      */
     @SystemApi
     public static final int APP_RETURN_WANTED_AS_IS = 2;
     /** Event offset of request codes from captive portal application. */
     private static final int APP_REQUEST_BASE = 100;
+
     /**
      * Request code from the captive portal application, indicating that the network condition may
      * have changed and the network should be re-validated.
      * @see ICaptivePortal#appRequest(int)
      * @see android.net.INetworkMonitor#forceReevaluation(int)
-     * @hide
      */
     @SystemApi
     public static final int APP_REQUEST_REEVALUATION_REQUIRED = APP_REQUEST_BASE + 0;
@@ -89,7 +90,7 @@ public class CaptivePortal implements Parcelable {
 
     private final IBinder mBinder;
 
-    /** @hide */
+    @Hide
     public CaptivePortal(@NonNull IBinder binder) {
         mBinder = binder;
     }
@@ -150,7 +151,6 @@ public class CaptivePortal implements Parcelable {
      * as the default active data network. This may result in this network
      * becoming the default active data network, which could disrupt network
      * connectivity for apps because the captive portal is still in place.
-     * @hide
      */
     @SystemApi
     public void useNetwork() {
@@ -162,7 +162,6 @@ public class CaptivePortal implements Parcelable {
 
     /**
      * Request that the system reevaluates the captive portal status.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NETWORK_STACK)
@@ -177,7 +176,6 @@ public class CaptivePortal implements Parcelable {
      * Log a captive portal login event.
      * @param eventId one of the CAPTIVE_PORTAL_LOGIN_* constants in metrics_constants.proto.
      * @param packageName captive portal application package name.
-     * @hide
      * @deprecated The event will not be logged in Android S and above. The
      * caller is migrating to statsd.
      */
@@ -204,9 +202,8 @@ public class CaptivePortal implements Parcelable {
      *
      * The operation is asynchronous. The uid is only guaranteed to have access when
      * the provided OutcomeReceiver is called.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK)
     // OutcomeReceiver is not available on R, but the mainline version of this
     // class is only available on S+.

@@ -19,6 +19,15 @@ package {
 }
 
 install_symlink {
+    name: "source_apex_version",
+
+    symlink_target: select(release_flag("RELEASE_DEFAULT_UPDATABLE_MODULE_VERSION"), {
+        any @ version: version,
+    }),
+    installed_location: "etc/source_apex_version",
+}
+
+install_symlink {
     name: "mainline_tethering_platform_components",
 
     symlink_target: "/apex/com.android.tethering/bin/ethtool",
@@ -28,12 +37,26 @@ install_symlink {
 
     init_rc: ["netbpfload.rc"],
     required: ["bpfloader"],
+    product_variables: {
+        debuggable: {
+            required: [
+                "apf_tool",
+                "brcm_apf_tool",
+                "qcom_apf_tool",
+                "source_apex_version",
+            ],
+        },
+    },
 }
 
 cc_binary {
     name: "netbpfload",
 
     defaults: ["bpf_cc_defaults"],
+    cflags: [
+        "-Wformat",
+        "-Wformat-signedness",
+    ],
     sanitize: {
         integer_overflow: true,
     },
@@ -42,21 +65,23 @@ cc_binary {
         "bpf_headers",
         "bpf_prog_mainline_headers",
     ],
+    generated_headers: [
+        "bpf_prog_verification",
+    ],
     shared_libs: [
         "libbase",
         "liblog",
         "libbpf",
+    ],
+    static_libs: [
+        "libtetheringflags",
     ],
     srcs: ["NetBpfLoad.cpp"],
     apex_available: [
         "com.android.tethering",
         "//apex_available:platform",
     ],
-    // really should be Android 12/S (31), but we cannot include binaries built
-    // against newer sdk in the apex, which still targets 30(R):
-    // module "netbpfload" variant "android_x86_apex30": should support
-    // min_sdk_version(30) for "com.android.tethering": newer SDK(34).
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     installable: false,
 }
 

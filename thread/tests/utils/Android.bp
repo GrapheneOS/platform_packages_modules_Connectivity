@@ -21,12 +21,10 @@ package {
 
 java_library {
     name: "ThreadNetworkTestUtils",
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
     static_libs: [
         "compatibility-device-util-axt",
         "net-tests-utils",
-        "net-utils-device-common",
-        "net-utils-device-common-bpf",
         "net-utils-device-common-struct-base",
     ],
     srcs: [

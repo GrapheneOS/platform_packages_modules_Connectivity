@@ -16,13 +16,14 @@
 
 package com.android.net.module.util.wear;
 
+import android.annotation.Hide;
+
 import com.android.net.module.util.async.ReadableByteBuffer;
 
 /**
  * Implements utilities for decoding parts of TCP/UDP/IP headers.
- *
- * @hide
  */
+@Hide
 final class NetPacketHelpers {
     static void encodeNetworkUnsignedInt16(int value, byte[] dst, final int dstPos) {
         dst[dstPos] = (byte) ((value >> 8) & 0xFF);

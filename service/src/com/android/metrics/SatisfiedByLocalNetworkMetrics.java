@@ -38,7 +38,6 @@ import android.app.StatsManager;
 import android.content.Context;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
-import android.net.connectivity.ConnectivityInternalApiUtil;
 import android.os.Handler;
 import android.util.IndentingPrintWriter;
 import android.util.SparseIntArray;
@@ -98,7 +97,7 @@ public class SatisfiedByLocalNetworkMetrics implements StatsManager.StatsPullAto
      * non-thread local network agent.
      * This is used to test against existing application NetworkRequests.
      *
-     * Refer to {@link ConnectivityInternalApiUtil#buildTetheringNetworkAgent} and
+     * Refer to {@code IpServer#makeNetworkAgent} and
      * {@code TetheringUtils#getTransportTypeForTetherableType}.
      */
     private static final NetworkCapabilities NON_THREAD_LOCAL_NETWORK_CAPABILITIES =

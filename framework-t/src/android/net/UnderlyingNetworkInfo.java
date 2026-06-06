@@ -31,8 +31,6 @@ import java.util.Objects;
 /**
  * A lightweight container used to carry information on the networks that underly a given
  * virtual network.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 public final class UnderlyingNetworkInfo implements Parcelable {

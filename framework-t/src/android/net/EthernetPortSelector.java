@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -31,8 +32,8 @@ import java.util.Objects;
  * {@link EthernetPortSelector} is used to identify an ethernet network which might include
  * network specific configuration, such as authentication etc,. While {@link EthernetPortSelector}
  * is solely used to identify an ethernet port which may or may not be connected.
- * @hide
  */
+@Hide
 public final class EthernetPortSelector implements Parcelable {
     /**
      * Name of the network port, or null.
@@ -49,8 +50,8 @@ public final class EthernetPortSelector implements Parcelable {
     /**
      * Create a new EthernetPortSelector by interface name.
      * @param interfaceName Name of the ethernet interface the specifier refers to.
-     * @hide
      */
+    @Hide
     public EthernetPortSelector(@NonNull String interfaceName) {
         // Interface name and MAC address cannot be both invalid or both set at the same time.
         if (TextUtils.isEmpty(interfaceName)) {
@@ -63,8 +64,8 @@ public final class EthernetPortSelector implements Parcelable {
     /**
      * Create a new EthernetPortSelector by MAC address.
      * @param macAddress MAC address of the ethernet interface the specifier refers to, or null.
-     * @hide
      */
+    @Hide
     public EthernetPortSelector(@NonNull MacAddress macAddress) {
         // Interface name and MAC address cannot be both invalid or both set at the same time.
         if (macAddress == null) {
@@ -76,8 +77,8 @@ public final class EthernetPortSelector implements Parcelable {
 
     /**
      * Get the name of the ethernet port the selector refers to, or null.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getInterfaceName() {
         return mInterfaceName;
@@ -85,8 +86,8 @@ public final class EthernetPortSelector implements Parcelable {
 
     /**
      * Get the MAC address of the ethernet port the selector refers to, or null.
-     * @hide
      */
+    @Hide
     @Nullable
     public MacAddress getMacAddress() {
         return mMacAddress;
@@ -110,20 +111,20 @@ public final class EthernetPortSelector implements Parcelable {
         return "EthernetPortSelector (" + selectorInfo + ")";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(mInterfaceName);
         dest.writeParcelable(mMacAddress, flags);
     }
 
-    /** @hide */
+    @Hide
     public static final @NonNull Parcelable.Creator<EthernetPortSelector> CREATOR =
             new Parcelable.Creator<>() {
                 public EthernetPortSelector createFromParcel(Parcel in) {

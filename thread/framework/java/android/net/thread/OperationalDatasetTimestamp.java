@@ -21,6 +21,7 @@ import static com.android.internal.util.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,12 +38,12 @@ import java.util.Objects;
  *
  * @see ActiveOperationalDataset
  * @see PendingOperationalDataset
- * @hide
  */
 @FlaggedApi(Flags.FLAG_THREAD_ENABLED)
 @SystemApi
 public final class OperationalDatasetTimestamp {
-    /** @hide */
+
+    @Hide
     public static final int LENGTH_TIMESTAMP = Long.BYTES;
 
     private static final int TICKS_UPPER_BOUND = 0x8000;
@@ -83,8 +84,8 @@ public final class OperationalDatasetTimestamp {
      * @throws IllegalArgumentException if {@code instant.getEpochSecond()} is larger than {@code
      *     0xffffffffffffL}
      * @see toInstant
-     * @hide
      */
+    @Hide
     @NonNull
     public static OperationalDatasetTimestamp fromInstant(
             @NonNull Instant instant, boolean isAuthoritativeSource) {
@@ -112,9 +113,8 @@ public final class OperationalDatasetTimestamp {
     /**
      * Creates a new {@link OperationalDatasetTimestamp} object from the OperationalDatasetTimestamp
      * TLV value.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static OperationalDatasetTimestamp fromTlvValue(@NonNull byte[] encodedTimestamp) {
         requireNonNull(encodedTimestamp, "encodedTimestamp cannot be null");
@@ -133,9 +133,8 @@ public final class OperationalDatasetTimestamp {
 
     /**
      * Converts this {@link OperationalDatasetTimestamp} object to Thread TLV value.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public byte[] toTlvValue() {
         byte[] tlv = new byte[LENGTH_TIMESTAMP];

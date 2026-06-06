@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 
@@ -35,7 +36,6 @@ import java.util.concurrent.Executor;
  * <li>A network specific issue occurs.  eg. Congestion on a carrier network.</li>
  * <li>The network registered with the callback has no associated QoS providers</li>
  * </ul>
- * {@hide}
  */
 @SystemApi
 public abstract class QosCallback {
@@ -81,9 +81,8 @@ public abstract class QosCallback {
      * {@link ConnectivityManager#registerQosCallback(QosSocketInfo, QosCallback, Executor)}.
      */
     public static class QosCallbackRegistrationException extends RuntimeException {
-        /**
-         * @hide
-         */
+
+        @Hide
         public QosCallbackRegistrationException() {
             super();
         }

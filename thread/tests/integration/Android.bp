@@ -21,15 +21,14 @@ package {
 
 java_defaults {
     name: "ThreadNetworkIntegrationTestsDefaults",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     static_libs: [
         "androidx.test.rules",
         "compatibility-device-util-axt",
         "guava",
         "mockito-target-minus-junit4",
         "net-tests-utils",
-        "net-utils-device-common",
-        "net-utils-device-common-bpf",
+        "net-utils-service-connectivity",
         "net-utils-device-common-struct-base",
         "testables",
         "ThreadNetworkTestUtils",

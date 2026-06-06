@@ -16,6 +16,7 @@
 
 package android.remoteauth;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -28,18 +29,17 @@ import java.util.Objects;
 
 /**
  * Remote device that can be registered as remote authenticator.
- *
- * @hide
  */
+@Hide
 // TODO(b/295407748) Change to use @DataClass
-// TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
+// Remains hidden; plan to expose as SystemApi was abandoned. See b/290092977 for context.
 public final class RemoteDevice implements Parcelable {
     /** The remote device is not registered as remote authenticator. */
     public static final int STATE_NOT_REGISTERED = 0;
     /** The remote device is registered as remote authenticator. */
     public static final int STATE_REGISTERED = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({STATE_NOT_REGISTERED, STATE_REGISTERED})
     @interface RegistrationState {}

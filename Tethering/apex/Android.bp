@@ -19,38 +19,9 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Defaults to enable/disable java targets which uses development APIs. "enabled" may have a
-// different value depending on the branch.
-java_defaults {
-    name: "ConnectivityNextEnableDefaults",
-    enabled: true,
-}
-
-java_defaults {
-    name: "NetworkStackApiShimSettingsForCurrentBranch",
-    // API shims to include in the networking modules built from the branch. Branches that disable
-    // the "next" targets must use stable shims (latest stable API level) instead of current shims
-    // (X_current API level).
-    static_libs: ["NetworkStackApiCurrentShims"],
-}
-
-apex_defaults {
-    name: "ConnectivityApexDefaults",
-    // Tethering app to include in the AOSP apex. Branches that disable the "next" targets may use
-    // a stable tethering app instead, but will generally override the AOSP apex to use updatable
-    // package names and keys, so that apex will be unused anyway.
-    apps: ["TetheringNext"], // Replace to "Tethering" if ConnectivityNextEnableDefaults is false.
-}
-
-enable_tethering_next_apex = true
-// This is a placeholder comment to avoid merge conflicts
-// as the above target may have different "enabled" values
-// depending on the branch
-
 apex {
     name: "com.android.tethering",
     defaults: [
-        "ConnectivityApexDefaults",
         "CronetInTetheringApexDefaults",
         "r-launched-apex-module",
     ],
@@ -70,8 +41,7 @@ apex {
                 "libandroid_net_connectivity_com_android_net_module_util_jni_CommonConnectivityJni",
             ],
             native_shared_libs: [
-                "libcom.android.tethering.dns_helper",
-                "libcom.android.tethering.connectivity_native",
+                "libnetd_resolv",
                 "libnetd_updatable",
             ],
         },
@@ -79,6 +49,9 @@ apex {
             jni_libs: [
                 "libframework-connectivity-jni",
                 "libframework-connectivity-tiramisu-jni",
+            ],
+            native_shared_libs: [
+                "libcom.android.tethering.connectivity_native",
             ],
         },
     },
@@ -91,13 +64,19 @@ apex {
     canned_fs_config: "canned_fs_config",
     bpfs: [
         "clatd.o",
+        "clatd@funcs.o",
         "dscpPolicy.o",
+        "dscpPolicy@funcs.o",
         "netd.o",
+        "netd@funcs.o",
         "offload.o",
+        "offload@funcs.o",
         "test.o",
+        "test@funcs.o",
     ],
     apps: [
         "ServiceConnectivityResources",
+        "Tethering",
     ],
     prebuilts: [
         "current_sdkinfo",
@@ -149,18 +128,28 @@ bootclasspath_fragment {
     contents: [
         "framework-connectivity",
         "framework-connectivity-t",
+        "framework-connectivity-b",
         "framework-tethering",
-    ] + select(release_flag("RELEASE_MOVE_VCN_TO_MAINLINE"), {
-        true: ["framework-connectivity-b"],
-        default: [],
-    }),
+    ],
     apex_available: ["com.android.tethering"],
+    dex_preopt: {
+        profile: "packages/modules/Connectivity/Tethering/apex/boot-image-profile.txt",
+        nopreload_classes: "packages/modules/Connectivity/Tethering/apex/nopreload-classes",
+    },
 
     // The bootclasspath_fragments that provide APIs on which this depends.
     fragments: [
         {
             apex: "com.android.art",
             module: "art-bootclasspath-fragment",
+        },
+        {
+            // This APEX was added in minor SDK 36.1, so its boot classpath fragment needs
+            // min_sdk_version 36, but we can only depend on it from 37. Hence the build
+            // script packages/modules/common/build/mainline_modules_sdks.py has a
+            // special case to remove this dependency for SDKs targeting 36.
+            apex: "com.android.telephonycore",
+            module: "com.android.telephony-bootclasspath-fragment",
         },
     ],
 
@@ -208,6 +197,7 @@ bootclasspath_fragment {
             "android.remoteauth",
             "android.net.apf",
             "android.net.connectivity",
+            "android.net.dns",
             "android.net.http.apihelpers",
             "android.net.netstats.provider",
             "android.net.nsd",

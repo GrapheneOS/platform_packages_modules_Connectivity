@@ -22,6 +22,7 @@ import android.os.Handler;
 import android.system.Os;
 
 import java.io.FileDescriptor;
+import java.net.SocketException;
 
 /**
  * Specialization of {@link FdEventsReader} that reads packets into a byte array.
@@ -50,10 +51,10 @@ public abstract class PacketReader extends FdEventsReader<byte[]> {
      * Subclasses MAY override this to change the default read() implementation
      * in favour of, say, recvfrom().
      *
-     * Implementations MUST return the bytes read or throw an Exception.
+     * <p>The implementation MUST return the bytes read or a negative errno value.
      */
     @Override
-    protected int readPacket(FileDescriptor fd, byte[] packetBuffer) throws Exception {
-        return Os.read(fd, packetBuffer, 0, packetBuffer.length);
+    protected int readPacket(FileDescriptor fd, byte[] packetBuffer) throws SocketException {
+        return OsNoThrowCompat.read(fd, packetBuffer, 0, packetBuffer.length);
     }
 }

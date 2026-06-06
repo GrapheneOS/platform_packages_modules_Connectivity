@@ -51,14 +51,13 @@ import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Tests for PacketReader.
- *
- * @hide
  */
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -241,5 +240,53 @@ public class PacketReaderTest {
         final Handler h = mHandlerThread.getThreadHandler();
         final PacketReader b = new NullPacketReader(h, DEFAULT_RECV_BUF_SIZE);
         h.post(() -> assertFalse(b.start()));
+    }
+
+    class EintrPacketReader extends PacketReader {
+        private int mReadCalls = 0;
+        EintrPacketReader(Handler h) {
+            super(h);
+        }
+        @Override
+        protected FileDescriptor createFd() {
+            try {
+                FileDescriptor fd = Os.socket(AF_INET6, SOCK_DGRAM | SOCK_NONBLOCK, IPPROTO_UDP);
+                Os.bind(fd, LOOPBACK6, 0);
+                mLocalSockName = (InetSocketAddress) Os.getsockname(fd);
+                return fd;
+            } catch (ErrnoException | SocketException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        @Override
+        protected int readPacket(FileDescriptor fd, byte[] packetBuffer) throws SocketException {
+            mReadCalls++;
+            if (mReadCalls == 1) {
+                return -android.system.OsConstants.EINTR;
+            }
+            return OsNoThrowCompat.read(fd, packetBuffer, 0, packetBuffer.length);
+        }
+        @Override
+        protected void handlePacket(byte[] recvbuf, int length) {
+            mLastRecvBuf = Arrays.copyOf(recvbuf, length);
+            mLatch.countDown();
+        }
+    }
+
+    @Test
+    public void testEintrHandling() throws Exception {
+        final Handler h = mHandlerThread.getThreadHandler();
+        mReceiver = new EintrPacketReader(h);
+
+        h.post(() -> mReceiver.start());
+        waitForActivity();
+
+        final byte[] data = "test".getBytes(StandardCharsets.UTF_8);
+        sendPacket(data);
+        waitForActivity();
+
+        // Should have received the packet despite the first read returning EINTR
+        assertEquals(1, mReceiver.numPacketsReceived());
+        assertTrue(Arrays.equals(data, mLastRecvBuf));
     }
 }

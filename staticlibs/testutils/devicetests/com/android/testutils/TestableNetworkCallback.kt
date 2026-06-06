@@ -17,11 +17,13 @@
 package com.android.testutils
 
 import android.net.ConnectivityManager.NetworkCallback
+import android.net.ConnectivityManager.NetworkCallback.FLAG_NONE
 import android.net.LinkProperties
 import android.net.LocalNetworkInfo
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
+import android.net.ProxyInfo
 import android.util.Log
 import com.android.net.module.util.Expectable
 import com.android.net.module.util.TestableCallback
@@ -37,6 +39,7 @@ import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.TestableNetworkCallback.Event.LocalInfoChanged
 import com.android.testutils.TestableNetworkCallback.Event.Losing
 import com.android.testutils.TestableNetworkCallback.Event.Lost
+import com.android.testutils.TestableNetworkCallback.Event.ProxyChanged
 import com.android.testutils.TestableNetworkCallback.Event.Reserved
 import com.android.testutils.TestableNetworkCallback.Event.Resumed
 import com.android.testutils.TestableNetworkCallback.Event.Suspended
@@ -67,8 +70,9 @@ open class TestableNetworkCallback private constructor(
     val callbackTracker: TestableCallback<Event> = TestableCallback(
         defaultCallbackTimeoutMs,
         defaultCallbackNoEventTimeoutMs
-    )
-) : NetworkCallback(), Expectable<Event> by callbackTracker {
+    ),
+    private val flags: Int
+) : NetworkCallback(flags), Expectable<Event> by callbackTracker {
     val mark get() = history.mark
 
     sealed class Event {
@@ -103,6 +107,10 @@ open class TestableNetworkCallback private constructor(
         data class Resumed(override val network: Network) : Event()
         data class Losing(override val network: Network, val maxMsToLive: Int) : Event()
         data class Lost(override val network: Network) : Event()
+        data class ProxyChanged(
+            override val network: Network,
+            val proxyInfo: ProxyInfo?
+        ) : Event()
         data class Unavailable(
             override val network: Network
         ) : Event() {
@@ -138,6 +146,8 @@ open class TestableNetworkCallback private constructor(
             @JvmField
             val LOST = Lost::class
             @JvmField
+            val PROXY_CHANGED = ProxyChanged::class
+            @JvmField
             val UNAVAILABLE = Unavailable::class
             @JvmField
             val BLOCKED_STATUS = BlockedStatus::class
@@ -172,6 +182,11 @@ open class TestableNetworkCallback private constructor(
     override fun onLocalNetworkInfoChanged(network: Network, info: LocalNetworkInfo) {
         Log.d(logTag, "onLocalNetworkInfoChanged $network $info")
         history.add(LocalInfoChanged(network, info))
+    }
+
+    override fun onProxyChanged(network: Network, proxyInfo: ProxyInfo?) {
+        Log.d(logTag, "onProxyChanged $network $proxyInfo")
+        history.add(ProxyChanged(network, proxyInfo))
     }
 
     override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
@@ -223,19 +238,22 @@ open class TestableNetworkCallback private constructor(
      *                   make sure the loopers are drained before asserting no callback, since
      *                   one of them may cause a callback to be called. @see ConnectivityServiceTest
      *                   for such an example.
+     * @param flags the NetworkCallback#FLAG_*
      */
     @JvmOverloads
     constructor(
         timeoutMs: Long = DEFAULT_TIMEOUT,
         noCallbackTimeoutMs: Long = DEFAULT_NO_CALLBACK_TIMEOUT,
         waiterFunc: Runnable = NOOP, // "() -> Unit" would forbid calling with a void func from Java
-        logTag: String = DEFAULT_TAG
+        logTag: String = DEFAULT_TAG,
+        flags: Int = FLAG_NONE,
     ) : this(
         timeoutMs,
         noCallbackTimeoutMs,
         waiterFunc,
         logTag,
-        TestableCallback(timeoutMs, noCallbackTimeoutMs)
+        TestableCallback(timeoutMs, noCallbackTimeoutMs),
+        flags
     )
 
     fun createLinkedCopy() = TestableNetworkCallback(
@@ -243,7 +261,8 @@ open class TestableNetworkCallback private constructor(
         defaultNoEventTimeoutMs,
         waiterFunc,
         logTag,
-        callbackTracker
+        callbackTracker,
+        flags
     )
 
     // The last available network, or null if any network was lost since the last call to

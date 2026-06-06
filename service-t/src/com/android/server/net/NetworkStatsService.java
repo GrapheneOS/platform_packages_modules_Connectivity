@@ -16,7 +16,6 @@
 
 package com.android.server.net;
 
-import static android.Manifest.permission.NETWORK_SETTINGS;
 import static android.Manifest.permission.NETWORK_STATS_PROVIDER;
 import static android.Manifest.permission.READ_NETWORK_USAGE_HISTORY;
 import static android.Manifest.permission.UPDATE_DEVICE_STATS;
@@ -69,6 +68,13 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIV
 import static com.android.net.module.util.DeviceConfigUtils.getDeviceConfigPropertyInt;
 import static com.android.net.module.util.NetworkCapabilitiesUtils.getDisplayTransport;
 import static com.android.net.module.util.NetworkStatsUtils.LIMIT_GLOBAL_ALERT;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_COMPARISON_ERROR;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COLLECTION_LOAD_ERROR;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_CREATE_ERROR;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_READ_ERROR;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_UPDATE_ERROR;
+import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_LEGACY_STATS_READ_ERROR;
 import static com.android.server.net.NetworkStatsEventLogger.POLL_REASON_DUMPSYS;
 import static com.android.server.net.NetworkStatsEventLogger.POLL_REASON_FORCE_UPDATE;
 import static com.android.server.net.NetworkStatsEventLogger.POLL_REASON_GLOBAL_ALERT;
@@ -80,6 +86,7 @@ import static com.android.server.net.NetworkStatsEventLogger.POLL_REASON_REG_CAL
 import static com.android.server.net.NetworkStatsEventLogger.POLL_REASON_REMOVE_UIDS;
 import static com.android.server.net.NetworkStatsEventLogger.POLL_REASON_UPSTREAM_CHANGED;
 import static com.android.server.net.NetworkStatsEventLogger.PollEvent;
+import static com.android.tethering.flags.Flags.FLAG_NETSTATS_USE_SINCE_BOOT_COLLECTION;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -188,13 +195,13 @@ import com.android.net.module.util.Struct;
 import com.android.net.module.util.Struct.S32;
 import com.android.net.module.util.Struct.S64;
 import com.android.net.module.util.Struct.U8;
+import com.android.net.module.util.TerribleErrorLog;
 import com.android.net.module.util.bpf.CookieTagMapValue;
 import com.android.net.module.util.netlink.InetDiagMessage;
 import com.android.net.module.util.netlink.StructInetDiagSockId;
-import com.android.networkstack.apishim.BroadcastOptionsShimImpl;
-import com.android.networkstack.apishim.ConstantsShim;
-import com.android.networkstack.apishim.common.UnsupportedApiLevelException;
+import com.android.server.ConnectivityStatsLog;
 import com.android.server.connectivity.ConnectivityResources;
+import com.android.tethering.flags.Flags;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -219,6 +226,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Collect and persist detailed network statistics, and provide this data to
@@ -308,10 +316,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
 
     static final String TRAFFIC_STATS_CACHE_EXPIRY_DURATION_NAME =
             "trafficstats_cache_expiry_duration_ms";
-    static final String TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES_NAME =
+    static final String TRAFFIC_STATS_CACHE_MAX_ENTRIES_NAME =
             "trafficstats_cache_max_entries";
     static final int DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS = 1000;
-    static final int DEFAULT_TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES = 400;
+    static final int DEFAULT_TRAFFIC_STATS_CACHE_MAX_ENTRIES = 400;
     /**
      * The delay time between to network stats update intents.
      * Added to fix intent spams (b/343844995)
@@ -489,25 +497,14 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
     @GuardedBy("mStatsLock")
     private long mLatestNetworkStatsUpdatedBroadcastScheduledTime = Long.MIN_VALUE;
 
-    @Nullable
-    private final TrafficStatsRateLimitCache mTrafficStatsTotalCache;
-    @Nullable
-    private final TrafficStatsRateLimitCache mTrafficStatsIfaceCache;
-    @Nullable
-    private final TrafficStatsRateLimitCache mTrafficStatsUidCache;
     // A feature flag to control whether the client-side rate limit cache should be enabled.
     @VisibleForTesting
     public static final String TRAFFICSTATS_CLIENT_RATE_LIMIT_CACHE_ENABLED_FLAG =
             "trafficstats_client_rate_limit_cache_enabled_flag";
     @VisibleForTesting
     public static final String STORE_TRANSPORT_TYPES = "store_transport_types";
-    static final String TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG =
-            "trafficstats_rate_limit_cache_enabled_flag";
     static final String BROADCAST_NETWORK_STATS_UPDATED_RATE_LIMIT_ENABLED_FLAG =
             "broadcast_network_stats_updated_rate_limit_enabled_flag";
-    private final boolean mIsTrafficStatsServiceRateLimitCacheEnabled;
-    private final int mTrafficStatsRateLimitCacheExpiryDuration;
-    private final int mTrafficStatsServiceRateLimitCacheMaxEntries;
     private final TrafficStatsRateLimitCacheConfig mTrafficStatsRateLimitCacheClientSideConfig;
     private final boolean mBroadcastNetworkStatsUpdatedRateLimitEnabled;
 
@@ -618,19 +615,14 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                     updatedIntent.setFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
                     Bundle opts = null;
                     if (SdkLevel.isAtLeastU()) {
-                        try {
-                            // This allows us to discard older broadcasts still waiting to
-                            // be delivered.
-                            opts = BroadcastOptionsShimImpl.newInstance(
-                                    BroadcastOptions.makeBasic())
-                                    .setDeliveryGroupPolicy(
-                                            ConstantsShim.DELIVERY_GROUP_POLICY_MOST_RECENT)
-                                    .setDeferralPolicy(
-                                            ConstantsShim.DEFERRAL_POLICY_UNTIL_ACTIVE)
-                                    .toBundle();
-                        } catch (UnsupportedApiLevelException e) {
-                            Log.wtf(TAG, "Using unsupported API" + e);
-                        }
+                        final BroadcastOptions bOptions = BroadcastOptions.makeBasic();
+                        // This allows us to discard older broadcasts still waiting to
+                        // be delivered.
+                        bOptions.setDeliveryGroupPolicy(
+                                BroadcastOptions.DELIVERY_GROUP_POLICY_MOST_RECENT);
+                        bOptions.setDeferralPolicy(
+                                BroadcastOptions.DEFERRAL_POLICY_UNTIL_ACTIVE);
+                        opts = bOptions.toBundle();
                     }
                     mContext.sendBroadcastAsUser(updatedIntent, UserHandle.ALL,
                             READ_NETWORK_USAGE_HISTORY, opts);
@@ -706,32 +698,8 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
 
         mTrafficStatsRateLimitCacheClientSideConfig =
                 mDeps.getTrafficStatsRateLimitCacheClientSideConfig(mContext);
-        // If the client side cache feature is enabled, disable the service side
-        // cache unconditionally.
-        mIsTrafficStatsServiceRateLimitCacheEnabled =
-                mDeps.isTrafficStatsServiceRateLimitCacheEnabled(mContext,
-                        mTrafficStatsRateLimitCacheClientSideConfig.isCacheEnabled);
         mBroadcastNetworkStatsUpdatedRateLimitEnabled =
                 mDeps.enabledBroadcastNetworkStatsUpdatedRateLimiting(mContext);
-        mTrafficStatsRateLimitCacheExpiryDuration =
-                mDeps.getTrafficStatsRateLimitCacheExpiryDuration();
-        mTrafficStatsServiceRateLimitCacheMaxEntries =
-                mDeps.getTrafficStatsServiceRateLimitCacheMaxEntries();
-        if (mIsTrafficStatsServiceRateLimitCacheEnabled) {
-            mTrafficStatsTotalCache = new TrafficStatsRateLimitCache(mClock,
-                    mTrafficStatsRateLimitCacheExpiryDuration,
-                    mTrafficStatsServiceRateLimitCacheMaxEntries);
-            mTrafficStatsIfaceCache = new TrafficStatsRateLimitCache(mClock,
-                    mTrafficStatsRateLimitCacheExpiryDuration,
-                    mTrafficStatsServiceRateLimitCacheMaxEntries);
-            mTrafficStatsUidCache = new TrafficStatsRateLimitCache(mClock,
-                    mTrafficStatsRateLimitCacheExpiryDuration,
-                    mTrafficStatsServiceRateLimitCacheMaxEntries);
-        } else {
-            mTrafficStatsTotalCache = null;
-            mTrafficStatsIfaceCache = null;
-            mTrafficStatsUidCache = null;
-        }
 
         mSkDestroyListener = mDeps.makeSkDestroyListener((message) -> {
             final StructInetDiagSockId sockId = message.inetDiagMsg.id;
@@ -995,6 +963,17 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         }
 
         /**
+         * @see Flags
+         */
+        public boolean isAconfigFlagEnabled(@NonNull String flag) {
+            switch (flag) {
+                case FLAG_NETSTATS_USE_SINCE_BOOT_COLLECTION:
+                    return Flags.netstatsUseSinceBootCollection();
+            }
+            throw new IllegalArgumentException("Unknown flag: " + flag);
+        }
+
+        /**
          * Get client side traffic stats rate-limit cache config.
          *
          * This method should only be called once in the constructor,
@@ -1012,50 +991,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                                     DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS))
                             .setMaxEntries(getDeviceConfigPropertyInt(
                                     NAMESPACE_TETHERING,
-                                    TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES_NAME,
-                                    DEFAULT_TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES))
+                                    TRAFFIC_STATS_CACHE_MAX_ENTRIES_NAME,
+                                    DEFAULT_TRAFFIC_STATS_CACHE_MAX_ENTRIES))
                             .build();
             return config;
-        }
-
-        /**
-         * Determines whether the service-side rate-limiting cache is enabled.
-         *
-         * The cache is enabled for devices running Android V+ or apps targeting SDK V+
-         * if the `TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG` feature flag
-         * is enabled and client-side caching is disabled.
-         *
-         * This method should only be called once in the constructor,
-         * to ensure that the code does not need to deal with flag values changing at runtime.
-         */
-        public boolean isTrafficStatsServiceRateLimitCacheEnabled(@NonNull Context ctx,
-                boolean clientCacheEnabled) {
-            return !clientCacheEnabled && DeviceConfigUtils.isTetheringFeatureNotChickenedOut(
-                    ctx, TRAFFICSTATS_SERVICE_RATE_LIMIT_CACHE_ENABLED_FLAG);
-        }
-
-        /**
-         * Get TrafficStats rate-limit cache expiry.
-         *
-         * This method should only be called once in the constructor,
-         * to ensure that the code does not need to deal with flag values changing at runtime.
-         */
-        public int getTrafficStatsRateLimitCacheExpiryDuration() {
-            return getDeviceConfigPropertyInt(
-                    NAMESPACE_TETHERING, TRAFFIC_STATS_CACHE_EXPIRY_DURATION_NAME,
-                    DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS);
-        }
-
-        /**
-         * Get TrafficStats service side rate-limit cache max entries.
-         *
-         * This method should only be called once in the constructor,
-         * to ensure that the code does not need to deal with flag values changing at runtime.
-         */
-        public int getTrafficStatsServiceRateLimitCacheMaxEntries() {
-            return getDeviceConfigPropertyInt(
-                    NAMESPACE_TETHERING, TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES_NAME,
-                    DEFAULT_TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES);
         }
 
         /**
@@ -1063,6 +1002,18 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
          */
         public boolean isChangeEnabled(final long changeId, final int uid) {
             return CompatChanges.isChangeEnabled(changeId, uid);
+        }
+
+        /**
+         * Create a {@link NetworkStatsRecorder} instance.
+         */
+        public NetworkStatsRecorder makeRecorder(FileRotator fileRotator,
+                NonMonotonicObserver<String> observer, DropBoxManager dropBox, String cookie,
+                long bucketDuration, boolean onlyTags, boolean wipeOnError,
+                boolean useFastDataInput, boolean storeTransportTypes, @Nullable File statsDir) {
+            return new NetworkStatsRecorder(fileRotator,
+                    observer, dropBox, cookie, bucketDuration, onlyTags,
+                    wipeOnError, useFastDataInput, storeTransportTypes, statsDir);
         }
 
         /**
@@ -1193,7 +1144,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             File baseDir, boolean wipeOnError, boolean useFastDataInput) {
         final DropBoxManager dropBox = (DropBoxManager) mContext.getSystemService(
                 Context.DROPBOX_SERVICE);
-        return new NetworkStatsRecorder(new FileRotator(
+        return mDeps.makeRecorder(new FileRotator(
                 baseDir, prefix, config.rotateAgeMillis, config.deleteAgeMillis),
                 mNonMonotonicObserver, dropBox, prefix, config.bucketDuration, includeTags,
                 wipeOnError, useFastDataInput, mStoreTransportTypes, baseDir);
@@ -1208,7 +1159,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             mFastDataInputFallbacksCounter = mDeps.createPersistentCounter(mStatsDir.toPath(),
                     NETSTATS_FASTDATAINPUT_FALLBACKS_COUNTER_NAME);
         } catch (IOException e) {
-            Log.wtf(TAG, "Failed to create persistent counters, skip.", e);
+            TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                    "Failed to create persistent counters, skip: " + e,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_CREATE_ERROR);
             useFastDataInput = false;
         }
 
@@ -1221,7 +1175,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             // not successful.
             fallbacks = mFastDataInputFallbacksCounter.get();
         } catch (IOException e) {
-            Log.wtf(TAG, "Failed to read counters, skip.", e);
+            TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                    "Failed to read counters, skip: " + e,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_READ_ERROR);
             useFastDataInput = false;
         }
 
@@ -1266,7 +1223,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             try {
                 migrations[i].collection = migrations[i].recorder.getOrLoadCompleteLocked();
             } catch (Throwable t) {
-                Log.wtf(TAG, "Failed to load collection, skip.", t);
+                TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                        "Failed to load collection, skip: " + t,
+                        CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                        CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COLLECTION_LOAD_ERROR);
                 success = false;
                 break;
             }
@@ -1288,7 +1248,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                 mFastDataInputFallbacksCounter.set(fallbacks + 1);
             }
         } catch (IOException e) {
-            Log.wtf(TAG, "Failed to update counters. success = " + success, e);
+            TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                    "Failed to update counters. success = " + success + ": " + e,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_UPDATE_ERROR);
         }
     }
 
@@ -1571,8 +1534,11 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         try {
             legacyStats = legacyRecorder.getOrLoadCompleteLocked();
         } catch (Throwable e) {
-            Log.wtf(TAG, "Failed to read stats with legacy method for recorder "
-                    + legacyRecorder.getCookie(), e);
+            TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                    "Failed to read stats with legacy method for recorder "
+                    + legacyRecorder.getCookie() + ": " + e,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_LEGACY_STATS_READ_ERROR);
             // Cannot read data from legacy method, skip comparison.
             return false;
         }
@@ -1582,13 +1548,19 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             final String error = mDeps.compareStats(migration.collection, legacyStats,
                     allowKeyChange);
             if (error != null) {
-                Log.wtf(TAG, "Unexpected comparison result for recorder "
-                        + legacyRecorder.getCookie() + ": " + error);
+                TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                        "Unexpected comparison result for recorder "
+                        + legacyRecorder.getCookie() + ": " + error,
+                        CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                        CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_COMPARISON_ERROR);
                 return false;
             }
         } catch (Throwable e) {
-            Log.wtf(TAG, "Failed to compare migrated stats with legacy stats for recorder "
-                    + legacyRecorder.getCookie(), e);
+            TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                    "Failed to compare migrated stats with legacy stats for recorder "
+                    + legacyRecorder.getCookie() + ": " + e,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_COMPARISON_ERROR);
             return false;
         }
         return true;
@@ -1713,6 +1685,9 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             private final String mCallingPackage = callingPackage;
             private final @NetworkStatsAccess.Level int mAccessLevel = checkAccessLevel(
                     callingPackage);
+            // READ_DEVICE_CONFIG is necessary to read flags on T-
+            private final boolean mUseSinceBootCollection = BinderUtils.withCleanCallingIdentity(
+                    () -> mDeps.isAconfigFlagEnabled(FLAG_NETSTATS_USE_SINCE_BOOT_COLLECTION));
 
             private NetworkStatsCollection mUidComplete;
             private NetworkStatsCollection mUidTagComplete;
@@ -1726,6 +1701,24 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                 }
             }
 
+            private <T> T getFromUidSince(long start, Function<NetworkStatsCollection, T> func) {
+                if (!mUseSinceBootCollection) {
+                    return func.apply(getUidComplete());
+                }
+                final NetworkStatsCollection collection;
+                synchronized (mStatsLock) {
+                    if (mUidComplete != null) {
+                        collection = mUidComplete;
+                    } else if (mUidRecorder.getSinceBoot().getStartMillis() <= start) {
+                        // Need to hold the lock while reading the SinceBoot collection
+                        return func.apply(mUidRecorder.getSinceBoot());
+                    } else {
+                        collection = getUidComplete();
+                    }
+                }
+                return func.apply(collection);
+            }
+
             private NetworkStatsCollection getUidTagComplete() {
                 synchronized (mStatsLock) {
                     if (mUidTagComplete == null) {
@@ -1733,6 +1726,24 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                     }
                     return mUidTagComplete;
                 }
+            }
+
+            private <T> T getFromUidTagSince(long start, Function<NetworkStatsCollection, T> func) {
+                if (!mUseSinceBootCollection) {
+                    return func.apply(getUidTagComplete());
+                }
+                final NetworkStatsCollection collection;
+                synchronized (mStatsLock) {
+                    if (mUidTagComplete != null) {
+                        collection = mUidTagComplete;
+                    } else if (mUidTagRecorder.getSinceBoot().getStartMillis() <= start) {
+                        // Need to hold the lock while reading the SinceBoot collection
+                        return func.apply(mUidTagRecorder.getSinceBoot());
+                    } else {
+                        collection = getUidTagComplete();
+                    }
+                }
+                return func.apply(collection);
             }
 
             @Override
@@ -1779,11 +1790,11 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                     NetworkTemplate template, long start, long end, boolean includeTags) {
                 enforceTemplatePermissions(template, callingPackage);
                 try {
-                    final NetworkStats stats = getUidComplete()
-                            .getSummary(template, start, end, mAccessLevel, mCallingUid);
+                    final NetworkStats stats = getFromUidSince(start, s ->
+                            s.getSummary(template, start, end, mAccessLevel, mCallingUid));
                     if (includeTags) {
-                        final NetworkStats tagStats = getUidTagComplete()
-                                .getSummary(template, start, end, mAccessLevel, mCallingUid);
+                        final NetworkStats tagStats = getFromUidTagSince(start, s ->
+                                s.getSummary(template, start, end, mAccessLevel, mCallingUid));
                         stats.combineAllValues(tagStats);
                     }
                     return stats;
@@ -1797,9 +1808,8 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                     NetworkTemplate template, long start, long end) {
                 enforceTemplatePermissions(template, callingPackage);
                 try {
-                    final NetworkStats tagStats = getUidTagComplete()
-                            .getSummary(template, start, end, mAccessLevel, mCallingUid);
-                    return tagStats;
+                    return getFromUidTagSince(start, s ->
+                            s.getSummary(template, start, end, mAccessLevel, mCallingUid));
                 } catch (NullPointerException e) {
                     throw e;
                 }
@@ -1828,11 +1838,11 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                 //  sensitive but the caller is not privileged.
                 // NOTE: We don't augment UID-level statistics
                 if (tag == TAG_NONE) {
-                    return getUidComplete().getHistory(template, null, uid, set, tag, fields,
-                            start, end, mAccessLevel, mCallingUid);
+                    return getFromUidSince(start, s -> s.getHistory(template, null, uid, set, tag,
+                            fields, start, end, mAccessLevel, mCallingUid));
                 } else if (uid == Binder.getCallingUid()) {
-                    return getUidTagComplete().getHistory(template, null, uid, set, tag, fields,
-                            start, end, mAccessLevel, mCallingUid);
+                    return getFromUidTagSince(start, s -> s.getHistory(template, null, uid, set,
+                            tag, fields, start, end, mAccessLevel, mCallingUid));
                 } else {
                     throw new SecurityException("Calling package " + mCallingPackage
                             + " cannot access tag information from a different uid");
@@ -1939,17 +1949,6 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         return internalGetSummaryForNetwork(template,
                 NetworkStatsManager.FLAG_AUGMENT_WITH_SUBSCRIPTION_PLAN, start, end,
                 NetworkStatsAccess.Level.DEVICE, Binder.getCallingUid()).getTotalBytes();
-    }
-
-    private NetworkStats getNetworkUidBytes(NetworkTemplate template, long start, long end) {
-        assertSystemReady();
-
-        final NetworkStatsCollection uidComplete;
-        synchronized (mStatsLock) {
-            uidComplete = mUidRecorder.getOrLoadCompleteLocked();
-        }
-        return uidComplete.getSummary(template, start, end, NetworkStatsAccess.Level.DEVICE,
-                android.os.Process.SYSTEM_UID);
     }
 
     @Override
@@ -2207,20 +2206,6 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                 || mDeps.isChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, callingUid));
     }
 
-    /**
-     * Determines whether to use the service-side cache for traffic stats rate limiting.
-     *
-     * This is based on the cache enabled feature flag. If enabled, the service-side cache
-     * is used for V+ devices or callers with V+ target sdk.
-     *
-     * @param callingUid The UID of the app making the request.
-     * @return True if the service-side cache should be used, false otherwise.
-     */
-    private boolean useServiceSideCache(int callingUid) {
-        return mIsTrafficStatsServiceRateLimitCacheEnabled && (SdkLevel.isAtLeastV()
-                || mDeps.isChangeEnabled(ENABLE_TRAFFICSTATS_RATE_LIMIT_CACHE, callingUid));
-    }
-
     @Nullable
     @Override
     public StatsResult getUidStats(int uid) {
@@ -2228,13 +2213,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         if (callingUid != android.os.Process.SYSTEM_UID && callingUid != uid) {
             return null;
         }
-        final NetworkStats.Entry entry;
-        if (useServiceSideCache(callingUid)) {
-            entry = mTrafficStatsUidCache.getOrCompute(IFACE_ALL, uid,
-                    () -> mDeps.nativeGetUidStat(uid));
-        } else entry = mDeps.nativeGetUidStat(uid);
-
-        return getStatsResultFromEntryOrNull(entry);
+        return getStatsResultFromEntryOrNull(mDeps.nativeGetUidStat(uid));
     }
 
     @Nullable
@@ -2255,14 +2234,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
     @Override
     public StatsResult getIfaceStats(@NonNull String iface) {
         Objects.requireNonNull(iface);
-
-        final NetworkStats.Entry entry;
-        if (useServiceSideCache(Binder.getCallingUid())) {
-            entry = mTrafficStatsIfaceCache.getOrCompute(iface, UID_ALL,
-                    () -> getIfaceStatsInternal(iface));
-        } else entry = getIfaceStatsInternal(iface);
-
-        return getStatsResultFromEntryOrNull(entry);
+        return getStatsResultFromEntryOrNull(getIfaceStatsInternal(iface));
     }
 
     @Nullable
@@ -2284,23 +2256,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
     @Nullable
     @Override
     public StatsResult getTotalStats() {
-        final NetworkStats.Entry entry;
-        if (useServiceSideCache(Binder.getCallingUid())) {
-            entry = mTrafficStatsTotalCache.getOrCompute(
-                    IFACE_ALL, UID_ALL, () -> getTotalStatsInternal());
-        } else entry = getTotalStatsInternal();
-
-        return getStatsResultFromEntryOrNull(entry);
-    }
-
-    @Override
-    public void clearTrafficStatsRateLimitCaches() {
-        PermissionUtils.enforceNetworkStackPermissionOr(mContext, NETWORK_SETTINGS);
-        if (mIsTrafficStatsServiceRateLimitCacheEnabled) {
-            mTrafficStatsUidCache.clear();
-            mTrafficStatsIfaceCache.clear();
-            mTrafficStatsTotalCache.clear();
-        }
+        return getStatsResultFromEntryOrNull(getTotalStatsInternal());
     }
 
     @Override
@@ -3084,15 +3040,6 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             } catch (IOException e) {
                 pw.println("(failed to dump FastDataInput counters)");
             }
-            pw.print("trafficstats.service.cache.isenabled",
-                    mIsTrafficStatsServiceRateLimitCacheEnabled);
-            pw.println();
-            pw.print(TRAFFIC_STATS_CACHE_EXPIRY_DURATION_NAME,
-                    mTrafficStatsRateLimitCacheExpiryDuration);
-            pw.println();
-            pw.print(TRAFFIC_STATS_SERVICE_CACHE_MAX_ENTRIES_NAME,
-                    mTrafficStatsServiceRateLimitCacheMaxEntries);
-            pw.println();
             pw.print("trafficstats.client.cache.config",
                     mTrafficStatsRateLimitCacheClientSideConfig);
             pw.println();

@@ -16,13 +16,14 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
+
 import androidx.annotation.Nullable;
 
 /**
  * Hex utility functions.
- *
- * @hide
  */
+@Hide
 public class HexDump {
     private static final char[] HEX_DIGITS = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
             'A', 'B', 'C', 'D', 'E', 'F' };

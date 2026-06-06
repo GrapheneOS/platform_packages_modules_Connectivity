@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -34,9 +35,7 @@ import com.android.net.module.util.PermissionUtils;
 
 import java.util.ArrayList;
 
-/**
- * @hide
- */
+@Hide
 public class ConnectivityNativeService extends ConnectivityNative.Stub {
     public static final String SERVICE_NAME = "connectivity_native";
 

@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,8 +34,6 @@ import java.util.Set;
 
 /**
  * A class represents a device that can be discovered by multiple mediums.
- *
- * @hide
  */
 @SystemApi
 public abstract class NearbyDevice {
@@ -53,8 +52,8 @@ public abstract class NearbyDevice {
      * @param name Local device name. Can be {@code null} if there is no name.
      * @param mediums The {@link Medium}s over which the device is discovered.
      * @param rssi The received signal strength in dBm.
-     * @hide
      */
+    @Hide
     public NearbyDevice(@Nullable String name, List<Integer> mediums, int rssi) {
         for (int medium : mediums) {
             Preconditions.checkState(isValidMedium(medium),
@@ -147,9 +146,8 @@ public abstract class NearbyDevice {
 
     /**
      * The medium where a NearbyDevice was discovered on.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({Medium.BLE, Medium.BLUETOOTH})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Medium {

@@ -29,7 +29,6 @@ import java.util.Objects;
  * A {@link NetworkSpecifier} used to identify test interfaces.
  *
  * @see TestNetworkManager
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class TestNetworkSpecifier extends NetworkSpecifier implements Parcelable {

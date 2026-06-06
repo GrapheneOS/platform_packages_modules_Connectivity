@@ -13,7 +13,7 @@ android_library {
         "src/**/*.java",
         "src/**/*.kt",
     ],
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     defaults: ["framework-connectivity-test-defaults"],
     static_libs: [
         "androidx.test.rules",
@@ -22,9 +22,7 @@ android_library {
         "netd-client",
         "net-tests-utils",
         "net-utils-framework-common",
-        "net-utils-device-common",
         "net-utils-device-common-async",
-        "net-utils-device-common-bpf",
         "net-utils-device-common-ip",
         "net-utils-device-common-struct-base",
         "net-utils-device-common-wear",
@@ -57,7 +55,7 @@ android_test {
         // For mockito extended
         "libdexmakerjvmtiagent",
         "libstaticjvmtiagent",
-        "libcom_android_net_moduletests_util_jni",
+        "libcom_android_net_moduletests_util_jni_CommonConnectivityJni",
     ],
     jarjar_rules: "jarjar-rules.txt",
     test_suites: ["device-tests"],

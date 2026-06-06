@@ -59,9 +59,9 @@ static constexpr unsigned minSupportedKernelVer =
         KVER(6, 6, 0);
 #elif __ANDROID_API__ >= 39 // Android ~19 - 28Q2: E -- note: 6.1 likely min for 27Q4-ish
         KVER(6, 1, 0);
-#elif __ANDROID_API__ >= 38 // Android ~18 - 27Q2: D -- note: 5.15 likely min for 26Q4-ish
+#elif __ANDROID_API__ >= 38 // Android ~18 - 27Q2: D -- note: 5.15 is min for 26Q3 [37.1]
         KVER(5, 15, 0);
-#elif __ANDROID_API__ >= 37 // Android ~17 - 26Q2: C -- note: 5.10 is min for 25Q4 (or even 25Q3)
+#elif __ANDROID_API__ >= 37 // Android 17 - 26Q2: C -- note: 5.10 is min for 25Q4 [36.1] (even 25Q3)
         KVER(5, 10, 0);
 #elif __ANDROID_API__ >= 36 // Android 16 - 25Q2: Baklava
         KVER(5, 4, 0);
@@ -81,14 +81,14 @@ static constexpr unsigned minSupportedKernelVer =
     #error "__ANDROID_API__ is pre-R"
 #endif
 
-static inline bool isAtLeastKernelVersion(unsigned major, unsigned minor, unsigned sub) {
+static inline bool isAtLeastKernelVersion(unsigned major, unsigned minor, unsigned sub = 0) {
     unsigned k = KVER(major, minor, sub);
     if (k <= minSupportedKernelVer) return true;
     return kernelVer >= k;
 }
 
 static inline bool isKernelVersion(unsigned major, unsigned minor) {
-    return isAtLeastKernelVersion(major, minor, 0) && !isAtLeastKernelVersion(major, minor + 1, 0);
+    return isAtLeastKernelVersion(major, minor) && !isAtLeastKernelVersion(major, minor + 1);
 }
 
 static inline bool __unused isLtsKernel() {
@@ -97,11 +97,13 @@ static inline bool __unused isLtsKernel() {
            isKernelVersion(4, 14) ||  // minimum for Android U
            isKernelVersion(4, 19) ||  // minimum for Android V
            isKernelVersion(5,  4) ||  // first supported in Android R, min for 25Q2
-           isKernelVersion(5, 10) ||  // first supported in Android S
-           isKernelVersion(5, 15) ||  // first supported in Android T
+           isKernelVersion(5, 10) ||  // first supported in Android S, min for 25Q4
+           isKernelVersion(5, 15) ||  // first supported in Android T, min for 26Q3
            isKernelVersion(6,  1) ||  // first supported in Android U
            isKernelVersion(6,  6) ||  // first supported in Android V
-           isKernelVersion(6, 12);    // first supported in Android 25Q2
+           isKernelVersion(6, 12) ||  // first supported in Android 25Q2
+           isKernelVersion(6, 18);    // first supported in Android 26Q2
+        // isKernelVersion(7,  3);    // first supported in Android 27Q2
 }
 
 // Figure out the bitness of userspace.
@@ -116,6 +118,9 @@ static constexpr bool isUserspace64bit() {
 
 #if defined(__LP64__)
 static_assert(isUserspace64bit(), "huh? LP64 must have 64-bit userspace");
+// a 64-bit userspace requires and thus implies a 64-bit kernel
+static constexpr bool isKernel64Bit() { return true; }
+static constexpr bool isKernel32Bit() { return false; }
 #elif defined(__ILP32__)
 static_assert(isUserspace32bit(), "huh? ILP32 must have 32-bit userspace");
 #else
@@ -124,9 +129,11 @@ static_assert(isUserspace32bit(), "huh? ILP32 must have 32-bit userspace");
 
 static_assert(isUserspace32bit() || isUserspace64bit(), "must be either 32 or 64 bit");
 
+#if defined(__ILP32__)
 // Figure out the bitness of the kernel.
 static inline bool isKernel64Bit() {
     // a 64-bit userspace requires a 64-bit kernel
+    // (left for documentation, this never triggers and compiles out due to #if ILP32 guard)
     if (isUserspace64bit()) return true;
 
     static bool init = false;
@@ -175,6 +182,7 @@ static inline bool isKernel64Bit() {
 static inline __unused bool isKernel32Bit() {
     return !isKernel64Bit();
 }
+#endif  // defined(__ILP32__)
 
 static constexpr bool isArm() {
 #if defined(__arm__)

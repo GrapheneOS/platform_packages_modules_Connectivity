@@ -23,12 +23,12 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Network;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Pair;
 
 import com.android.net.module.util.DnsUtils;
 import com.android.server.connectivity.mdns.util.MdnsUtils;
 
-import java.io.EOFException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -47,69 +47,16 @@ public class MdnsResponseDecoder {
         this.serviceType = serviceType;
     }
 
-    private static MdnsResponse findResponseWithPointer(
-            List<MdnsResponse> responses, String[] pointer) {
-        if (responses != null) {
-            for (MdnsResponse response : responses) {
-                if (DnsUtils.equalsDnsLabelIgnoreDnsCase(response.getServiceName(), pointer)) {
-                    return response;
+    private static MdnsResponse.Builder findBuilderWithPointer(
+            List<MdnsResponse.Builder> builders, String[] pointer) {
+        if (builders != null) {
+            for (MdnsResponse.Builder builder : builders) {
+                if (DnsUtils.equalsDnsLabelIgnoreDnsCase(builder.getServiceName(), pointer)) {
+                    return builder;
                 }
             }
         }
         return null;
-    }
-
-    private static MdnsResponse findResponseWithHostName(
-            List<MdnsResponse> responses, String[] hostName) {
-        if (responses != null) {
-            for (MdnsResponse response : responses) {
-                MdnsServiceRecord serviceRecord = response.getServiceRecord();
-                if (serviceRecord == null) {
-                    continue;
-                }
-                if (DnsUtils.equalsDnsLabelIgnoreDnsCase(serviceRecord.getServiceHost(),
-                        hostName)) {
-                    return response;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Decodes all mDNS responses for the desired service type from a packet. The class does not
-     * check the responses for completeness; the caller should do that.
-     *
-     * @param recvbuf The received data buffer to read from.
-     * @param length The length of received data buffer.
-     * @return A decoded {@link MdnsPacket}.
-     * @throws MdnsPacket.ParseException if a response packet could not be parsed.
-     */
-    @NonNull
-    public static MdnsPacket parseResponse(@NonNull byte[] recvbuf, int length,
-            @NonNull MdnsFeatureFlags mdnsFeatureFlags) throws MdnsPacket.ParseException {
-        final MdnsPacketReader reader = new MdnsPacketReader(recvbuf, length, mdnsFeatureFlags);
-
-        final MdnsPacket mdnsPacket;
-        try {
-            final int transactionId = reader.readUInt16();
-            int flags = reader.readUInt16();
-            if ((flags & MdnsConstants.FLAGS_RESPONSE_MASK) != MdnsConstants.FLAGS_RESPONSE) {
-                throw new MdnsPacket.ParseException(
-                        MdnsResponseErrorCode.ERROR_NOT_RESPONSE_MESSAGE, "Not a response", null);
-            }
-
-            mdnsPacket = MdnsPacket.parseRecordsSection(reader, flags, transactionId);
-            if (mdnsPacket.answers.size() < 1) {
-                throw new MdnsPacket.ParseException(
-                        MdnsResponseErrorCode.ERROR_NO_ANSWERS, "Response has no answers",
-                        null);
-            }
-            return mdnsPacket;
-        } catch (EOFException e) {
-            throw new MdnsPacket.ParseException(MdnsResponseErrorCode.ERROR_END_OF_FILE,
-                    "Reached the end of the mDNS response unexpectedly.", e);
-        }
     }
 
     /**
@@ -139,13 +86,13 @@ public class MdnsResponseDecoder {
         records.addAll(mdnsPacket.authorityRecords);
         records.addAll(mdnsPacket.additionalRecords);
 
-        final Set<MdnsResponse> modified = MdnsUtils.newSet();
-        final ArrayList<MdnsResponse> responses = new ArrayList<>(existingResponses.size());
-        final ArrayMap<MdnsResponse, MdnsResponse> augmentedToOriginal = new ArrayMap<>();
+        final Set<MdnsResponse.Builder> modifiedBuilders = MdnsUtils.newSet();
+        final ArrayList<MdnsResponse.Builder> responses = new ArrayList<>(existingResponses.size());
+        final ArrayMap<MdnsResponse.Builder, MdnsResponse> augmentedToOriginal = new ArrayMap<>();
         for (MdnsResponse existing : existingResponses) {
-            final MdnsResponse copy = new MdnsResponse(existing);
-            responses.add(copy);
-            augmentedToOriginal.put(copy, existing);
+            final MdnsResponse.Builder builder = new MdnsResponse.Builder(existing);
+            responses.add(builder);
+            augmentedToOriginal.put(builder, existing);
         }
         // The response records are structured in a hierarchy, where some records reference
         // others, as follows:
@@ -180,15 +127,15 @@ public class MdnsResponseDecoder {
                     MdnsPointerRecord pointerRecord = (MdnsPointerRecord) record;
                     // Group PTR records that refer to the same service instance name into a single
                     // response.
-                    MdnsResponse response = findResponseWithPointer(responses,
+                    MdnsResponse.Builder response = findBuilderWithPointer(responses,
                             pointerRecord.getPointer());
                     if (response == null) {
-                        response = new MdnsResponse(now, pointerRecord.getPointer(), interfaceIndex,
-                                network);
+                        response = new MdnsResponse.Builder(
+                                now, pointerRecord.getPointer(), interfaceIndex, network);
                         responses.add(response);
                     }
                     if (response.addPointerRecord((MdnsPointerRecord) record)) {
-                        modified.add(response);
+                        modifiedBuilders.add(response);
                     }
                 }
             }
@@ -198,16 +145,18 @@ public class MdnsResponseDecoder {
         for (MdnsRecord record : records) {
             if (record instanceof MdnsServiceRecord) {
                 MdnsServiceRecord serviceRecord = (MdnsServiceRecord) record;
-                MdnsResponse response = findResponseWithPointer(responses, serviceRecord.getName());
+                MdnsResponse.Builder response =
+                        findBuilderWithPointer(responses, serviceRecord.getName());
                 if (response != null && response.setServiceRecord(serviceRecord)) {
                     response.dropUnmatchedAddressRecords();
-                    modified.add(response);
+                    modifiedBuilders.add(response);
                 }
             } else if (record instanceof MdnsTextRecord) {
                 MdnsTextRecord textRecord = (MdnsTextRecord) record;
-                MdnsResponse response = findResponseWithPointer(responses, textRecord.getName());
+                MdnsResponse.Builder response =
+                        findBuilderWithPointer(responses, textRecord.getName());
                 if (response != null && response.setTextRecord(textRecord)) {
-                    modified.add(response);
+                    modifiedBuilders.add(response);
                 }
             }
         }
@@ -219,9 +168,9 @@ public class MdnsResponseDecoder {
             if (record instanceof MdnsInetAddressRecord) {
                 MdnsInetAddressRecord inetRecord = (MdnsInetAddressRecord) record;
                 inetRecords.add(inetRecord);
-                List<MdnsResponse> matchingResponses =
-                        findResponsesWithHostName(responses, inetRecord.getName());
-                for (MdnsResponse response : matchingResponses) {
+                List<MdnsResponse.Builder> matchingResponses =
+                        findBuildersWithHostName(responses, inetRecord.getName());
+                for (MdnsResponse.Builder response : matchingResponses) {
                     // Per RFC6762 10.2, clear all same-type address records if the cache-flush bit
                     // set.
                     // This bit, the cache-flush bit, tells neighboring hosts
@@ -247,14 +196,14 @@ public class MdnsResponseDecoder {
 
         // Loop 3-2: Assign addresses, which reference the host name in the SRV record.
         for (MdnsInetAddressRecord inetRecord : inetRecords) {
-            List<MdnsResponse> matchingResponses =
-                    findResponsesWithHostName(responses, inetRecord.getName());
-            for (MdnsResponse response : matchingResponses) {
+            List<MdnsResponse.Builder> matchingResponses =
+                    findBuildersWithHostName(responses, inetRecord.getName());
+            for (MdnsResponse.Builder response : matchingResponses) {
                 if (assignInetRecord(response, inetRecord)) {
                     final MdnsResponse originalResponse = augmentedToOriginal.get(response);
                     if (originalResponse == null
                             || !originalResponse.hasIdenticalRecord(inetRecord)) {
-                        modified.add(response);
+                        modifiedBuilders.add(response);
                     }
                 }
             }
@@ -263,18 +212,28 @@ public class MdnsResponseDecoder {
         // Only responses that have new or modified address records were added to the modified set.
         // Make sure responses that have lost address records are added to the set too.
         for (int i = 0; i < augmentedToOriginal.size(); i++) {
-            final MdnsResponse augmented = augmentedToOriginal.keyAt(i);
+            final MdnsResponse.Builder augmented = augmentedToOriginal.keyAt(i);
             final MdnsResponse original = augmentedToOriginal.valueAt(i);
             if (augmented.getNumRecords() != original.getNumRecords()) {
-                modified.add(augmented);
+                modifiedBuilders.add(augmented);
             }
         }
 
-        return Pair.create(modified, responses);
+        final Set<MdnsResponse> modified = new ArraySet<>(modifiedBuilders.size());
+        final ArrayList<MdnsResponse> builtResponses = new ArrayList<>(responses.size());
+        for (MdnsResponse.Builder builder : responses) {
+            MdnsResponse built = builder.build();
+            builtResponses.add(built);
+            if (modifiedBuilders.contains(builder)) {
+                modified.add(built);
+            }
+        }
+
+        return Pair.create(modified, builtResponses);
     }
 
     private static boolean assignInetRecord(
-            MdnsResponse response, MdnsInetAddressRecord inetRecord) {
+            MdnsResponse.Builder response, MdnsInetAddressRecord inetRecord) {
         if (inetRecord.getInet4Address() != null) {
             return response.addInet4AddressRecord(inetRecord);
         } else if (inetRecord.getInet6Address() != null) {
@@ -283,23 +242,23 @@ public class MdnsResponseDecoder {
         return false;
     }
 
-    private static List<MdnsResponse> findResponsesWithHostName(
-            @Nullable List<MdnsResponse> responses, String[] hostName) {
-        if (responses == null || responses.isEmpty()) {
+    private static List<MdnsResponse.Builder> findBuildersWithHostName(
+            @Nullable List<MdnsResponse.Builder> builders, String[] hostName) {
+        if (builders == null || builders.isEmpty()) {
             return List.of();
         }
 
-        List<MdnsResponse> result = null;
-        for (MdnsResponse response : responses) {
-            MdnsServiceRecord serviceRecord = response.getServiceRecord();
+        List<MdnsResponse.Builder> result = null;
+        for (MdnsResponse.Builder builder : builders) {
+            MdnsServiceRecord serviceRecord = builder.getServiceRecord();
             if (serviceRecord == null) {
                 continue;
             }
             if (DnsUtils.equalsDnsLabelIgnoreDnsCase(serviceRecord.getServiceHost(), hostName)) {
                 if (result == null) {
-                    result = new ArrayList<>(/* initialCapacity= */ responses.size());
+                    result = new ArrayList<>(/* initialCapacity= */ builders.size());
                 }
-                result.add(response);
+                result.add(builder);
             }
         }
         return result == null ? List.of() : result;

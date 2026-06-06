@@ -16,12 +16,13 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Byte utility functions.
- * @hide
  */
+@Hide
 public class ByteUtils {
     /**
      * Returns the index of the first appearance of the value {@code target} in {@code array}.

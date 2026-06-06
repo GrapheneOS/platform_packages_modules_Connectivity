@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -23,8 +24,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * A ref that autodestructs at the first usage of it.
  * @param <T> The type of the held object
- * @hide
  */
+@Hide
 public class AutodestructReference<T> {
     private final AtomicReference<T> mHeld;
     public AutodestructReference(@NonNull T obj) {

@@ -16,26 +16,12 @@
 
 package android.net.connectivity;
 
-import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED;
-import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED;
-import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING;
-import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED;
-import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED;
-
-import android.annotation.SuppressLint;
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.ConnectivityManager;
-import android.net.LinkProperties;
-import android.net.LocalNetworkConfig;
-import android.net.NetworkAgent;
-import android.net.NetworkAgentConfig;
-import android.net.NetworkCapabilities;
-import android.net.NetworkScore;
 import android.os.Build;
 import android.os.IBinder;
-import android.os.Looper;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
 /**
@@ -47,8 +33,8 @@ import androidx.annotation.RequiresApi;
  * accessed after an API level check (enforced by the linter), or to limited hidden symbols in this
  * class which is also annotated with @RequiresApi (so API level checks are also enforced by the
  * linter).
- * @hide
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.S)
 public class ConnectivityInternalApiUtil {
 
@@ -71,40 +57,5 @@ public class ConnectivityInternalApiUtil {
     public static IBinder getRoutingCoordinator(Context ctx) {
         final ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
         return cm.getRoutingCoordinatorService();
-    }
-
-    /**
-     * Create a NetworkAgent instance to be used by Tethering.
-     * @param ctx the context
-     * @return an instance of the {@code NetworkAgent}
-     */
-    // TODO: Expose LocalNetworkConfig related APIs and delete this method. This method is
-    //  only here because on R Tethering is installed and not Connectivity, requiring all
-    //  shared classes to be public API. LocalNetworkConfig is not public yet, but it will
-    //  only be used by Tethering on V+ so it's fine.
-    @SuppressLint("WrongConstant")
-    @NonNull
-    public static NetworkAgent buildTetheringNetworkAgent(@NonNull Context ctx,
-            @NonNull Looper looper, @NonNull String logTag, int transportType,
-            @NonNull LinkProperties lp) {
-        // LINT.IfChange
-        final NetworkCapabilities.Builder builder = new NetworkCapabilities.Builder()
-                .addCapability(NET_CAPABILITY_NOT_METERED)
-                .addCapability(NET_CAPABILITY_NOT_ROAMING)
-                .addCapability(NET_CAPABILITY_NOT_CONGESTED)
-                .addCapability(NET_CAPABILITY_NOT_SUSPENDED)
-                .addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
-                .addTransportType(transportType);
-        // LINT.ThenChange(../../../../../service/src/com/android/metrics/SatisfiedByLocalNetworkMetrics.java)
-        // TODO: Change to use the constant definition. Flags.netCapabilityLocalNetwork() was not
-        //  fully rolled out but the service will still process this capability, set it anyway.
-        builder.addCapability(36 /* NET_CAPABILITY_LOCAL_NETWORK */);
-        final NetworkCapabilities caps = builder.build();
-        final NetworkAgentConfig nac = new NetworkAgentConfig.Builder().build();
-        return new NetworkAgent(ctx, looper, logTag, caps, lp,
-                new LocalNetworkConfig.Builder().build(), new NetworkScore.Builder()
-                .setKeepConnectedReason(NetworkScore.KEEP_CONNECTED_LOCAL_NETWORK)
-                .build(), nac, null /* provider */) {
-        };
     }
 }

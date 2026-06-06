@@ -16,6 +16,7 @@
 
 package com.android.server.remoteauth;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.server.remoteauth.connectivity.Connection;
@@ -38,8 +39,8 @@ public class RemoteAuthPlatform implements INativeRemoteAuthService.IPlatform {
      * @param request payload of the request
      * @param callback to be used to pass the response result
      * @return true if succeeded, false otherwise.
-     * @hide
      */
+    @Hide
     @Override
     public boolean sendRequest(int connectionId, byte[] request, ResponseCallback callback) {
         Connection connection = mConnectionCache.getConnection(connectionId);

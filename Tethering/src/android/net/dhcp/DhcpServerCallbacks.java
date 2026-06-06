@@ -16,10 +16,12 @@
 
 package android.net.dhcp;
 
+import android.annotation.Hide;
+
 /**
  * Convenience wrapper around IDhcpServerCallbacks.Stub that implements getInterfaceVersion().
- * @hide
  */
+@Hide
 public abstract class DhcpServerCallbacks extends IDhcpServerCallbacks.Stub {
     /**
      * Get the version of the aidl interface implemented by the callbacks.

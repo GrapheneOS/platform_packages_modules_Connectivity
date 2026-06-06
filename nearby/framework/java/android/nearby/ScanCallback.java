@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -30,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
  * as fast as the underlying medium supports, whereas background
  * use cases will be rate limited to improve performance (ie, only on
  * found/lost/significant changes).
- *
- * @hide
  */
 @SystemApi
 public interface ScanCallback {
@@ -59,7 +58,7 @@ public interface ScanCallback {
      */
     int ERROR_RESOURCE_EXHAUSTED = 4;
 
-    /** @hide **/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ERROR_UNKNOWN, ERROR_UNSUPPORTED, ERROR_INVALID_ARGUMENT, ERROR_PERMISSION_DENIED,
             ERROR_RESOURCE_EXHAUSTED})

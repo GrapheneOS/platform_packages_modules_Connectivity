@@ -18,6 +18,7 @@ package android.net;
 
 import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -54,39 +55,39 @@ import java.util.concurrent.Executor;
  * request. If it does, it MUST support at least 3 concurrent keepalive slots.
  */
 public abstract class SocketKeepalive implements AutoCloseable {
-    /** @hide */
+
+    @Hide
     protected static final String TAG = "SocketKeepalive";
 
     /**
      * Success. It indicates there is no error.
-     * @hide
      */
     @SystemApi
     public static final int SUCCESS = 0;
 
     /**
      * Success when trying to suspend.
-     * @hide
      */
+    @Hide
     public static final int SUCCESS_PAUSED = 1;
 
     /**
      * No keepalive. This should only be internally as it indicates There is no keepalive.
      * It should not propagate to applications.
-     * @hide
      */
+    @Hide
     public static final int NO_KEEPALIVE = -1;
 
     /**
      * Data received.
-     * @hide
      */
+    @Hide
     public static final int DATA_RECEIVED = -2;
 
     /**
      * The binder died.
-     * @hide
      */
+    @Hide
     public static final int BINDER_DIED = -10;
 
     /**
@@ -129,8 +130,8 @@ public abstract class SocketKeepalive implements AutoCloseable {
     /**
      * The stop reason is uninitialized. This should only be internally used as initial state
      * of stop reason, instead of propagating to application.
-     * @hide
      */
+    @Hide
     public static final int ERROR_STOP_REASON_UNINITIALIZED = -27;
 
     /**
@@ -150,12 +151,11 @@ public abstract class SocketKeepalive implements AutoCloseable {
 
     /**
      * There was no such slot, or no keepalive running on this slot.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NO_SUCH_SLOT = -33;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ERROR_" }, value = {
             ERROR_INVALID_NETWORK,
@@ -169,7 +169,7 @@ public abstract class SocketKeepalive implements AutoCloseable {
     })
     public @interface ErrorCode {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             SUCCESS,
@@ -188,12 +188,11 @@ public abstract class SocketKeepalive implements AutoCloseable {
      * turn on the keepalives to make sure functionality is preserved.
      *
      * This only works with {@link NattSocketKeepalive}.
-     * @hide
      */
     @SystemApi
     public static final int FLAG_AUTOMATIC_ON_OFF = 1 << 0;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "FLAG_"}, flag = true, value = {
             FLAG_AUTOMATIC_ON_OFF
@@ -202,22 +201,20 @@ public abstract class SocketKeepalive implements AutoCloseable {
 
     /**
      * The minimum interval in seconds between keepalive packet transmissions.
-     *
-     * @hide
-     **/
+     */
+    @Hide
     public static final int MIN_INTERVAL_SEC = 10;
 
     /**
      * The maximum interval in seconds between keepalive packet transmissions.
-     *
-     * @hide
-     **/
+     */
+    @Hide
     public static final int MAX_INTERVAL_SEC = 3600;
 
     /**
      * An exception that embarks an error code.
-     * @hide
      */
+    @Hide
     public static class ErrorCodeException extends Exception {
         public final int error;
         public ErrorCodeException(final int error, final Throwable e) {
@@ -232,8 +229,8 @@ public abstract class SocketKeepalive implements AutoCloseable {
     /**
      * This socket is invalid.
      * See the error code for details, and the optional cause.
-     * @hide
      */
+    @Hide
     public static class InvalidSocketException extends ErrorCodeException {
         public InvalidSocketException(final int error, final Throwable e) {
             super(error, e);
@@ -243,18 +240,22 @@ public abstract class SocketKeepalive implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull protected final IConnectivityManager mService;
-    /** @hide */
+
+    @Hide
     @NonNull protected final Network mNetwork;
-    /** @hide */
+
+    @Hide
     @NonNull protected final ParcelFileDescriptor mPfd;
-    /** @hide */
+
+    @Hide
     @NonNull protected final Executor mExecutor;
-    /** @hide */
+
+    @Hide
     @NonNull protected final ISocketKeepaliveCallback mCallback;
 
-    /** @hide */
+    @Hide
     public SocketKeepalive(@NonNull IConnectivityManager service, @NonNull Network network,
             @NonNull ParcelFileDescriptor pfd,
             @NonNull Executor executor, @NonNull Callback callback) {
@@ -376,7 +377,6 @@ public abstract class SocketKeepalive implements AutoCloseable {
      * @param underpinnedNetwork an optional network running over mNetwork that this
      *                           keepalive is intended to keep up, e.g. an IPSec
      *                           tunnel running over mNetwork.
-     * @hide
      */
     @SystemApi(client = PRIVILEGED_APPS)
     public final void start(@IntRange(from = MIN_INTERVAL_SEC, to = MAX_INTERVAL_SEC)
@@ -384,7 +384,7 @@ public abstract class SocketKeepalive implements AutoCloseable {
         startImpl(intervalSec, flags, underpinnedNetwork);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void startImpl(int intervalSec, @StartFlags int flags,
             Network underpinnedNetwork);
 
@@ -396,7 +396,7 @@ public abstract class SocketKeepalive implements AutoCloseable {
         stopImpl();
     }
 
-    /** @hide */
+    @Hide
     protected abstract void stopImpl();
 
     /**
@@ -420,17 +420,19 @@ public abstract class SocketKeepalive implements AutoCloseable {
     public static class Callback {
         /** The requested keepalive was successfully started. */
         public void onStarted() {}
+
         /**
          * The keepalive was resumed by the system after being suspended.
-         * @hide
-         **/
+         */
+        @Hide
         public void onResumed() {}
         /** The keepalive was successfully stopped. */
         public void onStopped() {}
+
         /**
          * The keepalive was paused by the system because it's not necessary right now.
-         * @hide
-         **/
+         */
+        @Hide
         public void onPaused() {}
         /** An error occurred. */
         public void onError(@ErrorCode int error) {}

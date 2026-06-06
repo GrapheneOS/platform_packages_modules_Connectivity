@@ -23,7 +23,6 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/** @hide */
 @SystemApi
 public final class EthernetNetworkManagementException
         extends RuntimeException implements Parcelable {

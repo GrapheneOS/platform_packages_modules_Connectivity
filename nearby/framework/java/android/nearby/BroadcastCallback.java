@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -24,8 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Callback when broadcasting request using nearby specification.
- *
- * @hide
  */
 @SystemApi
 public interface BroadcastCallback {
@@ -50,7 +49,7 @@ public interface BroadcastCallback {
      */
     int STATUS_FAILURE_MISSING_PERMISSIONS = 4;
 
-    /** @hide **/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({STATUS_OK, STATUS_FAILURE, STATUS_FAILURE_ALREADY_REGISTERED,
             STATUS_FAILURE_SIZE_EXCEED_LIMIT, STATUS_FAILURE_MISSING_PERMISSIONS})

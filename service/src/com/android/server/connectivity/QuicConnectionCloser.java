@@ -31,8 +31,6 @@ import android.net.NetworkUtils;
 import android.os.Build;
 import android.os.Handler;
 import android.os.ParcelFileDescriptor;
-import android.os.Process;
-import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.StructTimeval;
@@ -76,11 +74,6 @@ public class QuicConnectionCloser {
     // concurrently.
     private static final int MAX_REGISTERED_QUIC_CONNECTION_CLOSE_INFO = 1000;
 
-    // Minimum interval to report metrics.
-    // This is to avoid generating an excessive amount of stats. An arbitrary number
-    // between a few seconds and a few minutes would be reasonable.
-    private static final int METRICS_INTERVAL_MS = 60_000; // 1 min
-
     private final Handler mHandler;
 
     // Reference to ConnectivityService#mNetworkForNetId, must be synchronized on itself.
@@ -92,14 +85,6 @@ public class QuicConnectionCloser {
 
     @NonNull
     private final Dependencies mDeps;
-
-    // Counts QUIC connection close due to lost network access
-    private int mLostAccessCloseCount;
-    // Counts QUIC connection close due to socket destroy
-    private int mSocketDestroyCloseCount;
-    // Last timestamp when connection close metrics were reported
-    // -1 if never reported
-    private long mLastMetricsReportTimeMs;
 
     /**
      * Class to store the necessary information for closing a QUIC connection.
@@ -204,21 +189,14 @@ public class QuicConnectionCloser {
         }
 
         /**
-         *  Call {@link SystemClock#elapsedRealtime}
-         */
-        public long getElapsedRealtime() {
-            return SystemClock.elapsedRealtime();
-        }
-
-        /**
          * Write CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED metrics
          */
-        public void writeStats(final int eventType, final int eventCount) {
+        public void writeStats(final int uid, final int eventType) {
             ConnectivityStatsLog.write_non_chained(CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED,
-                    Process.SYSTEM_UID,
+                    uid,
                     null,
                     eventType,
-                    eventCount);
+                    1);
         }
     }
 
@@ -233,10 +211,6 @@ public class QuicConnectionCloser {
         mNetworkForNetId = networkForNetId;
         mHandler = handler;
         mDeps = deps;
-
-        mLostAccessCloseCount = 0;
-        mSocketDestroyCloseCount = 0;
-        mLastMetricsReportTimeMs = -1;
 
         // handleUdpSocketDestroy must be posted to the thread to avoid racing with
         // handleUnregisterQuicConnectionCloseInfo, even though they both run on the same thread.
@@ -266,29 +240,6 @@ public class QuicConnectionCloser {
         HandlerUtils.ensureRunningOnHandlerThread(mHandler);
     }
 
-    private void maybeReportMetricsAndReset() {
-        if (mLostAccessCloseCount == 0 && mSocketDestroyCloseCount == 0) {
-            return;
-        }
-        final long now = mDeps.getElapsedRealtime();
-        // Report metrics if the interval has passed, or if this is the first time.
-        if (mLastMetricsReportTimeMs == -1 ||
-                now - mLastMetricsReportTimeMs >= METRICS_INTERVAL_MS) {
-            if (mLostAccessCloseCount != 0) {
-                mDeps.writeStats(
-                        CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_LOST_ACCESS,
-                        mLostAccessCloseCount);
-                mLostAccessCloseCount = 0;
-            }
-            if (mSocketDestroyCloseCount != 0) {
-                mDeps.writeStats(CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY,
-                        mSocketDestroyCloseCount);
-                mSocketDestroyCloseCount = 0;
-            }
-            mLastMetricsReportTimeMs = now;
-        }
-    }
-
     /**
      * Close registered QUIC connection by uids
      *
@@ -302,12 +253,13 @@ public class QuicConnectionCloser {
             final QuicConnectionCloseInfo info = it.next().getValue();
             if (uids.contains(info.uid)) {
                 if (closeQuicConnection(info, true /* destroySocket */)) {
-                    mLostAccessCloseCount++;
+                    mDeps.writeStats(
+                            info.uid,
+                            CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_LOST_ACCESS);
                 }
                 it.remove();
             }
         }
-        maybeReportMetricsAndReset();
     }
 
     private NetworkAgentInfo getNetworkAgentInfoForNetId(int netId) {
@@ -379,9 +331,10 @@ public class QuicConnectionCloser {
         // closed before the socket was unregistered.
         // This can happen if the app crashes or is killed.
         if (closeQuicConnection(info, false /* destroySocket */)) {
-            mSocketDestroyCloseCount++;
+            mDeps.writeStats(
+                    info.uid,
+                    CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY);
         }
-        maybeReportMetricsAndReset();
     }
 
     /**

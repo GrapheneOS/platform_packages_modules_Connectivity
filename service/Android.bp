@@ -37,13 +37,13 @@ aidl_interface {
             apex_available: [
                 "com.android.tethering",
             ],
-            min_sdk_version: "30",
+            min_sdk_version: "31",
         },
         ndk: {
             apex_available: [
                 "com.android.tethering",
             ],
-            min_sdk_version: "30",
+            min_sdk_version: "31",
         },
     },
     versions: ["1"],
@@ -52,7 +52,7 @@ aidl_interface {
 
 cc_library_static {
     name: "connectivity_native_aidl_interface-lateststable-ndk",
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
     whole_static_libs: [
         "connectivity_native_aidl_interface-V1-ndk",
     ],
@@ -64,20 +64,18 @@ cc_library_static {
 java_library {
     name: "connectivity_native_aidl_interface-lateststable-java",
     sdk_version: "system_current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     static_libs: [
         "connectivity_native_aidl_interface-V1-java",
     ],
-    apex_available: [
-        "com.android.tethering",
-    ],
+    apex_available: ["com.android.tethering"],
 }
 
 // The library name match the service-connectivity jarjar rules that put the JNI utils in the
 // android.net.connectivity.com.android.net.module.util package.
 cc_library_shared {
     name: "libandroid_net_connectivity_com_android_net_module_util_jni",
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
     cflags: [
         "-Wall",
         "-Werror",
@@ -105,7 +103,7 @@ cc_library_shared {
     srcs: [
         "jni/commonconnectivity/onload.cpp",
     ],
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
     shared_libs: [
         "libbinder_ndk",
         "liblog",
@@ -127,7 +125,7 @@ cc_library_shared {
 
 cc_library_shared {
     name: "libservice-connectivity",
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
     cflags: [
         "-Wall",
         "-Werror",
@@ -136,7 +134,9 @@ cc_library_shared {
     ],
     srcs: [
         ":services.connectivity-netstats-jni-sources",
+        "jni/com_android_server_connectivity_BpfEventPoller.cpp",
         "jni/com_android_server_connectivity_ClatCoordinator.cpp",
+        "jni/com_android_server_connectivity_LocalNetEventListener.cpp",
         "jni/onload.cpp",
     ],
     header_libs: [
@@ -144,6 +144,8 @@ cc_library_shared {
     ],
     static_libs: [
         "libclat",
+        "libeventpolling",
+        "libstatslog_connectivity_sdk30",
         "libip_checksum",
         "libmodules-utils-build",
         "libnetjniutils",
@@ -159,6 +161,7 @@ cc_library_shared {
         "liblog",
         "libnativehelper",
         "libnetworkstats",
+        "libstatssocket", // needed by libstatslog_connectivity_sdk30
     ],
     apex_available: [
         "com.android.tethering",
@@ -168,15 +171,7 @@ cc_library_shared {
 java_library {
     name: "service-connectivity-pre-jarjar",
     sdk_version: "system_server_current",
-    min_sdk_version: "30",
-    // NetworkStackApiShimSettingsForCurrentBranch provides the latest available shims depending on
-    // the branch to "service-connectivity".
-    // There are Tethering.apk and TetheringNext.apk variants for the tethering APEX,
-    // which use NetworkStackApiStableShims and NetworkStackApiCurrentShims respectively.
-    // Note that there can be no service-connectivity-next because it would need to be configured in
-    // default_art_config.mk which doesn't support conditionals, hence this scheme of using a
-    // variable here.
-    defaults: ["NetworkStackApiShimSettingsForCurrentBranch"],
+    min_sdk_version: "31",
     srcs: [
         "src/**/*.java",
         ":framework-connectivity-shared-srcs",
@@ -212,8 +207,9 @@ java_library {
         // Do not add libs here if they are already included
         // in framework-connectivity
         "android.net.platform.flags-aconfig-java-export",
+        "android.permission.flags-aconfig-java-export",
         "androidx.annotation_annotation",
-        "com.android.tethering.mainline.beta.flags-aconfig-java",
+        "com.android.tethering.mainline.beta.flags-aconfig-java-deprecated",
         "connectivity-net-module-utils-bpf",
         "connectivity_native_aidl_interface-lateststable-java",
         "dnsresolver_aidl_interface-V17-java",
@@ -223,11 +219,13 @@ java_library {
         "networkstack-client",
         "PlatformProperties",
         "service-connectivity-protos",
+        "service-connectivity-resources-aidl",
         "service-connectivity-stats-protos",
+        "jsr305",
+        "commercial-common",
+        "MultiPacProcessor-aidl",
     ],
-    apex_available: [
-        "com.android.tethering",
-    ],
+    apex_available: ["com.android.tethering"],
     lint: {
         baseline_filename: "lint-baseline.xml",
 
@@ -239,13 +237,14 @@ java_library {
         "//packages/modules/Connectivity/tests:__subpackages__",
         "//packages/modules/Connectivity/thread/service:__subpackages__",
         "//packages/modules/Connectivity/thread/tests:__subpackages__",
+        "//packages/modules/Connectivity/Vcn/service-b",
     ],
 }
 
 java_library {
     name: "service-connectivity-protos",
     sdk_version: "system_current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     proto: {
         type: "nano",
     },
@@ -253,9 +252,7 @@ java_library {
         ":system-messages-proto-src",
     ],
     libs: ["libprotobuf-java-nano"],
-    apex_available: [
-        "com.android.tethering",
-    ],
+    apex_available: ["com.android.tethering"],
     lint: {
         strict_updatability_linting: true,
 
@@ -265,7 +262,7 @@ java_library {
 java_defaults {
     name: "service-connectivity-defaults",
     sdk_version: "system_server_current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     defaults: [
         "standalone-system-server-module-optimize-defaults",
     ],
@@ -280,10 +277,8 @@ java_defaults {
         "service-networksecurity-pre-jarjar",
         service_remoteauth_pre_jarjar_lib,
         "service-thread-pre-jarjar",
-    ] + select(release_flag("RELEASE_MOVE_VCN_TO_MAINLINE"), {
-        true: ["service-connectivity-b-pre-jarjar"],
-        default: [],
-    }),
+        "service-connectivity-b-pre-jarjar",
+    ],
 
     // The below libraries are not actually needed to build since no source is compiled
     // (only combining prebuilt static_libs), but they are necessary so that R8 has the right
@@ -294,7 +289,7 @@ java_defaults {
     libs: [
         "androidx.annotation_annotation",
         "framework-annotations-lib",
-        "framework-connectivity.impl",
+        "framework-connectivity-post-jarjar",
         "framework-connectivity-t.impl",
         "framework-tethering.impl",
         "framework-wifi.stubs.module_lib",
@@ -303,9 +298,7 @@ java_defaults {
         "framework-permission-s.stubs.module_lib",
     ],
     jarjar_rules: ":connectivity-jarjar-rules",
-    apex_available: [
-        "com.android.tethering",
-    ],
+    apex_available: ["com.android.tethering"],
     optimize: {
         proguard_flags_files: ["proguard.flags"],
     },
@@ -340,9 +333,10 @@ java_library {
 java_library_static {
     name: "service-connectivity-stats-protos",
     sdk_version: "system_current",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     proto: {
         type: "lite",
+        include_dirs: ["frameworks/proto_logging"],
     },
     srcs: [
         "src/com/android/metrics/stats.proto",
@@ -473,4 +467,41 @@ genrule {
     tools: ["stats-log-api-gen"],
     cmd: "$(location stats-log-api-gen) --java $(out) --module connectivity --javaPackage com.android.server --javaClass ConnectivityStatsLog",
     out: ["com/android/server/ConnectivityStatsLog.java"],
+}
+
+cc_library_static {
+    name: "libstatslog_connectivity_sdk30",
+    generated_sources: ["statslog_connectivity_sdk30.cpp"],
+    generated_headers: ["statslog_connectivity_sdk30.h"],
+    cflags: [
+        "-Werror",
+    ],
+    export_generated_headers: ["statslog_connectivity_sdk30.h"],
+    min_sdk_version: "apex_inherit",
+    apex_available: ["com.android.tethering"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "libstatssocket",
+        "libutils",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
+genrule {
+    name: "statslog_connectivity_sdk30.h",
+    tools: ["stats-log-api-gen"],
+    cmd: "$(location stats-log-api-gen) --header $(genDir)/statslog_connectivity_sdk30.h --module connectivity_sdk30 --namespace android,connectivity,stats",
+    out: [
+        "statslog_connectivity_sdk30.h",
+    ],
+}
+
+genrule {
+    name: "statslog_connectivity_sdk30.cpp",
+    tools: ["stats-log-api-gen"],
+    cmd: "$(location stats-log-api-gen) --cpp $(genDir)/statslog_connectivity_sdk30.cpp --module connectivity_sdk30 --namespace android,connectivity,stats --importHeader statslog_connectivity_sdk30.h",
+    out: [
+        "statslog_connectivity_sdk30.cpp",
+    ],
 }

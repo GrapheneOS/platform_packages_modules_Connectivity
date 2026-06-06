@@ -22,6 +22,7 @@ import static android.net.TrafficStats.UID_REMOVED;
 import static android.net.TrafficStats.UID_TETHERING;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.app.AppOpsManager;
@@ -40,9 +41,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Utility methods for controlling access to network stats APIs.
- *
- * @hide
  */
+@Hide
 public final class NetworkStatsAccess {
     private NetworkStatsAccess() {}
 

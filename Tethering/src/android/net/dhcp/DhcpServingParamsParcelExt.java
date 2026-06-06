@@ -18,6 +18,7 @@ package android.net.dhcp;
 
 import static com.android.net.module.util.Inet4AddressUtils.inet4AddressToIntHTH;
 
+import android.annotation.Hide;
 import android.net.LinkAddress;
 import android.util.ArraySet;
 
@@ -36,8 +37,8 @@ import java.util.Set;
  * reported by the receiving module when unparceling the parcel.
  *
  * @see DhcpServingParams
- * @hide
  */
+@Hide
 public class DhcpServingParamsParcelExt extends DhcpServingParamsParcel {
     public static final int MTU_UNSET = 0;
 

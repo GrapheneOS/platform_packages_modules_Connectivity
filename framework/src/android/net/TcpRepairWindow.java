@@ -16,12 +16,13 @@
 
 package android.net;
 
+import android.annotation.Hide;
+
 /**
  * Corresponds to C's {@code struct tcp_repair_window} from
  * include/uapi/linux/tcp.h
- *
- * @hide
  */
+@Hide
 public final class TcpRepairWindow {
     public final int sndWl1;
     public final int sndWnd;

@@ -32,8 +32,6 @@ import com.android.modules.utils.build.SdkLevel;
 /**
  * Class for performing registration for Connectivity services which are exposed via updatable APIs
  * since Android T.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ConnectivityFrameworkInitializerTiramisu {

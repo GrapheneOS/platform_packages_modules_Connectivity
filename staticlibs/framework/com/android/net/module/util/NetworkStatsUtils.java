@@ -16,19 +16,21 @@
 
 package com.android.net.module.util;
 
+import android.annotation.Hide;
+
 /**
  * Various utilities used for NetworkStats related code.
- *
- * @hide
  */
+@Hide
 public class NetworkStatsUtils {
+
     /**
      * Safely multiple a value by a rational.
      * <p>
      * Internally it uses integer-based math whenever possible, but switches
      * over to double-based math if values would overflow.
-     * @hide
      */
+    @Hide
     public static long multiplySafeByRational(long value, long num, long den) {
         if (den == 0) {
             throw new ArithmeticException("Invalid Denominator");
@@ -55,16 +57,15 @@ public class NetworkStatsUtils {
 
     /**
      * Value of the match rule of the subscriberId to match networks with specific subscriberId.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUBSCRIBER_ID_MATCH_RULE_EXACT = 0;
+
     /**
      * Value of the match rule of the subscriberId to match networks with any subscriberId which
      * includes null and non-null.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUBSCRIBER_ID_MATCH_RULE_ALL = 1;
 
     /**

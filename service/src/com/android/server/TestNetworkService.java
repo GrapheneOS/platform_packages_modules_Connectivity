@@ -20,6 +20,7 @@ import static android.net.TestNetworkManager.CLAT_INTERFACE_PREFIX;
 import static android.net.TestNetworkManager.TEST_TAP_PREFIX;
 import static android.net.TestNetworkManager.TEST_TUN_PREFIX;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -61,7 +62,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** @hide */
+@Hide
 class TestNetworkService extends ITestNetworkManager.Stub {
     @NonNull private static final String TEST_NETWORK_LOGTAG = "TestNetworkAgent";
     @NonNull private static final String TEST_NETWORK_PROVIDER_NAME = "TestNetworkProvider";

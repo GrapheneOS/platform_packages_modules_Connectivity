@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -36,7 +37,7 @@ public final class IpConfiguration implements Parcelable {
     // This enum has been used by apps through reflection for many releases.
     // Therefore they can't just be removed. Duplicating these constants to
     // give an alternate SystemApi is a worse option than exposing them.
-    /** @hide */
+
     @SystemApi
     @SuppressLint("Enum")
     public enum IpAssignment {
@@ -50,16 +51,16 @@ public final class IpConfiguration implements Parcelable {
         UNASSIGNED
     }
 
-    /** @hide */
+    @Hide
     public IpAssignment ipAssignment;
 
-    /** @hide */
+    @Hide
     public StaticIpConfiguration staticIpConfiguration;
 
     // This enum has been used by apps through reflection for many releases.
     // Therefore they can't just be removed. Duplicating these constants to
     // give an alternate SystemApi is a worse option than exposing them.
-    /** @hide */
+
     @SystemApi
     @SuppressLint("Enum")
     public enum ProxySettings {
@@ -77,10 +78,10 @@ public final class IpConfiguration implements Parcelable {
         PAC
     }
 
-    /** @hide */
+    @Hide
     public ProxySettings proxySettings;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public ProxyInfo httpProxy;
 
@@ -96,13 +97,12 @@ public final class IpConfiguration implements Parcelable {
                 null : new ProxyInfo(httpProxy);
     }
 
-    /** @hide */
     @SystemApi
     public IpConfiguration() {
         init(IpAssignment.UNASSIGNED, ProxySettings.UNASSIGNED, null, null);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public IpConfiguration(IpAssignment ipAssignment,
                            ProxySettings proxySettings,
@@ -111,7 +111,6 @@ public final class IpConfiguration implements Parcelable {
         init(ipAssignment, proxySettings, staticIpConfiguration, httpProxy);
     }
 
-    /** @hide */
     @SystemApi
     public IpConfiguration(@NonNull IpConfiguration source) {
         this();
@@ -121,13 +120,11 @@ public final class IpConfiguration implements Parcelable {
         }
     }
 
-    /** @hide */
     @SystemApi
     public @NonNull IpAssignment getIpAssignment() {
         return ipAssignment;
     }
 
-    /** @hide */
     @SystemApi
     public void setIpAssignment(@NonNull IpAssignment ipAssignment) {
         this.ipAssignment = ipAssignment;
@@ -143,19 +140,16 @@ public final class IpConfiguration implements Parcelable {
         return staticIpConfiguration;
     }
 
-    /** @hide */
     @SystemApi
     public void setStaticIpConfiguration(@Nullable StaticIpConfiguration staticIpConfiguration) {
         this.staticIpConfiguration = staticIpConfiguration;
     }
 
-    /** @hide */
     @SystemApi
     public @NonNull ProxySettings getProxySettings() {
         return proxySettings;
     }
 
-    /** @hide */
     @SystemApi
     public void setProxySettings(@NonNull ProxySettings proxySettings) {
         this.proxySettings = proxySettings;
@@ -171,7 +165,6 @@ public final class IpConfiguration implements Parcelable {
         return httpProxy;
     }
 
-    /** @hide */
     @SystemApi
     public void setHttpProxy(@Nullable ProxyInfo httpProxy) {
         this.httpProxy = httpProxy;

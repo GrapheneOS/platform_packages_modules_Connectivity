@@ -104,6 +104,12 @@ import java.util.concurrent.ConcurrentHashMap;
  *      assertEquals(10, nduserHdrMsg.family);
  */
 public class Struct {
+    @NonNull private final ClassInfo mClassInfo;
+
+    protected Struct() {
+        mClassInfo = getClassInfo(this.getClass());
+    }
+
     public enum Type {
         Bool,        // bool,           size = 1 byte
         U8,          // unsigned byte,  size = 1 byte
@@ -115,6 +121,7 @@ public class Struct {
         S16,         // signed short,   size = 2 bytes
         S32,         // signed int,     size = 4 bytes
         S64,         // signed long,    size = 8 bytes
+        S64Array,    // signed long array,    size = 8 bytes * arraySize
         UBE16,       // unsigned short in network order, size = 2 bytes
         UBE32,       // unsigned int in network order,   size = 4 bytes
         UBE63,       // unsigned long(MSB: 0) in network order, size = 8 bytes
@@ -160,16 +167,34 @@ public class Struct {
 
     private static class FieldInfo {
         @NonNull
-        public final Field annotation;
-        @NonNull
         public final java.lang.reflect.Field field;
+        public final Type annotationType;
+        public final int padding;
+        public final int arraysize;
 
         FieldInfo(final Field annotation, final java.lang.reflect.Field field) {
-            this.annotation = annotation;
             this.field = field;
+            this.annotationType = annotation.type();
+            this.padding = annotation.padding();
+            this.arraysize = annotation.arraysize();
         }
     }
-    private static ConcurrentHashMap<Class, FieldInfo[]> sFieldCache = new ConcurrentHashMap();
+    private static class ClassInfo {
+        @NonNull
+        public final FieldInfo[] fields;
+        public final boolean isMutable;
+        public final int size;
+
+        ClassInfo(final FieldInfo[] fields, boolean isMutable) {
+            this.fields = fields;
+            this.isMutable = isMutable;
+            this.size = getSizeInternal(fields);
+        }
+    }
+
+    // TODO: Should this be an LruCache instead?
+    private static final ConcurrentHashMap<Class, ClassInfo> sClassInfoCache =
+            new ConcurrentHashMap<>();
 
     private static void checkAnnotationType(final Field annotation, final Class fieldType) {
         switch (annotation.type()) {
@@ -192,6 +217,13 @@ public class Struct {
             case UBE63:
                 if (fieldType == Long.TYPE) return;
                 break;
+            case S64Array:
+                if (fieldType != long[].class) break;
+                if (annotation.arraysize() <= 0) {
+                    throw new IllegalArgumentException("Invalid S64Array size: "
+                            + annotation.arraysize());
+                }
+                return;
             case U64:
             case UBE64:
                 if (fieldType == BigInteger.class) return;
@@ -225,9 +257,9 @@ public class Struct {
                 + " for annotation type: " + annotation.type());
     }
 
-    private static int getFieldLength(final Field annotation) {
+    private static int getFieldLength(final FieldInfo fieldInfo) {
         int length = 0;
-        switch (annotation.type()) {
+        switch (fieldInfo.annotationType) {
             case Bool:
             case U8:
             case S8:
@@ -250,8 +282,11 @@ public class Struct {
             case UBE64:
                 length = 8;
                 break;
+            case S64Array:
+                length = fieldInfo.arraysize * 8;
+                break;
             case ByteArray:
-                length = annotation.arraysize();
+                length = fieldInfo.arraysize;
                 break;
             case EUI48:
                 length = 6;
@@ -264,9 +299,9 @@ public class Struct {
                 length = 16;
                 break;
             default:
-                throw new IllegalArgumentException("Unknown type" + annotation.type());
+                throw new IllegalArgumentException("Unknown type" + fieldInfo.annotationType);
         }
-        return length + annotation.padding();
+        return length + fieldInfo.padding;
     }
 
     private static boolean isStructSubclass(final Class clazz) {
@@ -276,22 +311,17 @@ public class Struct {
     private static int getAnnotationFieldCount(final Class clazz) {
         int count = 0;
         for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
-            if (field.isAnnotationPresent(Field.class)) count++;
+            if (field.isAnnotationPresent(Field.class)
+                    && !field.isAnnotationPresent(Computed.class)) {
+                count++;
+            }
         }
         return count;
     }
 
-    private static boolean allFieldsFinal(final FieldInfo[] fields, boolean immutable) {
-        for (FieldInfo fi : fields) {
-            if (Modifier.isFinal(fi.field.getModifiers()) != immutable) return false;
-        }
-        return true;
-    }
 
-    private static boolean hasBothMutableAndImmutableFields(final FieldInfo[] fields) {
-        return !allFieldsFinal(fields, true /* immutable */)
-                && !allFieldsFinal(fields, false /* mutable */);
-    }
+
+
 
     private static boolean matchConstructor(final Constructor cons, final FieldInfo[] fields) {
         final Class[] paramTypes = cons.getParameterTypes();
@@ -320,6 +350,21 @@ public class Struct {
             input[reverseBytes ? input.length - 1 - i : i] = buf.get();
         }
         return new BigInteger(1, input);
+    }
+
+    /**
+     * Read S64Array type data from ByteBuffer and output a long array.
+     *
+     * @param buf The byte buffer to read.
+     * @param arraySize The size of the long array to output.
+     */
+    private static long[] readLongArray(
+            final ByteBuffer buf, final int arraySize) {
+        final long[] longArray = new long[arraySize];
+        for (int i = 0 ; i < longArray.length; i++) {
+            longArray[i] = buf.getLong();
+        }
+        return longArray;
     }
 
     /**
@@ -364,11 +409,25 @@ public class Struct {
         return output;
     }
 
+    /**
+     * Convert S64Array type long array to bytes, and write to output.
+     *
+     * @param output ByteBuffer passed-in from the caller.
+     * @param longArray The long array to convert and write.
+     */
+    private static void writeLongArrayToOutput(
+        final ByteBuffer output,
+        final long[] longArray
+    ) {
+        for (long value : longArray) {
+            output.putLong(value);
+        }
+    }
+
     private static Object getFieldValue(final ByteBuffer buf, final FieldInfo fieldInfo)
             throws BufferUnderflowException {
         final Object value;
-        checkAnnotationType(fieldInfo.annotation, fieldInfo.field.getType());
-        switch (fieldInfo.annotation.type()) {
+        switch (fieldInfo.annotationType) {
             case Bool:
                 value = buf.get() != 0;
                 break;
@@ -397,6 +456,9 @@ public class Struct {
             case S64:
                 value = buf.getLong();
                 break;
+            case S64Array:
+                value = readLongArray(buf, fieldInfo.arraysize);
+                break;
             case UBE16:
                 if (buf.order() == ByteOrder.LITTLE_ENDIAN) {
                     value = (int) (Short.reverseBytes(buf.getShort()) & 0xFFFF);
@@ -422,7 +484,7 @@ public class Struct {
                 value = readBigInteger(buf, Type.UBE64);
                 break;
             case ByteArray:
-                final byte[] array = new byte[fieldInfo.annotation.arraysize()];
+                final byte[] array = new byte[fieldInfo.arraysize];
                 buf.get(array);
                 value = array;
                 break;
@@ -433,7 +495,7 @@ public class Struct {
                 break;
             case Ipv4Address:
             case Ipv6Address:
-                final boolean isIpv6 = (fieldInfo.annotation.type() == Type.Ipv6Address);
+                final boolean isIpv6 = (fieldInfo.annotationType == Type.Ipv6Address);
                 final byte[] address = new byte[isIpv6 ? 16 : 4];
                 buf.get(address);
                 try {
@@ -461,12 +523,11 @@ public class Struct {
                 }
                 break;
             default:
-                throw new IllegalArgumentException("Unknown type:" + fieldInfo.annotation.type());
+                throw new IllegalArgumentException("Unknown type:" + fieldInfo.annotationType);
         }
 
-        // Skip the padding data for alignment if any.
-        if (fieldInfo.annotation.padding() > 0) {
-            buf.position(buf.position() + fieldInfo.annotation.padding());
+        if (fieldInfo.padding > 0) {
+            buf.position(buf.position() + fieldInfo.padding);
         }
         return value;
     }
@@ -480,9 +541,35 @@ public class Struct {
         }
     }
 
+    private int getFieldHashCode(@NonNull FieldInfo fieldInfo) {
+        final java.lang.reflect.Field field = fieldInfo.field;
+        try {
+            return switch (fieldInfo.annotationType) {
+                case Bool -> Boolean.hashCode(field.getBoolean(this));
+                // U8 is parsed from bytes by getFieldValue() as a byte and cast to a short.
+                case U8, S16 -> Short.hashCode(field.getShort(this));
+                // U16 is parsed from bytes by getFieldValue() as a short and cast to an int.
+                case U16, S32, UBE16 -> Integer.hashCode(field.getInt(this));
+                // U32 and UBE32 are parsed from bytes by getFieldValue() as ints and cast to a
+                // long.
+                case U32, U63, S64, UBE32, UBE63 -> Long.hashCode(field.getLong(this));
+                case S8 -> Byte.hashCode(field.getByte(this));
+                // For array fields, use the hash code generated based on the array content instead
+                // of the reference to the primitive array, which might change and cause a different
+                // hash code even with the exact same elements.
+                case S64Array -> Arrays.hashCode((long[]) field.get(this));
+                case ByteArray -> Arrays.hashCode((byte[]) field.get(this));
+                case U64, UBE64, EUI48, Ipv4Address, Ipv6Address, IpAddress ->
+                        Objects.hashCode(field.get(this));
+            };
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot access field: " + field, e);
+        }
+    }
+
     private static void putFieldValue(final ByteBuffer output, final FieldInfo fieldInfo,
             final Object value) throws BufferUnderflowException {
-        switch (fieldInfo.annotation.type()) {
+        switch (fieldInfo.annotationType) {
             case Bool:
                 output.put((byte) (value != null && (boolean) value ? 1 : 0));
                 break;
@@ -512,6 +599,9 @@ public class Struct {
                 break;
             case S64:
                 output.putLong((long) value);
+                break;
+            case S64Array:
+                writeLongArrayToOutput(output, (long[]) value);
                 break;
             case UBE16:
                 if (output.order() == ByteOrder.LITTLE_ENDIAN) {
@@ -561,34 +651,42 @@ public class Struct {
                 output.put(inetAddress.getAddress());
                 break;
             default:
-                throw new IllegalArgumentException("Unknown type:" + fieldInfo.annotation.type());
+                throw new IllegalArgumentException("Unknown type:" + fieldInfo.annotationType);
         }
 
         // padding zero after field value for alignment.
-        for (int i = 0; i < fieldInfo.annotation.padding(); i++) output.put((byte) 0);
+        for (int i = 0; i < fieldInfo.padding; i++) output.put((byte) 0);
     }
 
-    private static FieldInfo[] getClassFieldInfo(final Class clazz) {
+    private static ClassInfo getClassInfo(final Class clazz) {
+        final ClassInfo cachedInfo = sClassInfoCache.get(clazz);
+        if (cachedInfo != null) {
+            return cachedInfo;
+        }
+
         if (!isStructSubclass(clazz)) {
             throw new IllegalArgumentException(clazz.getName() + " is not a subclass of "
                     + Struct.class.getName() + ", its superclass is "
                     + clazz.getSuperclass().getName());
         }
 
-        final FieldInfo[] cachedAnnotationFields = sFieldCache.get(clazz);
-        if (cachedAnnotationFields != null) {
-            return cachedAnnotationFields;
-        }
-
         // Since array returned from Class#getDeclaredFields doesn't guarantee the actual order
         // of field appeared in the class, that is a problem when parsing raw data read from
         // ByteBuffer. Store the fields appeared by the order() defined in the Field annotation.
+        boolean hasMutable = false;
+        boolean hasImmutable = false;
         final FieldInfo[] annotationFields = new FieldInfo[getAnnotationFieldCount(clazz)];
         for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
-            if (Modifier.isStatic(field.getModifiers())) continue;
             if (field.getAnnotation(Computed.class) != null) continue;
 
             final Field annotation = field.getAnnotation(Field.class);
+            if (Modifier.isStatic(field.getModifiers())) {
+                if (annotation != null) {
+                    throw new IllegalArgumentException(
+                            "Struct @Field " + field.getName() + " must not be static");
+                }
+                continue;
+            }
             if (annotation == null) {
                 throw new IllegalArgumentException("Field " + field.getName()
                         + " is missing the " + Field.class.getSimpleName()
@@ -602,10 +700,20 @@ public class Struct {
                 throw new IllegalArgumentException("Duplicated annotation order: "
                         + annotation.order());
             }
+            checkAnnotationType(annotation, field.getType());
+            if (Modifier.isFinal(field.getModifiers())) {
+                hasImmutable = true;
+            } else {
+                hasMutable = true;
+            }
             annotationFields[annotation.order()] = new FieldInfo(annotation, field);
         }
-        sFieldCache.putIfAbsent(clazz, annotationFields);
-        return annotationFields;
+        if (hasMutable && hasImmutable) {
+            throw new IllegalArgumentException("Class has both final and non-final fields");
+        }
+        final ClassInfo classInfo = new ClassInfo(annotationFields, !hasImmutable);
+        sClassInfoCache.putIfAbsent(clazz, classInfo);
+        return classInfo;
     }
 
     /**
@@ -618,10 +726,8 @@ public class Struct {
      */
     public static <T> T parse(final Class<T> clazz, final ByteBuffer buf) {
         try {
-            final FieldInfo[] foundFields = getClassFieldInfo(clazz);
-            if (hasBothMutableAndImmutableFields(foundFields)) {
-                throw new IllegalArgumentException("Class has both final and non-final fields");
-            }
+            final ClassInfo classInfo = getClassInfo(clazz);
+            final FieldInfo[] foundFields = classInfo.fields;
 
             Constructor<?> constructor = null;
             Constructor<?> defaultConstructor = null;
@@ -665,10 +771,46 @@ public class Struct {
         return parse(clazz, buf);
     }
 
+    /**
+     * Parse raw data from ByteBuffer and set the fields of this Struct instance.
+     * The fields of this Struct instance must be mutable (non-final).
+     */
+    public void parseFrom(final ByteBuffer buf) {
+        if (!mClassInfo.isMutable) {
+            throw new IllegalArgumentException("parseFrom requires all fields to be mutable");
+        }
+        try {
+            // TODO: BpfRingbufTest benchmark shows that it's possible to get a ~25% optimization
+            // for primitive fields by adding, for example, a getIntFieldValue that can parse
+            // integer types, and using Field#setInt instead of Field#set, but currently we
+            // believe that this speedup is not worth the extra code complexity.
+            final FieldInfo[] fields = mClassInfo.fields;
+            for (int i = 0; i < fields.length; i++) {
+                final FieldInfo fi = fields[i];
+                fi.field.set(this, getFieldValue(buf, fi));
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalArgumentException("Fail to set field", e);
+        } catch (BufferUnderflowException e) {
+            throw new IllegalArgumentException("Fail to read raw data from ByteBuffer", e);
+        }
+    }
+
+    /**
+     * Parse raw data from byte array and set the fields of this Struct instance.
+     * The fields of this Struct instance must be mutable (non-final).
+     * This assumes the raw data has the same byte order as the native order.
+     */
+    public void parseFrom(final byte[] bytes) {
+        final ByteBuffer buf = ByteBuffer.wrap(bytes);
+        buf.order(ByteOrder.nativeOrder());
+        parseFrom(buf);
+    }
+
     private static int getSizeInternal(final FieldInfo[] fieldInfos) {
         int size = 0;
         for (FieldInfo fi : fieldInfos) {
-            size += getFieldLength(fi.annotation);
+            size += getFieldLength(fi);
         }
         return size;
     }
@@ -679,7 +821,7 @@ public class Struct {
     private static void checkByteArraySize(@Nullable final byte[] array,
             @NonNull final FieldInfo fieldInfo) {
         Objects.requireNonNull(array, "null byte array for field " + fieldInfo.field.getName());
-        int annotationArraySize = fieldInfo.annotation.arraysize();
+        int annotationArraySize = fieldInfo.arraysize;
         if (array.length == annotationArraySize) return;
         throw new IllegalStateException("byte array actual length: "
                 + array.length + " doesn't match the declared array size: " + annotationArraySize);
@@ -700,8 +842,7 @@ public class Struct {
      * Get the size of Struct subclass object.
      */
     public static <T extends Struct> int getSize(final Class<T> clazz) {
-        final FieldInfo[] fieldInfos = getClassFieldInfo(clazz);
-        return getSizeInternal(fieldInfos);
+        return getClassInfo(clazz).size;
     }
 
     /**
@@ -710,7 +851,7 @@ public class Struct {
      * @param output ByteBuffer passed-in from the caller.
      */
     public final void writeToByteBuffer(final ByteBuffer output) {
-        final FieldInfo[] fieldInfos = getClassFieldInfo(this.getClass());
+        final FieldInfo[] fieldInfos = mClassInfo.fields;
         writeToByteBufferInternal(output, fieldInfos);
     }
 
@@ -723,8 +864,8 @@ public class Struct {
      * @param order indicate ByteBuffer is outputted as little-endian or big-endian.
      */
     protected final byte[] legacyWriteToBytes(final ByteOrder order) {
-        final FieldInfo[] fieldInfos = getClassFieldInfo(this.getClass());
-        final byte[] output = new byte[getSizeInternal(fieldInfos)];
+        final FieldInfo[] fieldInfos = mClassInfo.fields;
+        final byte[] output = new byte[mClassInfo.size];
         final ByteBuffer buffer = ByteBuffer.wrap(output);
         buffer.order(order);
         writeToByteBufferInternal(buffer, fieldInfos);
@@ -740,7 +881,7 @@ public class Struct {
     public boolean equals(Object obj) {
         if (obj == null || this.getClass() != obj.getClass()) return false;
 
-        final FieldInfo[] fieldInfos = getClassFieldInfo(this.getClass());
+        final FieldInfo[] fieldInfos = mClassInfo.fields;
         for (int i = 0; i < fieldInfos.length; i++) {
             try {
                 final Object value = fieldInfos[i].field.get(this);
@@ -762,36 +903,28 @@ public class Struct {
 
     @Override
     public int hashCode() {
-        final FieldInfo[] fieldInfos = getClassFieldInfo(this.getClass());
-        final Object[] values = new Object[fieldInfos.length];
+        final FieldInfo[] fieldInfos = mClassInfo.fields;
+        int result = 1;
         for (int i = 0; i < fieldInfos.length; i++) {
-            final Object value = getFieldValue(fieldInfos[i].field);
-            // For byte array field, put the hash code generated based on the array content into
-            // the Object array instead of the reference to byte array, which might change and cause
-            // to get a different hash code even with the exact same elements.
-            if (fieldInfos[i].field.getType() == byte[].class) {
-                values[i] = Arrays.hashCode((byte[]) value);
-            } else {
-                values[i] = value;
-            }
+            result = 31 * result + getFieldHashCode(fieldInfos[i]);
         }
-        return Objects.hash(values);
+        return result;
     }
 
     @Override
     public String toString() {
         final StringBuilder sb = new StringBuilder();
-        final FieldInfo[] fieldInfos = getClassFieldInfo(this.getClass());
+        final FieldInfo[] fieldInfos = mClassInfo.fields;
         for (int i = 0; i < fieldInfos.length; i++) {
             sb.append(fieldInfos[i].field.getName()).append(": ");
             final Object value = getFieldValue(fieldInfos[i].field);
             if (value == null) {
                 sb.append("null");
-            } else if (fieldInfos[i].annotation.type() == Type.ByteArray) {
+            } else if (fieldInfos[i].annotationType == Type.ByteArray) {
                 sb.append("0x").append(HexDump.toHexString((byte[]) value));
-            } else if (fieldInfos[i].annotation.type() == Type.Ipv4Address
-                    || fieldInfos[i].annotation.type() == Type.Ipv6Address
-                    || fieldInfos[i].annotation.type() == Type.IpAddress) {
+            } else if (fieldInfos[i].annotationType == Type.Ipv4Address
+                    || fieldInfos[i].annotationType == Type.Ipv6Address
+                    || fieldInfos[i].annotationType == Type.IpAddress) {
                 sb.append(((InetAddress) value).getHostAddress());
             } else {
                 sb.append(value.toString());

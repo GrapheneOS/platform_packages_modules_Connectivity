@@ -16,6 +16,7 @@
 
 package com.android.networkstack.tethering.wear;
 
+import android.annotation.Hide;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
@@ -31,8 +32,8 @@ import java.util.List;
 /**
  * A proxy for {@link android.companion.CompanionDeviceManager}, allowing Tethering to call it with
  * a different set of permissions.
- * @hide
  */
+@Hide
 public class CompanionDeviceManagerProxy {
     private final ICompanionDeviceManagerProxy mService;
 

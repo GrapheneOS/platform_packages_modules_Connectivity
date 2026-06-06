@@ -30,6 +30,7 @@ cc_library {
     defaults: ["netd_defaults"],
     header_libs: [
         "bpf_connectivity_headers",
+        "bpf_prog_mainline_headers",
         "libcutils_headers",
     ],
     srcs: [
@@ -42,7 +43,6 @@ cc_library {
     shared_libs: [
         "libbase",
         "liblog",
-        "libnetdutils",
     ],
     export_include_dirs: ["include"],
     header_abi_checker: {
@@ -53,7 +53,7 @@ cc_library {
         cfi: true,
     },
     apex_available: ["com.android.tethering"],
-    min_sdk_version: "30",
+    min_sdk_version: "apex_inherit",
 }
 
 cc_test {
@@ -81,7 +81,6 @@ cc_test {
     shared_libs: [
         "libcutils",
         "liblog",
-        "libnetdutils",
     ],
     compile_multilib: "both",
     multilib: {
@@ -92,4 +91,5 @@ cc_test {
             suffix: "64",
         },
     },
+    min_sdk_version: "33",
 }

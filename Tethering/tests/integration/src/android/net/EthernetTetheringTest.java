@@ -32,7 +32,6 @@ import static android.net.TetheringTester.buildUdpPacket;
 import static android.net.TetheringTester.isExpectedIcmpPacket;
 import static android.net.TetheringTester.isExpectedUdpDnsPacket;
 import static android.net.connectivity.ConnectivityCompatChanges.ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS;
-import static android.provider.DeviceConfig.NAMESPACE_TETHERING;
 import static android.system.OsConstants.ICMP_ECHO;
 import static android.system.OsConstants.ICMP_ECHOREPLY;
 import static android.system.OsConstants.IPPROTO_UDP;
@@ -63,6 +62,9 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.VintfRuntimeInfo;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
 import android.util.Pair;
 
@@ -88,13 +90,13 @@ import com.android.net.module.util.structs.UdpHeader;
 import com.android.testutils.AutoReleaseNetworkCallbackRule;
 import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
-import com.android.testutils.DeviceConfigRule;
 import com.android.testutils.DeviceInfoUtils;
 import com.android.testutils.DumpTestUtils;
 import com.android.testutils.NetworkStackModuleTest;
 import com.android.testutils.PollPacketReader;
 import com.android.testutils.TestableNetworkCallback;
 import com.android.testutils.TestableNetworkCallback.Event;
+import com.android.tethering.mainline.beta.Flags;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -122,9 +124,8 @@ import java.util.concurrent.TimeoutException;
 public class EthernetTetheringTest extends EthernetTetheringTestBase {
     @Rule
     public final DevSdkIgnoreRule mIgnoreRule = new DevSdkIgnoreRule();
-    // For manipulating feature flag before and after testing.
     @Rule
-    public final DeviceConfigRule mDeviceConfigRule = new DeviceConfigRule();
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
     @Rule
     public final AutoReleaseNetworkCallbackRule
             mNetworkCallbackRule = new AutoReleaseNetworkCallbackRule();
@@ -139,10 +140,12 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     private static final int DUMP_POLLING_INTERVAL_MS = 50;
     // Kernel treats a confirmed UDP connection which active after two seconds as stream mode.
     // See upstream commit b7b1d02fc43925a4d569ec221715db2dfa1ce4f5.
-    private static final int UDP_STREAM_TS_MS = 2000;
+    // Because the VM timer is prone to drift, we add a 100ms buffer time to it to avoid test
+    // instability.
+    private static final int UDP_STREAM_TS_MS = 3000;
     // Give slack time for waiting UDP stream mode because handling conntrack event in user space
     // may not in precise time. Used to reduce the flaky rate.
-    private static final int UDP_STREAM_SLACK_MS = 500;
+    private static final int UDP_STREAM_SLACK_MS = 1000;
     // Per RX UDP packet size: iphdr (20) + udphdr (8) + payload (2) = 30 bytes.
     private static final int RX_UDP_PACKET_SIZE = 30;
     private static final int RX_UDP_PACKET_COUNT = 456;
@@ -216,10 +219,6 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
             (byte) 0x00, (byte) 0x04,                           /* Data length: 4 */
             (byte) 0x01, (byte) 0x02, (byte) 0x03, (byte) 0x04  /* Address: 1.2.3.4 */
     };
-
-    // Shamelessly copied from TetheringConfiguration.
-    private static final String TETHERING_LOCAL_NETWORK_AGENT = "tethering_local_network_agent";
-    private static final String WIFIP2PGO_LOCAL_NETWORK_AGENT = "wifip2pgo_local_network_agent";
 
     @After
     public void tearDown() throws Exception {
@@ -632,9 +631,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         // TODO: test CLAT bpf maps.
     }
 
-    // TODO: support R device. See b/234727688.
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     public void testTetherClatUdp() throws Exception {
         runClatUdpTest();
     }
@@ -668,9 +665,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         });
     }
 
-    // TODO: support R device. See b/234727688.
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     public void testTetherClatIcmp() throws Exception {
         // CLAT only starts on IPv6 only network.
         final TetheringTester tester = initTetheringTester(toList(TEST_IP6_ADDR),
@@ -819,9 +814,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
                 tester, false /* isClat */);
     }
 
-    // TODO: support R device. See b/234727688.
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     public void testTetherClatTcp() throws Exception {
         // CLAT only starts on IPv6 only network.
         final TetheringTester tester = initTetheringTester(toList(TEST_IP6_ADDR),
@@ -943,9 +936,15 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         final HashMap<K, V> map = new HashMap<>();
 
         for (final String line : rawMapStr.split(LINE_DELIMITER)) {
-            final Pair<K, V> rule =
-                    BpfDump.fromBase64EncodedString(keyClass, valueClass, line.trim());
-            map.put(rule.first, rule.second);
+            String trimmedLine = line.trim();
+
+            try {
+                final Pair<K, V> rule =
+                        BpfDump.fromBase64EncodedString(keyClass, valueClass, trimmedLine);
+                map.put(rule.first, rule.second);
+            } catch (IllegalArgumentException e) {
+                Log.w(TAG, "Failed to parse line: " + trimmedLine, e);
+            }
         }
         return map;
     }
@@ -1004,6 +1003,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         // and apply ASSURED flag.
         // See kernel upstream commit b7b1d02fc43925a4d569ec221715db2dfa1ce4f5 and
         // nf_conntrack_udp_packet in net/netfilter/nf_conntrack_proto_udp.c
+        // NOTE: In practice, the time is set to 2.1 seconds to avoid VM timer drift.
         Thread.sleep(UDP_STREAM_TS_MS);
         sendUploadPacketUdp(srcMac, dstMac, clientIp, remoteIp, tester, false /* is4To6 */);
 
@@ -1023,17 +1023,15 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
 
         final Tether4Key upstream4Key = rule.getKey();
         assertEquals(IPPROTO_UDP, upstream4Key.l4proto);
-        assertTrue(Arrays.equals(tethered.ipv4Addr.getAddress(), upstream4Key.src4));
+        assertEquals(tethered.ipv4Addr, upstream4Key.src4);
         assertEquals(LOCAL_PORT, upstream4Key.srcPort);
-        assertTrue(Arrays.equals(REMOTE_IP4_ADDR.getAddress(), upstream4Key.dst4));
+        assertEquals(REMOTE_IP4_ADDR, upstream4Key.dst4);
         assertEquals(REMOTE_PORT, upstream4Key.dstPort);
 
         final Tether4Value upstream4Value = rule.getValue();
-        assertTrue(Arrays.equals(tetheringUpstreamIp.getAddress(),
-                InetAddress.getByAddress(upstream4Value.src46).getAddress()));
+        assertEquals(tetheringUpstreamIp, upstream4Value.src46);
         assertEquals(LOCAL_PORT, upstream4Value.srcPort);
-        assertTrue(Arrays.equals(REMOTE_IP4_ADDR.getAddress(),
-                InetAddress.getByAddress(upstream4Value.dst46).getAddress()));
+        assertEquals(REMOTE_IP4_ADDR, upstream4Value.dst46);
         assertEquals(REMOTE_PORT, upstream4Value.dstPort);
 
         // [2] Verify stats map.
@@ -1074,16 +1072,6 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         assertEquals(0, statsValue.txErrors);
     }
 
-    // on S/Sv2 without a new enough DnsResolver apex, NetBpfLoad does not
-    // get triggered, and thus no mainline programs get loaded.
-    private boolean isNetBpfLoadEnabled() {
-        if (SdkLevel.isAtLeastT()) return true;
-        if (!SdkLevel.isAtLeastS()) return false;
-
-        File f = new File("/apex/com.android.resolv/NetBpfLoad-S.flag");
-        return f.isFile();
-    }
-
     /**
      * BPF offload IPv4 UDP tethering test. Verify that UDP tethered packets are offloaded by BPF.
      * Minimum test requirement:
@@ -1094,11 +1082,9 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
      * TODO: consider enabling the test even tethering config disables BPF offload. See b/238288883
      */
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.R)
     public void testTetherBpfOffloadUdpV4() throws Exception {
         assumeTrue("Tethering config disabled BPF offload", isTetherConfigBpfOffloadEnabled());
         assumeKernelSupportBpfOffloadUdpV4();
-        assumeTrue("Mainline NetBpfLoad not available", isNetBpfLoadEnabled());
 
         runUdp4Test();
     }
@@ -1252,19 +1238,18 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     }
 
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @RequiresFlagsEnabled(Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     public void testTetheringLocalAgent_networkCallbacks() throws Exception {
         assumeMatchNonThreadLocalNetworksEnabled();
-        mDeviceConfigRule.setConfig(NAMESPACE_TETHERING, TETHERING_LOCAL_NETWORK_AGENT, "1");
         doTestLocalAgent_networkCallbacks(CONNECTIVITY_SCOPE_GLOBAL);
     }
 
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @RequiresFlagsEnabled(Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     public void testWifiP2pGroupOwnerLocalAgent_networkCallbacks() throws Exception {
         assumeMatchNonThreadLocalNetworksEnabled();
-        mDeviceConfigRule.setConfig(NAMESPACE_TETHERING, TETHERING_LOCAL_NETWORK_AGENT, "1");
-        mDeviceConfigRule.setConfig(NAMESPACE_TETHERING, WIFIP2PGO_LOCAL_NETWORK_AGENT, "1");
         doTestLocalAgent_networkCallbacks(CONNECTIVITY_SCOPE_LOCAL);
     }
 

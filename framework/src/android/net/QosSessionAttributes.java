@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
  * Implemented by classes that encapsulate Qos related attributes that describe a Qos Session.
  *
  * Use the instanceof keyword to determine the underlying type.
- *
- * @hide
  */
 @SystemApi
 public interface QosSessionAttributes {

@@ -19,9 +19,10 @@ package android.net.nsd;
 import static com.android.net.module.util.HexDump.toHexString;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.compat.annotation.UnsupportedAppUsage;
+import android.annotation.SystemApi;
 import android.net.Network;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -89,7 +90,7 @@ public final class NsdServiceInfo implements Parcelable {
         mHostAddresses = new ArrayList<>();
     }
 
-    /** @hide */
+    @Hide
     public NsdServiceInfo(String sn, String rt) {
         this();
         mServiceName = sn;
@@ -98,9 +99,8 @@ public final class NsdServiceInfo implements Parcelable {
 
     /**
      * Creates a copy of {@code other}.
-     *
-     * @hide
      */
+    @Hide
     public NsdServiceInfo(@NonNull NsdServiceInfo other) {
         mServiceName = other.getServiceName();
         mServiceType = other.getServiceType();
@@ -202,8 +202,11 @@ public final class NsdServiceInfo implements Parcelable {
      *
      * <p>When a service is resolved through {@link NsdManager#resolveService} or
      * {@link NsdManager#registerServiceInfoCallback}, this returns the hostname of the resolved
-     * service. In all other cases, this will be null. The top level domain ".local." is omitted.
-     * For example, this returns "MyHost" when the service's hostname is "MyHost.local.".
+     * service. Starting from T SDK extension 22, when received from
+     * {@link NsdManager.RegistrationListener#onServiceRegistered}, this returns the hostname
+     * used for advertising. In all other cases, this will be null. The top level domain ".local."
+     * is omitted. For example, this returns "MyHost" when the service's hostname is
+     * "MyHost.local.".
      */
     @FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
     @Nullable
@@ -211,25 +214,25 @@ public final class NsdServiceInfo implements Parcelable {
         return mHostname;
     }
 
-    // TODO: if setHostname is made public, AdvertisingRequest#FLAG_SKIP_PROBING javadoc must be
-    // updated to mention that hostnames must also be known unique to use that flag.
     /**
-     * Set a custom hostname for this service instance for registration.
+     * Sets the host name of the service.
      *
-     * <p>A hostname must be in ".local." domain. The ".local." must be omitted when calling this
-     * method.
+     * <p>When used for service advertising (via {@link NsdManager#registerService}), setting
+     * a custom host name is only supported for privileged callers having
+     * {@code NETWORK_SETTINGS} permission. For unprivileged applications, any host name
+     * set via this method will be ignored during the registration process.
+     * A hostname must be in ".local." domain. The ".local." must be omitted when calling this
+     * For example, you should call setHostname("MyHost") to use the hostname "MyHost.local.".
+     * If a hostname is set with this method, the addresses set with {@link #setHostAddresses}
+     * will be registered with the hostname. If the hostname is null (which is the default for a
+     * new {@link NsdServiceInfo}), a random hostname is used and the addresses of this device will
+     * be registered.
      *
-     * <p>For example, you should call setHostname("MyHost") to use the hostname "MyHost.local.".
-     *
-     * <p>If a hostname is set with this method, the addresses set with {@link #setHostAddresses}
-     * will be registered with the hostname.
-     *
-     * <p>If the hostname is null (which is the default for a new {@link NsdServiceInfo}), a random
-     * hostname is used and the addresses of this device will be registered.
-     *
-     * @hide
+     * @param hostname the host name to be associated with this service.
+     * @see #getHostname() for the usage.
      */
-//    @FlaggedApi(NsdManager.Flags.NSD_CUSTOM_HOSTNAME_ENABLED)
+    @FlaggedApi(com.android.tethering.flags.Flags.FLAG_NSD_MDNS_SCAN_OFFLOAD)
+    @SystemApi
     public void setHostname(@Nullable String hostname) {
         mHostname = hostname;
     }
@@ -244,9 +247,8 @@ public final class NsdServiceInfo implements Parcelable {
      *
      * <p>When the public key is set to non-null, exactly one KEY RR will be advertised for each of
      * the service and host name if they are not null.
-     *
-     * @hide // For Thread only
      */
+    @Hide
     public void setPublicKey(@Nullable byte[] publicKey) {
         if (publicKey == null) {
             mPublicKey = null;
@@ -257,9 +259,8 @@ public final class NsdServiceInfo implements Parcelable {
 
     /**
      * Get the public key RDATA in the KEY RR (RFC 2535) or {@code null} if no KEY RR exists.
-     *
-     * @hide // For Thread only
      */
+    @Hide
     @Nullable
     public byte[] getPublicKey() {
         if (mPublicKey == null) {
@@ -272,9 +273,8 @@ public final class NsdServiceInfo implements Parcelable {
      * Unpack txt information from a base-64 encoded byte array.
      *
      * @param txtRecordsRawBytes The raw base64 encoded byte array.
-     *
-     * @hide
      */
+    @Hide
     public void setTxtRecords(@NonNull byte[] txtRecordsRawBytes) {
         // There can be multiple TXT records after each other. Each record has to following format:
         //
@@ -353,9 +353,26 @@ public final class NsdServiceInfo implements Parcelable {
         }
     }
 
-    /** @hide */
-    @UnsupportedAppUsage
-    public void setAttribute(String key, byte[] value) {
+    /**
+     * Add a service attribute as a key/value pair using raw bytes.
+     *
+     * <p> Service attributes are included as DNS-SD TXT record pairs.
+     *
+     * <p> This method preserves the provided bytes exactly, ensuring that data is
+     * maintained even if the bytes do not represent a valid UTF-8 string.
+     *
+     * <p> The key must be US-ASCII printable characters, excluding the '=' character. The
+     * total length of key + value must be less than 255 bytes.
+     *
+     * <p> Keys should be short, ideally no more than 9 characters, and unique per instance of
+     * {@link NsdServiceInfo}. Calling {@link #setAttribute} twice with the same key will
+     * overwrite the previous value.
+     *
+     * @param key the key of the attribute
+     * @param value the raw bytes of the attribute value, or null for an attribute with no value
+     */
+    @FlaggedApi(com.android.tethering.flags.Flags.FLAG_NSD_MDNS_SCAN_OFFLOAD)
+    public void setAttribute(@NonNull String key, @Nullable byte[] value) {
         if (TextUtils.isEmpty(key)) {
             throw new IllegalArgumentException("Key cannot be empty");
         }
@@ -419,6 +436,14 @@ public final class NsdServiceInfo implements Parcelable {
     }
 
     /**
+     * Remove all attributes
+     */
+    @Hide
+    public void clearAttributes() {
+        mTxtRecord.clear();
+    }
+
+    /**
      * Retrieve attributes as a map of String keys to byte[] values. The attributes map is only
      * valid for a resolved service.
      *
@@ -440,7 +465,7 @@ public final class NsdServiceInfo implements Parcelable {
         return txtRecordSize;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull byte[] getTxtRecord() {
         int txtRecordSize = getTxtRecordSize();
         if (txtRecordSize == 0) {
@@ -504,16 +529,16 @@ public final class NsdServiceInfo implements Parcelable {
      * This is only set when the service was found on an interface that does not have a usable
      * Network, in which case {@link #getNetwork()} returns null.
      * @return The interface index as per {@link java.net.NetworkInterface#getIndex}, or 0 if unset.
-     * @hide
      */
+    @Hide
     public int getInterfaceIndex() {
         return mInterfaceIndex;
     }
 
     /**
      * Set the index of the network interface where the service was found.
-     * @hide
      */
+    @Hide
     public void setInterfaceIndex(int interfaceIndex) {
         mInterfaceIndex = interfaceIndex;
     }
@@ -553,9 +578,8 @@ public final class NsdServiceInfo implements Parcelable {
      * Note: the value after the decimal point (in unit of seconds) will be discarded. For
      * example, {@code 30} seconds will be used when {@code Duration.ofSeconds(30L, 50_000L)}
      * is provided.
-     *
-     * @hide
      */
+    @Hide
     public void setExpirationTime(@Nullable Instant expirationTime) {
         if (expirationTime == null) {
             mExpirationTime = null;
@@ -572,9 +596,8 @@ public final class NsdServiceInfo implements Parcelable {
      * Clients that are depending on the refreshness of the service information should not continue
      * use this service after the returned timestamp. Instead, clients may re-send queries for the
      * service to get updated the service information.
-     *
-     * @hide
      */
+    @Hide
     // @FlaggedApi(NsdManager.Flags.NSD_CUSTOM_TTL_ENABLED)
     @Nullable
     public Instant getExpirationTime() {

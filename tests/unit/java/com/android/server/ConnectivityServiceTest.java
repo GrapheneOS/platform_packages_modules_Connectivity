@@ -31,6 +31,7 @@ import static android.Manifest.permission.NETWORK_SETUP_WIZARD;
 import static android.Manifest.permission.NETWORK_STACK;
 import static android.Manifest.permission.PACKET_KEEPALIVE_OFFLOAD;
 import static android.Manifest.permission.READ_DEVICE_CONFIG;
+import static android.Manifest.permission.SCHEDULE_PRIORITIZED_ALARM;
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
 import static android.app.ActivityManager.UidFrozenStateChangedCallback.UID_FROZEN_STATE_FROZEN;
 import static android.app.ActivityManager.UidFrozenStateChangedCallback.UID_FROZEN_STATE_UNFROZEN;
@@ -184,11 +185,13 @@ import static com.android.testutils.HandlerUtils.visibleOnHandlerThread;
 import static com.android.testutils.HandlerUtils.waitForIdleSerialExecutor;
 import static com.android.testutils.MiscAsserts.assertContainsAll;
 import static com.android.testutils.MiscAsserts.assertContainsExactly;
+import static com.android.testutils.MiscAsserts.assertContainsStringsExactly;
 import static com.android.testutils.MiscAsserts.assertEmpty;
 import static com.android.testutils.MiscAsserts.assertLength;
 import static com.android.testutils.MiscAsserts.assertRunsInAtMost;
 import static com.android.testutils.MiscAsserts.assertSameElements;
 import static com.android.testutils.MiscAsserts.assertThrows;
+import static com.android.testutils.TestPermissionUtil.runAsShell;
 import static com.android.testutils.TestableNetworkCallback.Event.AVAILABLE;
 import static com.android.testutils.TestableNetworkCallback.Event.BLOCKED_STATUS;
 import static com.android.testutils.TestableNetworkCallback.Event.BLOCKED_STATUS_INT;
@@ -199,7 +202,6 @@ import static com.android.testutils.TestableNetworkCallback.Event.NETWORK_CAPS_U
 import static com.android.testutils.TestableNetworkCallback.Event.RESUMED;
 import static com.android.testutils.TestableNetworkCallback.Event.SUSPENDED;
 import static com.android.testutils.TestableNetworkCallback.Event.UNAVAILABLE;
-import static com.android.testutils.TestPermissionUtil.runAsShell;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -221,6 +223,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -356,6 +359,7 @@ import android.os.IBinder;
 import android.os.INetworkManagementService;
 import android.os.Looper;
 import android.os.Messenger;
+import android.os.OutcomeReceiver;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
@@ -399,22 +403,23 @@ import com.android.net.module.util.BaseNetdUnsolicitedEventListener;
 import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.LocationPermissionChecker;
 import com.android.net.module.util.NetworkMonitorUtils;
-import com.android.networkstack.apishim.ConstantsShim;
-import com.android.networkstack.apishim.NetworkAgentConfigShimImpl;
-import com.android.networkstack.apishim.common.BroadcastOptionsShim;
-import com.android.networkstack.apishim.common.UnsupportedApiLevelException;
-import com.android.server.ConnectivityService.ConnectivityDiagnosticsCallbackInfo;
+import com.android.net.module.util.SdkUtil;
 import com.android.server.ConnectivityService.NetworkRequestInfo;
 import com.android.server.ConnectivityServiceTest.ConnectivityServiceDependencies.DestroySocketsWrapper;
 import com.android.server.ConnectivityServiceTest.ConnectivityServiceDependencies.ReportedInterfaces;
+import com.android.server.connectivity.AppOptInDefaultNetworkController;
+import com.android.server.connectivity.AppOptInDefaultNetworkPolicy;
 import com.android.server.connectivity.ApplicationSelfCertifiedNetworkCapabilities;
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker;
 import com.android.server.connectivity.CarrierPrivilegeAuthenticator;
 import com.android.server.connectivity.ClatCoordinator;
 import com.android.server.connectivity.ConnectivityFlags;
 import com.android.server.connectivity.ConnectivityResources;
+import com.android.server.connectivity.DnsManager;
+import com.android.server.connectivity.IProxyTracker;
 import com.android.server.connectivity.InterfaceTracker;
 import com.android.server.connectivity.KeepaliveTracker;
+import com.android.server.connectivity.LocalNetEventListener;
 import com.android.server.connectivity.MultinetworkPolicyTracker;
 import com.android.server.connectivity.MultinetworkPolicyTrackerTestDependencies;
 import com.android.server.connectivity.Nat464Xlat;
@@ -424,7 +429,7 @@ import com.android.server.connectivity.NetworkNotificationManager.NotificationTy
 import com.android.server.connectivity.PermissionMonitor;
 import com.android.server.connectivity.ProxyTracker;
 import com.android.server.connectivity.QosCallbackTracker;
-import com.android.server.connectivity.SatelliteAccessController;
+import com.android.server.connectivity.QuicConnectionCloser;
 import com.android.server.connectivity.TcpKeepaliveController;
 import com.android.server.connectivity.UidRangeUtils;
 import com.android.server.net.NetworkPinner;
@@ -435,6 +440,7 @@ import com.android.testutils.FunctionalUtils.Function3;
 import com.android.testutils.FunctionalUtils.ThrowingConsumer;
 import com.android.testutils.FunctionalUtils.ThrowingRunnable;
 import com.android.testutils.HandlerUtils;
+import com.android.testutils.ParcelUtils;
 import com.android.testutils.TestableNetworkCallback;
 import com.android.testutils.TestableNetworkCallback.Event;
 import com.android.testutils.TestableNetworkOfferCallback;
@@ -607,7 +613,7 @@ public class ConnectivityServiceTest {
     private Context mContext;
     private NetworkPolicyCallback mPolicyCallback;
     private WrappedMultinetworkPolicyTracker mPolicyTracker;
-    private ProxyTracker mProxyTracker;
+    private IProxyTracker mProxyTracker;
     private HandlerThread mAlarmManagerThread;
     private TestNetIdManager mNetIdManager;
     private QosCallbackMockHelper mQosCallbackMockHelper;
@@ -626,6 +632,8 @@ public class ConnectivityServiceTest {
     @Mock INetworkManagementService mNetworkManagementService;
     @Mock NetworkStatsManager mStatsManager;
     @Mock IDnsResolver mMockDnsResolver;
+    private final ArrayTrackRecord<ResolverParamsParcel>.ReadHead mCapturedResolverConfigs =
+            new ArrayTrackRecord<ResolverParamsParcel>().newReadHead();
     @Mock INetd mMockNetd;
     @Mock NetworkStackClientBase mNetworkStack;
     @Mock PackageManager mPackageManager;
@@ -647,23 +655,24 @@ public class ConnectivityServiceTest {
     @Mock BpfNetMaps mBpfNetMaps;
     @Mock CarrierPrivilegeAuthenticator mCarrierPrivilegeAuthenticator;
     @Mock TetheringManager mTetheringManager;
-    @Mock BroadcastOptionsShim mBroadcastOptionsShim;
+    @Mock BroadcastOptions mBroadcastOptions;
     @Mock ActivityManager mActivityManager;
     @Mock DestroySocketsWrapper mDestroySocketsWrapper;
     @Mock SubscriptionManager mSubscriptionManager;
     @Mock KeepaliveTracker.Dependencies mMockKeepaliveTrackerDependencies;
-    @Mock SatelliteAccessController mSatelliteAccessController;
+    @Mock
+    AppOptInDefaultNetworkController mAppOptInDefaultNetworkController;
     @Mock SatelliteCoarseUsageMetricsCollector mSatelliteCoarseUsageMetricsCollector;
     @Mock DefaultNetworkRematchMetrics mDefaultNetworkRematchMetrics;
     @Mock SatisfiedByLocalNetworkMetrics mSatisfiedByLocalNetworkMetrics;
+    @Mock QuicConnectionCloser mQuicConnectionCloser;
+    @Mock
+    LocalNetEventListener mLocalNetEventListener;
 
     // BatteryStatsManager is final and cannot be mocked with regular mockito, so just mock the
     // underlying binder calls.
     final IBatteryStats mIBatteryStats = mock(IBatteryStats.class);
     final BatteryStatsManager mBatteryStatsManager = new BatteryStatsManager(mIBatteryStats);
-
-    private ArgumentCaptor<ResolverParamsParcel> mResolverParamsParcelCaptor =
-            ArgumentCaptor.forClass(ResolverParamsParcel.class);
 
     // This class exists to test bindProcessToNetwork and getBoundNetworkForProcess. These methods
     // do not go through ConnectivityService but talk to netd directly, so they don't automatically
@@ -755,7 +764,7 @@ public class ConnectivityServiceTest {
         public ComponentName startService(Intent service) {
             final String action = service.getAction();
             if (!VpnConfig.SERVICE_INTERFACE.equals(action)
-                    && !ConstantsShim.ACTION_VPN_MANAGER_EVENT.equals(action)) {
+                    && !VpnManager.ACTION_VPN_MANAGER_EVENT.equals(action)) {
                 fail("Attempt to start unknown service, action=" + action);
             }
             return new ComponentName(service.getPackage(), "com.android.test.Service");
@@ -914,19 +923,16 @@ public class ConnectivityServiceTest {
         public void sendStickyBroadcast(Intent intent, Bundle options) {
             // Verify that delivery group policy APIs were used on U.
             if (mDeps.isAtLeastU() && CONNECTIVITY_ACTION.equals(intent.getAction())) {
+                assertNotNull(options);
                 final NetworkInfo ni = intent.getParcelableExtra(EXTRA_NETWORK_INFO,
                         NetworkInfo.class);
-                try {
-                    verify(mBroadcastOptionsShim).setDeliveryGroupPolicy(
-                            eq(ConstantsShim.DELIVERY_GROUP_POLICY_MOST_RECENT));
-                    verify(mBroadcastOptionsShim).setDeliveryGroupMatchingKey(
-                            eq(CONNECTIVITY_ACTION),
-                            eq(createDeliveryGroupKeyForConnectivityAction(ni)));
-                    verify(mBroadcastOptionsShim).setDeferralPolicy(
-                            eq(ConstantsShim.DEFERRAL_POLICY_UNTIL_ACTIVE));
-                } catch (UnsupportedApiLevelException e) {
-                    throw new RuntimeException(e);
-                }
+                verify(mBroadcastOptions).setDeliveryGroupPolicy(
+                        eq(BroadcastOptions.DELIVERY_GROUP_POLICY_MOST_RECENT));
+                verify(mBroadcastOptions).setDeliveryGroupMatchingKey(
+                        eq(CONNECTIVITY_ACTION),
+                        eq(createDeliveryGroupKeyForConnectivityAction(ni)));
+                verify(mBroadcastOptions).setDeferralPolicy(
+                        eq(BroadcastOptions.DEFERRAL_POLICY_UNTIL_ACTIVE));
             }
             super.sendStickyBroadcast(intent, options);
         }
@@ -1912,7 +1918,11 @@ public class ConnectivityServiceTest {
         mServiceContext.setPermission(NETWORK_FACTORY, PERMISSION_GRANTED);
         mServiceContext.setPermission(NETWORK_STACK, PERMISSION_GRANTED);
         mServiceContext.setPermission(CONTROL_OEM_PAID_NETWORK_PREFERENCE, PERMISSION_GRANTED);
-        mServiceContext.setPermission(PACKET_KEEPALIVE_OFFLOAD, PERMISSION_GRANTED);
+        if (SdkUtil.isAtLeast26Q2()) {
+            mServiceContext.setPermission(PACKET_KEEPALIVE_OFFLOAD, PERMISSION_GRANTED);
+        } else {
+            mServiceContext.setPermission(SCHEDULE_PRIORITIZED_ALARM, PERMISSION_GRANTED);
+        }
         mServiceContext.setPermission(CONNECTIVITY_USE_RESTRICTED_NETWORKS, PERMISSION_GRANTED);
         mServiceContext.setPermission(READ_DEVICE_CONFIG, PERMISSION_GRANTED);
 
@@ -1938,6 +1948,15 @@ public class ConnectivityServiceTest {
                 .getSupportedKeepalives(mServiceContext);
         mAutoOnOffKeepaliveDependencies =
                 new AutomaticOnOffKeepaliveTrackerDependencies(mServiceContext);
+
+        // setResolverConfiguration reuses parcel instances over time, since they are sent over
+        // Binder so copying the object is not necessary. But for tests they need to be captured and
+        // copied when the call happens, otherwise mockito verify may see modified instances.
+        doAnswer(inv -> {
+            mCapturedResolverConfigs.add(ParcelUtils.parcelingRoundTrip(inv.getArgument(0)));
+            return null;
+        }).when(mMockDnsResolver).setResolverConfiguration(any());
+
         mService = new ConnectivityService(mServiceContext,
                 mMockDnsResolver,
                 mock(IpConnectivityLog.class),
@@ -2049,7 +2068,12 @@ public class ConnectivityServiceTest {
         }
 
         @Override
-        public ProxyTracker makeProxyTracker(final Context context, final Handler handler) {
+        public IProxyTracker makeProxyTracker(final Context context, final Handler handler) {
+            return mProxyTracker;
+        }
+
+        @Override
+        public IProxyTracker makeMultiProxyTracker(final Context context, final Handler handler) {
             return mProxyTracker;
         }
 
@@ -2109,11 +2133,11 @@ public class ConnectivityServiceTest {
         }
 
         @Override
-        public SatelliteAccessController makeSatelliteAccessController(
+        public AppOptInDefaultNetworkController makeAppOptInDefaultNetworkController(
                 @NonNull final Context context,
-                BiConsumer<Set<Integer>, Set<Integer>> updateSatelliteNetworkFallbackUidCallback,
+                Consumer<List<AppOptInDefaultNetworkPolicy>> updateAppOptInDefaultNetworkPolicies,
                 @NonNull final Handler connectivityServiceInternalHandler) {
-            return mSatelliteAccessController;
+            return mAppOptInDefaultNetworkController;
         }
 
         @Override
@@ -2140,6 +2164,11 @@ public class ConnectivityServiceTest {
 
         @GuardedBy("this")
         private Integer mCallingUid = null;
+
+        @Override
+        public boolean isMultiProxyEnabled() {
+            return false;
+        }
 
         @Override
         public int getCallingUid() {
@@ -2241,15 +2270,14 @@ public class ConnectivityServiceTest {
                 case ConnectivityFlags.INGRESS_TO_VPN_ADDRESS_FILTERING:
                 case ConnectivityFlags.BACKGROUND_FIREWALL_CHAIN:
                 case ConnectivityFlags.DELAY_DESTROY_SOCKETS:
-                case ConnectivityFlags.REQUEST_RESTRICTED_WIFI:
                 case ConnectivityFlags.USE_DECLARED_METHODS_FOR_CALLBACKS:
                 case ConnectivityFlags.QUEUE_CALLBACKS_FOR_FROZEN_APPS:
                 case ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B:
                 case ConnectivityFlags.CLOSE_QUIC_CONNECTION:
                 case ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN:
-                case ConnectivityFlags.CONSTRAINED_DATA_SATELLITE_METRICS:
                 case ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS:
                 case ConnectivityFlags.USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING:
+                case ConnectivityFlags.OTT_NETWORK_SLICING:
                     return true;
                 default:
                     throw new UnsupportedOperationException("Unknown flag " + name
@@ -2330,6 +2358,13 @@ public class ConnectivityServiceTest {
             return mClatCoordinator;
         }
 
+        @Override
+        public LocalNetEventListener getLocalNetEventListener(
+                PackageManager packageManager, AppOpsManager appOpsManager, Looper looper,
+                boolean metricsEnabled, boolean noteOpsEnabled) {
+            return mLocalNetEventListener;
+        }
+
         final ArrayTrackRecord<Pair<String, Long>> mRateLimitHistory = new ArrayTrackRecord<>();
         final Map<String, Long> mActiveRateLimit = new HashMap<>();
 
@@ -2362,9 +2397,9 @@ public class ConnectivityServiceTest {
         }
 
         @Override
-        public BroadcastOptionsShim makeBroadcastOptionsShim(BroadcastOptions options) {
-            reset(mBroadcastOptionsShim);
-            return mBroadcastOptionsShim;
+        public BroadcastOptions getBroadcastOptions(BroadcastOptions options) {
+            reset(mBroadcastOptions);
+            return mBroadcastOptions;
         }
 
         @GuardedBy("this")
@@ -2447,22 +2482,28 @@ public class ConnectivityServiceTest {
         }
 
         @Override
-        public boolean shouldBluetoothTetheringUseRandomAddress() {
-            return false;
+        public boolean shouldQueueNetworkAgentEventsInSystemServer() {
+            return true;
         }
 
         @Override
-        public boolean shouldQueueNetworkAgentEventsInSystemServer() {
-            return true;
+        public QuicConnectionCloser makeQuicConnectionCloser(
+                final SparseArray<NetworkAgentInfo> networkForNetId, final Handler handler) {
+            return mQuicConnectionCloser;
+        }
+
+        @Override
+        public DnsManager.Dependencies makeDnsManagerDeps() {
+            return new DnsManager.Dependencies() {
+                @Override
+                public boolean shouldSetBaseTimeout() {
+                    return true;
+                }
+            };
         }
     }
 
     static class PermissionMonitorDependencies extends PermissionMonitor.Dependencies {
-        @Override
-        public boolean shouldEnforceLocalNetRestrictions(int uid) {
-            return false;
-        }
-
         @Override
         public boolean isFeatureNotChickenedOut(Context context, String name) {
             return true;
@@ -2643,6 +2684,12 @@ public class ConnectivityServiceTest {
         // Test getAllNetworks()
         assertEmpty(mCm.getAllNetworks());
         assertEmpty(mCm.getAllNetworkStateSnapshots());
+    }
+
+    private ResolverParamsParcel verifyResolverParamsSent() {
+        final ResolverParamsParcel params = mCapturedResolverConfigs.poll(0L, p -> true);
+        assertNotNull(params);
+        return params;
     }
 
     /**
@@ -5037,6 +5084,190 @@ public class ConnectivityServiceTest {
         mCm.unregisterNetworkCallback(captivePortalCallback);
     }
 
+    public class FakeOutcomeReceiver<R, E extends Throwable> implements OutcomeReceiver<R, E> {
+        private final ConditionVariable mCv = new ConditionVariable();
+        private E mError = null;
+
+        @Override
+        public void onResult(@NonNull R result) {
+            mCv.open();
+        }
+
+        @Override
+        public void onError(@NonNull E error) {
+            mError = error;
+            mCv.open();
+        }
+
+        void awaitOutcome() {
+            assertTrue("OutcomeReceiver did not receive outcome after "
+                    + TIMEOUT_MS + " ms", mCv.block(TIMEOUT_MS));
+            if (mError != null) {
+                fail("OutcomeReceiver got: " + mError.getMessage());
+            }
+        }
+    }
+
+    @Test
+    public void testCaptivePortalApp_SetDelegateUidWithVpn() throws Exception {
+        LinkProperties lp = new LinkProperties();
+        InOrder inOrder = inOrder(mMockNetd, mBpfNetMaps);
+        lp.setInterfaceName("tun0");
+        lp.addRoute(new RouteInfo(new IpPrefix(Inet4Address.ANY, 0), null));
+        lp.addRoute(new RouteInfo(new IpPrefix(Inet6Address.ANY, 0), RTN_UNREACHABLE));
+        // The uid range needs to cover the test app so the network is visible to it.
+        final Set<UidRange> vpnRange = Collections.singleton(PRIMARY_UIDRANGE);
+        mMockVpn.establish(lp, VPN_UID, vpnRange);
+        assertVpnUidRangesUpdated(true, vpnRange, VPN_UID);
+        // A connected VPN should have interface rules set up. There are two expected invocations,
+        // one during the VPN initial connection, one during the VPN LinkProperties update.
+        ArgumentCaptor<int[]> uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(2)).addUidInterfaceRules(eq("tun0"), uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getAllValues().get(0), APP1_UID, APP2_UID);
+        assertContainsExactly(uidCaptor.getAllValues().get(1), APP1_UID, APP2_UID);
+
+
+        // bring up Wi-Fi with captive portal
+        final TestNetworkCallback wifiCaptivePortalCallback = new TestNetworkCallback();
+        mCm.registerNetworkCallback(
+                new NetworkRequest.Builder()
+                        .addCapability(NET_CAPABILITY_CAPTIVE_PORTAL)
+                        .addTransportType(TRANSPORT_WIFI)
+                        .build(),
+                wifiCaptivePortalCallback);
+        mWiFiAgent = new TestNetworkAgentWrapper(TRANSPORT_WIFI);
+        mWiFiAgent.connectWithCaptivePortal(TEST_REDIRECT_URL, false);
+        wifiCaptivePortalCallback.expectAvailableCallbacksUnvalidated(mWiFiAgent);
+        mCm.unregisterNetworkCallback(wifiCaptivePortalCallback);
+        final Intent wifiSignInIntent = startCaptivePortalApp(mWiFiAgent);
+        final CaptivePortal wificaptivePortal = wifiSignInIntent
+                .getParcelableExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL);
+
+        // bring up ethernet with captive portal
+        final TestNetworkCallback ethernetCaptivePortalCallback = new TestNetworkCallback();
+        mCm.registerNetworkCallback(
+                new NetworkRequest.Builder()
+                        .addCapability(NET_CAPABILITY_CAPTIVE_PORTAL)
+                        .addTransportType(TRANSPORT_ETHERNET)
+                        .build(),
+                ethernetCaptivePortalCallback);
+        mEthernetAgent = new TestNetworkAgentWrapper(TRANSPORT_ETHERNET);
+        mEthernetAgent.connectWithCaptivePortal(TEST_REDIRECT_URL, false);
+        ethernetCaptivePortalCallback.expectAvailableCallbacksUnvalidated(mEthernetAgent);
+        mCm.unregisterNetworkCallback(ethernetCaptivePortalCallback);
+        final Intent ethernetSignInIntent = startCaptivePortalApp(mEthernetAgent);
+        final CaptivePortal ethernetCaptivePortal = ethernetSignInIntent
+                .getParcelableExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL);
+
+        // Set delegate UID
+        FakeOutcomeReceiver<Void, ServiceSpecificException> or = new FakeOutcomeReceiver<>();
+        wificaptivePortal.setDelegateUid(APP1_UID, Runnable::run, or);
+        or.awaitOutcome();
+        if (SdkLevel.isAtLeastV()) {
+            inOrder.verify(mMockNetd).networkAllowBypassVpnOnNetwork(true, APP1_UID,
+                    mWiFiAgent.getNetwork().netId);
+        } else {
+            inOrder.verify(mMockNetd).networkSetProtectAllow(APP1_UID);
+        }
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).removeUidInterfaceRules(uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP1_UID, APP2_UID);
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).addUidInterfaceRules(eq("tun0"), uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP2_UID);
+
+        // Add and remove delegate UID from another client for same UID should not trigger any VPN
+        // rule update.
+        or = new FakeOutcomeReceiver<>();
+        ethernetCaptivePortal.setDelegateUid(APP1_UID, Runnable::run, or);
+        or.awaitOutcome();
+        if (SdkLevel.isAtLeastV()) {
+            inOrder.verify(mMockNetd).networkAllowBypassVpnOnNetwork(true, APP1_UID,
+                    mEthernetAgent.getNetwork().netId);
+        } else {
+            inOrder.verify(mMockNetd, never()).networkSetProtectAllow(APP1_UID);
+        }
+        inOrder.verify(mBpfNetMaps, never()).addUidInterfaceRules(any(), any());
+        inOrder.verify(mBpfNetMaps, never()).removeUidInterfaceRules(any());
+
+        or = new FakeOutcomeReceiver<>();
+        ethernetCaptivePortal.setDelegateUid(INVALID_UID, Runnable::run, or);
+        or.awaitOutcome();
+        if (SdkLevel.isAtLeastV()) {
+            inOrder.verify(mMockNetd).networkAllowBypassVpnOnNetwork(false, APP1_UID,
+                    mEthernetAgent.getNetwork().netId);
+        } else {
+            inOrder.verify(mMockNetd, never()).networkSetProtectDeny(APP1_UID);
+        }
+        inOrder.verify(mBpfNetMaps, never()).addUidInterfaceRules(any(), any());
+        inOrder.verify(mBpfNetMaps, never()).removeUidInterfaceRules(any());
+
+        // Disconnect VPN
+        mMockVpn.disconnect();
+        waitForIdle();
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).removeUidInterfaceRules(uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP2_UID);
+
+        // Reconnect VPN
+        mMockVpn.establish(lp, VPN_UID, vpnRange);
+        assertVpnUidRangesUpdated(true, vpnRange, VPN_UID);
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(2)).addUidInterfaceRules(eq("tun0"), uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getAllValues().get(0), APP2_UID);
+        assertContainsExactly(uidCaptor.getAllValues().get(1), APP2_UID);
+
+        // Remove delegate UID
+        or = new FakeOutcomeReceiver<>();
+        wificaptivePortal.setDelegateUid(Process.INVALID_UID, Runnable::run, or);
+        or.awaitOutcome();
+        if (SdkLevel.isAtLeastV()) {
+            inOrder.verify(mMockNetd).networkAllowBypassVpnOnNetwork(false, APP1_UID,
+                    mWiFiAgent.getNetwork().netId);
+        } else {
+            inOrder.verify(mMockNetd).networkSetProtectDeny(APP1_UID);
+        }
+        inOrder.verify(mBpfNetMaps, times(1)).removeUidInterfaceRules(uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP2_UID);
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).addUidInterfaceRules(eq("tun0"), uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP1_UID, APP2_UID);
+
+        // Add back delegate UID
+        or = new FakeOutcomeReceiver<>();
+        wificaptivePortal.setDelegateUid(APP1_UID, Runnable::run, or);
+        or.awaitOutcome();
+        if (SdkLevel.isAtLeastV()) {
+            inOrder.verify(mMockNetd).networkAllowBypassVpnOnNetwork(true, APP1_UID,
+                    mWiFiAgent.getNetwork().netId);
+        } else {
+            inOrder.verify(mMockNetd).networkSetProtectAllow(APP1_UID);
+        }
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).removeUidInterfaceRules(uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP1_UID, APP2_UID);
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).addUidInterfaceRules(eq("tun0"), uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP2_UID);
+
+        // Wi-Fi network go away should trigger VPN rule being cleaned up.
+        mWiFiAgent.disconnect();
+        waitForIdle();
+        if (!SdkLevel.isAtLeastV()) {
+            inOrder.verify(mMockNetd).networkSetProtectDeny(APP1_UID);
+        }
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).removeUidInterfaceRules(uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP2_UID);
+        uidCaptor = ArgumentCaptor.forClass(int[].class);
+        inOrder.verify(mBpfNetMaps, times(1)).addUidInterfaceRules(eq("tun0"), uidCaptor.capture());
+        assertContainsExactly(uidCaptor.getValue(), APP1_UID, APP2_UID);
+
+        mMockVpn.disconnect();
+        waitForIdle();
+    }
+
+
     @Test
     public void testAvoidOrIgnoreCaptivePortals() throws Exception {
         final TestNetworkCallback captivePortalCallback = new TestNetworkCallback();
@@ -5531,7 +5762,8 @@ public class ConnectivityServiceTest {
             mService.requestNetwork(Process.INVALID_UID, networkCapabilities,
                     NetworkRequest.Type.REQUEST.ordinal(), null, 0, null,
                     ConnectivityManager.TYPE_WIFI, NetworkCallback.FLAG_NONE,
-                    mContext.getPackageName(), getAttributionTag(), ~0 /* declaredMethodsFlag */);
+                    mContext.getPackageName(), getAttributionTag(), ~0 /* declaredMethodsFlag */,
+                    false /* isProxyCallback */);
         });
 
         final NetworkRequest.Builder builder =
@@ -6795,6 +7027,8 @@ public class ConnectivityServiceTest {
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
+                .addCapability(NetworkCapabilities
+                        .NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
                 .build();
         final TestNetworkCallback cb = new TestNetworkCallback();
         mCm.requestNetwork(networkRequest, cb);
@@ -6806,18 +7040,18 @@ public class ConnectivityServiceTest {
             throws PackageManager.NameNotFoundException {
         if (networkSliceResourceId == 0) {
             doThrow(new PackageManager.NameNotFoundException()).when(mPackageManager).getProperty(
-                    ConstantsShim.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
+                    PackageManager.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
                     mContext.getPackageName());
         } else {
             final PackageManager.Property property = new PackageManager.Property(
-                    ConstantsShim.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
+                    PackageManager.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
                     networkSliceResourceId,
                     true /* isResource */,
                     mContext.getPackageName(),
                     "dummyClass"
             );
             doReturn(property).when(mPackageManager).getProperty(
-                    ConstantsShim.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
+                    PackageManager.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
                     mContext.getPackageName());
             doReturn(mContext.getResources()).when(mPackageManager).getResourcesForApplication(
                     mContext.getPackageName());
@@ -6831,7 +7065,7 @@ public class ConnectivityServiceTest {
             throws Exception {
         mDeps.enableCompatChangeCheck();
         setupMockForNetworkCapabilitiesResources(
-                com.android.frameworks.tests.net.R.xml.self_certified_capabilities_latency);
+                com.android.connectivity.tests.lib.R.xml.self_certified_capabilities_latency);
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
                 .build();
@@ -6849,7 +7083,7 @@ public class ConnectivityServiceTest {
             throws Exception {
         mDeps.enableCompatChangeCheck();
         setupMockForNetworkCapabilitiesResources(
-                com.android.frameworks.tests.net.R.xml.self_certified_capabilities_bandwidth);
+                com.android.connectivity.tests.lib.R.xml.self_certified_capabilities_bandwidth);
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
                 .build();
@@ -6869,12 +7103,14 @@ public class ConnectivityServiceTest {
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
+                .addCapability(NetworkCapabilities
+                        .NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
                 .build();
         final TestNetworkCallback cb = new TestNetworkCallback();
         final Exception e = assertThrows(SecurityException.class,
                 () -> mCm.requestNetwork(networkRequest, cb));
         assertThat(e.getMessage(),
-                containsString(ConstantsShim.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES));
+                containsString(PackageManager.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES));
     }
 
     @Test
@@ -6883,11 +7119,13 @@ public class ConnectivityServiceTest {
     public void requestNetwork_withNetworkSliceDeclaration_shouldSucceed() throws Exception {
         mDeps.enableCompatChangeCheck();
         setupMockForNetworkCapabilitiesResources(
-                com.android.frameworks.tests.net.R.xml.self_certified_capabilities_both);
+                com.android.connectivity.tests.lib.R.xml.self_certified_capabilities_all);
 
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
+                .addCapability(NetworkCapabilities
+                        .NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
                 .build();
         final TestNetworkCallback cb = new TestNetworkCallback();
         mCm.requestNetwork(networkRequest, cb);
@@ -6900,11 +7138,13 @@ public class ConnectivityServiceTest {
     public void requestNetwork_withNetworkSliceDeclaration_shouldUseCache() throws Exception {
         mDeps.enableCompatChangeCheck();
         setupMockForNetworkCapabilitiesResources(
-                com.android.frameworks.tests.net.R.xml.self_certified_capabilities_both);
+                com.android.connectivity.tests.lib.R.xml.self_certified_capabilities_all);
 
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY)
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH)
+                .addCapability(NetworkCapabilities
+                        .NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
                 .build();
         final TestNetworkCallback cb = new TestNetworkCallback();
         mCm.requestNetwork(networkRequest, cb);
@@ -6916,7 +7156,7 @@ public class ConnectivityServiceTest {
 
         // PackageManager's API only called once because the second call is using cache.
         verify(mPackageManager, times(1)).getProperty(
-                ConstantsShim.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
+                PackageManager.PROPERTY_SELF_CERTIFIED_NETWORK_CAPABILITIES,
                 mContext.getPackageName());
         verify(mPackageManager, times(1)).getResourcesForApplication(
                 mContext.getPackageName());
@@ -8371,28 +8611,27 @@ public class ConnectivityServiceTest {
             verify(mMockDnsResolver, times(1)).createNetworkCache(netId);
         }
         verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(any());
+        // Initial DNS push during connection
+        ResolverParamsParcel resolverParamsOne = verifyResolverParamsSent();
+        assertEquals(0, resolverParamsOne.servers.length);
+        ResolverParamsParcel resolverParamsTwo = verifyResolverParamsSent();
+        assertEquals(0, resolverParamsTwo.servers.length);
 
-        verifyNoMoreInteractions(mMockDnsResolver);
-        reset(mMockDnsResolver);
+        assertNull(mCapturedResolverConfigs.peek());
 
         cellLp.addDnsServer(InetAddress.getByName("2001:db8::1"));
         mCellAgent.sendLinkProperties(cellLp);
         waitForIdle();
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        ResolverParamsParcel resolvrParams = mResolverParamsParcelCaptor.getValue();
+        ResolverParamsParcel resolvrParams = verifyResolverParamsSent();
         assertEquals(1, resolvrParams.servers.length);
         assertTrue(CollectionUtils.contains(resolvrParams.servers, "2001:db8::1"));
         // Opportunistic mode.
         assertTrue(CollectionUtils.contains(resolvrParams.tlsServers, "2001:db8::1"));
-        reset(mMockDnsResolver);
 
         cellLp.addDnsServer(InetAddress.getByName("192.0.2.1"));
         mCellAgent.sendLinkProperties(cellLp);
         waitForIdle();
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
@@ -8400,7 +8639,6 @@ public class ConnectivityServiceTest {
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
 
         final String TLS_SPECIFIER = "tls.example.com";
         final String TLS_SERVER6 = "2001:db8:53::53";
@@ -8410,13 +8648,10 @@ public class ConnectivityServiceTest {
                 new PrivateDnsConfig(TLS_SPECIFIER, TLS_IPS).toParcel());
 
         waitForIdle();
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
     }
 
     @Test
@@ -8431,11 +8666,8 @@ public class ConnectivityServiceTest {
         mWiFiAgent.connect(false);
         callback.expectAvailableCallbacksUnvalidated(mWiFiAgent);
         verify(mMockDnsResolver, times(1)).createNetworkCache(eq(mWiFiAgent.getNetwork().netId));
-        verify(mMockDnsResolver, times(2)).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        final ResolverParamsParcel resolverParams = mResolverParamsParcelCaptor.getValue();
+        final ResolverParamsParcel resolverParams = verifyResolverParamsSent();
         assertContainsExactly(resolverParams.transportTypes, TRANSPORT_WIFI);
-        reset(mMockDnsResolver);
     }
 
     @Test
@@ -8515,18 +8747,24 @@ public class ConnectivityServiceTest {
         if (!mService.shouldCreateNetworksImmediately(mCellAgent.getNetworkCapabilities())) {
             verify(mMockDnsResolver, times(1)).createNetworkCache(netId);
         }
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        ResolverParamsParcel resolvrParams = mResolverParamsParcelCaptor.getValue();
-        assertEquals(2, resolvrParams.tlsServers.length);
-        assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
+
+        // Initial DNS push during connection
+        ResolverParamsParcel resolverParamsOne = verifyResolverParamsSent();
+        assertEquals(0, resolverParamsOne.servers.length);
+        assertEquals(0, resolverParamsOne.tlsServers.length);
+        ResolverParamsParcel resolverParamsTwo = verifyResolverParamsSent();
+        assertEquals(2, resolverParamsTwo.servers.length);
+        assertEquals(0, resolverParamsOne.tlsServers.length);
+
+        ResolverParamsParcel resolvrParams = verifyResolverParamsSent();
+        assertEquals(2, resolvrParams.servers.length);
+        assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
         // Opportunistic mode.
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        verifyNoMoreInteractions(mMockDnsResolver);
-        reset(mMockDnsResolver);
+        assertNull(mCapturedResolverConfigs.peek());
         cellNetworkCallback.expect(AVAILABLE, mCellAgent);
         cellNetworkCallback.expect(NETWORK_CAPS_UPDATED, mCellAgent);
         Event.LinkPropertiesChanged cbi = cellNetworkCallback.expect(
@@ -8537,26 +8775,20 @@ public class ConnectivityServiceTest {
         assertNull(cbi.getLp().getPrivateDnsServerName());
 
         setPrivateDnsSettings(PRIVATE_DNS_MODE_OFF, "ignored.example.com");
-        verify(mMockDnsResolver, times(1)).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
         cellNetworkCallback.assertNoCallback();
 
         setPrivateDnsSettings(PRIVATE_DNS_MODE_OPPORTUNISTIC, "ignored.example.com");
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        resolvrParams = mResolverParamsParcelCaptor.getValue();
+        resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
         assertEquals(2, resolvrParams.tlsServers.length);
         assertTrue(new ArraySet<>(resolvrParams.tlsServers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
-        reset(mMockDnsResolver);
         cellNetworkCallback.assertNoCallback();
 
         setPrivateDnsSettings(PRIVATE_DNS_MODE_PROVIDER_HOSTNAME, "strict.example.com");
@@ -9072,8 +9304,8 @@ public class ConnectivityServiceTest {
         // by NetworkMonitor
         assertFalse(NetworkMonitorUtils.isValidationRequired(
                 false /* isDunValidationRequired */,
-                NetworkAgentConfigShimImpl.newInstance(mMockVpn.getNetworkAgentConfig())
-                        .isVpnValidationRequired(),
+                SdkLevel.isAtLeastT()
+                        ? mMockVpn.getNetworkAgentConfig().isVpnValidationRequired() : false,
                 mMockVpn.getAgent().getNetworkCapabilities()));
         mMockVpn.getAgent().setNetworkValid(false /* privateDnsProbeSent */);
 
@@ -9224,8 +9456,8 @@ public class ConnectivityServiceTest {
 
         assertFalse(NetworkMonitorUtils.isValidationRequired(
                 false /* isDunValidationRequired */,
-                NetworkAgentConfigShimImpl.newInstance(mMockVpn.getNetworkAgentConfig())
-                        .isVpnValidationRequired(),
+                SdkLevel.isAtLeastT()
+                        ? mMockVpn.getNetworkAgentConfig().isVpnValidationRequired() : false,
                 mMockVpn.getAgent().getNetworkCapabilities()));
         assertTrue(NetworkMonitorUtils.isPrivateDnsValidationRequired(
                 mMockVpn.getAgent().getNetworkCapabilities()));
@@ -11039,6 +11271,11 @@ public class ConnectivityServiceTest {
         waitForIdle();
 
         expectNativeNetworkCreated(cellNetId, INetd.PERMISSION_NONE, MOBILE_IFNAME);
+        // Initial DNS push during connection
+        ResolverParamsParcel resolverParams = verifyResolverParamsSent();
+        assertEquals(0, resolverParams.servers.length);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
+
         assertRoutesAdded(cellNetId, ipv6Subnet, ipv6Default);
         final ArrayTrackRecord<ReportedInterfaces>.ReadHead readHead =
                 mDeps.mReportedInterfaceHistory.newReadHead();
@@ -11058,7 +11295,8 @@ public class ConnectivityServiceTest {
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent);
         assertRoutesAdded(cellNetId, ipv4Subnet);
         verify(mMockDnsResolver, times(1)).stopPrefix64Discovery(cellNetId);
-        verify(mMockDnsResolver, atLeastOnce()).setResolverConfiguration(any());
+        // IPv4 address update does not trigger a DNS push because servers/interfaces did not change
+        assertNull(mCapturedResolverConfigs.peek());
 
         // Make sure BatteryStats was not told about any v4- interfaces, as none should have
         // come online yet.
@@ -11068,10 +11306,12 @@ public class ConnectivityServiceTest {
 
         verifyNoMoreInteractions(mMockNetd);
         verifyNoMoreInteractions(mClatCoordinator);
+        // setResolverConfiguration is verified via verifyResolverParamsSent
+        verify(mMockDnsResolver, atLeast(0)).setResolverConfiguration(any());
         verifyNoMoreInteractions(mMockDnsResolver);
         reset(mMockNetd);
         reset(mClatCoordinator);
-        reset(mMockDnsResolver);
+        clearInvocations(mMockDnsResolver);
         doReturn(getClatInterfaceConfigParcel(myIpv4)).when(mMockNetd)
                 .interfaceGetCfg(CLAT_MOBILE_IFNAME);
 
@@ -11101,6 +11341,12 @@ public class ConnectivityServiceTest {
         assertEquals(makeClatLinkProperties(myIpv4), stackedLps.get(0));
         assertRoutesAdded(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface addition triggers another DNS push with the new interface.
+        resolverParams = verifyResolverParamsSent();
+        assertEquals(0, resolverParams.servers.length);
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
+
         // Change trivial linkproperties and see if stacked link is preserved.
         cellLp.addDnsServer(InetAddress.getByName("8.8.8.8"));
         mCellAgent.sendLinkProperties(cellLp);
@@ -11111,11 +11357,11 @@ public class ConnectivityServiceTest {
         assertNotEquals(stackedLpsAfterChange, Collections.EMPTY_LIST);
         assertEquals(makeClatLinkProperties(myIpv4), stackedLpsAfterChange.get(0));
 
-        verify(mMockDnsResolver, times(1)).setResolverConfiguration(
-                mResolverParamsParcelCaptor.capture());
-        ResolverParamsParcel resolvrParams = mResolverParamsParcelCaptor.getValue();
-        assertEquals(1, resolvrParams.servers.length);
-        assertTrue(CollectionUtils.contains(resolvrParams.servers, "8.8.8.8"));
+        // DNS server update triggers another push with stacked interface.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
 
         for (final LinkProperties stackedLp : stackedLpsAfterChange) {
             assertNotNull(readHead.poll(TIMEOUT_MS, ri -> ri.contentEquals(mServiceContext,
@@ -11135,6 +11381,10 @@ public class ConnectivityServiceTest {
         verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
         assertRoutesRemoved(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkRemoveInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface removal (due to clatd stop) triggers a DNS push. interfaceNames back to 1.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
 
         verifyClatdStart(null /* inOrder */, MOBILE_IFNAME, cellNetId,
                 kOtherNat64Prefix.toString());
@@ -11145,6 +11395,11 @@ public class ConnectivityServiceTest {
                 cb -> cb.getLp().getStackedLinks().size() == 1);
         assertRoutesAdded(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface addition triggers another DNS push. interfaceNames back to 2.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
         reset(mMockNetd);
         reset(mClatCoordinator);
 
@@ -11157,6 +11412,11 @@ public class ConnectivityServiceTest {
         assertRoutesAdded(cellNetId, ipv4Subnet);
         verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
         verify(mMockDnsResolver, times(1)).stopPrefix64Discovery(cellNetId);
+        // Then LinkProperties change (losing stacked link) triggers a push.
+        // It also now has an IPv4 address and "8.8.8.8" DNS server.
+        resolverParams = verifyResolverParamsSent();
+        assertContainsStringsExactly(resolverParams.servers, "8.8.8.8");
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
 
         // As soon as stop is called, the linkproperties lose the stacked interface.
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent);
@@ -11178,10 +11438,12 @@ public class ConnectivityServiceTest {
 
         verifyNoMoreInteractions(mMockNetd);
         verifyNoMoreInteractions(mClatCoordinator);
+        // setResolverConfiguration is verified via verifyResolverParamsSent
+        verify(mMockDnsResolver, atLeast(0)).setResolverConfiguration(any());
         verifyNoMoreInteractions(mMockDnsResolver);
         reset(mMockNetd);
         reset(mClatCoordinator);
-        reset(mMockDnsResolver);
+        clearInvocations(mMockDnsResolver);
         doReturn(getClatInterfaceConfigParcel(myIpv4)).when(mMockNetd)
                 .interfaceGetCfg(CLAT_MOBILE_IFNAME);
 
@@ -11198,6 +11460,12 @@ public class ConnectivityServiceTest {
         mCellAgent.sendLinkProperties(cellLp);
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent);
         assertRoutesRemoved(cellNetId, ipv4Subnet);  // Directly-connected routes auto-added.
+
+        // DNS server removal triggers a push first.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
+        // Then prefix discovery is started.
         verify(mMockDnsResolver, times(1)).startPrefix64Discovery(cellNetId);
         mService.mResolverUnsolEventCallback.onNat64PrefixEvent(makeNat64PrefixEvent(
                 cellNetId, PREFIX_OPERATION_ADDED, kNat64PrefixString, 96));
@@ -11211,6 +11479,11 @@ public class ConnectivityServiceTest {
                         && cb.getLp().getNat64Prefix() != null);
         assertRoutesAdded(cellNetId, stackedDefault);
         verify(mMockNetd, times(1)).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // CLAT interface addition triggers another DNS push with interfaceNames 2.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
 
         if (mDeps.isAtLeastU()) {
             verifyWakeupModifyInterface(CLAT_MOBILE_IFNAME, true);
@@ -11226,6 +11499,11 @@ public class ConnectivityServiceTest {
 
         // Stop has no effect because clat is already stopped.
         verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
+        // NAT64 prefix removal triggers a push. interfaceNames back to 1.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
+
         networkCallback.expect(LINK_PROPERTIES_CHANGED, mCellAgent,
                 cb -> cb.getLp().getStackedLinks().size() == 0);
         verify(mMockNetd, times(1)).networkRemoveInterface(cellNetId, CLAT_MOBILE_IFNAME);
@@ -11270,6 +11548,10 @@ public class ConnectivityServiceTest {
         verify(mMockNetd, times(1)).networkCreate(nativeNetworkConfigPhysical(cellNetId,
                 INetd.PERMISSION_NONE));
         assertRoutesAdded(cellNetId, ipv6Subnet, ipv6Default);
+        // Initial DNS push.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames, MOBILE_IFNAME);
 
         // Clatd is started and clat iface comes up. Expect stacked link to be added.
         verifyClatdStart(null /* inOrder */, MOBILE_IFNAME, cellNetId, kNat64Prefix.toString());
@@ -11278,6 +11560,11 @@ public class ConnectivityServiceTest {
                 cb -> cb.getLp().getStackedLinks().size() == 1
                         && cb.getLp().getNat64Prefix().equals(kNat64Prefix));
         verify(mMockNetd).networkAddInterface(cellNetId, CLAT_MOBILE_IFNAME);
+        // Stacked interface addition triggers another DNS push.
+        resolverParams = verifyResolverParamsSent();
+        assertEmpty(resolverParams.servers);
+        assertContainsStringsExactly(resolverParams.interfaceNames,
+                MOBILE_IFNAME, CLAT_MOBILE_IFNAME);
         // assertRoutesAdded sees all calls since last mMockNetd reset, so expect IPv6 routes again.
         assertRoutesAdded(cellNetId, ipv6Subnet, ipv6Default, stackedDefault);
 
@@ -12452,7 +12739,7 @@ public class ConnectivityServiceTest {
             boolean includeLocationSensitiveInfo) {
         final NetworkCapabilities netCap = new NetworkCapabilities().setOwnerUid(ownerUid);
 
-        return mService.createWithLocationInfoSanitizedIfNecessaryWhenParceled(
+        return mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
                 netCap, includeLocationSensitiveInfo, Process.myUid(), callerUid,
                 mContext.getPackageName(), getAttributionTag())
                 .getOwnerUid();
@@ -12466,7 +12753,7 @@ public class ConnectivityServiceTest {
         final NetworkCapabilities netCap =
                 new NetworkCapabilities().setTransportInfo(transportInfo);
 
-        mService.createWithLocationInfoSanitizedIfNecessaryWhenParceled(
+        mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
                 netCap, includeLocationSensitiveInfo, Process.myPid(), callerUid,
                 mContext.getPackageName(), getAttributionTag());
         if (shouldMakeCopyWithLocationSensitiveFieldsParcelable) {
@@ -12624,7 +12911,7 @@ public class ConnectivityServiceTest {
         final NetworkCapabilities netCap =
                 new NetworkCapabilities().setTransportInfo(transportInfo);
 
-        mService.createWithLocationInfoSanitizedIfNecessaryWhenParceled(
+        mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
                 netCap, false /* includeLocationSensitiveInfoInTransportInfo */,
                 Process.myPid(), Process.myUid(),
                 mContext.getPackageName(), getAttributionTag());
@@ -12643,7 +12930,7 @@ public class ConnectivityServiceTest {
         final NetworkCapabilities netCap =
                 new NetworkCapabilities().setTransportInfo(transportInfo);
 
-        mService.createWithLocationInfoSanitizedIfNecessaryWhenParceled(
+        mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
                 netCap, false /* includeLocationSensitiveInfoInTransportInfo */,
                 Process.myPid(), Process.myUid(),
                 mContext.getPackageName(), getAttributionTag());
@@ -12663,7 +12950,7 @@ public class ConnectivityServiceTest {
         final NetworkCapabilities netCap =
                 new NetworkCapabilities().setTransportInfo(transportInfo);
 
-        mService.createWithLocationInfoSanitizedIfNecessaryWhenParceled(
+        mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
                 netCap, false /* includeLocationSensitiveInfoInTransportInfo */,
                 Process.myPid(), Process.myUid(),
                 mContext.getPackageName(), getAttributionTag());
@@ -12682,7 +12969,7 @@ public class ConnectivityServiceTest {
         final NetworkCapabilities netCap =
                 new NetworkCapabilities().setTransportInfo(transportInfo);
 
-        mService.createWithLocationInfoSanitizedIfNecessaryWhenParceled(
+        mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
                 netCap, false /* includeLocationSensitiveInfoInTransportInfo */,
                 Process.myPid(), Process.myUid(),
                 mContext.getPackageName(), getAttributionTag());
@@ -12984,79 +13271,6 @@ public class ConnectivityServiceTest {
         for (int i = 0; i < routes.length; i++) {
             assertRouteInfoParcelMatches(routes[i], captor.getAllValues().get(i));
         }
-    }
-
-    @Test
-    public void testRegisterUnregisterConnectivityDiagnosticsCallback() throws Exception {
-        final NetworkRequest wifiRequest =
-                new NetworkRequest.Builder().addTransportType(TRANSPORT_WIFI).build();
-        doReturn(mIBinder).when(mConnectivityDiagnosticsCallback).asBinder();
-
-        mService.registerConnectivityDiagnosticsCallback(
-                mConnectivityDiagnosticsCallback, wifiRequest, mContext.getPackageName());
-
-        // Block until all other events are done processing.
-        HandlerUtils.waitForIdle(mCsHandlerThread, TIMEOUT_MS);
-
-        verify(mIBinder).linkToDeath(any(ConnectivityDiagnosticsCallbackInfo.class), anyInt());
-        verify(mConnectivityDiagnosticsCallback).asBinder();
-        assertTrue(mService.mConnectivityDiagnosticsCallbacks.containsKey(mIBinder));
-
-        mService.unregisterConnectivityDiagnosticsCallback(mConnectivityDiagnosticsCallback);
-        verify(mIBinder, timeout(TIMEOUT_MS))
-                .unlinkToDeath(any(ConnectivityDiagnosticsCallbackInfo.class), anyInt());
-        assertFalse(mService.mConnectivityDiagnosticsCallbacks.containsKey(mIBinder));
-        verify(mConnectivityDiagnosticsCallback, atLeastOnce()).asBinder();
-    }
-
-    @Test
-    public void testRegisterDuplicateConnectivityDiagnosticsCallback() throws Exception {
-        final NetworkRequest wifiRequest =
-                new NetworkRequest.Builder().addTransportType(TRANSPORT_WIFI).build();
-        doReturn(mIBinder).when(mConnectivityDiagnosticsCallback).asBinder();
-
-        mService.registerConnectivityDiagnosticsCallback(
-                mConnectivityDiagnosticsCallback, wifiRequest, mContext.getPackageName());
-
-        // Block until all other events are done processing.
-        HandlerUtils.waitForIdle(mCsHandlerThread, TIMEOUT_MS);
-
-        verify(mIBinder).linkToDeath(any(ConnectivityDiagnosticsCallbackInfo.class), anyInt());
-        verify(mConnectivityDiagnosticsCallback).asBinder();
-        assertTrue(mService.mConnectivityDiagnosticsCallbacks.containsKey(mIBinder));
-
-        // Register the same callback again
-        mService.registerConnectivityDiagnosticsCallback(
-                mConnectivityDiagnosticsCallback, wifiRequest, mContext.getPackageName());
-
-        // Block until all other events are done processing.
-        HandlerUtils.waitForIdle(mCsHandlerThread, TIMEOUT_MS);
-
-        assertTrue(mService.mConnectivityDiagnosticsCallbacks.containsKey(mIBinder));
-    }
-
-    @Test(expected = NullPointerException.class)
-    public void testRegisterConnectivityDiagnosticsCallbackNullCallback() {
-        mService.registerConnectivityDiagnosticsCallback(
-                null /* callback */,
-                new NetworkRequest.Builder().build(),
-                mContext.getPackageName());
-    }
-
-    @Test(expected = NullPointerException.class)
-    public void testRegisterConnectivityDiagnosticsCallbackNullNetworkRequest() {
-        mService.registerConnectivityDiagnosticsCallback(
-                mConnectivityDiagnosticsCallback,
-                null /* request */,
-                mContext.getPackageName());
-    }
-
-    @Test(expected = NullPointerException.class)
-    public void testRegisterConnectivityDiagnosticsCallbackNullPackageName() {
-        mService.registerConnectivityDiagnosticsCallback(
-                mConnectivityDiagnosticsCallback,
-                new NetworkRequest.Builder().build(),
-                null /* callingPackageName */);
     }
 
     @Test(expected = NullPointerException.class)
@@ -13777,7 +13991,7 @@ public class ConnectivityServiceTest {
                     () -> mService.requestNetwork(Process.INVALID_UID, nc, reqTypeInt, null, 0,
                             null, ConnectivityManager.TYPE_NONE, NetworkCallback.FLAG_NONE,
                             mContext.getPackageName(), getAttributionTag(),
-                            ~0 /* declaredMethodsFlag */)
+                            ~0 /* declaredMethodsFlag */, false /* isProxyCallback */)
             );
         }
     }
@@ -17505,8 +17719,9 @@ public class ConnectivityServiceTest {
         nc.setSubscriptionIds(subIds);
 
         final NetworkCapabilities result =
-                mService.networkCapabilitiesRestrictedForCallerPermissions(
-                        nc, Process.myPid(), Process.myUid());
+                mService.createWithSensitiveInfoSanitizedIfNecessaryWhenParceled(
+                        nc, false /* includeLocationSensitiveInfo */, Process.myPid(),
+                        Process.myUid(), mContext.getPackageName(), getAttributionTag());
         assertEquals(subIds, result.getSubscriptionIds());
     }
 
@@ -19337,35 +19552,86 @@ public class ConnectivityServiceTest {
     }
 
     @Test
-    public void testDisconnectSuspendedNetworkStopClatd() throws Exception {
-        final TestNetworkCallback networkCallback = new TestNetworkCallback();
+    public void testDisconnectSuspendedOrDestroyedNetworkStopsClatd() throws Exception {
+        final TestNetworkCallback callback = new TestNetworkCallback();
         final NetworkRequest networkRequest = new NetworkRequest.Builder()
                 .addCapability(NET_CAPABILITY_DUN)
                 .build();
-        mCm.requestNetwork(networkRequest, networkCallback);
-
         final IpPrefix nat64Prefix = new IpPrefix(InetAddress.getByName("64:ff9b::"), 96);
         NetworkCapabilities nc = new NetworkCapabilities().addCapability(NET_CAPABILITY_DUN);
         final LinkProperties lp = new LinkProperties();
         lp.setInterfaceName(MOBILE_IFNAME);
         lp.addLinkAddress(new LinkAddress("2001:db8:1::1/64"));
         lp.setNat64Prefix(nat64Prefix);
+
+        mCm.requestNetwork(networkRequest, callback);
         mCellAgent = new TestNetworkAgentWrapper(TRANSPORT_CELLULAR, lp, nc);
         mCellAgent.connect(true /* validated */, false /* hasInternet */,
                 false /* privateDnsProbeSent */);
 
-        verifyClatdStart(null /* inOrder */, MOBILE_IFNAME, mCellAgent.getNetwork().netId,
+        InOrder inOrder = inOrder(mClatCoordinator, mMockNetd);
+
+        callback.expectAvailableThenValidatedCallbacks(mCellAgent);
+        verifyClatdStart(inOrder, MOBILE_IFNAME, mCellAgent.getNetwork().netId,
                 nat64Prefix.toString());
+        if (mDeps.isAtLeastV()) { // U- only configures idletimers on the default network.
+            inOrder.verify(mMockNetd).idletimerAddInterface(eq(MOBILE_IFNAME), anyInt(),
+                    anyString());
+        }
 
         mCellAgent.suspend();
-        mCm.unregisterNetworkCallback(networkCallback);
+        callback.expectCaps(mCellAgent, c -> !c.hasCapability(NET_CAPABILITY_NOT_SUSPENDED));
+        callback.expect(SUSPENDED, mCellAgent);
+
+        mCm.unregisterNetworkCallback(callback);
         mCellAgent.expectDisconnected();
         waitForIdle();
 
-        verifyClatdStop(null /* inOrder */, MOBILE_IFNAME);
+        if (mDeps.isAtLeastV()) {
+            inOrder.verify(mMockNetd).idletimerRemoveInterface(eq(MOBILE_IFNAME), anyInt(),
+                    anyString());
+        }
+        verifyClatdStop(inOrder, MOBILE_IFNAME);
+
+        mCm.requestNetwork(networkRequest, callback);
+        mCellAgent = new TestNetworkAgentWrapper(TRANSPORT_CELLULAR, lp, nc);
+        mCellAgent.connect(true /* validated */, false /* hasInternet */,
+                false /* privateDnsProbeSent */);
+        callback.expectAvailableThenValidatedCallbacks(mCellAgent);
+        verifyClatdStart(inOrder, MOBILE_IFNAME, mCellAgent.getNetwork().netId,
+                nat64Prefix.toString());
+        if (mDeps.isAtLeastV()) {
+            inOrder.verify(mMockNetd).idletimerAddInterface(eq(MOBILE_IFNAME), anyInt(),
+                    anyString());
+        }
+
+        mCellAgent.unregisterAfterReplacement(5_000);
+        waitForIdle();
+
+        // BUG: clatd should be stopped, because the network was destroyed.
+        verifyNeverClatdStop(inOrder, MOBILE_IFNAME);
+        // BUG: idletimer should be removed.
+        if (mDeps.isAtLeastV()) {
+            inOrder.verify(mMockNetd, never()).idletimerRemoveInterface(eq(MOBILE_IFNAME), anyInt(),
+                    anyString());
+        }
+
+        inOrder.verify(mMockNetd).networkDestroy(mCellAgent.getNetwork().netId);
+        callback.assertNoCallback();
+
+        mCellAgent.disconnect();
+        callback.expect(LOST, mCellAgent);
+        waitForIdle();
+        // BUG: idletimer should already have been removed.
+        if (mDeps.isAtLeastV()) {
+            inOrder.verify(mMockNetd).idletimerRemoveInterface(eq(MOBILE_IFNAME), anyInt(),
+                    anyString());
+        }
+        verifyClatdStop(inOrder, MOBILE_IFNAME);
     }
 
-    private static final int EXPECTED_TEST_METHOD_COUNT = 333;
+    // TODO(yuyanghuang): reduce this number after move all CaptivePortal related tests to CSTest.
+    private static final int EXPECTED_TEST_METHOD_COUNT = 329;
 
     @Test
     public void testTestMethodCount() {

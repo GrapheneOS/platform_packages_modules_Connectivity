@@ -16,6 +16,7 @@
 
 package android.nearby;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -30,8 +31,6 @@ import java.util.Objects;
 
 /**
  * Represents a credential for Nearby Presence.
- *
- * @hide
  */
 @SystemApi
 public abstract class PresenceCredential {
@@ -42,8 +41,9 @@ public abstract class PresenceCredential {
     public static final int CREDENTIAL_TYPE_PUBLIC = 1;
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({CREDENTIAL_TYPE_PUBLIC, CREDENTIAL_TYPE_PRIVATE})
     public @interface CredentialType {}
@@ -59,8 +59,9 @@ public abstract class PresenceCredential {
     public static final int IDENTITY_TYPE_TRUSTED = 3;
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         IDENTITY_TYPE_UNKNOWN,
@@ -156,9 +157,8 @@ public abstract class PresenceCredential {
 
     /**
      * Writes the presence credential to the parcel.
-     *
-     * @hide
      */
+    @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
         dest.writeInt(mIdentityType);

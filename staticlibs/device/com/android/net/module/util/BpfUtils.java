@@ -15,6 +15,7 @@
  */
 package com.android.net.module.util;
 
+import android.annotation.Hide;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
@@ -24,9 +25,8 @@ import java.io.IOException;
 
 /**
  * The classes and the methods for BPF utilization.
- *
- * {@hide}
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 public class BpfUtils {
     static {

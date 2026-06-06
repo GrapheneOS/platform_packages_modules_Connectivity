@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity.mdns;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Network;
@@ -27,9 +28,8 @@ import java.util.List;
 
 /**
  * Base class for multicast socket client.
- *
- * @hide
  */
+@Hide
 public interface MdnsSocketClientBase {
     /*** Start mDns discovery on given network. */
     default void startDiscovery() throws IOException { }
@@ -67,6 +67,12 @@ public interface MdnsSocketClientBase {
     /** Returns whether the socket client support requesting per network */
     boolean supportsRequestingSpecificNetworks();
 
+    /*** Notifies the Mdns Socket Client that offload callback is registered */
+    default void notifyOffloadStart(String interfaceName) {}
+
+    /*** Notifies the Mdns Socket Client that offload callback is unregistered */
+    default void notifyOffloadStop(String interfaceName) {}
+
     /*** Callback for mdns response  */
     interface Callback {
         /*** Receive a mdns response */
@@ -84,5 +90,8 @@ public interface MdnsSocketClientBase {
 
         /*** Notify requested socket is destroyed */
         void onSocketDestroyed(@NonNull SocketKey socketKey);
+
+        /*** Notify that no socket was created because network doesn't support mDNS */
+        void onNoSocketCreated(@NonNull SocketKey socketKey);
     }
 }

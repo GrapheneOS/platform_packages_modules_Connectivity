@@ -18,6 +18,7 @@ package com.android.net.module.util;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.IpPrefix;
 
@@ -39,9 +40,8 @@ import java.util.Queue;
  *
  * <p>Conversion to prefixes are deterministic, and will always return the same set of {@link
  * IpPrefix}(es). Ordering of IpPrefix instances is not guaranteed.
- *
- * @hide
  */
+@Hide
 public final class IpRange {
     private static final int SIGNUM_POSITIVE = 1;
 

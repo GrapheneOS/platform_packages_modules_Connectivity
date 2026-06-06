@@ -20,6 +20,7 @@ import static android.net.BpfNetMapsConstants.CONFIGURATION_MAP_PATH;
 import static android.net.BpfNetMapsConstants.DATA_SAVER_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_OWNER_MAP_PATH;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresApi;
 import android.os.Build;
@@ -38,8 +39,8 @@ import com.android.net.module.util.Struct.U8;
  * A helper class to *read* java BpfMaps for network stack.
  * BpfMap operations that are not used from network stack should be in
  * {@link com.android.server.BpfNetMaps}
- * @hide
  */
+@Hide
 // NetworkStack can not use this before U due to b/326143935
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 public class NetworkStackBpfNetMaps {
@@ -160,9 +161,8 @@ public class NetworkStackBpfNetMaps {
      *
      * @return True if the network is blocked. Otherwise, false.
      * @throws ServiceSpecificException if the read fails.
-     *
-     * @hide
      */
+    @Hide
     public boolean isUidNetworkingBlocked(final int uid, boolean isNetworkMetered) {
         return BpfNetMapsUtils.isUidNetworkingBlocked(uid, isNetworkMetered,
                 mConfigurationMap, mUidOwnerMap, mDataSaverEnabledMap);

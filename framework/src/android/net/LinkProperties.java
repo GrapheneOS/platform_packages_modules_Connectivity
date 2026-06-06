@@ -18,6 +18,7 @@ package android.net;
 
 import static android.net.connectivity.ConnectivityCompatChanges.EXCLUDED_ROUTES;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -85,21 +86,13 @@ public final class LinkProperties implements Parcelable {
      */
     private final transient boolean mParcelSensitiveFields;
 
-    private static final int MIN_MTU    = 68;
-
-    private static final int MIN_MTU_V6 = 1280;
-
-    private static final int MAX_MTU    = 10000;
-
     private static final int INET6_ADDR_LENGTH = 16;
 
     // Stores the properties of links that are "stacked" above this link.
     // Indexed by interface name to allow modification and to prevent duplicates being added.
     private Hashtable<String, LinkProperties> mStackedLinks = new Hashtable<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(implicitMember =
             "values()[Landroid/net/LinkProperties$ProvisioningChange;")
     public enum ProvisioningChange {
@@ -115,9 +108,8 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Compare the provisioning states of two LinkProperties instances.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static ProvisioningChange compareProvisioning(
             LinkProperties before, LinkProperties after) {
@@ -163,9 +155,6 @@ public final class LinkProperties implements Parcelable {
         mParcelSensitiveFields = false;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public LinkProperties(@Nullable LinkProperties source) {
         this(source, false /* parcelSensitiveFields */);
@@ -179,7 +168,6 @@ public final class LinkProperties implements Parcelable {
      * they should not be shared outside of the process that receives them without appropriate
      * checks.
      * @param parcelSensitiveFields Whether the sensitive fields should be kept when parceling
-     * @hide
      */
     @SystemApi
     public LinkProperties(@Nullable LinkProperties source, boolean parcelSensitiveFields) {
@@ -231,9 +219,6 @@ public final class LinkProperties implements Parcelable {
         return mIfaceName;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public @NonNull List<String> getAllInterfaceNames() {
         List<String> interfaceNames = new ArrayList<>(mStackedLinks.size() + 1);
@@ -252,7 +237,6 @@ public final class LinkProperties implements Parcelable {
      * {@link LinkProperties#getLinkAddresses}.
      *
      * @return An unmodifiable {@link List} of {@link InetAddress} for this link.
-     * @hide
      */
     @SystemApi
     public @NonNull List<InetAddress> getAddresses() {
@@ -265,8 +249,8 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Returns all the addresses on this link and all the links stacked above it.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @NonNull List<InetAddress> getAllAddresses() {
         List<InetAddress> addresses = new ArrayList<>();
@@ -293,7 +277,6 @@ public final class LinkProperties implements Parcelable {
      * same address/prefix does not already exist.  If it does exist it is replaced.
      * @param address The {@code LinkAddress} to add.
      * @return true if {@code address} was added or updated, false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean addLinkAddress(@NonNull LinkAddress address) {
@@ -321,7 +304,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @param toRemove A {@link LinkAddress} specifying the address to remove.
      * @return true if the address was removed, false if it did not exist.
-     * @hide
      */
     @SystemApi
     public boolean removeLinkAddress(@NonNull LinkAddress toRemove) {
@@ -345,7 +327,6 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Returns all the addresses on this link and all the links stacked above it.
-     * @hide
      */
     @SystemApi
     public @NonNull List<LinkAddress> getAllLinkAddresses() {
@@ -375,7 +356,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @param dnsServer The {@link InetAddress} to add to the list of DNS servers.
      * @return true if the DNS server was added, false if it was already present.
-     * @hide
      */
     @SystemApi
     public boolean addDnsServer(@NonNull InetAddress dnsServer) {
@@ -391,7 +371,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @param dnsServer The {@link InetAddress} to remove from the list of DNS servers.
      * @return true if the DNS server was removed, false if it did not exist.
-     * @hide
      */
     @SystemApi
     public boolean removeDnsServer(@NonNull InetAddress dnsServer) {
@@ -425,7 +404,6 @@ public final class LinkProperties implements Parcelable {
      * Set whether private DNS is currently in use on this network.
      *
      * @param usePrivateDns The private DNS state.
-     * @hide
      */
     @SystemApi
     public void setUsePrivateDns(boolean usePrivateDns) {
@@ -451,7 +429,6 @@ public final class LinkProperties implements Parcelable {
      * when private DNS is off or in opportunistic mode.
      *
      * @param privateDnsServerName The private DNS server name.
-     * @hide
      */
     @SystemApi
     public void setPrivateDnsServerName(@Nullable String privateDnsServerName) {
@@ -501,8 +478,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param dnsServer The {@link InetAddress} to add to the list of validated private DNS servers.
      * @return true if the DNS server was added, false if it was already present.
-     * @hide
      */
+    @Hide
     public boolean addValidatedPrivateDnsServer(@NonNull InetAddress dnsServer) {
         if (dnsServer != null && !mValidatedPrivateDnses.contains(dnsServer)) {
             mValidatedPrivateDnses.add(dnsServer);
@@ -517,8 +494,8 @@ public final class LinkProperties implements Parcelable {
      * @param dnsServer The {@link InetAddress} to remove from the list of validated private DNS
      *        servers.
      * @return true if the DNS server was removed, false if it did not exist.
-     * @hide
      */
+    @Hide
     public boolean removeValidatedPrivateDnsServer(@NonNull InetAddress dnsServer) {
         return mValidatedPrivateDnses.remove(dnsServer);
     }
@@ -529,7 +506,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @param dnsServers The {@link Collection} of validated private DNS servers to set in this
      *        object.
-     * @hide
      */
     @SystemApi
     public void setValidatedPrivateDnsServers(@NonNull Collection<InetAddress> dnsServers) {
@@ -545,7 +521,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @return An unmodifiable {@link List} of {@link InetAddress} for validated private
      *         DNS servers on this link.
-     * @hide
      */
     @SystemApi
     public @NonNull List<InetAddress> getValidatedPrivateDnsServers() {
@@ -557,7 +532,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @param pcscfServer The {@link InetAddress} to add to the list of PCSCF servers.
      * @return true if the PCSCF server was added, false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean addPcscfServer(@NonNull InetAddress pcscfServer) {
@@ -573,8 +547,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param pcscfServer The {@link InetAddress} to remove from the list of PCSCF servers.
      * @return true if the PCSCF server was removed, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean removePcscfServer(@NonNull InetAddress pcscfServer) {
         return mPcscfs.remove(pcscfServer);
     }
@@ -584,7 +558,6 @@ public final class LinkProperties implements Parcelable {
      * the given {@link Collection} of {@link InetAddress} objects.
      *
      * @param pcscfServers The {@link Collection} of PCSCF servers to set in this object.
-     * @hide
      */
     @SystemApi
     public void setPcscfServers(@NonNull Collection<InetAddress> pcscfServers) {
@@ -599,7 +572,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @return An unmodifiable {@link List} of {@link InetAddress} for PCSCF servers on
      *         this link.
-     * @hide
      */
     @SystemApi
     public @NonNull List<InetAddress> getPcscfServers() {
@@ -652,8 +624,6 @@ public final class LinkProperties implements Parcelable {
      * Should be of the form "rmem_min,rmem_def,rmem_max,wmem_min,wmem_def,wmem_max".
      *
      * @param tcpBufferSizes The tcp buffers sizes to use.
-     *
-     * @hide
      */
     @SystemApi
     public void setTcpBufferSizes(@Nullable String tcpBufferSizes) {
@@ -664,8 +634,6 @@ public final class LinkProperties implements Parcelable {
      * Gets the tcp buffer sizes. May be {@code null} if not set.
      *
      * @return the tcp buffer sizes to use when this link is the system default or {@code null}.
-     *
-     * @hide
      */
     @SystemApi
     public @Nullable String getTcpBufferSizes() {
@@ -732,8 +700,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @param route A {@link RouteInfo} specifying the route to remove.
      * @return {@code true} if the route was removed, {@code false} if it was not present.
-     *
-     * @hide
      */
     @SystemApi
     public boolean removeRoute(@NonNull RouteInfo route) {
@@ -771,8 +737,8 @@ public final class LinkProperties implements Parcelable {
     /**
      * Make sure this LinkProperties instance contains routes that cover the local subnet
      * of its link addresses. Add any route that is missing.
-     * @hide
      */
+    @Hide
     public void ensureDirectlyConnectedRoutes() {
         for (LinkAddress addr : mLinkAddresses) {
             addRoute(new RouteInfo(addr, null, mIfaceName));
@@ -783,8 +749,6 @@ public final class LinkProperties implements Parcelable {
      * Returns all the routes on this link and all the links stacked above it.
      *
      * Only unicast routes are returned for apps targeting Android S or below.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull List<RouteInfo> getAllRoutes() {
@@ -848,8 +812,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param link The link to add.
      * @return true if the link was stacked, false otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean addStackedLink(@NonNull LinkProperties link) {
         if (link.getInterfaceName() != null) {
@@ -867,8 +831,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param iface The interface name of the link to remove.
      * @return true if the link was removed, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean removeStackedLink(@NonNull String iface) {
         LinkProperties removed = mStackedLinks.remove(iface);
         return removed != null;
@@ -876,8 +840,8 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Returns all the links stacked on top of this link.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @NonNull List<LinkProperties> getStackedLinks() {
         if (mStackedLinks.isEmpty()) {
@@ -1031,7 +995,6 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv4 address.
      *
      * @return {@code true} if there is an IPv4 address, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasIpv4Address() {
@@ -1048,8 +1011,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if there is an IPv4 address, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean hasIPv4Address() {
         return hasIpv4Address();
@@ -1071,7 +1034,6 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has a global preferred IPv6 address.
      *
      * @return {@code true} if there is a global preferred IPv6 address, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasGlobalIpv6Address() {
@@ -1084,11 +1046,27 @@ public final class LinkProperties implements Parcelable {
     }
 
     /**
+     * Returns true if this link has a global IPv6 address, regardless of whether it's preferred or
+     * not.
+     *
+     * @return {@code true} if there is a global IPv6 address, {@code false} otherwise.
+     */
+    @Hide
+    public boolean hasAnyGlobalIpv6Address() {
+        for (LinkAddress address : mLinkAddresses) {
+            if (address.getAddress() instanceof Inet6Address && address.isGlobalValid()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Returns true if this link has an IPv4 unreachable default route.
      *
      * @return {@code true} if there is an IPv4 unreachable default route, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasIpv4UnreachableDefaultRoute() {
         for (RouteInfo r : mRoutes) {
             if (r.isIPv4UnreachableDefault()) {
@@ -1103,8 +1081,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if there is a global preferred IPv6 address, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean hasGlobalIPv6Address() {
         return hasGlobalIpv6Address();
@@ -1114,7 +1092,6 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv4 default route.
      *
      * @return {@code true} if there is an IPv4 default route, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasIpv4DefaultRoute() {
@@ -1130,8 +1107,8 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv6 unreachable default route.
      *
      * @return {@code true} if there is an IPv6 unreachable default route, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasIpv6UnreachableDefaultRoute() {
         for (RouteInfo r : mRoutes) {
             if (r.isIPv6UnreachableDefault()) {
@@ -1146,8 +1123,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if there is an IPv4 default route, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean hasIPv4DefaultRoute() {
         return hasIpv4DefaultRoute();
@@ -1157,7 +1134,6 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv6 default route.
      *
      * @return {@code true} if there is an IPv6 default route, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasIpv6DefaultRoute() {
@@ -1174,8 +1150,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if there is an IPv6 default route, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean hasIPv6DefaultRoute() {
         return hasIpv6DefaultRoute();
@@ -1185,7 +1161,6 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv4 DNS server.
      *
      * @return {@code true} if there is an IPv4 DNS server, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasIpv4DnsServer() {
@@ -1202,8 +1177,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if there is an IPv4 DNS server, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean hasIPv4DnsServer() {
         return hasIpv4DnsServer();
@@ -1213,7 +1188,6 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv6 DNS server.
      *
      * @return {@code true} if there is an IPv6 DNS server, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean hasIpv6DnsServer() {
@@ -1230,8 +1204,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if there is an IPv6 DNS server, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean hasIPv6DnsServer() {
         return hasIpv6DnsServer();
@@ -1241,8 +1215,8 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv4 PCSCF server.
      *
      * @return {@code true} if there is an IPv4 PCSCF server, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasIpv4PcscfServer() {
         for (InetAddress ia : mPcscfs) {
           if (ia instanceof Inet4Address) {
@@ -1256,8 +1230,8 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has an IPv6 PCSCF server.
      *
      * @return {@code true} if there is an IPv6 PCSCF server, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasIpv6PcscfServer() {
         for (InetAddress ia : mPcscfs) {
           if (ia instanceof Inet6Address) {
@@ -1272,7 +1246,6 @@ public final class LinkProperties implements Parcelable {
      * This requires an IP address, default route, and DNS server.
      *
      * @return {@code true} if the link is provisioned, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isIpv4Provisioned() {
@@ -1286,7 +1259,6 @@ public final class LinkProperties implements Parcelable {
      * This requires an IP address, default route, and DNS server.
      *
      * @return {@code true} if the link is provisioned, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isIpv6Provisioned() {
@@ -1300,8 +1272,8 @@ public final class LinkProperties implements Parcelable {
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
      * @return {@code true} if the link is provisioned, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean isIPv6Provisioned() {
         return isIpv6Provisioned();
@@ -1313,7 +1285,6 @@ public final class LinkProperties implements Parcelable {
      * for at least one Internet Protocol family.
      *
      * @return {@code true} if the link is provisioned, {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isProvisioned() {
@@ -1325,7 +1296,6 @@ public final class LinkProperties implements Parcelable {
      *
      * @return {@code true} if the given {@link InetAddress} is considered reachable,
      *         {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isReachable(@NonNull InetAddress ip) {
@@ -1362,8 +1332,8 @@ public final class LinkProperties implements Parcelable {
      * Returns true if this link has a throw route.
      *
      * @return {@code true} if there is an exclude route, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasExcludeRoute() {
         for (RouteInfo r : mRoutes) {
             if (r.getType() == RouteInfo.RTN_THROW) {
@@ -1378,8 +1348,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isIdenticalInterfaceName(@NonNull LinkProperties target) {
         return LinkPropertiesUtils.isIdenticalInterfaceName(target, this);
@@ -1390,8 +1360,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalDhcpServerAddress(@NonNull LinkProperties target) {
         return Objects.equals(mDhcpServerAddress, target.mDhcpServerAddress);
     }
@@ -1401,8 +1371,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isIdenticalAddresses(@NonNull LinkProperties target) {
         return LinkPropertiesUtils.isIdenticalAddresses(target, this);
@@ -1413,8 +1383,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isIdenticalDnses(@NonNull LinkProperties target) {
         return LinkPropertiesUtils.isIdenticalDnses(target, this);
@@ -1426,8 +1396,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalPrivateDns(@NonNull LinkProperties target) {
         return (isPrivateDnsActive() == target.isPrivateDnsActive()
                 && TextUtils.equals(getPrivateDnsServerName(),
@@ -1440,8 +1410,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalValidatedPrivateDnses(@NonNull LinkProperties target) {
         Collection<InetAddress> targetDnses = target.getValidatedPrivateDnsServers();
         return (mValidatedPrivateDnses.size() == targetDnses.size())
@@ -1453,8 +1423,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalPcscfs(@NonNull LinkProperties target) {
         // Per 3GPP TS 24.229, B.2.2.1 PDP context activation and P-CSCF discovery
         // list order is important, so on U+ compare one by one
@@ -1470,8 +1440,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isIdenticalRoutes(@NonNull LinkProperties target) {
         return LinkPropertiesUtils.isIdenticalRoutes(target, this);
@@ -1482,8 +1452,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public boolean isIdenticalHttpProxy(@NonNull LinkProperties target) {
         return LinkPropertiesUtils.isIdenticalHttpProxy(target, this);
@@ -1494,8 +1464,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isIdenticalStackedLinks(@NonNull LinkProperties target) {
         if (!mStackedLinks.keySet().equals(target.mStackedLinks.keySet())) {
@@ -1516,8 +1486,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalMtu(@NonNull LinkProperties target) {
         return getMtu() == target.getMtu();
     }
@@ -1527,8 +1497,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalTcpBufferSizes(@NonNull LinkProperties target) {
         return Objects.equals(mTcpBufferSizes, target.mTcpBufferSizes);
     }
@@ -1538,8 +1508,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalNat64Prefix(@NonNull LinkProperties target) {
         return Objects.equals(mNat64Prefix, target.mNat64Prefix);
     }
@@ -1549,8 +1519,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalWakeOnLan(LinkProperties target) {
         return isWakeOnLanSupported() == target.isWakeOnLanSupported();
     }
@@ -1560,8 +1530,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalCaptivePortalApiUrl(LinkProperties target) {
         return Objects.equals(mCaptivePortalApiUrl, target.mCaptivePortalApiUrl);
     }
@@ -1571,8 +1541,8 @@ public final class LinkProperties implements Parcelable {
      *
      * @param target LinkProperties to compare.
      * @return {@code true} if both are identical, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isIdenticalCaptivePortalData(LinkProperties target) {
         return Objects.equals(mCaptivePortalData, target.mCaptivePortalData);
     }
@@ -1581,9 +1551,8 @@ public final class LinkProperties implements Parcelable {
      * Set whether the network interface supports WakeOnLAN
      *
      * @param supported WakeOnLAN supported value
-     *
-     * @hide
      */
+    @Hide
     public void setWakeOnLanSupported(boolean supported) {
         mWakeOnLanSupported = supported;
     }
@@ -1599,7 +1568,6 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Set the URL of the captive portal API endpoint to get more information about the network.
-     * @hide
      */
     @SystemApi
     public void setCaptivePortalApiUrl(@Nullable Uri url) {
@@ -1610,10 +1578,9 @@ public final class LinkProperties implements Parcelable {
      * Get the URL of the captive portal API endpoint to get more information about the network.
      *
      * <p>This is null unless the application has
-     * {@link android.Manifest.permission.NETWORK_SETTINGS} or
+     * {@link android.Manifest.permission#NETWORK_SETTINGS} or
      * {@link NetworkStack#PERMISSION_MAINLINE_NETWORK_STACK} permissions, and the network provided
      * the URL.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -1623,7 +1590,6 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Set the CaptivePortalData obtained from the captive portal API (RFC7710bis).
-     * @hide
      */
     @SystemApi
     public void setCaptivePortalData(@Nullable CaptivePortalData data) {
@@ -1634,9 +1600,8 @@ public final class LinkProperties implements Parcelable {
      * Get the CaptivePortalData obtained from the captive portal API (RFC7710bis).
      *
      * <p>This is null unless the application has
-     * {@link android.Manifest.permission.NETWORK_SETTINGS} or
+     * {@link android.Manifest.permission#NETWORK_SETTINGS} or
      * {@link NetworkStack#PERMISSION_MAINLINE_NETWORK_STACK} permissions.
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -1857,13 +1822,9 @@ public final class LinkProperties implements Parcelable {
 
     /**
      * Check the valid MTU range based on IPv4 or IPv6.
-     * @hide
      */
+    @Hide
     public static boolean isValidMtu(int mtu, boolean ipv6) {
-        if (ipv6) {
-            return mtu >= MIN_MTU_V6 && mtu <= MAX_MTU;
-        } else {
-            return mtu >= MIN_MTU && mtu <= MAX_MTU;
-        }
+        return LinkPropertiesUtils.isValidMtu(mtu, ipv6);
     }
 }

@@ -24,6 +24,7 @@ import static android.system.OsConstants.ETH_P_IPV6;
 
 import static com.android.net.module.util.NetworkStackConstants.IPV6_MIN_MTU;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.INetd;
@@ -63,9 +64,8 @@ import java.util.Objects;
 
 /**
  * This coordinator is responsible for providing clat relevant functionality.
- *
- * {@hide}
  */
+@Hide
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 public class ClatCoordinator {
     private static final String TAG = ClatCoordinator.class.getSimpleName();

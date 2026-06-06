@@ -22,8 +22,6 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Thrown when the local address of the socket has changed.
- *
- * @hide
  */
 @SystemApi
 public class SocketLocalAddressChangedException extends Exception {

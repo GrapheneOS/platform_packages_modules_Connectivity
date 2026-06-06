@@ -66,6 +66,7 @@ import static com.android.server.thread.openthread.IOtDaemon.OT_STATE_ENABLED;
 import static com.android.server.thread.openthread.IOtDaemon.TUN_IF_NAME;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Objects.requireNonNull;
 
 import android.Manifest.permission;
 import android.annotation.NonNull;
@@ -89,7 +90,6 @@ import android.net.Network;
 import android.net.NetworkAgent;
 import android.net.NetworkAgentConfig;
 import android.net.NetworkCapabilities;
-import android.net.NetworkProvider;
 import android.net.NetworkRequest;
 import android.net.NetworkScore;
 import android.net.TestNetworkSpecifier;
@@ -110,11 +110,13 @@ import android.net.thread.ThreadNetworkController;
 import android.net.thread.ThreadNetworkController.DeviceRole;
 import android.net.thread.ThreadNetworkException;
 import android.net.thread.ThreadNetworkException.ErrorCode;
+import android.net.thread.ThreadNetworkSpecifier;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -181,6 +183,9 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
     // The max vendor name length in utf-8 bytes
     private static final int MAX_VENDOR_NAME_UTF8_BYTES = 24;
 
+    // The max vendor software version length in utf-8 bytes
+    private static final int MAX_VENDOR_SW_VERSION_UTF8_BYTES = 16;
+
     // This regex pattern allows "XXXXXX", "XX:XX:XX" and "XX-XX-XX" OUI formats.
     // Note that this regex allows "XX:XX-XX" as well but we don't need to be a strict checker
     private static final String OUI_REGEX = "^([0-9A-Fa-f]{2}[:-]?){2}([0-9A-Fa-f]{2})$";
@@ -198,7 +203,7 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
     // particular, the constructor does not run on the handler thread, so it must not touch any of
     // the non-final fields, nor must it mutate any of the non-final fields inside these objects.
 
-    private final NetworkProvider mNetworkProvider;
+    private final ThreadNetworkFactory mNetworkFactory;
     private final Supplier<IOtDaemon> mOtDaemonSupplier;
     private final ConnectivityManager mConnectivityManager;
     private final RoutingCoordinatorManager mRoutingCoordinatorManager;
@@ -233,12 +238,14 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
 
     private InfraLinkState mInfraLinkState;
 
+    @Nullable private ThreadNetworkSpecifier mJoinNetworkSpecifier;
+
     @VisibleForTesting
     ThreadNetworkControllerService(
             Context context,
             Handler handler,
             MockableSystemProperties systemProperties,
-            NetworkProvider networkProvider,
+            ThreadNetworkFactory networkFactory,
             Supplier<IOtDaemon> otDaemonSupplier,
             ConnectivityManager connectivityManager,
             RoutingCoordinatorManager routingCoordinatorManager,
@@ -253,7 +260,7 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
         mContext = context;
         mHandler = handler;
         mSystemProperties = systemProperties;
-        mNetworkProvider = networkProvider;
+        mNetworkFactory = networkFactory;
         mOtDaemonSupplier = otDaemonSupplier;
         mConnectivityManager = connectivityManager;
         mRoutingCoordinatorManager = routingCoordinatorManager;
@@ -278,8 +285,6 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
         HandlerThread handlerThread = new HandlerThread("ThreadHandlerThread");
         handlerThread.start();
         Handler handler = new Handler(handlerThread.getLooper());
-        NetworkProvider networkProvider =
-                new NetworkProvider(context, handlerThread.getLooper(), "ThreadNetworkProvider");
         Map<Network, LinkProperties> networkToLinkProperties = new HashMap<>();
         final ConnectivityManager connectivityManager =
                 context.getSystemService(ConnectivityManager.class);
@@ -291,7 +296,7 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
                 context,
                 handler,
                 new MockableSystemProperties(),
-                networkProvider,
+                ThreadNetworkFactory.newInstance(context, handler.getLooper()),
                 () -> IOtDaemon.Stub.asInterface(CommonConnectivityJni.waitForService("ot_daemon")),
                 connectivityManager,
                 routingCoordinatorManager,
@@ -366,6 +371,16 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
                 mOtDaemonCallbackProxy);
         otDaemon.asBinder().linkToDeath(() -> mHandler.post(this::onOtDaemonDied), 0);
         mOtDaemon = otDaemon;
+
+        // The Border Router features depend on the infra link state. When ot-daemon is re-started,
+        // ensure the latest infra link state is set to prevent Border Router features from being
+        // disabled until the next upstream network link properties change.
+        if (mNetworkToLinkProperties.containsKey(mUpstreamNetwork)) {
+            setInfraLinkState(
+                newInfraLinkStateBuilder(
+                    mNetworkToLinkProperties.get(mUpstreamNetwork)).build());
+        }
+
         mHandler.post(mNat64CidrController::maybeUpdateNat64Cidr);
         return mOtDaemon;
     }
@@ -381,6 +396,20 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
             }
         }
         return vendorName;
+    }
+
+    static String getVendorSwVersion(Resources resources,
+            MockableSystemProperties systemProperties) {
+        final String PROP_SW_VERSION = "ro.build.version.incremental";
+        String vendorSwVersion = resources.getString(R.string.config_thread_vendor_sw_version);
+        if (vendorSwVersion.equalsIgnoreCase(PROP_SW_VERSION)) {
+            vendorSwVersion = systemProperties.get(PROP_SW_VERSION);
+            // Assume it's always ASCII chars in ro.build.version.incremental
+            if (vendorSwVersion.length() > MAX_VENDOR_SW_VERSION_UTF8_BYTES) {
+                vendorSwVersion = vendorSwVersion.substring(0, MAX_VENDOR_SW_VERSION_UTF8_BYTES);
+            }
+        }
+        return vendorSwVersion;
     }
 
     static String getModelName(Resources resources, MockableSystemProperties systemProperties) {
@@ -501,7 +530,8 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
         } catch (IOException e) {
             throw new IllegalStateException("Failed to create Thread tunnel interface", e);
         }
-        mConnectivityManager.registerNetworkProvider(mNetworkProvider);
+        mNetworkFactory.initialize(this);
+        mNetworkFactory.register();
         mUserRestricted = isThreadUserRestricted();
         registerUserRestrictionsReceiver();
 
@@ -670,6 +700,7 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
                 .setBorderRouterAutoJoinEnabled(autoJoinEnabled)
                 .setCountryCodeEnabled(countryCodeEnabled)
                 .setVendorName(getVendorName(mResources.get(), mSystemProperties))
+                .setVendorSwVersion(getVendorSwVersion(mResources.get(), mSystemProperties))
                 .setModelName(getModelName(mResources.get(), mSystemProperties))
                 .build();
     }
@@ -904,31 +935,47 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
         mTestNetworkAgent = testNetworkAgent;
     }
 
+    private NetworkCapabilities computeNetworkCapabilities(
+            @Nullable ActiveOperationalDataset activeDataset) {
+        final var netCapsBuilder =
+                new NetworkCapabilities.Builder()
+                        .addTransportType(TRANSPORT_THREAD)
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED)
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK);
+        if (activeDataset != null) {
+            boolean createPartition =
+                    (mJoinNetworkSpecifier != null)
+                            ? mJoinNetworkSpecifier.shouldCreatePartitionIfNotFound()
+                            : false;
+            final var actualSpecifier =
+                    new ThreadNetworkSpecifier.Builder()
+                            .setActiveOperationalDataset(activeDataset)
+                            .setShouldCreatePartitionIfNotFound(createPartition)
+                            .build();
+            netCapsBuilder.setNetworkSpecifier(actualSpecifier);
+        }
+        return netCapsBuilder.build();
+    }
+
     private NetworkAgent newNetworkAgent() {
         if (mTestNetworkAgent != null) {
             return mTestNetworkAgent;
         }
 
-        final var netCapsBuilder =
-                new NetworkCapabilities.Builder()
-                        .addTransportType(TRANSPORT_THREAD)
-                        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                        .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED);
         final var scoreBuilder = new NetworkScore.Builder();
-
-        netCapsBuilder.addCapability(NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK);
         scoreBuilder.setKeepConnectedReason(NetworkScore.KEEP_CONNECTED_LOCAL_NETWORK);
 
         return new NetworkAgent(
                 mContext,
                 mHandler.getLooper(),
                 LOG.getTag(),
-                netCapsBuilder.build(),
+                computeNetworkCapabilities(mOtDaemonCallbackProxy.mActiveDataset),
                 getTunIfLinkProperties(),
                 newLocalNetworkConfig(),
                 scoreBuilder.build(),
                 new NetworkAgentConfig.Builder().build(),
-                mNetworkProvider) {
+                mNetworkFactory.getProvider()) {
 
             // TODO(b/374037595): use NetworkFactory to handle dynamic network requests
             @Override
@@ -1235,6 +1282,22 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
         };
     }
 
+    private IOtStatusReceiver newOtStatusReceiver(
+            OutcomeReceiver<Void, ThreadNetworkException> receiver) {
+        return new IOtStatusReceiver.Stub() {
+            @Override
+            public void onSuccess() {
+                receiver.onResult(null);
+            }
+
+            @Override
+            public void onError(int otError, String message) {
+                receiver.onError(
+                        new ThreadNetworkException(otErrorToAndroidError(otError), message));
+            }
+        };
+    }
+
     private IOtOutputReceiver newOtOutputReceiver(OutputReceiverWrapper receiver) {
         return new IOtOutputReceiver.Stub() {
             @Override
@@ -1299,12 +1362,43 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
             @NonNull OperationReceiverWrapper receiver) {
         checkOnHandlerThread();
 
+        mJoinNetworkSpecifier = null;
         try {
             // The otDaemon.join() will leave first if this device is currently attached
-            getOtDaemon().join(activeDataset.toThreadTlvs(), newOtStatusReceiver(receiver));
+            getOtDaemon()
+                    .join(
+                            activeDataset.toThreadTlvs(),
+                            true /* createPartitionIfNotFound */,
+                            newOtStatusReceiver(receiver));
         } catch (RemoteException | ThreadNetworkException e) {
             LOG.e("otDaemon.join failed", e);
             receiver.onError(e);
+        }
+    }
+
+    void joinWithSpecifier(
+            ThreadNetworkSpecifier specifier,
+            OutcomeReceiver<Void, ThreadNetworkException> receiver) {
+        mHandler.post(() -> joinWithSpecifierInternal(specifier, receiver));
+    }
+
+    private void joinWithSpecifierInternal(
+            ThreadNetworkSpecifier specifier,
+            OutcomeReceiver<Void, ThreadNetworkException> receiver) {
+        checkOnHandlerThread();
+
+        mJoinNetworkSpecifier = specifier;
+        byte[] dataset = requireNonNull(specifier.getActiveOperationalDataset()).toThreadTlvs();
+        boolean createPartitionIfNotFound = specifier.shouldCreatePartitionIfNotFound();
+        try {
+            getOtDaemon().join(dataset, createPartitionIfNotFound, newOtStatusReceiver(receiver));
+        } catch (RemoteException | ThreadNetworkException e) {
+            LOG.e("otDaemon.joinWithSpecifier failed", e);
+            if (e instanceof RemoteException re) {
+                receiver.onError(new ThreadNetworkException(ERROR_INTERNAL_ERROR, re.getMessage()));
+            } else {
+                receiver.onError((ThreadNetworkException) e);
+            }
         }
     }
 
@@ -1507,6 +1601,13 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
     private void disableBorderRouting() {
         LOG.i("Disabling border routing");
         setInfraLinkState(newInfraLinkStateBuilder().build());
+    }
+
+    private void handleActiveDatasetChanged(@Nullable ActiveOperationalDataset newActiveDataset) {
+        if (mNetworkAgent == null) {
+            return;
+        }
+        mNetworkAgent.sendNetworkCapabilities(computeNetworkCapabilities(newActiveDataset));
     }
 
     private void handleThreadInterfaceStateChanged(boolean isUp) {
@@ -1994,6 +2095,14 @@ final class ThreadNetworkControllerService extends IThreadNetworkController.Stub
                 ActiveOperationalDataset activeDataset, long listenerId) {
             checkOnHandlerThread();
             boolean hasChange = !Objects.equals(mActiveDataset, activeDataset);
+            if (hasChange) {
+                LOG.i(
+                        "Current Active Operational Dataset changed: "
+                                + mActiveDataset
+                                + " -> "
+                                + activeDataset);
+                handleActiveDatasetChanged(activeDataset);
+            }
 
             for (var callbackEntry : mOpDatasetCallbacks.entrySet()) {
                 if (!hasChange && callbackEntry.getValue().id != listenerId) {

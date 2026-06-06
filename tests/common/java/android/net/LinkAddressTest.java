@@ -37,17 +37,13 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import android.os.Build;
 import android.os.SystemClock;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.testutils.ConnectivityModuleTest;
-import com.android.testutils.DevSdkIgnoreRule;
-import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -64,8 +60,6 @@ import java.util.List;
 @SmallTest
 @ConnectivityModuleTest
 public class LinkAddressTest {
-    @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     private static final String V4 = "192.0.2.1";
     private static final String V6 = "2001:db8::1";
@@ -346,13 +340,13 @@ public class LinkAddressTest {
         assertParcelingIsLossless(l);
     }
 
-    @Test @IgnoreUpTo(Build.VERSION_CODES.Q)
+    @Test
     public void testLifetimeParceling() {
         final LinkAddress l = new LinkAddress(V6_ADDRESS, 64, 123, 456, 1L, 3600000L);
         assertParcelingIsLossless(l);
     }
 
-    @Test @IgnoreUpTo(Build.VERSION_CODES.Q)
+    @Test
     public void testDeprecationTime() {
         try {
             new LinkAddress(V6_ADDRESS, 64, 0, 456,
@@ -376,7 +370,7 @@ public class LinkAddressTest {
         assertEquals(100000L, addr.getDeprecationTime());
     }
 
-    @Test @IgnoreUpTo(Build.VERSION_CODES.Q)
+    @Test
     public void testExpirationTime() {
         try {
             new LinkAddress(V6_ADDRESS, 64, 0, 456,
@@ -400,7 +394,7 @@ public class LinkAddressTest {
         assertEquals(123, l.getFlags());
     }
 
-    @Test @IgnoreUpTo(Build.VERSION_CODES.Q)
+    @Test
     public void testGetFlags_Deprecation() {
         // Test if deprecated bit was added/remove automatically based on the provided deprecation
         // time
@@ -431,6 +425,82 @@ public class LinkAddressTest {
 
     private void assertNotGlobalPreferred(LinkAddress l, String msg) {
         assertFalse(msg, l.isGlobalPreferred());
+    }
+
+    @Test
+    public void testIsValid() {
+        LinkAddress l;
+
+        // No flags: valid
+        l = new LinkAddress(V6_ADDRESS, 64, 0, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_PERMANENT: valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_PERMANENT, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_TEMPORARY: valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TEMPORARY, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_DEPRECATED: valid (isValid does not check deprecation)
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DEPRECATED, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_DADFAILED: not valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DADFAILED, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isGlobalValid());
+
+        // IFA_F_TENTATIVE: not valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isGlobalValid());
+
+        // IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: valid
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+
+        // IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: valid
+        l = new LinkAddress(V6_ADDRESS, 64,
+                IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isGlobalValid());
+    }
+
+    @Test
+    public void testIsPreferred() {
+        LinkAddress l;
+
+        // No flags: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, 0, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_PERMANENT: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_PERMANENT, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_TEMPORARY: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TEMPORARY, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_DEPRECATED: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DEPRECATED, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
+
+        // IFA_F_DADFAILED: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DADFAILED, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
+
+        // IFA_F_TENTATIVE: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
+
+        // IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: preferred
+        l = new LinkAddress(V6_ADDRESS, 64, IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertTrue(l.isPreferred());
+
+        // IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC: not preferred
+        l = new LinkAddress(V6_ADDRESS, 64,
+                IFA_F_DEPRECATED | IFA_F_TENTATIVE | IFA_F_OPTIMISTIC, RT_SCOPE_UNIVERSE);
+        assertFalse(l.isPreferred());
     }
 
     @Test
@@ -495,7 +565,7 @@ public class LinkAddressTest {
         assertGlobalPreferred(l, "v6,global,tempaddr+optimistic");
     }
 
-    @Test @IgnoreUpTo(Build.VERSION_CODES.Q)
+    @Test
     public void testIsGlobalPreferred_DeprecatedInFuture() {
         final LinkAddress l = new LinkAddress(V6_ADDRESS, 64, IFA_F_DEPRECATED,
                 RT_SCOPE_UNIVERSE, SystemClock.elapsedRealtime() + 100000,

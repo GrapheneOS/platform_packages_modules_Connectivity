@@ -30,8 +30,6 @@ import java.util.Objects;
 
 /**
  * Request for Nearby Presence Broadcast.
- *
- * @hide
  */
 @SystemApi
 public final class PresenceBroadcastRequest extends BroadcastRequest implements Parcelable {
@@ -126,7 +124,7 @@ public final class PresenceBroadcastRequest extends BroadcastRequest implements 
         dest.writeInt(mSalt.length);
         dest.writeByteArray(mSalt);
         dest.writeList(mActions);
-        dest.writeParcelable(mCredential, /** parcelableFlags= */0);
+        dest.writeParcelable(mCredential, /* parcelableFlags= */0);
         dest.writeList(mExtendedProperties);
     }
 

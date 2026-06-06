@@ -54,6 +54,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_WIFI_AWARE;
 
 import static com.android.net.module.util.BitUtils.packBits;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.NetworkCapabilities;
 
@@ -61,8 +62,8 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Utilities to examine {@link android.net.NetworkCapabilities}.
- * @hide
  */
+@Hide
 public final class NetworkCapabilitiesUtils {
     // Need to be synchronized with ConnectivityManager.
     // TODO: Use {@code ConnectivityManager#*} when visible.

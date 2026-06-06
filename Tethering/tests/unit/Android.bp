@@ -34,7 +34,7 @@ java_library {
     sdk_version: "core_platform",
     libs: [
         "framework-minus-apex",
-        "framework-connectivity.impl",
+        "framework-connectivity-post-jarjar",
         "framework-connectivity-t.impl",
         "framework-tethering.impl",
     ],
@@ -45,7 +45,7 @@ java_library {
 
 java_defaults {
     name: "TetheringTestsDefaults",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
@@ -73,7 +73,7 @@ java_defaults {
         "framework-res",
         "framework-bluetooth.stubs.module_lib",
         "framework-configinfrastructure.stubs.module_lib",
-        "framework-connectivity.impl",
+        "framework-connectivity-post-jarjar",
         "framework-connectivity-t.impl",
         "framework-tethering.impl",
         "framework-wifi.stubs.module_lib",
@@ -82,7 +82,7 @@ java_defaults {
         // For mockito extended
         "libdexmakerjvmtiagent",
         "libstaticjvmtiagent",
-        "libcom_android_networkstack_tethering_util_jni",
+        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
 }
 
@@ -102,6 +102,40 @@ android_library {
     ],
 }
 
+java_genrule {
+    name: "TetheringTestsLibJarJarGen",
+    tool_files: [
+        ":TetheringTestsLatestSdkLib{.jar}",
+    ],
+    srcs: [
+        ":net-tests-jarjar-excludes",
+    ],
+    tools: [
+        "jarjar-rules-generator",
+    ],
+    out: ["TetheringTestsLibJarJarRules.txt"],
+    cmd: "$(location jarjar-rules-generator) " +
+        "$(location :TetheringTestsLatestSdkLib{.jar}) " +
+        "--prefix android.net.tethering " +
+        "--excludes $(location :net-tests-jarjar-excludes) " +
+        "--output $(out)",
+    visibility: ["//visibility:private"],
+}
+
+java_genrule {
+    name: "TetheringTestsJarJarRules",
+    defaults: ["jarjar-rules-combine-defaults"],
+    srcs: [
+        ":TetheringTestsLibJarJarGen",
+        ":connectivity-jarjar-rules",
+    ],
+    out: ["TetheringTestsJarJarRules.txt"],
+    visibility: [
+        "//packages/modules/Connectivity/tests:__subpackages__",
+        "//packages/modules/Connectivity/Tethering/tests:__subpackages__",
+    ],
+}
+
 android_test {
     name: "TetheringTests",
     platform_apis: true,
@@ -111,10 +145,9 @@ android_test {
     ],
     defaults: [
         "TetheringTestsDefaults",
-        "ConnectivityNextEnableDefaults",
     ],
     static_libs: [
-        "TetheringApiCurrentLib",
+        "TetheringApiStableLib",
     ],
     compile_multilib: "both",
     jarjar_rules: ":TetheringTestsJarJarRules",

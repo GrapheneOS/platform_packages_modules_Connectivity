@@ -27,6 +27,7 @@ import static com.android.net.module.util.SocketUtils.closeSocketQuietly;
 import static com.android.net.module.util.SocketUtils.makeNetlinkSocketAddress;
 import static com.android.net.module.util.netlink.NetlinkConstants.hexify;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.os.SystemClock;
@@ -54,8 +55,8 @@ import java.nio.ByteOrder;
  * from the event loop of the passed-in {@link Handler}, and calls the subclass-defined
  * {@link #processNetlinkMessage} method on the handler thread for each netlink message that
  * arrives. Currently ignores all netlink errors.
- * @hide
  */
+@Hide
 public class NetlinkMonitor extends PacketReader {
     protected final SharedLog mLog;
     protected final String mTag;
@@ -193,9 +194,9 @@ public class NetlinkMonitor extends PacketReader {
     // TODO: log metrics when ENOBUFS occurs, or even force a disconnect, it will help see how
     // often this error occurs on fields with the associated socket receive buffer size.
     @Override
-    protected boolean handleReadError(ErrnoException e) {
-        logError("readPacket error: ", e);
-        if (e.errno == ENOBUFS) {
+    protected boolean handleReadError(int errno) {
+        logError("readPacket error: " + Os.strerror(errno), null);
+        if (errno == ENOBUFS) {
             Log.wtf(mTag, "Errno: ENOBUFS");
             return false;
         }

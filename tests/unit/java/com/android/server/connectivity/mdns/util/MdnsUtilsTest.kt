@@ -17,12 +17,16 @@
 package com.android.server.connectivity.mdns.util
 
 import android.net.InetAddresses
+import android.net.nsd.NsdServiceInfo
+import android.net.nsd.OffloadEngine
 import android.os.Build
 import com.android.net.module.util.CollectionUtils
 import com.android.server.connectivity.mdns.MdnsConstants
+import com.android.server.connectivity.mdns.MdnsConstants.EMPTY_NETWORK_CAPABILITIES
 import com.android.server.connectivity.mdns.MdnsConstants.FLAG_TRUNCATED
 import com.android.server.connectivity.mdns.MdnsConstants.IPV4_SOCKET_ADDR
 import com.android.server.connectivity.mdns.MdnsConstants.IPV6_SOCKET_ADDR
+import com.android.server.connectivity.mdns.MdnsFeatureFlags
 import com.android.server.connectivity.mdns.MdnsInetAddressRecord
 import com.android.server.connectivity.mdns.MdnsPacket
 import com.android.server.connectivity.mdns.MdnsPacketReader
@@ -31,24 +35,42 @@ import com.android.server.connectivity.mdns.MdnsRecord
 import com.android.server.connectivity.mdns.MdnsResponse
 import com.android.server.connectivity.mdns.MdnsServiceInfo
 import com.android.server.connectivity.mdns.MdnsServiceRecord
+import com.android.server.connectivity.mdns.MdnsServiceTypeClient
 import com.android.server.connectivity.mdns.MdnsTextRecord
+import com.android.server.connectivity.mdns.SocketKey
 import com.android.server.connectivity.mdns.util.MdnsUtils.createQueryDatagramPackets
 import com.android.server.connectivity.mdns.util.MdnsUtils.responseMatchesInstanceNameAndSubtypes
 import com.android.server.connectivity.mdns.util.MdnsUtils.truncateServiceName
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
+import com.android.testutils.assertEmpty
+import com.android.testutils.assertSameElements
+import com.google.common.truth.Truth.assertThat
 import java.net.DatagramPacket
+import java.net.Inet4Address
 import kotlin.test.assertContentEquals
+import kotlin.test.assertNotNull
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.mock
 
 @RunWith(DevSdkIgnoreRunner::class)
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.S_V2)
 class MdnsUtilsTest {
+    companion object {
+        private const val SERVICE_TYPE = "_googlecast._tcp.local"
+        private val SERVICE_TYPE_LABELS: Array<String> =
+            SERVICE_TYPE.split('.').toTypedArray()
+
+        // Use a fixed value for testing purposes
+        const val FAKE_RESPONSE_RECEIVE_TIME = 1000L
+    }
 
     @Test
     fun testTruncateServiceName() {
@@ -128,7 +150,12 @@ class MdnsUtilsTest {
         val questions = mutableListOf<MdnsRecord>()
         val answers = mutableListOf<MdnsRecord>()
         for ((index, packet) in packets.withIndex()) {
-            val mdnsPacket = MdnsPacket.parse(MdnsPacketReader(packet))
+            val mdnsPacket = MdnsPacket.parse(
+                MdnsPacketReader(
+                    packet.data,
+                    packet.length
+                )
+            )
             if (index != packets.size - 1) {
                 assertTrue((mdnsPacket.flags and FLAG_TRUNCATED) == FLAG_TRUNCATED)
             }
@@ -167,6 +194,232 @@ class MdnsUtilsTest {
     }
 
     @Test
+    fun testConvertNsdServiceInfoToMdnsResponseWhenServiceIsNull() {
+        val nsdServiceInfo = NsdServiceInfo(null, null)
+        assertNull(MdnsUtils.convertNsdServiceInfoToMdnsResponse(
+            nsdServiceInfo,
+            false,
+            null,
+            FAKE_RESPONSE_RECEIVE_TIME,
+            null
+        ))
+    }
+
+    @Test
+    fun testConvertNsdServiceInfoToMdnsResponseWhenServiceIsEmpty() {
+        val nsdServiceInfo = NsdServiceInfo("", "")
+        assertNull(MdnsUtils.convertNsdServiceInfoToMdnsResponse(
+            nsdServiceInfo,
+            false,
+            null,
+            FAKE_RESPONSE_RECEIVE_TIME,
+            null
+        ))
+    }
+
+    @Test
+    fun testCreateOffloadServiceInfoSetsAllPropertiesCorrectly() {
+        val discoveryOffloadInfo = MdnsServiceTypeClient.DiscoveryOffloadInfo(
+            "MyService",
+            SERVICE_TYPE,
+            listOf("subtype0", "subtype1"),
+            "My.TestHost"
+        )
+        val offloadType =
+            (OffloadEngine.OFFLOAD_TYPE_QUERY or OffloadEngine.OFFLOAD_TYPE_FILTER_REPLIES).toLong()
+
+        val result = MdnsUtils.createOffloadServiceInfoFromDiscoveryOffload(
+            discoveryOffloadInfo,
+            offloadType
+        )
+
+        assertEquals(discoveryOffloadInfo.hostname, result.hostname)
+        assertEquals("_googlecast._tcp", result.key.serviceType)
+        assertEquals(discoveryOffloadInfo.serviceName, result.key.serviceName)
+        assertSameElements(discoveryOffloadInfo.subtypes, result.subtypes)
+        assertThat(offloadType).isEqualTo(result.offloadType)
+    }
+
+    @Test
+    fun testConvertIncompleteNsdServiceInfoToMdnsResponse() {
+        val featureFlags = MdnsFeatureFlags.newBuilder().setAllFlagsForTesting()
+            .setAvoidAdvertisingEmptyTxtRecords(true).build()
+        val nsdServiceInfo = NsdServiceInfo("MyService", SERVICE_TYPE).also { it ->
+            it.subtypes = setOf("subtype0", "subtype1")
+        }
+        val responseReceiveTime = FAKE_RESPONSE_RECEIVE_TIME
+        val isServiceLost = false
+        val expectedPointerRecords = listOf(
+            MdnsPointerRecord(
+                arrayOf(*SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD)
+            ),
+            MdnsPointerRecord(
+                arrayOf(
+                    "subtype0",
+                    MdnsConstants.SUBTYPE_LABEL,
+                    *SERVICE_TYPE_LABELS,
+                    MdnsUtils.LOCAL_TLD
+                ),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD)
+            ),
+            MdnsPointerRecord(
+                arrayOf(
+                    "subtype1",
+                    MdnsConstants.SUBTYPE_LABEL,
+                    *SERVICE_TYPE_LABELS,
+                    MdnsUtils.LOCAL_TLD
+                ),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD)
+            ),
+        )
+
+        val mdnsResponse = MdnsUtils.convertNsdServiceInfoToMdnsResponse(
+            nsdServiceInfo,
+            isServiceLost,
+            SocketKey(
+                null,
+                1,
+                "lo",
+                EMPTY_NETWORK_CAPABILITIES
+            ),
+            responseReceiveTime,
+            featureFlags
+        )
+
+        assertEquals(3, mdnsResponse.pointerRecords.size)
+        assertSameElements(expectedPointerRecords, mdnsResponse.pointerRecords)
+        assertNull(mdnsResponse.serviceRecord)
+        assertNull(mdnsResponse.textRecord)
+        assertEmpty(mdnsResponse.inet4AddressRecords)
+        assertEmpty(mdnsResponse.inet6AddressRecords)
+    }
+
+    @Test
+    fun testConvertCompleteNsdServiceInfoToMdnsResponse() {
+        val nsdServiceInfo = NsdServiceInfo("MyService", SERVICE_TYPE).also { it ->
+            it.hostname = "My.TestHost"
+            it.port = 5353
+            it.subtypes = setOf("subtype0", "subtype1")
+            it.setAttribute("attr1", "attr1Value".toByteArray())
+            it.setAttribute("attr2", "attr2Value".toByteArray())
+            it.hostAddresses = listOf(
+                InetAddresses.parseNumericAddress("192.0.2.123"),
+                InetAddresses.parseNumericAddress("2001:db8::123")
+            )
+        }
+        val responseReceiveTime = FAKE_RESPONSE_RECEIVE_TIME
+        val isServiceLost = false
+        val featureFlags = MdnsFeatureFlags.newBuilder().setAllFlagsForTesting()
+            .setAvoidAdvertisingEmptyTxtRecords(true).build()
+        val expectedSrvRecord = MdnsServiceRecord (
+            arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD),
+            responseReceiveTime,
+            true,
+            MdnsRecord.EXPIRATION_MAX,
+            0,
+            0,
+            5353,
+            arrayOf("My", "TestHost")
+        )
+        val expectedTextRecord = MdnsTextRecord (
+            arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD),
+            responseReceiveTime,
+            true,
+            MdnsRecord.EXPIRATION_MAX,
+            listOf(
+                MdnsServiceInfo.TextEntry("attr1", "attr1Value".toByteArray()),
+                MdnsServiceInfo.TextEntry("attr2", "attr2Value".toByteArray())
+            )
+        )
+        val expectedPointerRecords = listOf(
+            MdnsPointerRecord(
+                arrayOf(*SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD)
+            ),
+            MdnsPointerRecord(
+                arrayOf(
+                    "subtype0",
+                    MdnsConstants.SUBTYPE_LABEL,
+                    *SERVICE_TYPE_LABELS,
+                    MdnsUtils.LOCAL_TLD
+                ),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD)
+            ),
+            MdnsPointerRecord(
+                arrayOf(
+                    "subtype1",
+                    MdnsConstants.SUBTYPE_LABEL,
+                    *SERVICE_TYPE_LABELS,
+                    MdnsUtils.LOCAL_TLD
+                ),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                arrayOf("MyService", *SERVICE_TYPE_LABELS, MdnsUtils.LOCAL_TLD)
+            ),
+        )
+        val (ipv4, ipv6) = nsdServiceInfo.hostAddresses.partition { it is Inet4Address }
+        val expectedInet4AddressRecordList = ipv4.map {
+            MdnsInetAddressRecord(
+                arrayOf(nsdServiceInfo.hostname, MdnsUtils.LOCAL_TLD),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                it
+            )
+        }
+        val expectedInet6AddressRecordList = ipv6.map {
+            MdnsInetAddressRecord(
+                arrayOf(nsdServiceInfo.hostname, MdnsUtils.LOCAL_TLD),
+                responseReceiveTime,
+                true,
+                MdnsRecord.EXPIRATION_MAX,
+                it
+            )
+        }
+
+        val mdnsResponse = MdnsUtils.convertNsdServiceInfoToMdnsResponse(
+            nsdServiceInfo,
+            isServiceLost,
+            SocketKey(
+                null,
+                1,
+                "lo",
+                EMPTY_NETWORK_CAPABILITIES
+            ),
+            responseReceiveTime,
+            featureFlags
+        )
+
+        assertNotNull(mdnsResponse.serviceRecord)
+        assertEquals(expectedSrvRecord, mdnsResponse.serviceRecord)
+        assertEquals(MdnsRecord.EXPIRATION_MAX, mdnsResponse.serviceRecord.ttl)
+        assertNotNull(mdnsResponse.textRecord)
+        assertEquals(expectedTextRecord, mdnsResponse.textRecord)
+        assertEquals(3, mdnsResponse.pointerRecords.size)
+        assertSameElements(expectedPointerRecords, mdnsResponse.pointerRecords)
+        assertEquals(nsdServiceInfo.hostAddresses.size, ipv4.size + ipv6.size)
+        assertSameElements(expectedInet4AddressRecordList, mdnsResponse.inet4AddressRecords)
+        assertSameElements(expectedInet6AddressRecordList, mdnsResponse.inet6AddressRecords)
+    }
+
+    @Test
     fun testBuildMdnsServiceInfoFromResponse() {
         val serviceInstanceName = "MyTestService"
         val serviceType = "_testservice._tcp.local"
@@ -178,9 +431,16 @@ class MdnsUtilsTest {
         val v4Address = "192.0.2.1"
         val v6Address = "2001:db8::1"
         val interfaceIndex = 99
-        val response = MdnsResponse(0 /* now */, serviceName, interfaceIndex, null /* network */)
+        val socketKey = mock(SocketKey::class.java)
+        doReturn(1234567890L).`when`(socketKey).getCreationCapabilitiesBits()
+        val builder = MdnsResponse.Builder(
+            0 /* now */,
+            serviceName,
+            interfaceIndex,
+            null /* network */
+        )
         // Set PTR record
-        response.addPointerRecord(MdnsPointerRecord(
+        builder.addPointerRecord(MdnsPointerRecord(
                 serviceType.split(".").toTypedArray(),
                 testElapsedRealtime,
                 false /* cacheFlush */,
@@ -188,22 +448,33 @@ class MdnsUtilsTest {
                 serviceName
         ))
         // Set SRV record.
-        response.serviceRecord = MdnsServiceRecord(serviceName, testElapsedRealtime,
-                false /* cacheFlush */, ttlTime, 0 /* servicePriority */, 0 /* serviceWeight */,
-                port, hostName.split(".").toTypedArray())
+        builder.setServiceRecord(MdnsServiceRecord(
+            serviceName,
+            testElapsedRealtime,
+            false /* cacheFlush */,
+            ttlTime,
+            0 /* servicePriority */,
+            0 /* serviceWeight */,
+            port,
+            hostName.split(".").toTypedArray()
+        ))
         // Set TXT record.
-        response.textRecord = MdnsTextRecord(serviceName,
-                testElapsedRealtime, true /* cacheFlush */, 0L /* ttlMillis */,
-                listOf(MdnsServiceInfo.TextEntry.fromString("somedifferent=entry")))
+        builder.setTextRecord(MdnsTextRecord(
+            serviceName,
+            testElapsedRealtime,
+            true /* cacheFlush */,
+            0L /* ttlMillis */,
+            listOf(MdnsServiceInfo.TextEntry.fromString("somedifferent=entry"))
+        ))
         // Set InetAddress record.
-        response.addInet4AddressRecord(MdnsInetAddressRecord(
+        builder.addInet4AddressRecord(MdnsInetAddressRecord(
                 hostName.split(".").toTypedArray(),
                 testElapsedRealtime,
                 true /* cacheFlush */,
                 0L /* ttlMillis */,
                 InetAddresses.parseNumericAddress(v4Address)
         ))
-        response.addInet6AddressRecord(MdnsInetAddressRecord(
+        builder.addInet6AddressRecord(MdnsInetAddressRecord(
                 hostName.split(".").toTypedArray(),
                 testElapsedRealtime,
                 true /* cacheFlush */,
@@ -213,9 +484,10 @@ class MdnsUtilsTest {
 
         // Convert a MdnsResponse to a MdnsServiceInfo
         val serviceInfo = MdnsUtils.buildMdnsServiceInfoFromResponse(
-                response,
+                builder.build(),
                 serviceType.split(".").toTypedArray(),
-                testElapsedRealtime
+                testElapsedRealtime,
+                socketKey
         )
 
         assertEquals(serviceInstanceName, serviceInfo.serviceInstanceName)
@@ -229,6 +501,7 @@ class MdnsUtilsTest {
         assertEquals(interfaceIndex, serviceInfo.interfaceIndex)
         assertEquals(null, serviceInfo.network)
         assertEquals(mapOf("somedifferent" to "entry"), serviceInfo.attributes)
+        assertEquals(1234567890L, serviceInfo.creationCapabilitiesBits)
     }
 
     private fun createResponse(
@@ -249,16 +522,21 @@ class MdnsUtilsTest {
                 serviceTypeArray,
                 serviceInstanceName
         )
-        val response =
-            MdnsResponse(0 /* now */, serviceNameArray, 99 /* interfaceIndex */, null /* network */)
-        response.addPointerRecord(MdnsPointerRecord(
+        val builder =
+            MdnsResponse.Builder(
+                0 /* now */,
+                serviceNameArray,
+                99 /* interfaceIndex */,
+                null /* network */
+            )
+        builder.addPointerRecord(MdnsPointerRecord(
                 serviceTypeArray,
                 120000L /* receiptTimeMillis */,
                 false /* cacheFlush */,
                 0L /* ttlTime */,
                 serviceNameArray
         ))
-        return response
+        return builder.build()
     }
 
     @Test

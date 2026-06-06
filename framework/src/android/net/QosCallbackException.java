@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -35,13 +36,11 @@ import java.lang.annotation.RetentionPolicy;
  * 2. {@link SocketNotBoundException}
  * 3. {@link UnsupportedOperationException}
  * 4. {@link SocketLocalAddressChangedException}
- *
- * @hide
  */
 @SystemApi
 public final class QosCallbackException extends Exception {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"EX_TYPE_"}, value = {
             EX_TYPE_FILTER_NONE,
             EX_TYPE_FILTER_NETWORK_RELEASED,
@@ -60,33 +59,33 @@ public final class QosCallbackException extends Exception {
     // The constants are used for the sendQosCallbackError system API, so they must not be changed
     // as there may be callers relying on their historical values to call that API.
     // TODO: mark the constants as @SystemApi, since they are necessary to call a system API.
-    /** {@hide} */
+
+    @Hide
     public static final int EX_TYPE_FILTER_NONE = 0;
 
-    /** {@hide} */
+    @Hide
     public static final int EX_TYPE_FILTER_NETWORK_RELEASED = 1;
 
-    /** {@hide} */
+    @Hide
     public static final int EX_TYPE_FILTER_SOCKET_NOT_BOUND = 2;
 
-    /** {@hide} */
+    @Hide
     public static final int EX_TYPE_FILTER_NOT_SUPPORTED = 3;
 
-    /** {@hide} */
+    @Hide
     public static final int EX_TYPE_FILTER_SOCKET_LOCAL_ADDRESS_CHANGED = 4;
 
-    /** {@hide} */
+    @Hide
     public static final int EX_TYPE_FILTER_SOCKET_NOT_CONNECTED = 5;
 
-    /** {@hide} */
+    @Hide
     public static final int EX_TYPE_FILTER_SOCKET_REMOTE_ADDRESS_CHANGED = 6;
 
     /**
      * Creates exception based off of a type and message.  Not all types of exceptions accept a
      * custom message.
-     *
-     * {@hide}
      */
+    @Hide
     @NonNull
     public static QosCallbackException createException(@ExceptionType final int type) {
         switch (type) {

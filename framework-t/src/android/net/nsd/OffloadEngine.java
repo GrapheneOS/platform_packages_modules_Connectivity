@@ -17,11 +17,10 @@
 package android.net.nsd;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-
-import com.android.net.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -33,10 +32,7 @@ import java.lang.annotation.RetentionPolicy;
  * offload some of mDns network traffic before it reached android OS. This can improve the
  * power consumption performance of the host system by not always waking up the OS to handle
  * the mDns packet when the device is in low power mode.
- *
- * @hide
  */
-@FlaggedApi(Flags.FLAG_REGISTER_NSD_OFFLOAD_ENGINE_API)
 @SystemApi
 public interface OffloadEngine {
     /**
@@ -56,24 +52,27 @@ public interface OffloadEngine {
     int OFFLOAD_TYPE_FILTER_REPLIES = 1 << 2;
 
     /**
+     * Indicates that the OffloadEngine can handle sending the queries by itself.
+     */
+    @FlaggedApi(com.android.tethering.flags.Flags.FLAG_NSD_MDNS_SCAN_OFFLOAD)
+    int OFFLOAD_TYPE_QUERY = 1 << 3;
+
+    /**
      * Indicates that the OffloadEngine can bypass multicast lock.
      */
     int OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = {"OFFLOAD_TYPE"}, value = {
             OFFLOAD_TYPE_REPLY,
             OFFLOAD_TYPE_FILTER_QUERIES,
             OFFLOAD_TYPE_FILTER_REPLIES,
+            OFFLOAD_TYPE_QUERY
     })
     @interface OffloadType {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = {"OFFLOAD_CAPABILITY"}, value = {
             OFFLOAD_CAPABILITY_BYPASS_MULTICAST_LOCK
@@ -93,4 +92,11 @@ public interface OffloadEngine {
      * @param info The OffloadServiceInfo to remove.
      */
     void onOffloadServiceRemoved(@NonNull OffloadServiceInfo info);
+
+    /**
+     * To be called when the OffloadEngine is successfully registered.
+     * @param session The OffloadSession which will be used to inject response into NsdManager
+     */
+    @FlaggedApi(com.android.tethering.flags.Flags.FLAG_NSD_MDNS_SCAN_OFFLOAD)
+    default void onOffloadSessionCreated(@NonNull OffloadSession session) {}
 }

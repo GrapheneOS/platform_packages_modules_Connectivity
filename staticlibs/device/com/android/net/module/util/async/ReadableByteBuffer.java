@@ -16,12 +16,13 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
+
 /**
  * Allows reading from a buffer of bytes. The data can be read and thus removed,
  * or peeked at without disturbing the buffer state.
- *
- * @hide
  */
+@Hide
 public interface ReadableByteBuffer {
     /** Returns the size of the buffered data. */
     int size();

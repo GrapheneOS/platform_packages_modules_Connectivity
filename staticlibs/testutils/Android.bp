@@ -30,7 +30,6 @@ java_library {
         // TODO: is there a way to subclass MockContentResolver without depending on the impl?
         "android.test.mock.impl",
         "androidx.annotation_annotation",
-        "net-utils-device-common-bpf", // TestBpfMap extends IBpfMap.
     ],
     static_libs: [
         "androidx.test.ext.junit",
@@ -40,7 +39,7 @@ java_library {
         "libnanohttpd",
         "mockito-target-minus-junit4",
         "net-tests-utils-host-device-common",
-        "net-utils-device-common",
+        "net-utils-connectivity-apks",
         "net-utils-device-common-async",
         "net-utils-device-common-netlink",
         "net-utils-device-common-struct",

@@ -44,7 +44,6 @@ import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.LinkPropertiesUtils.CompareResult;
 import com.android.testutils.ConnectivityModuleTest;
 import com.android.testutils.DevSdkIgnoreRule;
-import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.filters.CtsNetTestCasesMaxTargetSdk31;
 
@@ -628,6 +627,50 @@ public class LinkPropertiesTest {
     }
 
     @Test
+    public void testHasAnyGlobalIpv6Address() {
+        LinkProperties lp = new LinkProperties();
+
+        // No addresses.
+        assertFalse(lp.hasGlobalIpv6Address());
+        assertFalse(lp.hasAnyGlobalIpv6Address());
+
+        // Global IPv6 address.
+        LinkAddress global = new LinkAddress("2001:db8::1/64");
+        lp.addLinkAddress(global);
+        assertTrue(lp.hasGlobalIpv6Address());
+        assertTrue(lp.hasAnyGlobalIpv6Address());
+
+        // Deprecated global IPv6 address.
+        LinkAddress deprecated = new LinkAddress("2001:db8::2/64",
+                OsConstants.IFA_F_DEPRECATED, OsConstants.RT_SCOPE_UNIVERSE);
+        lp.removeLinkAddress(global);
+        lp.addLinkAddress(deprecated);
+        assertFalse(lp.hasGlobalIpv6Address());
+        assertTrue(lp.hasAnyGlobalIpv6Address());
+
+        // ULA is not global.
+        LinkAddress ula = new LinkAddress("fc00::1/64");
+        lp.removeLinkAddress(deprecated);
+        lp.addLinkAddress(ula);
+        assertFalse(lp.hasGlobalIpv6Address());
+        assertFalse(lp.hasAnyGlobalIpv6Address());
+
+        // Link-local is not global.
+        LinkAddress linkLocal = new LinkAddress("fe80::1/64");
+        lp.removeLinkAddress(ula);
+        lp.addLinkAddress(linkLocal);
+        assertFalse(lp.hasGlobalIpv6Address());
+        assertFalse(lp.hasAnyGlobalIpv6Address());
+
+        // IPv4 is not IPv6.
+        LinkAddress ipv4 = new LinkAddress("192.0.2.1/24");
+        lp.removeLinkAddress(linkLocal);
+        lp.addLinkAddress(ipv4);
+        assertFalse(lp.hasGlobalIpv6Address());
+        assertFalse(lp.hasAnyGlobalIpv6Address());
+    }
+
+    @Test
     public void testLinkAddresses() {
         final LinkProperties lp = new LinkProperties();
         lp.addLinkAddress(LINKADDRV4);
@@ -1004,12 +1047,6 @@ public class LinkPropertiesTest {
         return source;
     }
 
-    @Test @IgnoreAfter(Build.VERSION_CODES.Q)
-    public void testLinkPropertiesParcelable_Q() throws Exception {
-        final LinkProperties source = makeLinkPropertiesForParceling();
-        assertParcelingIsLossless(source);
-    }
-
     @Test
     public void testLinkPropertiesParcelable() throws Exception {
         final LinkProperties source = makeLinkPropertiesForParceling();
@@ -1329,7 +1366,7 @@ public class LinkPropertiesTest {
         }
     }
 
-    @Test @IgnoreUpTo(Build.VERSION_CODES.R)
+    @Test
     @CtsNetTestCasesMaxTargetSdk31(reason = "Testing behaviour for target SDK 31")
     public void testExcludedRoutesNotVisibleOnTargetSdk31() {
         checkExcludeRoutesNotVisibleAfterS();

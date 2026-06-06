@@ -22,7 +22,7 @@ android_test {
     // don't use Tethering mainline module.
     name: "MtsTetheringTestLatestSdk",
 
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     target_sdk_version: "33",
 
     libs: [
@@ -44,7 +44,6 @@ android_test {
         "junit",
         "junit-params",
         "connectivity-net-module-utils-bpf",
-        "net-utils-device-common-bpf",
         "net-utils-device-common-struct-base",
     ],
 

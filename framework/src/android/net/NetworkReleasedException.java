@@ -22,8 +22,6 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Indicates that the {@link Network} was released and is no longer available.
- *
- * @hide
  */
 @SystemApi
 public class NetworkReleasedException extends Exception {

@@ -17,6 +17,13 @@
 package android.net.ip;
 
 import static android.net.INetd.LOCAL_NET_ID;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_CONGESTED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED;
 import static android.net.RouteInfo.RTN_UNICAST;
 import static android.net.TetheringManager.CONNECTIVITY_SCOPE_GLOBAL;
 import static android.net.TetheringManager.CONNECTIVITY_SCOPE_LOCAL;
@@ -36,18 +43,20 @@ import static android.net.TetheringManager.TETHER_ERROR_TETHER_IFACE_ERROR;
 import static android.net.TetheringManager.TETHER_ERROR_UNTETHER_IFACE_ERROR;
 import static android.net.TetheringManager.TetheringRequest.checkStaticAddressConfiguration;
 import static android.net.dhcp.IDhcpServer.STATUS_SUCCESS;
+import static android.net.platform.flags.Flags.connectivityServiceModifyQdiscClsact;
 import static android.net.util.NetworkConstants.asByte;
 import static android.system.OsConstants.RT_SCOPE_UNIVERSE;
 
+import static com.android.net.module.util.ConnectivityCommonFlags.USE_ROUTE_PARCEL_IPCS;
 import static com.android.net.module.util.Inet4AddressUtils.intToInet4AddressHTH;
 import static com.android.net.module.util.NetworkStackConstants.RFC7421_PREFIX_LENGTH;
-import static com.android.networkstack.tethering.TetheringConfiguration.USE_SYNC_SM;
-import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHERING_LOCAL_NETWORK_AGENT;
-import static com.android.networkstack.tethering.TetheringFeatureFlags.WIFIP2PGO_LOCAL_NETWORK_AGENT;
+import static com.android.net.module.util.netlink.RtNetlinkQdiscMessage.CLSACT;
+import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHERING_AND_P2P_GO_LOCAL_AGENT;
 import static com.android.networkstack.tethering.util.PrefixUtils.asIpPrefix;
 import static com.android.networkstack.tethering.util.TetheringMessageBase.BASE_IPSERVER;
 import static com.android.networkstack.tethering.util.TetheringUtils.getTransportTypeForTetherableType;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.INetd;
@@ -57,10 +66,12 @@ import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.MacAddress;
 import android.net.NetworkAgent;
+import android.net.NetworkAgentConfig;
+import android.net.NetworkCapabilities;
+import android.net.NetworkScore;
 import android.net.RouteInfo;
 import android.net.TetheredClient;
 import android.net.TetheringManager.TetheringRequest;
-import android.net.connectivity.ConnectivityInternalApiUtil;
 import android.net.dhcp.DhcpLeaseParcelable;
 import android.net.dhcp.DhcpServerCallbacks;
 import android.net.dhcp.DhcpServingParamsParcel;
@@ -74,6 +85,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
+import android.system.Os;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.SparseArray;
@@ -91,15 +103,17 @@ import com.android.net.module.util.IIpv4PrefixRequest;
 import com.android.net.module.util.InterfaceParams;
 import com.android.net.module.util.NetdUtils;
 import com.android.net.module.util.RoutingCoordinatorManager;
+import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SharedLog;
-import com.android.net.module.util.SyncStateMachine.StateInfo;
+import com.android.net.module.util.SyncStateMachine;
 import com.android.net.module.util.ip.InterfaceController;
+import com.android.net.module.util.netlink.NetlinkUtils;
 import com.android.networkstack.tethering.BpfCoordinator;
 import com.android.networkstack.tethering.TetheringConfiguration;
 import com.android.networkstack.tethering.metrics.TetheringMetrics;
 import com.android.networkstack.tethering.util.InterfaceSet;
 import com.android.networkstack.tethering.util.PrefixUtils;
-import com.android.networkstack.tethering.util.StateMachineShim;
+import com.android.tethering.mainline.beta.Flags;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -117,10 +131,9 @@ import java.util.Set;
 /**
  * Provides the interface to IP-layer serving functionality for a given network
  * interface, e.g. for tethering or "local-only hotspot" mode.
- *
- * @hide
  */
-public class IpServer extends StateMachineShim {
+@Hide
+public class IpServer extends SyncStateMachine {
     public static final int STATE_UNAVAILABLE = 0;
     public static final int STATE_AVAILABLE   = 1;
     public static final int STATE_TETHERED    = 2;
@@ -218,21 +231,81 @@ public class IpServer extends StateMachineShim {
                 DhcpServerCallbacks cb);
 
         /**
-         * @see DeviceConfigUtils#isTetheringFeatureEnabled
+         * Get whether a tethering feature flag is enabled via chickened out.
+         * @param name the name of the feature.
          */
-        public boolean isFeatureEnabled(Context context, String name) {
-            return DeviceConfigUtils.isTetheringFeatureEnabled(context, name);
+        public boolean isTetheringFeatureNotChickenedOut(@NonNull Context context,
+                @NonNull String name) {
+            return DeviceConfigUtils.isTetheringFeatureNotChickenedOut(context, name);
         }
+
+        /** Get whether tethering and P2P GO local agent flag is enabled via beta flags. */
+        public boolean isTetheringAndP2pGoLocalAgentBetaFlagEnabled() {
+            return Flags.tetheringAndP2pGoLocalAgent();
+        }
+
+        /**
+         * @see DeviceConfigUtils#isTetheringFeatureNotChickenedOut
+         */
+        public boolean isFeatureNotChickenedOut(Context context, String name) {
+            return DeviceConfigUtils.isTetheringFeatureNotChickenedOut(context, name);
+        }
+
+        /** Whether the flag for connectivity service modify qdisc clsact is enabled or not. */
+        public boolean isConnectivityServiceModifyQdiscClsactEnabled() {
+            return connectivityServiceModifyQdiscClsact();
+        }
+
+        private static final int KEEP_CONNECTED_LOCAL_NETWORK = 3;
 
         /** Create a NetworkAgent instance to be used by IpServer. */
         @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-        @SuppressLint("NewApi")
+        @SuppressLint({"NewApi", "WrongConstant"})
         public NetworkAgent makeNetworkAgent(
                 @NonNull Context context, @NonNull Looper looper, @NonNull String logTag,
                 int interfaceType, @NonNull LinkProperties lp) {
-            return ConnectivityInternalApiUtil.buildTetheringNetworkAgent(
-                    context, looper, logTag, getTransportTypeForTetherableType(interfaceType), lp);
+            // LINT.IfChange
+            final NetworkCapabilities.Builder builder = new NetworkCapabilities.Builder()
+                    .addCapability(NET_CAPABILITY_NOT_METERED)
+                    .addCapability(NET_CAPABILITY_NOT_ROAMING)
+                    .addCapability(NET_CAPABILITY_NOT_CONGESTED)
+                    .addCapability(NET_CAPABILITY_NOT_SUSPENDED)
+                    .addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
+                    .addTransportType(getTransportTypeForTetherableType(interfaceType));
+            // LINT.ThenChange(../../../../../service/src/com/android/metrics/SatisfiedByLocalNetworkMetrics.java)
+            final NetworkScore.Builder scoreBuilder = new NetworkScore.Builder();
+            if (lp.hasIpv4DefaultRoute()) {
+                builder.addCapability(NET_CAPABILITY_INTERNET);
+            } else {
+                builder.addCapability(NET_CAPABILITY_LOCAL_NETWORK);
+                scoreBuilder.setKeepConnectedReason(KEEP_CONNECTED_LOCAL_NETWORK);
+            }
+            final NetworkCapabilities caps = builder.build();
+            final NetworkAgentConfig nac = new NetworkAgentConfig.Builder().build();
+            return new NetworkAgent(context, looper, logTag, caps, lp,
+                    scoreBuilder.build(), nac, null /* provider */) {
+            };
         }
+    }
+
+    private boolean shouldEnableTetheringAndP2pGoLocalAgent() {
+        if (!SdkLevel.isAtLeastV()) return false;
+
+        // b/481903390: temporarily disable this feature on Honor devices because it breaks
+        // their P2P Internet connection sharing feature. Continue to leave it enabled on 26Q2
+        // for ecosystem consistency:
+        // - 26Q2 is the first yearly release that has the feature enabled everywhere
+        // - Disabling this behaviour in 26Q2 would have app compat implications:
+        //   - Apps targeting SDK 37 will see these networks in callbacks
+        //   - CTS would fail TetheringWifiP2pTest#testWifiP2pGoNetworkAgent_networkCallbacks
+        if ("HONOR".equals(Build.MANUFACTURER) && !SdkLevel.isAtLeastC()) {
+            return false;
+        }
+
+        return SdkUtil.isAtLeast25Q4()
+                ? mDeps.isTetheringFeatureNotChickenedOut(mContext,
+                        TETHERING_AND_P2P_GO_LOCAL_AGENT)
+                : mDeps.isTetheringAndP2pGoLocalAgentBetaFlagEnabled();
     }
 
     // request from the user that it wants to tether
@@ -264,6 +337,7 @@ public class IpServer extends StateMachineShim {
     // request from PrivateAddressCoordinator to restart tethering.
     public static final int CMD_NOTIFY_PREFIX_CONFLICT      = BASE_IPSERVER + 12;
     public static final int CMD_SERVICE_FAILED_TO_START     = BASE_IPSERVER + 13;
+    public static final int CMD_SET_AGENT_EXTERNAL_GATEWAY  = BASE_IPSERVER + 14;
 
     private final State mInitialState;
     private final State mLocalHotspotState;
@@ -288,6 +362,7 @@ public class IpServer extends StateMachineShim {
     private final boolean mUsingLegacyDhcp;
     private final int mP2pLeasesSubnetPrefixLength;
     private final boolean mIsWifiP2pDedicatedIpEnabled;
+    private final boolean mUseRouteParcel;
 
     private final Dependencies mDeps;
 
@@ -335,12 +410,13 @@ public class IpServer extends StateMachineShim {
     private final Handler mHandler;
     private final Context mContext;
 
-    private final boolean mSupportTetheringLocalAgent;
-    private final boolean mSupportWifiP2pGroupOwnerLocalAgent;
+    // Whether to enable tethering and Wi-Fi P2p Group Owner mode local network agent.
+    private final boolean mSupportTetheringAndP2pGoLocalAgent;
 
     // This will be null if the TetheredState is not entered or feature not supported.
     // This will be only accessed from the IpServer handler thread.
     private NetworkAgent mTetheringAgent;
+    private Inet4Address mExternalIpv4Gateway;
 
     private static boolean everRegistered(@NonNull NetworkAgent agent) {
         return agent.getNetwork() != null;
@@ -354,7 +430,7 @@ public class IpServer extends StateMachineShim {
             RoutingCoordinatorManager routingCoordinatorManager, Callback callback,
             TetheringConfiguration config,
             TetheringMetrics tetheringMetrics, Dependencies deps) {
-        super(ifaceName, USE_SYNC_SM ? null : handler.getLooper());
+        super(ifaceName, handler.getLooper().getThread());
         mContext = Objects.requireNonNull(context);
         mHandler = handler;
         mLog = log.forSubComponent(ifaceName);
@@ -364,7 +440,7 @@ public class IpServer extends StateMachineShim {
         mIpv4PrefixRequest = new IIpv4PrefixRequest.Stub() {
             @Override
             public void onIpv4PrefixConflict(IpPrefix ipPrefix) throws RemoteException {
-                sendMessage(CMD_NOTIFY_PREFIX_CONFLICT);
+                processMessage(CMD_NOTIFY_PREFIX_CONFLICT);
             }
         };
         mCallback = callback;
@@ -381,11 +457,17 @@ public class IpServer extends StateMachineShim {
         mLastError = TETHER_ERROR_NO_ERROR;
         mServingMode = STATE_AVAILABLE;
 
-        // Tethering network agent is supported on V+, and will be rolled out gradually.
-        mSupportTetheringLocalAgent = SdkLevel.isAtLeastV()
-                && mDeps.isFeatureEnabled(mContext, TETHERING_LOCAL_NETWORK_AGENT);
-        mSupportWifiP2pGroupOwnerLocalAgent = mSupportTetheringLocalAgent
-                && mDeps.isFeatureEnabled(mContext, WIFIP2PGO_LOCAL_NETWORK_AGENT);
+        // Determines support for the Tethering/P2P GO local network agent. This feature is
+        // gated on Android V+ because it requires NET_CAPABILITY_LOCAL_NETWORK.
+        // For 25Q4+, it is enabled by default with a kill switch to prevent impacting
+        // existing devices if issues arise. For older V+ devices, rollout is controlled
+        // by a mainline beta flag.
+        mSupportTetheringAndP2pGoLocalAgent = shouldEnableTetheringAndP2pGoLocalAgent();
+
+        // For post 25Q2 releases always use *RouteParcel methods. For 25Q2 or lower, decide based
+        // on kill-switch
+        mUseRouteParcel = SdkUtil.isAtLeast25Q4()
+                || mDeps.isFeatureNotChickenedOut(mContext, USE_ROUTE_PARCEL_IPCS);
 
         mInitialState = new InitialState();
         mLocalHotspotState = new LocalHotspotState();
@@ -475,12 +557,12 @@ public class IpServer extends StateMachineShim {
      * Enable this IpServer. IpServer state machine will be tethered or localHotspot state based on
      * the connectivity scope of the TetheringRequest. */
     public void enable(@NonNull final TetheringRequest request) {
-        sendMessage(CMD_TETHER_REQUESTED, 0, 0, request);
+        processMessage(CMD_TETHER_REQUESTED, 0, 0, request);
     }
 
     /** Stop this IpServer. After this is called this IpServer should not be used any more. */
     public void stop() {
-        sendMessage(CMD_INTERFACE_DOWN);
+        processMessage(CMD_INTERFACE_DOWN);
     }
 
     /**
@@ -488,8 +570,19 @@ public class IpServer extends StateMachineShim {
      * next tethering request.
      */
     public void unwanted() {
-        sendMessage(CMD_TETHER_UNREQUESTED);
+        processMessage(CMD_TETHER_UNREQUESTED);
     }
+
+    /** Set external gateway for NetworkAgent. */
+    public void setNetworkAgentExternalGateway(@Nullable Inet4Address gateway) {
+        processMessage(CMD_SET_AGENT_EXTERNAL_GATEWAY, gateway);
+    }
+
+    /** Process message in sync state machine. */
+    public void processMessage(int what, Object obj) {
+        processMessage(what, 0, 0, obj);
+    }
+
 
     /** Internals. */
 
@@ -571,12 +664,7 @@ public class IpServer extends StateMachineShim {
 
         private void handleError() {
             mLastError = TETHER_ERROR_DHCPSERVER_ERROR;
-            if (USE_SYNC_SM) {
-                sendMessage(CMD_SERVICE_FAILED_TO_START, TETHER_ERROR_DHCPSERVER_ERROR);
-            } else {
-                sendMessageAtFrontOfQueueToAsyncSM(CMD_SERVICE_FAILED_TO_START,
-                        TETHER_ERROR_DHCPSERVER_ERROR);
-            }
+            processMessage(CMD_SERVICE_FAILED_TO_START, TETHER_ERROR_DHCPSERVER_ERROR, 0, null);
         }
     }
 
@@ -616,7 +704,7 @@ public class IpServer extends StateMachineShim {
         @Override
         public void onNewPrefixRequest(@NonNull final IpPrefix currentPrefix) {
             Objects.requireNonNull(currentPrefix);
-            sendMessage(CMD_NEW_PREFIX_REQUEST, currentPrefix);
+            processMessage(CMD_NEW_PREFIX_REQUEST, currentPrefix);
         }
 
         @Override
@@ -806,10 +894,8 @@ public class IpServer extends StateMachineShim {
             return false;
         }
 
-        if (SdkLevel.isAtLeastS()) {
-            // DAD Proxy starts forwarding packets after IPv6 upstream is present.
-            mDadProxy = mDeps.getDadProxy(getHandler(), mInterfaceParams);
-        }
+        // DAD Proxy starts forwarding packets after IPv6 upstream is present.
+        mDadProxy = mDeps.getDadProxy(getHandler(), mInterfaceParams);
 
         return true;
     }
@@ -906,7 +992,8 @@ public class IpServer extends StateMachineShim {
     }
 
     private void removeRoutesFromNetwork(int netId, @NonNull final List<RouteInfo> toBeRemoved) {
-        final int removalFailures = NetdUtils.removeRoutesFromNetwork(mNetd, netId, toBeRemoved);
+        final int removalFailures = NetdUtils.removeRoutesFromNetwork(mNetd, netId, toBeRemoved,
+                mUseRouteParcel);
         if (removalFailures > 0) {
             mLog.e("Failed to remove " + removalFailures
                     + " IPv6 routes from network " + netId + ".");
@@ -937,15 +1024,14 @@ public class IpServer extends StateMachineShim {
         }
     }
 
-    private void addRoutesToNetwork(int netId,
-            @NonNull final List<RouteInfo> toBeAdded) {
+    private void addRoutesToNetwork(int netId, @NonNull final List<RouteInfo> toBeAdded) {
         // It's safe to call addInterfaceToNetwork() even if
         // the interface is already in the network.
         addInterfaceToNetwork(netId, mIfaceName);
         try {
             // Add routes from local network. Note that adding routes that
             // already exist does not cause an error (EEXIST is silently ignored).
-            NetdUtils.addRoutesToNetwork(mNetd, netId, mIfaceName, toBeAdded);
+            NetdUtils.addRoutesToNetwork(mNetd, netId, mIfaceName, toBeAdded, mUseRouteParcel);
         } catch (IllegalStateException e) {
             mLog.e("Failed to add IPv4/v6 routes to local table: " + e);
             return;
@@ -959,6 +1045,7 @@ public class IpServer extends StateMachineShim {
             final List<RouteInfo> routesToBeRemoved =
                     getLocalRoutesFor(mIfaceName, deprecatedPrefixes);
             if (mTetheringAgent == null) {
+                // Routes for local network are not considered local routes.
                 removeRoutesFromNetwork(LOCAL_NET_ID, routesToBeRemoved);
             }
             for (RouteInfo route : routesToBeRemoved) mLinkProperties.removeRoute(route);
@@ -1097,6 +1184,24 @@ public class IpServer extends StateMachineShim {
         mStaticIpv4ClientAddr = request.getClientStaticIpv4Address();
     }
 
+    private void maybeModifyQdiscClsact(boolean add) {
+        if (!mDeps.isConnectivityServiceModifyQdiscClsactEnabled()) return;
+
+        final int ifIndex = Os.if_nametoindex(mIfaceName);
+        if (ifIndex == 0) {
+            if (add) {
+                mLog.e("Failed to find interface index for " + mIfaceName + ".");
+            }
+            return;
+        }
+
+        if (add) {
+            NetlinkUtils.sendRtmNewQdiscRequest(ifIndex, CLSACT);
+        } else {
+            NetlinkUtils.sendRtmDelQdiscRequest(ifIndex, CLSACT);
+        }
+    }
+
     class InitialState extends State {
         @Override
         public void enter() {
@@ -1153,13 +1258,7 @@ public class IpServer extends StateMachineShim {
                 // message (and generally ignores them). It is difficult to know for sure whether
                 // this is correct in all cases, but this is equivalent to what IpServer was doing
                 // in previous versions of the mainline module.
-                // TODO : remove sendMessageAtFrontOfQueueToAsyncSM after migrating to the Sync
-                // StateMachine.
-                if (USE_SYNC_SM) {
-                    sendSelfMessageToSyncSM(CMD_SERVICE_FAILED_TO_START, mLastError);
-                } else {
-                    sendMessageAtFrontOfQueueToAsyncSM(CMD_SERVICE_FAILED_TO_START, mLastError);
-                }
+                sendSelfMessage(CMD_SERVICE_FAILED_TO_START, 0, 0, mLastError);
             }
 
             if (DBG) Log.d(TAG, getStateString(mDesiredInterfaceState) + " serve " + mIfaceName);
@@ -1175,15 +1274,28 @@ public class IpServer extends StateMachineShim {
         }
 
         @SuppressLint("NewApi")
+        private void registerNetworkAgent() {
+            mTetheringAgent = mDeps.makeNetworkAgent(mContext, Looper.myLooper(), TAG,
+                    mInterfaceType, mLinkProperties);
+            // Entering CONNECTING state, the ConnectivityService will create the
+            // native network.
+            mTetheringAgent.register();
+        }
+
+        @SuppressLint("NewApi")
         private void startServingInterface() {
-            if (mSupportTetheringLocalAgent && (mSupportWifiP2pGroupOwnerLocalAgent
-                    || getScope() != CONNECTIVITY_SCOPE_LOCAL)) {
+            // TODO: ideally, creating the NetworkAgent would be done just before registering it,
+            // at the end of the method. There are two problems with this:
+            // 1. NetworkAgent setup is asynchronous and races with tethering setup, but BPF
+            //    offload will not work if BpfCoordinator#addInterfaceForward is called before CS
+            //    calls maybeModifyQdiscClsact. Keeping agent registration at the beginning of
+            //    the method gives CS more time to win the race.
+            // 2. Failures in startIpv6() can return early without causing tethering setup to
+            //    fail. If agent registration were moved after startIpv6(), then a failure in
+            //    startIpv6 would cause the agent not to be created at all.
+            if (mSupportTetheringAndP2pGoLocalAgent) {
                 try {
-                    mTetheringAgent = mDeps.makeNetworkAgent(mContext, Looper.myLooper(), TAG,
-                            mInterfaceType, mLinkProperties);
-                    // Entering CONNECTING state, the ConnectivityService will create the
-                    // native network.
-                    mTetheringAgent.register();
+                    registerNetworkAgent();
                 } catch (RuntimeException e) {
                     mLog.e("Error Creating Local Network", e);
                     // If an exception occurs during the creation or registration of the
@@ -1205,12 +1317,14 @@ public class IpServer extends StateMachineShim {
                 if (mTetheringAgent == null) {
                     NetdUtils.networkAddInterface(mNetd, LOCAL_NET_ID, mIfaceName,
                             20 /* maxAttempts */, 50 /* pollingIntervalMs */);
+                    maybeModifyQdiscClsact(true /* add */);
                     // Activate a route to dest and IPv6 link local.
                     NetdUtils.modifyRoute(mNetd, NetdUtils.ModifyOperation.ADD, LOCAL_NET_ID,
-                            new RouteInfo(asIpPrefix(mIpv4Address), null, mIfaceName, RTN_UNICAST));
+                            new RouteInfo(asIpPrefix(mIpv4Address), null, mIfaceName,
+                                    RTN_UNICAST), mUseRouteParcel);
                     NetdUtils.modifyRoute(mNetd, NetdUtils.ModifyOperation.ADD, LOCAL_NET_ID,
                             new RouteInfo(new IpPrefix("fe80::/64"), null, mIfaceName,
-                                    RTN_UNICAST));
+                                    RTN_UNICAST), mUseRouteParcel);
                 }
             } catch (RemoteException | ServiceSpecificException | IllegalStateException e) {
                 mLog.e("Error Tethering", e);
@@ -1224,7 +1338,7 @@ public class IpServer extends StateMachineShim {
                 return;
             }
 
-            if (mTetheringAgent != null && everRegistered(mTetheringAgent)) {
+            if (mTetheringAgent != null) {
                 mTetheringAgent.sendLinkProperties(mLinkProperties);
                 // Mark it connected to notify the applications for
                 // the network availability.
@@ -1247,6 +1361,7 @@ public class IpServer extends StateMachineShim {
                 } finally {
                     if (mTetheringAgent == null) {
                         mNetd.networkRemoveInterface(LOCAL_NET_ID, mIfaceName);
+                        maybeModifyQdiscClsact(false /* add */);
                     }
                 }
             } catch (RemoteException | ServiceSpecificException e) {
@@ -1261,6 +1376,8 @@ public class IpServer extends StateMachineShim {
                 mTetheringAgent.unregister();
                 mTetheringAgent = null;
             }
+
+            mExternalIpv4Gateway = null;
 
             resetLinkProperties();
 
@@ -1309,10 +1426,55 @@ public class IpServer extends StateMachineShim {
                     mLog.e("start serving fail, error: " + message.arg1);
                     transitionTo(mInitialState);
                     break;
+                case CMD_SET_AGENT_EXTERNAL_GATEWAY:
+                    handleSetAgentExternalGateway((Inet4Address) message.obj);
+                    break;
                 default:
                     return false;
             }
             return true;
+        }
+
+        private RouteInfo makeIpv4DefaultRoute(Inet4Address gateway) {
+            return new RouteInfo(new IpPrefix("0.0.0.0/0"), gateway, mIfaceName, RTN_UNICAST);
+        }
+
+        private void reconnectNetworkAgent() {
+            if (mTetheringAgent != null && everRegistered(mTetheringAgent)) {
+                mTetheringAgent.unregister();
+                registerNetworkAgent();
+                mTetheringAgent.markConnected();
+            }
+        }
+
+        @SuppressLint("NewApi")
+        private void handleSetAgentExternalGateway(@Nullable final Inet4Address newGateway) {
+            if (!mSupportTetheringAndP2pGoLocalAgent || mTetheringRequest == null
+                    || mTetheringRequest.getConnectivityScope() != CONNECTIVITY_SCOPE_LOCAL
+                    || mTetheringRequest.getTetheringType() != TETHERING_WIFI_P2P) {
+                return;
+            }
+
+            final Inet4Address oldGateway = mExternalIpv4Gateway;
+            if (Objects.equals(oldGateway, newGateway)) {
+                return;
+            }
+            // IpServer selectively adds/removes individual link addresses and routes
+            // during an active serving session (e.g., on IPv6 updates or DHCP prefix
+            // requests) rather than wiping or rebuilding mLinkProperties. Therefore, the
+            // default route added here will safely persist across normal updates until
+            // explicitly removed or the serving state exits.
+            if (oldGateway != null) {
+                mLinkProperties.removeRoute(makeIpv4DefaultRoute(oldGateway));
+                mLinkProperties.removeDnsServer(oldGateway);
+            }
+            mExternalIpv4Gateway = newGateway;
+            if (newGateway != null) {
+                mLinkProperties.addRoute(makeIpv4DefaultRoute(newGateway));
+                mLinkProperties.addDnsServer(newGateway);
+            }
+            reconnectNetworkAgent();
+            sendLinkProperties();
         }
 
         private void handleNewPrefixRequest(@NonNull final IpPrefix currentPrefix) {
@@ -1340,6 +1502,7 @@ public class IpServer extends StateMachineShim {
             final List<RouteInfo> routesToBeRemoved =
                     List.of(getDirectConnectedRoute(deprecatedLinkAddress));
             if (mTetheringAgent == null) {
+                // Routes for local network are not considered local routes.
                 removeRoutesFromNetwork(LOCAL_NET_ID, routesToBeRemoved);
             }
             for (RouteInfo route : routesToBeRemoved) mLinkProperties.removeRoute(route);

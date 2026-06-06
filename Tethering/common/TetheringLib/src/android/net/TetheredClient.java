@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,7 +31,6 @@ import java.util.Objects;
 
 /**
  * Information on a tethered downstream client.
- * @hide
  */
 @SystemApi
 public final class TetheredClient implements Parcelable {
@@ -88,8 +88,8 @@ public final class TetheredClient implements Parcelable {
      * {@link AddressInfo} of the provided {@link TetheredClient}.
      *
      * <p>Duplicate addresses are removed.
-     * @hide
      */
+    @Hide
     public TetheredClient addAddresses(@NonNull TetheredClient other) {
         final LinkedHashSet<AddressInfo> newAddresses = new LinkedHashSet<>(
                 mAddresses.size() + other.mAddresses.size());
@@ -121,7 +121,7 @@ public final class TetheredClient implements Parcelable {
         @Nullable
         private final String mHostname;
 
-        /** @hide */
+        @Hide
         public AddressInfo(@NonNull LinkAddress address, @Nullable String hostname) {
             this.mAddress = address;
             this.mHostname = hostname;
@@ -157,8 +157,8 @@ public final class TetheredClient implements Parcelable {
 
         /**
          * Get the expiration time of the address assigned to the client.
-         * @hide
          */
+        @Hide
         public long getExpirationTime() {
             return mAddress.getExpirationTime();
         }

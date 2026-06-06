@@ -31,7 +31,6 @@ import java.net.InetAddress;
 /**
  * Represents the actual packets that are sent by the
  * {@link android.net.SocketKeepalive} API.
- * @hide
  */
 @SystemApi
 public class KeepalivePacketData {

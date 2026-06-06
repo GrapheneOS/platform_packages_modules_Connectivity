@@ -71,13 +71,19 @@ java_genrule {
         ":TetheringTestsJarJarRules",
         ":NetworkStackJarJarRules",
     ],
-    out: ["jarjar-rules-connectivity-coverage.txt"],
+    out: ["jarjar-rules-ConnectivityCoverageTests.txt"],
+    // Export the generated jarjar rules output file to the build artifacts when building targets with
+    // 'coverage-artifacts' goal, so that the coverage server can use them to map the class names and
+    // generate correct presubmit coverage.
+    dist: {
+        targets: ["coverage-artifacts"],
+    },
     visibility: ["//visibility:private"],
 }
 
 android_library {
     name: "ConnectivityCoverageTestsLib",
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     static_libs: [
         "ConnectivityUnitTestsLib",
         "NetdStaticLibTestsLib",
@@ -93,11 +99,14 @@ android_library {
 
 android_test {
     name: "ConnectivityCoverageTests",
-    // Tethering started on SDK 30
-    min_sdk_version: "30",
+    min_sdk_version: "31",
     test_suites: [
         "general-tests",
         "mts-tethering",
+    ],
+    data: [
+        // The jarjar rules need to be in the build outputs for the coverage infra to pick it up.
+        ":ConnectivityCoverageJarJarRules",
     ],
     defaults: [
         "ConnectivityTestsLatestSdkDefaults",
@@ -114,7 +123,9 @@ android_test {
         "mockito-target-extended-minus-junit4",
         "modules-utils-native-coverage-listener",
         "ConnectivityCoverageTestsLib",
-        "com.android.tethering.mainline.beta.flags-aconfig-java",
+        "android.permission.flags-aconfig-java-export",
+        "com.android.tethering.flags-aconfig-java",
+        "com.android.tethering.mainline.beta.flags-aconfig-java-deprecated",
         "flag-junit",
     ],
     jni_libs: [
@@ -125,7 +136,7 @@ android_test {
         "libnetworkstackutilsjni",
         "libandroid_net_connectivity_com_android_net_module_util_jni",
         "libandroid_net_connectivity_com_android_net_module_util_jni_CommonConnectivityJni",
-        "libcom_android_networkstack_tethering_util_jni",
+        "libandroid_net_tethering_com_android_net_module_util_jni",
         // For framework tests
         "libservice-connectivity",
     ],
@@ -150,7 +161,7 @@ java_defaults {
         // order matters: classes in framework-connectivity are resolved before framework,
         // meaning @hide APIs in framework-connectivity are resolved before @SystemApi
         // stubs in framework
-        "framework-connectivity.impl",
+        "framework-connectivity-post-jarjar",
         "framework-connectivity-b.impl",
         "framework-connectivity-t.impl",
         "framework-tethering.impl",

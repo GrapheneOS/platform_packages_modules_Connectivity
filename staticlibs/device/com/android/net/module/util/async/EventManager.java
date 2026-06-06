@@ -16,6 +16,8 @@
 
 package com.android.net.module.util.async;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 import java.util.concurrent.Executor;
 
@@ -26,18 +28,18 @@ import java.util.concurrent.Executor;
  * All callbacks of AsyncFile, Alarm and EventManager will execute on EventManager's thread.
  *
  * Methods of this interface can be called from any thread.
- *
- * @hide
  */
+@Hide
 public interface EventManager extends Executor {
+
     /**
      * Represents a scheduled alarm, allowing caller to attempt to cancel that alarm
      * before it executes.
-     *
-     * @hide
      */
+    @Hide
     public interface Alarm {
-        /** @hide */
+
+        @Hide
         public interface Listener {
             void onAlarm(Alarm alarm, long elapsedTimeMs);
             void onAlarmCancelled(Alarm alarm);
