@@ -34,6 +34,7 @@ import static android.net.ConnectivitySettingsManager.UIDS_ALLOWED_ON_RESTRICTED
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
 import static android.os.Process.INVALID_UID;
 import static android.os.Process.SYSTEM_UID;
+import static android.net.connectivity.ConnectivityCompatChanges.ENFORCE_LOOPBACK_RESTRICTIONS;
 import static android.permission.flags.Flags.accessLocalNetworkPermissionEnabled;
 
 import static com.android.net.module.util.CollectionUtils.toIntArray;
@@ -44,6 +45,7 @@ import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NONE;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NO_INTERNET;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_UPDATE_DEVICE_STATS;
+import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
 import static com.android.server.ConnectivityStatsLog.CONNECTIVITY_PERMISSION_CHANGE_LISTENER_LATENCY_REPORTED;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NETWORK;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NONE;
@@ -55,6 +57,7 @@ import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISS
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.app.compat.CompatChanges;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -206,7 +209,7 @@ public class PermissionMonitor {
     // It does not have a corresponding functional bit in the BPF map.
     public static final int PERMISSION_BPF_MAP_BIT_ACCESS_NETWORK_STATE = 1 << 9;
 
-    private int convertToChunkPermissionBits(int permissionBits) {
+    private int convertToChunkPermissionBits(int uid, int permissionBits) {
         int chunkPermissions = PERMISSION_BIT_NONE;
         if ((permissionBits & PERMISSION_BPF_MAP_BIT_ACCESS_LOCAL_NETWORK) != 0
                 || (permissionBits & PERMISSION_BPF_MAP_BIT_MAINLINE_NETWORK_STACK) != 0) {
@@ -230,6 +233,21 @@ public class PermissionMonitor {
                 || (permissionBits & PERMISSION_BPF_MAP_BIT_INTERACT_ACROSS_USERS) != 0) {
             chunkPermissions |= PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES;
         }
+
+        if (mBpfNetMaps.isLoopbackPermissionEnabled()) {
+            boolean hasUseLoopbackPermission = false;
+            if (mDeps.isChangeEnabled(ENFORCE_LOOPBACK_RESTRICTIONS, uid)) {
+                hasUseLoopbackPermission = (permissionBits
+                        & PERMISSION_BPF_MAP_BIT_USE_LOOPBACK_INTERFACE) != 0;
+            } else {
+                hasUseLoopbackPermission = (permissionBits & PERMISSION_BPF_MAP_BIT_INTERNET) != 0;
+            }
+
+            if (hasUseLoopbackPermission) {
+                chunkPermissions |= PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
+            }
+        }
+
         return chunkPermissions;
     }
 
@@ -313,6 +331,13 @@ public class PermissionMonitor {
         public boolean isAccessLocalNetworkPermissionEnabled() {
             return accessLocalNetworkPermissionEnabled();
         }
+
+        /**
+         * @see CompatChanges#isChangeEnabled(long, int)
+         */
+        public boolean isChangeEnabled(long changeId, int uid) {
+            return CompatChanges.isChangeEnabled(changeId, uid);
+        }
     }
 
     private static class MultiSet<T> {
@@ -375,7 +400,7 @@ public class PermissionMonitor {
                             for (int i = 0; i < uidsPermissionBits.size(); i++){
                                 int uid = uidsPermissionBits.keyAt(i);
                                 int chunkPermissions = convertToChunkPermissionBits(
-                                        uidsPermissionBits.valueAt(i));
+                                        uid, uidsPermissionBits.valueAt(i));
                                 allUidsPermissionBits.put(uid, chunkPermissions);
                                 if (hasSdkSandbox(uid)) {
                                     allUidsPermissionBits.put(Process.toSdkSandboxUid(uid),
