@@ -145,6 +145,9 @@ DEFINE_BPF_RINGBUF_EXT(loopback_access_ringbuf, LoopbackAccessEvent, 8 * 1024,
 DEFINE_BPF_MAP_NO_NETD_API(loopback_access_cache_map, LRU_HASH, LoopbackAccessEvent, uint64_t, 100,
                            25Q4)
 DEFINE_BPF_MAP_RO_NETD(loopback_access_metrics_enabled_map, ARRAY, uint32_t, bool, 1)
+// Whether to enable USE_LOOPBACK_INTERFACE permission checks for cross-app and
+// cross-profile interactions.
+DEFINE_BPF_MAP_RO_NETD(loopback_permission_enabled_map, ARRAY, uint32_t, bool, 1)
 
 // A ring buffer on which TCP connection timings metrics events are pushed.
 DEFINE_BPF_RINGBUF_EXT(tcp_metrics_ringbuf, TcpConnectEvent, 8 * 1024, AID_ROOT, AID_SYSTEM, 0060,

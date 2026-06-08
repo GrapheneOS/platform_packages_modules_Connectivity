@@ -33,6 +33,7 @@ import static android.net.BpfNetMapsConstants.LOCAL_NET_NOTE_OP_ENABLED_MAP_PATH
 import static android.net.BpfNetMapsConstants.LOCAL_NET_UID_HOST_ALLOWLIST_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH;
+import static android.net.BpfNetMapsConstants.LOOPBACK_PERMISSION_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_OWNER_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_CHUNK_MAP_PATH;
 import static android.net.BpfNetMapsConstants.UID_PERMISSION_MAP_PATH;
@@ -212,6 +213,7 @@ public class BpfNetMaps {
     private static IBpfMap<U32, S64> sLocalNetCacheGenerationIdMap = null;
     private static BpfBoolean sL4sEnabledMap = null;
     private static BpfBoolean sLoopbackAccessMetricsEnabledBpfBoolean = null;
+    private static BpfBoolean sLoopbackPermissionEnabledBpfBoolean = null;
     private static BpfBoolean sLocalNetNoteOpsEnabledBpfBoolean = null;
 
     private static final List<Pair<Integer, String>> PERMISSION_LIST = Arrays.asList(
@@ -222,6 +224,7 @@ public class BpfNetMaps {
     private final InterfaceTracker mInterfaceTracker;
     private static boolean sPermissionMapUidMigrationEnabled = false;
     private static boolean sLoopbackAccessMetricsEnabled = false;
+    private static boolean sLoopbackPermissionEnabled = false;
     private static boolean sBetaMetricsEnabled = false;
     private static boolean sL4sSupported = false;
 
@@ -242,6 +245,16 @@ public class BpfNetMaps {
      */
     public boolean isLoopbackAccessMetricsEnabled() {
         return sLoopbackAccessMetricsEnabled;
+    }
+
+    /**
+     * Get the cached android.permission.flags.Flags#fullLoopbackProtectionsEnabled() so the
+     * flag value is process stable. This flag controls full loopback protections that
+     * cover both cross-profile and cross-app communications, and enforce the
+     * USE_LOOPBACK_INTERFACE permission.
+     */
+    public boolean isLoopbackPermissionEnabled() {
+        return sLoopbackPermissionEnabled;
     }
 
     /**
@@ -325,6 +338,15 @@ public class BpfNetMaps {
     public static void setLoopbackAccessMetricsEnabledBpfBooleanForTest(
             BpfBoolean loopbackAccessMetricsEnabledBpfBoolean) {
         sLoopbackAccessMetricsEnabledBpfBoolean = loopbackAccessMetricsEnabledBpfBoolean;
+    }
+
+    /**
+     * Set loopbackPermissionEnabledBpfBoolean for test.
+     */
+    @VisibleForTesting
+    public static void setLoopbackPermissionEnabledBpfBooleanForTest(
+            BpfBoolean loopbackPermissionEnabledBpfBoolean) {
+        sLoopbackPermissionEnabledBpfBoolean = loopbackPermissionEnabledBpfBoolean;
     }
 
     /**
@@ -492,6 +514,15 @@ public class BpfNetMaps {
             return new BpfBoolean(LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH, true);
         } catch (ErrnoException e) {
             throw new IllegalStateException("Cannot open loopback access metrics enabled map", e);
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    private static BpfBoolean getLoopbackPermissionEnabledBpfBoolean() {
+        try {
+            return new BpfBoolean(LOOPBACK_PERMISSION_ENABLED_MAP_PATH, true);
+        } catch (ErrnoException e) {
+            throw new IllegalStateException("Cannot open loopback permission enabled map", e);
         }
     }
 
@@ -670,6 +701,19 @@ public class BpfNetMaps {
                         e);
             }
         }
+
+        if (SdkLevel.isAtLeastC()) {
+            if (sLoopbackPermissionEnabledBpfBoolean == null) {
+                sLoopbackPermissionEnabledBpfBoolean =
+                        getLoopbackPermissionEnabledBpfBoolean();
+            }
+            try {
+                sLoopbackPermissionEnabledBpfBoolean.set(sLoopbackPermissionEnabled);
+            } catch (ErrnoException e) {
+                throw new IllegalStateException(
+                        "Failed to set loopback permission enabled map", e);
+            }
+        }
     }
 
     /**
@@ -681,6 +725,7 @@ public class BpfNetMaps {
         if (sInitialized) return;
         sPermissionMapUidMigrationEnabled = deps.isPermissionMapUidMigrationEnabled();
         sLoopbackAccessMetricsEnabled = deps.isLoopbackAccessMetricsEnabled();
+        sLoopbackPermissionEnabled = deps.isLoopbackPermissionEnabled();
         sBetaMetricsEnabled = deps.isBetaMetricsEnabled();
         if (SdkLevel.isAtLeastT()) {
             sL4sSupported = deps.isL4sProgramLoaded();
@@ -752,6 +797,18 @@ public class BpfNetMaps {
         public boolean isLoopbackAccessMetricsEnabled() {
             return SdkUtil.isAtLeast25Q4()
                     && com.android.tethering.flags.Flags.loopbackAccessMetrics();
+        }
+
+        /**
+         * Wrapper around fullLoopbackProtectionsEnabled() so that it can be mocked in unit tests.
+         * Intended to be called only once during initialization to ensure the value doesn't
+         * change during runtime.
+         *
+         * @see android.permission.flags.Flags#fullLoopbackProtectionsEnabled()
+         */
+        public boolean isLoopbackPermissionEnabled() {
+            return SdkLevel.isAtLeastC()
+                    && android.permission.flags.Flags.fullLoopbackProtectionsEnabled();
         }
 
         /**
@@ -2204,6 +2261,16 @@ public class BpfNetMaps {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    private void dumpLoopbackPermissionEnabledConfig(final IndentingPrintWriter pw) {
+        try {
+            final boolean enabled = sLoopbackPermissionEnabledBpfBoolean.get();
+            pw.println("sLoopbackPermissionEnabledBpfBoolean: " + enabled);
+        } catch (ErrnoException e) {
+            pw.println("Failed to read loopback permission enabled map: " + e);
+        }
+    }
+
     private void dumpL4sEnabledConfig(final IndentingPrintWriter pw) {
         try {
             pw.println("sL4sEnabledMap: " + sL4sEnabledMap.get());
@@ -2295,6 +2362,9 @@ public class BpfNetMaps {
             }
             if (sLoopbackAccessMetricsEnabledBpfBoolean != null) {
                 dumpLoopbackAccessMetricsConfig(pw);
+            }
+            if (SdkLevel.isAtLeastC()) {
+                dumpLoopbackPermissionEnabledConfig(pw);
             }
             dumpDataSaverConfig(pw);
             if (SdkLevel.isAtLeastB()) {
