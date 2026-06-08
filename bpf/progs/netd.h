@@ -253,10 +253,8 @@ ASSERT_STRING_EQUAL(XT_BPF_DENYLIST_PROG_PATH,  BPF_NETD_PATH "prog_netd_skfilte
     BPF_NETD_PATH "map_netd_local_net_cache_generation_id_map"
 #define LOOPBACK_ACCESS_RINGBUF_NETD_PATH BPF_NETD_PATH "map_netd_loopback_access_ringbuf"
 #define LOOPBACK_ACCESS_CACHE_MAP_NETD_PATH BPF_NETD_PATH "map_netd_loopback_access_cache_map"
-#define LOOPBACK_ACCESS_METRICS_ENABLED_MAP_NETD_PATH                                         \
+#define LOOPBACK_ACCESS_METRICS_ENABLED_MAP_NETD_PATH                                              \
     BPF_NETD_PATH "map_netd_loopback_access_metrics_enabled_map"
-#define LOOPBACK_CHECKS_ENABLED_MAP_NETD_PATH                                  \
-    BPF_NETD_PATH "map_netd_loopback_checks_enabled_map"
 
 #define L4S_EGRESS_ETHER_PROG_PATH    BPF_NETD_PATH "prog_netd_schedcls_egress_accecn_eth"
 #define L4S_EGRESS_RAWIP_PROG_PATH    BPF_NETD_PATH "prog_netd_schedcls_egress_accecn_rawip"
