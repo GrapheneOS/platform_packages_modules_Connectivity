@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import static android.Manifest.permission.CREATE_APP_SPECIFIC_NETWORK;
 import static android.Manifest.permission.DEVICE_POWER;
 import static android.Manifest.permission.NETWORK_SETTINGS;
 import static android.Manifest.permission.NETWORK_STACK;
@@ -23,6 +24,7 @@ import static android.Manifest.permission.REGISTER_NSD_OFFLOAD_ENGINE;
 import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.net.ConnectivityManager.NETID_UNSET;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED;
 import static android.net.NetworkCapabilities.TRANSPORT_VPN;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
@@ -91,6 +93,7 @@ import android.net.INetd;
 import android.net.InetAddresses;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.mdns.aidl.DiscoveryInfo;
 import android.net.mdns.aidl.GetAddressInfo;
 import android.net.mdns.aidl.IMDnsEventListener;
@@ -130,6 +133,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.Pair;
+import android.util.Range;
 import android.util.SparseArray;
 
 import com.android.connectivity.resources.aidl.NsdPickerConnector;
@@ -1068,6 +1072,11 @@ public class NsdService extends INsdManager.Stub {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean hasCreateAppSpecificNetworkPermission(int uid, int pid) {
+        return mContext.checkPermission(CREATE_APP_SPECIFIC_NETWORK, pid, uid)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
     /**
      * @param uid The UID of the calling process
      * @param pid The PID of the calling process
@@ -1430,10 +1439,14 @@ public class NsdService extends INsdManager.Stub {
         if (pickerRequested) {
             usePicker = true;
         } else if (!hasPermission) {
-            // App lacks permission. Show automatic picker if supported, allowed by flags,
-            // and the compat change is enabled. Otherwise fail the request.
-            if (pickerSupported && !noPicker && mDeps.isPickerAutoUpgradeEnabled(
-                    clientInfo.getUid())) {
+            // App lacks permission. Still allow discovery on app-specific networks.
+            // If this is not discovery on app-specific networks, show automatic picker if
+            // supported, allowed by flags, and the compat change is enabled. Otherwise fail the
+            // request.
+            if (isAppSpecificNetwork(clientInfo, request.getNetwork())) {
+                usePicker = false;
+            } else if (pickerSupported && !noPicker
+                    && mDeps.isPickerAutoUpgradeEnabled(clientInfo.getUid())) {
                 usePicker = true;
             } else {
                 return null;
@@ -1444,6 +1457,32 @@ public class NsdService extends INsdManager.Stub {
 
         final boolean usingLocalNetPermission = permissionsRequired && hasPermission;
         return new DiscoveryPermissionResult(usePicker, usingLocalNetPermission);
+    }
+
+    private boolean isAppSpecificNetwork(ClientInfo clientInfo, @Nullable Network network) {
+        if (network == null) {
+            return false;
+        }
+        if (!hasCreateAppSpecificNetworkPermission(clientInfo.mUid, clientInfo.mPid)) {
+            return false;
+        }
+        final ConnectivityManager cm = mContext.getSystemService(ConnectivityManager.class);
+        if (cm == null) {
+            return false;
+        }
+        final NetworkCapabilities nc = cm.getNetworkCapabilities(network);
+        if (nc == null) {
+            return false;
+        }
+        if (nc.hasCapability(NET_CAPABILITY_NOT_RESTRICTED)) {
+            return false;
+        }
+        final Set<Range<Integer>> uids = nc.getUids();
+        if (uids == null || uids.size() != 1) {
+            return false;
+        }
+        final Range<Integer> range = uids.iterator().next();
+        return range.getLower() == clientInfo.mUid && range.getUpper() == clientInfo.mUid;
     }
 
     private void handleDiscoverServices(int clientRequestId, DiscoveryArgs discoveryArgs,
@@ -1855,11 +1894,12 @@ public class NsdService extends INsdManager.Stub {
             }
         };
         checkQueryServicePermissions(clientInfo, args.serviceInfo.getServiceName(), serviceType,
-                disallowedCb, allowedCb);
+                args.serviceInfo.getNetwork(), disallowedCb, allowedCb);
     }
 
     private void checkQueryServicePermissions(@NonNull ClientInfo clientInfo,
             @Nullable String serviceName, @Nullable String serviceType,
+            @Nullable Network network,
             @NonNull Runnable disallowedCb, @NonNull Consumer<Boolean> allowedCb) {
         final boolean isServiceAllowed = mDeps.isAconfigFlagEnabled(FLAG_NSD_SERVICE_PICKER)
                 && serviceName != null && serviceType != null
@@ -1878,6 +1918,8 @@ public class NsdService extends INsdManager.Stub {
         } else if (checkDataDeliveryPermissions(
                 clientInfo.mUid, clientInfo.mPid) == PERMISSION_GRANTED) {
             usingPermissionExemption = false;
+        } else if (isAppSpecificNetwork(clientInfo, network)) {
+            usingPermissionExemption = true;
         } else {
             disallowedCb.run();
             return;
@@ -2003,7 +2045,8 @@ public class NsdService extends INsdManager.Stub {
                         clientRequestId, args.serviceInfo, clientInfo, serviceType,
                         usingPermissionExemption);
         checkQueryServicePermissions(
-                clientInfo, info.getServiceName(), serviceType, disallowedCb, allowedCb);
+                clientInfo, info.getServiceName(), serviceType, info.getNetwork(),
+                disallowedCb, allowedCb);
     }
 
     private void handleRegisterServiceCallbackAfterPermissionCheck(int clientRequestId,
