@@ -240,3 +240,5 @@ static const int BPF_ALLOW = 1;
     if (KVER_IS_AT_LEAST((kver), 6, 1)) bpf_set_retval(-(v)); \
     BPF_DISALLOW; \
 })
+
+#define bpf_disallow_on_61(v) bpf_disallow((v), KVER_6_1)

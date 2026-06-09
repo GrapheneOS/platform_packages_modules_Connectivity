@@ -1444,11 +1444,11 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
 
-        if (!is_netd()) return bpf_disallow(EPERM, kver);
+        if (!is_netd()) return bpf_disallow_on_61(EPERM);
 
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL, kver);
+        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
 
-        if (!sks) return bpf_disallow(EUNATCH, kver);
+        if (!sks) return bpf_disallow_on_61(EUNATCH);
 
         *optval = sks->l4s.enabled;
         WRITE_ONCE(ctx->retval, 0);
@@ -1529,11 +1529,11 @@ function long inet_setsockopt(struct bpf_sockopt *ctx,
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
 
-        if (!is_netd()) return bpf_disallow(EPERM, kver);
+        if (!is_netd()) return bpf_disallow_on_61(EPERM);
 
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL, kver);
+        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
 
-        if (!sks) return bpf_disallow(EUNATCH, kver);
+        if (!sks) return bpf_disallow_on_61(EUNATCH);
 
         sks->l4s.enabled = !!*optval;
         WRITE_ONCE(ctx->optlen, -1);
