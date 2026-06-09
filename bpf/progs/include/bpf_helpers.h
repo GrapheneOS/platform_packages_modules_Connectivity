@@ -261,7 +261,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #define function static inline __always_inline
 
 #ifdef BPF_USE_FUNCS
-  #define procedure static
+  #define procedure static __attribute__((noinline))
 #else
   #define procedure static inline __always_inline
 #endif
