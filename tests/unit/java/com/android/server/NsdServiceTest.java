@@ -31,6 +31,7 @@ import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.net.InetAddresses.parseNumericAddress;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_LOCAL_NETWORK;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED;
 import static android.net.NetworkCapabilities.TRANSPORT_ETHERNET;
 import static android.net.NetworkCapabilities.TRANSPORT_VPN;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
@@ -117,6 +118,7 @@ import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.INetd;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.mdns.aidl.DiscoveryInfo;
 import android.net.mdns.aidl.GetAddressInfo;
 import android.net.mdns.aidl.IMDnsEventListener;
@@ -154,6 +156,7 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.ArraySet;
 import android.util.Pair;
+import android.util.Range;
 import android.view.Display;
 
 import androidx.annotation.NonNull;
@@ -1294,6 +1297,139 @@ public class NsdServiceTest {
     }
 
     @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterServiceInfoCallback_AppSpecificNetworkWithPermission_Succeeds()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final NsdServiceInfo request = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        request.setNetwork(appSpecificNetwork);
+        final ServiceInfoCallback serviceInfoCallback = mock(ServiceInfoCallback.class);
+
+        client.registerServiceInfoCallback(request, Runnable::run, serviceInfoCallback);
+        waitForIdle();
+
+        verify(serviceInfoCallback, never()).onServiceInfoCallbackRegistrationFailed(anyInt());
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterServiceInfoCallback_AppSpecificNetworkWithoutPermission_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(false);
+
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final NsdServiceInfo request = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        request.setNetwork(appSpecificNetwork);
+        final ServiceInfoCallback serviceInfoCallback = mock(ServiceInfoCallback.class);
+
+        client.registerServiceInfoCallback(request, Runnable::run, serviceInfoCallback);
+        waitForIdle();
+
+        verify(serviceInfoCallback, timeout(TIMEOUT_MS))
+                .onServiceInfoCallbackRegistrationFailed(eq(FAILURE_PERMISSION_DENIED));
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterServiceInfoCallback_AppSpecificNetworkNotRestricted_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        // Keep NET_CAPABILITY_NOT_RESTRICTED (default)
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final NsdServiceInfo request = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        request.setNetwork(appSpecificNetwork);
+        final ServiceInfoCallback serviceInfoCallback = mock(ServiceInfoCallback.class);
+
+        client.registerServiceInfoCallback(request, Runnable::run, serviceInfoCallback);
+        waitForIdle();
+
+        verify(serviceInfoCallback, timeout(TIMEOUT_MS))
+                .onServiceInfoCallbackRegistrationFailed(eq(FAILURE_PERMISSION_DENIED));
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterServiceInfoCallback_RegularNetworkWithPermission_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final Network regularNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        final int otherUid = Process.myUid() + 1;
+        nc.setUids(Collections.singleton(new Range<Integer>(otherUid, otherUid)));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(regularNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final NsdServiceInfo request = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        request.setNetwork(regularNetwork);
+        final ServiceInfoCallback serviceInfoCallback = mock(ServiceInfoCallback.class);
+
+        client.registerServiceInfoCallback(request, Runnable::run, serviceInfoCallback);
+        waitForIdle();
+
+        verify(serviceInfoCallback, timeout(TIMEOUT_MS))
+                .onServiceInfoCallbackRegistrationFailed(eq(FAILURE_PERMISSION_DENIED));
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterServiceInfoCallback_AllNetworksWithPermission_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final NsdManager client = connectClient(mService);
+        final NsdServiceInfo request = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        request.setNetwork(null); // All networks
+        final ServiceInfoCallback serviceInfoCallback = mock(ServiceInfoCallback.class);
+
+        client.registerServiceInfoCallback(request, Runnable::run, serviceInfoCallback);
+        waitForIdle();
+
+        verify(serviceInfoCallback, timeout(TIMEOUT_MS))
+                .onServiceInfoCallbackRegistrationFailed(eq(FAILURE_PERMISSION_DENIED));
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
     @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
     public void testRegisterServiceInfoCallback_ChosenViaPicker_Succeeds() throws Exception {
@@ -1672,6 +1808,113 @@ public class NsdServiceTest {
         doReturn(false).when(mDeps).isAconfigFlagEnabled(FLAG_NSD_SERVICE_PICKER);
         mService = makeService();
         runMissingLocalNetworkPermissionDiscoveryFailsTest(/* discoveryFlags=*/0);
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testDiscovery_AppSpecificNetworkWithCreateAppSpecificNetworkPermission_Succeeds()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        final AttributionSource attributionSource = getAttributionSource();
+        doReturn(PermissionManager.PERMISSION_SOFT_DENIED).when(mPermissionManager)
+                .checkPermissionForStartDataDelivery(ACCESS_LOCAL_NETWORK, attributionSource, null);
+        setupAppSpecificNetworkPermission(true);
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final DiscoveryListener discListener = mock(DiscoveryListener.class);
+        client.discoverServices(SERVICE_TYPE, PROTOCOL, appSpecificNetwork,
+                Runnable::run, discListener);
+        waitForIdle();
+
+        verify(discListener, timeout(TIMEOUT_MS)).onDiscoveryStarted(SERVICE_TYPE);
+        verify(discListener, never()).onStartDiscoveryFailed(any(), anyInt());
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testDiscovery_AppSpecificNetworkWithoutPermission_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(false);
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final DiscoveryListener discListener = mock(DiscoveryListener.class);
+        final DiscoveryRequest request = new DiscoveryRequest.Builder(SERVICE_TYPE)
+                .setFlags(FLAG_NO_PICKER)
+                .setNetwork(appSpecificNetwork)
+                .build();
+        client.discoverServices(request, Runnable::run, discListener);
+        waitForIdle();
+
+        verify(discListener, timeout(TIMEOUT_MS)).onStartDiscoveryFailed(SERVICE_TYPE,
+                FAILURE_PERMISSION_DENIED);
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testDiscovery_RegularNetworkWithCreateAppSpecificNetworkPermission_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(true);
+        final Network regularNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        final int otherUid = Process.myUid() + 1;
+        nc.setUids(Collections.singleton(new Range<Integer>(otherUid, otherUid)));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(regularNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final DiscoveryListener discListener = mock(DiscoveryListener.class);
+        final DiscoveryRequest request = new DiscoveryRequest.Builder(SERVICE_TYPE)
+                .setFlags(FLAG_NO_PICKER)
+                .setNetwork(regularNetwork)
+                .build();
+        client.discoverServices(request, Runnable::run, discListener);
+        waitForIdle();
+
+        verify(discListener, timeout(TIMEOUT_MS)).onStartDiscoveryFailed(SERVICE_TYPE,
+                FAILURE_PERMISSION_DENIED);
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testDiscovery_AllNetworksWithCreateAppSpecificNetworkPermission_Fails()
+            throws Exception {
+        setMdnsDiscoveryManagerEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final NsdManager client = connectClient(mService);
+        final DiscoveryListener discListener = mock(DiscoveryListener.class);
+        final DiscoveryRequest request = new DiscoveryRequest.Builder(SERVICE_TYPE)
+                .setFlags(FLAG_NO_PICKER)
+                .setNetwork(null)
+                .build();
+        client.discoverServices(request, Runnable::run, discListener);
+        waitForIdle();
+
+        verify(discListener, timeout(TIMEOUT_MS)).onStartDiscoveryFailed(SERVICE_TYPE,
+                FAILURE_PERMISSION_DENIED);
+        verify(mPermissionManager, never()).finishDataDelivery(eq(ACCESS_LOCAL_NETWORK), any());
     }
 
     @Test
@@ -4008,6 +4251,16 @@ public class NsdServiceTest {
         final int testUid = android.os.Process.myUid();
         final int testPid = android.os.Process.myPid();
         return new AttributionSource.Builder(testUid).setPid(testPid).build();
+    }
+
+    private void setupAppSpecificNetworkPermission(boolean granted) {
+        final AttributionSource attributionSource = getAttributionSource();
+        doReturn(PermissionManager.PERMISSION_SOFT_DENIED).when(
+                mPermissionManager).checkPermissionForStartDataDelivery(
+                ACCESS_LOCAL_NETWORK, attributionSource, null);
+        doReturn(granted ? PERMISSION_GRANTED : PERMISSION_DENIED).when(mContext)
+                .checkPermission(eq(android.Manifest.permission.CREATE_APP_SPECIFIC_NETWORK),
+                        anyInt(), anyInt());
     }
 
     @FeatureFlag(name = Flags.FLAG_NSD_USE_NETWORK_CALLBACK_FOR_LOCAL_NETWORKS, enabled = false)
