@@ -57,6 +57,7 @@ import static android.provider.DeviceConfig.NAMESPACE_TETHERING;
 
 import static com.android.modules.utils.build.SdkLevel.isAtLeastB;
 import static com.android.modules.utils.build.SdkLevel.isAtLeastU;
+import static com.android.net.module.util.BinderUtils.withCleanCallingIdentity;
 import static com.android.net.module.util.DnsUtils.toDnsUpperCase;
 import static com.android.net.module.util.PermissionUtils.enforcePackageNameMatchesUid;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED;
@@ -1220,12 +1221,13 @@ public class NsdService extends INsdManager.Stub {
     }
 
     private void storeAdvertiserRequestMap(int clientRequestId, int transactionId,
-            ClientInfo clientInfo, @NonNull NsdServiceInfo serviceInfo) {
+            ClientInfo clientInfo, @NonNull NsdServiceInfo serviceInfo,
+            boolean usingPermissionExemption) {
         final String serviceFullName =
                 serviceInfo.getServiceName() + "." + serviceInfo.getServiceType();
         clientInfo.mClientRequests.put(clientRequestId, new AdvertiserClientRequest(
                 transactionId, serviceInfo.getNetwork(), serviceFullName,
-                mClock.elapsedRealtime()));
+                mClock.elapsedRealtime(), usingPermissionExemption));
         mTransactionIdToClientInfoMap.put(transactionId, clientInfo);
         updateMulticastLock();
     }
@@ -1443,7 +1445,7 @@ public class NsdService extends INsdManager.Stub {
             // If this is not discovery on app-specific networks, show automatic picker if
             // supported, allowed by flags, and the compat change is enabled. Otherwise fail the
             // request.
-            if (isAppSpecificNetwork(clientInfo, request.getNetwork())) {
+            if (isAppSpecificNetwork(clientInfo.mUid, clientInfo.mPid, request.getNetwork())) {
                 usePicker = false;
             } else if (pickerSupported && !noPicker
                     && mDeps.isPickerAutoUpgradeEnabled(clientInfo.getUid())) {
@@ -1459,11 +1461,11 @@ public class NsdService extends INsdManager.Stub {
         return new DiscoveryPermissionResult(usePicker, usingLocalNetPermission);
     }
 
-    private boolean isAppSpecificNetwork(ClientInfo clientInfo, @Nullable Network network) {
+    private boolean isAppSpecificNetwork(int clientUid, int clientPid, @Nullable Network network) {
         if (network == null) {
             return false;
         }
-        if (!hasCreateAppSpecificNetworkPermission(clientInfo.mUid, clientInfo.mPid)) {
+        if (!hasCreateAppSpecificNetworkPermission(clientUid, clientPid)) {
             return false;
         }
         final ConnectivityManager cm = mContext.getSystemService(ConnectivityManager.class);
@@ -1482,7 +1484,7 @@ public class NsdService extends INsdManager.Stub {
             return false;
         }
         final Range<Integer> range = uids.iterator().next();
-        return range.getLower() == clientInfo.mUid && range.getUpper() == clientInfo.mUid;
+        return range.getLower() == clientUid && range.getUpper() == clientUid;
     }
 
     private void handleDiscoverServices(int clientRequestId, DiscoveryArgs discoveryArgs,
@@ -1661,7 +1663,7 @@ public class NsdService extends INsdManager.Stub {
 
         // Advertising always requires local network permissions, which are checked before posting
         // the request to the handler.
-        final boolean usingLocalNetworkPermission = true;
+        final boolean usingLocalNetworkPermission = !args.usingPermissionExemption;
         if (requestLimitReached(clientInfo)) {
             clientInfo.onRegisterServiceFailedImmediately(clientRequestId,
                     NsdManager.FAILURE_MAX_LIMIT, true /* isLegacy */, usingLocalNetworkPermission);
@@ -1794,7 +1796,8 @@ public class NsdService extends INsdManager.Stub {
                             .build();
             mAdvertiser.addOrUpdateService(transactionId, serviceInfo,
                     mdnsAdvertisingOptions, clientInfo.mUid);
-            storeAdvertiserRequestMap(clientRequestId, transactionId, clientInfo, serviceInfo);
+            storeAdvertiserRequestMap(clientRequestId, transactionId, clientInfo, serviceInfo,
+                    args.usingPermissionExemption);
         } else {
             maybeStartDaemon();
             final int transactionId = getUniqueId();
@@ -1918,7 +1921,7 @@ public class NsdService extends INsdManager.Stub {
         } else if (checkDataDeliveryPermissions(
                 clientInfo.mUid, clientInfo.mPid) == PERMISSION_GRANTED) {
             usingPermissionExemption = false;
-        } else if (isAppSpecificNetwork(clientInfo, network)) {
+        } else if (isAppSpecificNetwork(clientInfo.mUid, clientInfo.mPid, network)) {
             usingPermissionExemption = true;
         } else {
             disallowedCb.run();
@@ -3536,10 +3539,13 @@ public class NsdService extends INsdManager.Stub {
     private static class AdvertisingArgs {
         public final NsdServiceConnector connector;
         public final AdvertisingRequest advertisingRequest;
+        public final boolean usingPermissionExemption;
 
-        AdvertisingArgs(NsdServiceConnector connector, AdvertisingRequest advertisingRequest) {
+        AdvertisingArgs(NsdServiceConnector connector, AdvertisingRequest advertisingRequest,
+                boolean usingPermissionExemption) {
             this.connector = connector;
             this.advertisingRequest = advertisingRequest;
+            this.usingPermissionExemption = usingPermissionExemption;
         }
     }
 
@@ -3608,14 +3614,23 @@ public class NsdService extends INsdManager.Stub {
         @Override
         public void registerService(int listenerKey, AdvertisingRequest advertisingRequest)
                 throws RemoteException {
-            int status = checkDataDeliveryPermissions(getCallingUid(), getCallingPid());
+            final int callingUid = getCallingUid();
+            final int callingPid = getCallingPid();
+            int status = checkDataDeliveryPermissions(callingUid, callingPid);
+            boolean usingPermissionExemption = false;
             if (status != PERMISSION_GRANTED) {
-                throw new SecurityException("Missing local network permission");
+                final NsdServiceInfo serviceInfo = advertisingRequest.getServiceInfo();
+                if (withCleanCallingIdentity(() -> isAppSpecificNetwork(callingUid, callingPid,
+                        serviceInfo == null ? null : serviceInfo.getNetwork()))) {
+                    usingPermissionExemption = true;
+                } else {
+                    throw new SecurityException("Missing local network permission");
+                }
             }
             NsdManager.checkServiceInfoForRegistration(advertisingRequest.getServiceInfo());
             mHandler.sendMessage(
                     NsdManager.REGISTER_SERVICE, /* arg1= */0, listenerKey,
-                    new AdvertisingArgs(this, advertisingRequest)
+                    new AdvertisingArgs(this, advertisingRequest, usingPermissionExemption)
             );
         }
 
@@ -4113,10 +4128,10 @@ public class NsdService extends INsdManager.Stub {
         private final String mServiceFullName;
 
         private AdvertiserClientRequest(int transactionId, @Nullable Network requestedNetwork,
-                @NonNull String serviceFullName, long startTimeMs) {
+                @NonNull String serviceFullName, long startTimeMs,
+                boolean usingPermissionExemption) {
             super(transactionId, requestedNetwork, startTimeMs,
-                    // The picker does not apply to advertising, so there is no permission exemption
-                    /* usingPermissionExemption= */false);
+                    usingPermissionExemption);
             mServiceFullName = serviceFullName;
         }
 
