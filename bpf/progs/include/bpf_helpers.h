@@ -44,7 +44,7 @@ struct kver_uint { unsigned int kver; };
 #define KVER_7_3  KVER(7, 3, 0)  // likely to be released in mid-Nov 2026, presumed LTS
 #define KVER_INF KVER_(0xFFFFFFFFu)
 
-#define KVER_IS_AT_LEAST3(kver, a, b, c) ((kver).kver >= KVER(a, b, c).kver)
+#define KVER_IS_AT_LEAST3(kv, a, b, c) ((kv).kver >= KVER(a, b, c).kver)
 #define KVER_IS_AT_LEAST(kver, a, b) KVER_IS_AT_LEAST3(kver, a, b, 0)
 
 #define KVER_IS_BETWEEN3(a, b, c, kver, d, e, f) \
