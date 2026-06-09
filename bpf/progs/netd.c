@@ -1444,11 +1444,11 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
 
-        if (!is_netd()) return bpf_disallow(EPERM);
+        if (!is_netd()) return bpf_disallow(EPERM, kver);
 
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL);
+        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL, kver);
 
-        if (!sks) return bpf_disallow(EUNATCH);
+        if (!sks) return bpf_disallow(EUNATCH, kver);
 
         *optval = sks->l4s.enabled;
         WRITE_ONCE(ctx->retval, 0);
@@ -1460,9 +1460,9 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
         && ctx->level == SOL_SOCKET
         && ctx->optname == SO_ANDROID_DROP_REASON) {
 
-        if (optval + sizeof(uint64_t) > optval_end) return bpf_disallow(EINVAL);
+        if (optval + sizeof(uint64_t) > optval_end) return bpf_disallow(EINVAL, kver);
 
-        if (!sks) return bpf_disallow(EUNATCH);
+        if (!sks) return bpf_disallow(EUNATCH, kver);
 
         *(uint64_t *)optval = sks->dropReasons;
         sks->dropReasons = DROP_REASON_NONE;
@@ -1529,11 +1529,11 @@ function long inet_setsockopt(struct bpf_sockopt *ctx,
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
 
-        if (!is_netd()) return bpf_disallow(EPERM);
+        if (!is_netd()) return bpf_disallow(EPERM, kver);
 
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL);
+        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL, kver);
 
-        if (!sks) return bpf_disallow(EUNATCH);
+        if (!sks) return bpf_disallow(EUNATCH, kver);
 
         sks->l4s.enabled = !!*optval;
         WRITE_ONCE(ctx->optlen, -1);
