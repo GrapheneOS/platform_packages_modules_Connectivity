@@ -23,7 +23,10 @@ cc_library {
     name: "libnetworkstats",
     vendor_available: false,
     host_supported: false,
-    header_libs: ["bpf_connectivity_headers"],
+    header_libs: [
+        "bpf_connectivity_headers",
+        "libconnectivity_network_trace_pbzero_headers",
+    ],
     srcs: [
         "BpfNetworkStats.cpp",
         "NetworkTraceHandler.cpp",
@@ -65,7 +68,10 @@ cc_test {
     ],
     test_config_template: ":net_native_test_config_template",
     require_root: true, // required by setrlimitForTest()
-    header_libs: ["bpf_connectivity_headers"],
+    header_libs: [
+        "bpf_connectivity_headers",
+        "libconnectivity_network_trace_pbzero_headers",
+    ],
     srcs: [
         "BpfNetworkStatsTest.cpp",
         "NetworkTraceHandlerTest.cpp",
@@ -86,6 +92,7 @@ cc_test {
         "libperfetto_client_experimental",
         "libprotobuf-cpp-lite",
         "perfetto_trace_protos",
+        "libconnectivity_network_trace_protos",
     ],
     shared_libs: [
         "liblog",
@@ -102,4 +109,61 @@ cc_test {
         },
     },
     min_sdk_version: "33",
+}
+
+genrule {
+    name: "connectivity_network_trace_pbzero_gen",
+    tools: [
+        "aprotoc",
+        "protozero_plugin",
+    ],
+    srcs: [
+        "proto/netdbpf/network_trace.proto",
+        "//external/perfetto:perfetto_protos_perfetto_trace_non_minimal_protos",
+    ],
+    out: ["netdbpf/network_trace.pbzero.h"],
+    cmd: "$(location aprotoc) --plugin=protoc-gen-plugin=$(location protozero_plugin) " +
+        "  --plugin_out=wrapper_namespace=pbzero:$(genDir) " +
+        "  --proto_path=external/perfetto --proto_path=packages/modules/Connectivity/service-t/native/libs/libnetworkstats/proto " +
+        "  $(location proto/netdbpf/network_trace.proto)",
+}
+
+cc_library_headers {
+    name: "libconnectivity_network_trace_pbzero_headers",
+    generated_headers: ["connectivity_network_trace_pbzero_gen"],
+    export_generated_headers: ["connectivity_network_trace_pbzero_gen"],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+    ],
+    min_sdk_version: "apex_inherit",
+}
+
+filegroup {
+    name: "connectivity-network-trace-protos",
+    srcs: [
+        "proto/netdbpf/network_trace.proto",
+        "proto/netdbpf/network_trace_tracing_protos.json",
+    ],
+    visibility: [
+        "//system/extras/tracing:__subpackages__",
+        "//packages/modules/Connectivity:__subpackages__",
+    ],
+}
+
+cc_library_static {
+    name: "libconnectivity_network_trace_protos",
+    srcs: ["proto/netdbpf/network_trace.proto"],
+    proto: {
+        type: "lite",
+        export_proto_headers: true,
+        canonical_path_from_root: false,
+        include_dirs: ["external/perfetto"],
+    },
+    static_libs: ["perfetto_trace_protos"],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.tethering",
+    ],
+    min_sdk_version: "apex_inherit",
 }

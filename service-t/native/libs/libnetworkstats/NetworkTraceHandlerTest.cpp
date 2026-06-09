@@ -20,18 +20,21 @@
 #include <vector>
 
 #include "netdbpf/NetworkTraceHandler.h"
+#include "proto/netdbpf/network_trace.pb.h"
 #include "protos/perfetto/config/android/network_trace_config.gen.h"
-#include "protos/perfetto/trace/android/network_trace.pb.h"
 #include "protos/perfetto/trace/trace.pb.h"
 #include "protos/perfetto/trace/trace_packet.pb.h"
 
 namespace android {
 namespace bpf {
-using ::perfetto::protos::NetworkPacketEvent;
+using ::android::net::connectivity::tracing::ConnectivityInternedData;
+using ::android::net::connectivity::tracing::ConnectivityTracePacket;
+using ::android::net::connectivity::tracing::NetworkPacketBundle;
+using ::android::net::connectivity::tracing::NetworkPacketEvent;
+using ::android::net::connectivity::tracing::TrafficDirection;
 using ::perfetto::protos::NetworkPacketTraceConfig;
 using ::perfetto::protos::Trace;
 using ::perfetto::protos::TracePacket;
-using ::perfetto::protos::TrafficDirection;
 
 class NetworkTraceHandlerTest : public testing::Test {
  protected:
@@ -73,9 +76,10 @@ class NetworkTraceHandlerTest : public testing::Test {
     // This is a real trace and includes irrelevant trace packets such as trace
     // metadata. The following strips the results to just the packets we want.
     for (const auto& pkt : trace.packet()) {
-      if (pkt.has_network_packet() || pkt.has_network_packet_bundle()) {
-        output->emplace_back(pkt);
-      }
+        if (pkt.HasExtension(ConnectivityTracePacket::network_packet) ||
+            pkt.HasExtension(ConnectivityTracePacket::network_packet_bundle)) {
+            output->emplace_back(pkt);
+        }
     }
 
     return true;
@@ -123,11 +127,11 @@ TEST_F(NetworkTraceHandlerTest, WriteBasicFields) {
 
   ASSERT_EQ(events.size(), 1);
   EXPECT_THAT(events[0].timestamp(), 1000);
-  EXPECT_THAT(events[0].network_packet().uid(), 10);
-  EXPECT_THAT(events[0].network_packet().tag(), 123);
-  EXPECT_THAT(events[0].network_packet().ip_proto(), 6);
-  EXPECT_THAT(events[0].network_packet().tcp_flags(), 1);
-  EXPECT_THAT(events[0].network_packet().length(), 100);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).uid(), 10);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).tag(), 123);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).ip_proto(), 6);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).tcp_flags(), 1);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).length(), 100);
   EXPECT_THAT(events[0].has_sequence_flags(), false);
 }
 
@@ -153,13 +157,13 @@ TEST_F(NetworkTraceHandlerTest, WriteDirectionAndPorts) {
   ASSERT_TRUE(TraceAndSortPackets(input, &events));
 
   ASSERT_EQ(events.size(), 2);
-  EXPECT_THAT(events[0].network_packet().local_port(), 8080);
-  EXPECT_THAT(events[0].network_packet().remote_port(), 443);
-  EXPECT_THAT(events[0].network_packet().direction(),
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).local_port(), 8080);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).remote_port(), 443);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).direction(),
               TrafficDirection::DIR_EGRESS);
-  EXPECT_THAT(events[1].network_packet().local_port(), 8080);
-  EXPECT_THAT(events[1].network_packet().remote_port(), 443);
-  EXPECT_THAT(events[1].network_packet().direction(),
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet).local_port(), 8080);
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet).remote_port(), 443);
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet).direction(),
               TrafficDirection::DIR_INGRESS);
 }
 
@@ -185,17 +189,17 @@ TEST_F(NetworkTraceHandlerTest, WriteIcmpTypeAndCode) {
   ASSERT_TRUE(TraceAndSortPackets(input, &events));
 
   ASSERT_EQ(events.size(), 2);
-  EXPECT_FALSE(events[0].network_packet().has_local_port());
-  EXPECT_FALSE(events[0].network_packet().has_remote_port());
-  EXPECT_THAT(events[0].network_packet().icmp_type(), 11);
-  EXPECT_THAT(events[0].network_packet().icmp_code(), 22);
-  EXPECT_THAT(events[0].network_packet().direction(),
+  EXPECT_FALSE(events[0].GetExtension(ConnectivityTracePacket::network_packet).has_local_port());
+  EXPECT_FALSE(events[0].GetExtension(ConnectivityTracePacket::network_packet).has_remote_port());
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).icmp_type(), 11);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).icmp_code(), 22);
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet).direction(),
               TrafficDirection::DIR_EGRESS);
-  EXPECT_FALSE(events[1].network_packet().local_port());
-  EXPECT_FALSE(events[1].network_packet().remote_port());
-  EXPECT_THAT(events[1].network_packet().icmp_type(), 33);
-  EXPECT_THAT(events[1].network_packet().icmp_code(), 44);
-  EXPECT_THAT(events[1].network_packet().direction(),
+  EXPECT_FALSE(events[1].GetExtension(ConnectivityTracePacket::network_packet).local_port());
+  EXPECT_FALSE(events[1].GetExtension(ConnectivityTracePacket::network_packet).remote_port());
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet).icmp_type(), 33);
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet).icmp_code(), 44);
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet).direction(),
               TrafficDirection::DIR_INGRESS);
 }
 
@@ -220,18 +224,24 @@ TEST_F(NetworkTraceHandlerTest, BasicBundling) {
   ASSERT_EQ(events.size(), 2);
 
   EXPECT_THAT(events[0].timestamp(), 1);
-  EXPECT_THAT(events[0].network_packet_bundle().ctx().uid(), 123);
-  EXPECT_THAT(events[0].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(200, 100, 300));
-  EXPECT_THAT(events[0].network_packet_bundle().packet_timestamps(),
-              testing::ElementsAre(1, 0, 3));
+  EXPECT_THAT(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+              123);
+  EXPECT_THAT(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(200, 100, 300));
+  EXPECT_THAT(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_timestamps(),
+      testing::ElementsAre(1, 0, 3));
 
   EXPECT_THAT(events[1].timestamp(), 2);
-  EXPECT_THAT(events[1].network_packet_bundle().ctx().uid(), 456);
-  EXPECT_THAT(events[1].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(400, 100));
-  EXPECT_THAT(events[1].network_packet_bundle().packet_timestamps(),
-              testing::ElementsAre(0, 2));
+  EXPECT_THAT(events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+              456);
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(400, 100));
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_timestamps(),
+      testing::ElementsAre(0, 2));
 }
 
 TEST_F(NetworkTraceHandlerTest, AggregationThreshold) {
@@ -255,17 +265,24 @@ TEST_F(NetworkTraceHandlerTest, AggregationThreshold) {
   ASSERT_EQ(events.size(), 2);
 
   EXPECT_EQ(events[0].timestamp(), 1);
-  EXPECT_EQ(events[0].network_packet_bundle().ctx().uid(), 123);
-  EXPECT_EQ(events[0].network_packet_bundle().total_duration(), 3);
-  EXPECT_EQ(events[0].network_packet_bundle().total_packets(), 3);
-  EXPECT_EQ(events[0].network_packet_bundle().total_length(), 600);
+  EXPECT_EQ(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+            123);
+  EXPECT_EQ(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).total_duration(),
+            3);
+  EXPECT_EQ(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).total_packets(),
+            3);
+  EXPECT_EQ(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).total_length(),
+            600);
 
   EXPECT_EQ(events[1].timestamp(), 2);
-  EXPECT_EQ(events[1].network_packet_bundle().ctx().uid(), 456);
-  EXPECT_THAT(events[1].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(400, 100));
-  EXPECT_THAT(events[1].network_packet_bundle().packet_timestamps(),
-              testing::ElementsAre(0, 2));
+  EXPECT_EQ(events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+            456);
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(400, 100));
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_timestamps(),
+      testing::ElementsAre(0, 2));
 }
 
 TEST_F(NetworkTraceHandlerTest, DropLocalPort) {
@@ -293,19 +310,29 @@ TEST_F(NetworkTraceHandlerTest, DropLocalPort) {
   ASSERT_EQ(events.size(), 2);
 
   // Despite having different local ports, drop and bundle by remaining fields.
-  EXPECT_EQ(events[0].network_packet_bundle().ctx().direction(),
-            TrafficDirection::DIR_EGRESS);
-  EXPECT_THAT(events[0].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(2, 6));
+  EXPECT_EQ(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().direction(),
+      TrafficDirection::DIR_EGRESS);
+  EXPECT_THAT(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(2, 6));
 
-  EXPECT_EQ(events[1].network_packet_bundle().ctx().direction(),
-            TrafficDirection::DIR_INGRESS);
-  EXPECT_THAT(events[1].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(4, 8));
+  EXPECT_EQ(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().direction(),
+      TrafficDirection::DIR_INGRESS);
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(4, 8));
 
   // Local port shouldn't be in output.
-  EXPECT_FALSE(events[0].network_packet_bundle().ctx().has_local_port());
-  EXPECT_FALSE(events[1].network_packet_bundle().ctx().has_local_port());
+  EXPECT_FALSE(events[0]
+                   .GetExtension(ConnectivityTracePacket::network_packet_bundle)
+                   .ctx()
+                   .has_local_port());
+  EXPECT_FALSE(events[1]
+                   .GetExtension(ConnectivityTracePacket::network_packet_bundle)
+                   .ctx()
+                   .has_local_port());
 }
 
 TEST_F(NetworkTraceHandlerTest, DropRemotePort) {
@@ -333,19 +360,29 @@ TEST_F(NetworkTraceHandlerTest, DropRemotePort) {
   ASSERT_EQ(events.size(), 2);
 
   // Despite having different remote ports, drop and bundle by remaining fields.
-  EXPECT_EQ(events[0].network_packet_bundle().ctx().direction(),
-            TrafficDirection::DIR_EGRESS);
-  EXPECT_THAT(events[0].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(2, 6));
+  EXPECT_EQ(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().direction(),
+      TrafficDirection::DIR_EGRESS);
+  EXPECT_THAT(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(2, 6));
 
-  EXPECT_EQ(events[1].network_packet_bundle().ctx().direction(),
-            TrafficDirection::DIR_INGRESS);
-  EXPECT_THAT(events[1].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(4, 8));
+  EXPECT_EQ(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().direction(),
+      TrafficDirection::DIR_INGRESS);
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(4, 8));
 
   // Remote port shouldn't be in output.
-  EXPECT_FALSE(events[0].network_packet_bundle().ctx().has_remote_port());
-  EXPECT_FALSE(events[1].network_packet_bundle().ctx().has_remote_port());
+  EXPECT_FALSE(events[0]
+                   .GetExtension(ConnectivityTracePacket::network_packet_bundle)
+                   .ctx()
+                   .has_remote_port());
+  EXPECT_FALSE(events[1]
+                   .GetExtension(ConnectivityTracePacket::network_packet_bundle)
+                   .ctx()
+                   .has_remote_port());
 }
 
 TEST_F(NetworkTraceHandlerTest, DropTcpFlags) {
@@ -371,17 +408,23 @@ TEST_F(NetworkTraceHandlerTest, DropTcpFlags) {
   ASSERT_EQ(events.size(), 2);
 
   // Despite having different tcp flags, drop and bundle by remaining fields.
-  EXPECT_EQ(events[0].network_packet_bundle().ctx().uid(), 123);
-  EXPECT_THAT(events[0].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(1, 2));
+  EXPECT_EQ(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+            123);
+  EXPECT_THAT(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(1, 2));
 
-  EXPECT_EQ(events[1].network_packet_bundle().ctx().uid(), 456);
-  EXPECT_THAT(events[1].network_packet_bundle().packet_lengths(),
-              testing::ElementsAre(3, 4));
+  EXPECT_EQ(events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+            456);
+  EXPECT_THAT(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).packet_lengths(),
+      testing::ElementsAre(3, 4));
 
   // Tcp flags shouldn't be in output.
-  EXPECT_FALSE(events[0].network_packet_bundle().ctx().has_tcp_flags());
-  EXPECT_FALSE(events[1].network_packet_bundle().ctx().has_tcp_flags());
+  EXPECT_FALSE(
+      events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().has_tcp_flags());
+  EXPECT_FALSE(
+      events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().has_tcp_flags());
 }
 
 TEST_F(NetworkTraceHandlerTest, Interning) {
@@ -416,30 +459,43 @@ TEST_F(NetworkTraceHandlerTest, Interning) {
   ASSERT_EQ(events.size(), 4);
 
   // First time seen, emit new interned data, bundle uses iid instead of ctx.
-  EXPECT_EQ(events[0].network_packet_bundle().iid(), 1);
-  ASSERT_EQ(events[0].interned_data().packet_context().size(), 1);
-  EXPECT_EQ(events[0].interned_data().packet_context(0).iid(), 1);
-  EXPECT_EQ(events[0].interned_data().packet_context(0).ctx().uid(), 123);
+  EXPECT_EQ(events[0].GetExtension(ConnectivityTracePacket::network_packet_bundle).iid(), 1);
+  ASSERT_EQ(events[0].interned_data().ExtensionSize(ConnectivityInternedData::packet_context), 1);
+  EXPECT_EQ(
+      events[0].interned_data().GetExtension(ConnectivityInternedData::packet_context, 0).iid(), 1);
+  EXPECT_EQ(events[0]
+                .interned_data()
+                .GetExtension(ConnectivityInternedData::packet_context, 0)
+                .ctx()
+                .uid(),
+            123);
   EXPECT_EQ(events[0].sequence_flags(),
             TracePacket::SEQ_INCREMENTAL_STATE_CLEARED);
 
   // First time seen, emit new interned data, bundle uses iid instead of ctx.
-  EXPECT_EQ(events[1].network_packet_bundle().iid(), 2);
-  ASSERT_EQ(events[1].interned_data().packet_context().size(), 1);
-  EXPECT_EQ(events[1].interned_data().packet_context(0).iid(), 2);
-  EXPECT_EQ(events[1].interned_data().packet_context(0).ctx().uid(), 456);
+  EXPECT_EQ(events[1].GetExtension(ConnectivityTracePacket::network_packet_bundle).iid(), 2);
+  ASSERT_EQ(events[1].interned_data().ExtensionSize(ConnectivityInternedData::packet_context), 1);
+  EXPECT_EQ(
+      events[1].interned_data().GetExtension(ConnectivityInternedData::packet_context, 0).iid(), 2);
+  EXPECT_EQ(events[1]
+                .interned_data()
+                .GetExtension(ConnectivityInternedData::packet_context, 0)
+                .ctx()
+                .uid(),
+            456);
   EXPECT_EQ(events[1].sequence_flags(),
             TracePacket::SEQ_NEEDS_INCREMENTAL_STATE);
 
   // Not enough room in intern table (limit 2), inline the context.
-  EXPECT_EQ(events[2].network_packet_bundle().ctx().uid(), 789);
-  EXPECT_EQ(events[2].interned_data().packet_context().size(), 0);
+  EXPECT_EQ(events[2].GetExtension(ConnectivityTracePacket::network_packet_bundle).ctx().uid(),
+            789);
+  EXPECT_EQ(events[2].interned_data().ExtensionSize(ConnectivityInternedData::packet_context), 0);
   EXPECT_EQ(events[2].sequence_flags(),
             TracePacket::SEQ_NEEDS_INCREMENTAL_STATE);
 
   // Second time seen, no need to re-emit interned data, only record iid.
-  EXPECT_EQ(events[3].network_packet_bundle().iid(), 1);
-  EXPECT_EQ(events[3].interned_data().packet_context().size(), 0);
+  EXPECT_EQ(events[3].GetExtension(ConnectivityTracePacket::network_packet_bundle).iid(), 1);
+  EXPECT_EQ(events[3].interned_data().ExtensionSize(ConnectivityInternedData::packet_context), 0);
   EXPECT_EQ(events[3].sequence_flags(),
             TracePacket::SEQ_NEEDS_INCREMENTAL_STATE);
 }
