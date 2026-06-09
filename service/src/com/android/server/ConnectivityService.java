@@ -2314,7 +2314,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 ? mDeps.makeMultiProxyTracker(mContext, mHandler)
                 : mDeps.makeProxyTracker(mContext, mHandler);
 
-        if (mDeps.isAtLeastB()) {
+        if (mDeps.isAtLeast26Q2()) {
             mLocalNetEventListener = mDeps.getLocalNetEventListener(
                     mContext.getPackageManager(),
                     mContext.getSystemService(AppOpsManager.class),
