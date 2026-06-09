@@ -38,8 +38,12 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
@@ -48,6 +52,7 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.ConnectivitySettingsManager;
 import android.net.IDnsResolver;
 import android.net.IpPrefix;
@@ -59,8 +64,11 @@ import android.net.ResolverOptionsParcel;
 import android.net.ResolverParamsParcel;
 import android.net.RouteInfo;
 import android.net.resolv.aidl.DohParamsParcel;
+import android.net.resolv.unstable.IDnsResolverUnstable;
+import android.net.resolv.unstable.IDnsResolverUnstableCallback;
 import android.net.shared.PrivateDnsConfig;
 import android.os.Build;
+import android.os.IBinder;
 import android.provider.Settings;
 import android.test.mock.MockContentResolver;
 import android.util.SparseArray;
@@ -77,6 +85,7 @@ import libcore.net.InetAddressUtils;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -111,7 +120,9 @@ public class DnsManagerTest {
 
     @Mock Context mCtx;
     @Mock IDnsResolver mMockDnsResolver;
+    @Mock IDnsResolverUnstable mMockDnsResolverUnstable;
     @Mock DnsManager.Dependencies mDnsManagerDependencies;
+    IDnsResolverUnstableCallback mDnsResolverUnstableCallback;
 
     private void assertResolverOptionsEquals(
             @Nullable ResolverOptionsParcel actual,
@@ -136,7 +147,20 @@ public class DnsManagerTest {
                 new FakeSettingsProvider());
         when(mCtx.getContentResolver()).thenReturn(mContentResolver);
         when(mDnsManagerDependencies.shouldSetBaseTimeout()).thenReturn(true);
+
+        IBinder resUnstableIBinder = mock(IBinder.class);
+        doReturn(resUnstableIBinder).when(mMockDnsResolver).getUnstableInterface();
+        doReturn(mMockDnsResolverUnstable)
+                .when(resUnstableIBinder).queryLocalInterface(anyString());
+
         mDnsManager = new DnsManager(mCtx, mMockDnsResolver, mDnsManagerDependencies);
+
+        verify(mMockDnsResolver).getUnstableInterface();
+        ArgumentCaptor<IDnsResolverUnstableCallback> dnsResolverUnstableCallback =
+                ArgumentCaptor.forClass(IDnsResolverUnstableCallback.class);
+        verify(mMockDnsResolverUnstable).setDnsResolverUnstableCallback(
+                dnsResolverUnstableCallback.capture());
+        mDnsResolverUnstableCallback = dnsResolverUnstableCallback.getValue();
 
         // Clear the private DNS settings
         Settings.Global.putString(mContentResolver, PRIVATE_DNS_DEFAULT_MODE, "");
@@ -556,5 +580,19 @@ public class DnsManagerTest {
         vpnNc.setTransportTypes(new int[] { TRANSPORT_VPN });
         mDnsManager.onCapabilitiesChanged(TEST_NETID, vpnNc);
         inOrder.verify(mMockDnsResolver).setResolverConfiguration(any());
+    }
+
+    @Test
+    public void testDnsResolverUnstableCallback() throws Exception {
+        mDnsResolverUnstableCallback.checkPermission("mypermission", 123, 456);
+        verify(mCtx).checkPermission("mypermission", 123, 456);
+
+        when(mCtx.checkPermission(eq("grantedpermission"), anyInt(), anyInt()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mCtx.checkPermission(eq("deniedpermission"), anyInt(), anyInt()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        assertTrue(mDnsResolverUnstableCallback.checkPermission("grantedpermission", 10123, 29942));
+        assertFalse(mDnsResolverUnstableCallback.checkPermission("deniedpermission", 10123, 29942));
     }
 }

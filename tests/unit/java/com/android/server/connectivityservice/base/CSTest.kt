@@ -305,6 +305,7 @@ open class CSTest {
     open fun setUp() {
         handleTestAnnotations()
 
+        initDnsResolver(dnsResolver)
         alarmHandlerThread = HandlerThread("TestAlarmManager").also { it.start() }
         alarmManager = makeMockAlarmManager(alarmHandlerThread)
         service = makeConnectivityService(context, netd, deps, permDeps, dnsResolver).also {

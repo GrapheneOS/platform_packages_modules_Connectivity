@@ -40,6 +40,7 @@ import android.net.NetworkRequest
 import android.net.TestNetworkStackClient
 import android.net.Uri
 import android.net.metrics.IpConnectivityLog
+import android.net.resolv.unstable.IDnsResolverUnstable
 import android.os.ConditionVariable
 import android.os.Handler
 import android.os.HandlerThread
@@ -233,6 +234,11 @@ class ConnectivityServiceIntegrationTest {
 
         networkStackClient = TestNetworkStackClient(realContext)
         networkStackClient.start()
+
+		val resUnstable = mock(IBinder::class.java)
+		doReturn(resUnstable).`when`(dnsResolver).getUnstableInterface()
+		doReturn(mock(IDnsResolverUnstable::class.java)).`when`(resUnstable)
+		        .queryLocalInterface(anyString())
 
         service = runAsShell(permission.OBSERVE_GRANT_REVOKE_PERMISSIONS) {
             TestConnectivityService(TestDependencies())
