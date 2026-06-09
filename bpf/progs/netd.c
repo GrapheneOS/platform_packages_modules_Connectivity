@@ -309,7 +309,7 @@ function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
                                          const TypeOfKey* const key,                             \
                                          const struct egress_bool egress,                        \
                                          const struct kver_uint kver,                            \
-                                         __unused const struct fullsock_bool fullsock,           \
+                                         const struct fullsock_bool fullsock,                    \
                                          const struct undo_bool undo) {                          \
         StatsValue* value = bpf_##the_stats_map##_lookup_elem(key);                              \
         if (!value) {                                                                            \
@@ -326,7 +326,8 @@ function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
             if ((!is5_4 && bytes > mtu) || (is5_4 && gso_segs > 1)) {                            \
                 const bool is_ipv6 = (skb->protocol == htons(ETH_P_IPV6));                       \
                 const int ip_overhead = is_ipv6 ? sizeof(struct ipv6hdr) : sizeof(struct iphdr); \
-                struct bpf_sock * const sk = is5_4 && skb->sk ? bpf_sk_fullsock(skb->sk) : NULL; \
+                const bool has_fullsock = fullsock.fullsock && is5_4 && skb->sk;                 \
+                struct bpf_sock * const sk = has_fullsock ? bpf_sk_fullsock(skb->sk) : NULL;     \
                 const bool is_tcp_or_unknown = !sk || sk->protocol == IPPROTO_TCP;               \
                 const int tcphdr_size = sizeof(struct tcphdr);                                   \
                 const int udphdr_size = sizeof(struct udphdr);                                   \
@@ -1130,7 +1131,7 @@ function long egress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) {
     }
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, EGRESS, kver, FULLSOCK, ACCOUNT);
+    update_iface_stats_map(skb, &key, EGRESS, kver, NOFULLSOCK, ACCOUNT);
     return XTBPF_MATCH;
 }
 
@@ -1149,7 +1150,7 @@ function long ingress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) 
     // Keep that in mind when moving this out of iptables xt_bpf and into tc ingress (or xdp).
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, INGRESS, kver, FULLSOCK, ACCOUNT);
+    update_iface_stats_map(skb, &key, INGRESS, kver, NOFULLSOCK, ACCOUNT);
     return XTBPF_MATCH;
 }
 
