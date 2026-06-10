@@ -36,6 +36,9 @@ rust_aconfig_library {
     crate_name: "d2d_connectivity_aconfig_flags_rust",
     aconfig_declarations: "d2d_connectivity_aconfig_flags",
     min_sdk_version: "37",
+    apex_available: [
+        "com.android.bettertogether",
+    ],
     host_supported: true,
     visibility: [
         "//packages/modules/BetterTogether:__subpackages__",

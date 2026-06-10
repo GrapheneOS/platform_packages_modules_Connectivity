@@ -128,6 +128,7 @@ class BpfRingbufBase {
   inline static const size_t mPageSize = isX86() ? 4096 : getpagesize();
   unsigned long mPosMask = -1uL;  // == max_entries - 1
   size_t maxEntries() const { return mPosMask + 1; }
+  const void *dataPtr() const { return mDataPtr; }
   size_t dataSize() const { return 2 * maxCapacityBytes(); }
   unique_fd mRingFd;
 

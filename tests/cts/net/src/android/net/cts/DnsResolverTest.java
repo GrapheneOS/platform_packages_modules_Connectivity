@@ -177,6 +177,7 @@ public class DnsResolverTest {
     @After
     public void tearDown() throws Exception {
         mCtsNetUtils.restorePrivateDnsSetting();
+        mCM.bindProcessToNetwork(null);
     }
 
     private static void maybeToggleWifiAndCell() throws Exception {
@@ -641,7 +642,7 @@ public class DnsResolverTest {
         @Override
         public void onAnswer(@NonNull List<InetAddress> answerList, int rcode) {
             if (mCancelSignal != null && mCancelSignal.isCanceled()) {
-                mErrorMsg = mMsg + " should not have returned any answers";
+                mErrorMsg = mMsg + ": should not have returned any answers";
                 mLatch.countDown();
                 return;
             }
@@ -655,7 +656,7 @@ public class DnsResolverTest {
 
         @Override
         public void onError(@NonNull DnsResolver.DnsException error) {
-            mErrorMsg = mMsg + error.getMessage();
+            mErrorMsg = mMsg + ": " + error.getMessage();
             mLatch.countDown();
         }
     }
@@ -838,7 +839,7 @@ public class DnsResolverTest {
         @Override
         public void onAnswer(@NonNull HttpsEndpoint answer, int rcode) {
             if (mCancelSignal != null && mCancelSignal.isCanceled()) {
-                mErrorMsg = mMsg + " should not have returned any answers";
+                mErrorMsg = mMsg + ": should not have returned any answers";
                 mLatch.countDown();
                 return;
             }
@@ -850,7 +851,7 @@ public class DnsResolverTest {
 
         @Override
         public void onError(@NonNull DnsResolver.DnsException error) {
-            mErrorMsg = mMsg + " " + error.getMessage();
+            mErrorMsg = mMsg + ": " + error.getMessage();
             mLatch.countDown();
         }
     }
@@ -932,7 +933,7 @@ public class DnsResolverTest {
             if (network == null) continue;
 
             // wait for private DNS setting propagating
-            mCtsNetUtils.awaitPrivateDnsSetting(msg + " wait private DNS setting timeout",
+            mCtsNetUtils.awaitPrivateDnsSetting(msg + ": wait private DNS setting timeout",
                     network, INVALID_PRIVATE_DNS_SERVER, false);
 
             final CountDownLatch latch = new CountDownLatch(1);
@@ -954,7 +955,7 @@ public class DnsResolverTest {
             // Expect no valid answer returned but ErrnoException with ETIMEDOUT
             mDns.query(network, TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP, mExecutor, null, errorCallback);
 
-            assertTrue(msg + " invalid server round. No response after " + TIMEOUT_MS + "ms.",
+            assertTrue(msg + ": invalid server round. No response after " + TIMEOUT_MS + "ms.",
                     latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
 
             final InetAddressCallback callback =
