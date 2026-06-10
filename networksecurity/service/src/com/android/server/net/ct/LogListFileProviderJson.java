@@ -27,6 +27,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.regex.Pattern;
 
 /**
  * A {@link LogListfile.Provider} to determine the directory where a json log list file should be
@@ -38,6 +39,13 @@ class LogListFileProviderJson implements LogListFile.Provider {
 
     static final String LOGS_DIR_PREFIX = "logs-";
     static final String LOGS_LIST_FILE_NAME = "log_list.json";
+
+    private static final Pattern VERSION_PATTERN =
+            Pattern.compile("^[a-zA-Z0-9_-]+(\\.[a-zA-Z0-9_-]+)*$");
+
+    private static boolean isValidVersion(String version) {
+        return version != null && VERSION_PATTERN.matcher(version).matches();
+    }
 
     private final File mVersionDirectory;
 
@@ -51,8 +59,12 @@ class LogListFileProviderJson implements LogListFile.Provider {
         long timestamp;
         try {
             JSONObject contentJson = new JSONObject(new String(content, UTF_8));
+            String version = contentJson.getString("version");
+            if (!isValidVersion(version)) {
+                throw new IOException("invalid version: " + version);
+            }
             logsDir =
-                    new File(mVersionDirectory, LOGS_DIR_PREFIX + contentJson.getString("version"));
+                    new File(mVersionDirectory, LOGS_DIR_PREFIX + version);
             timestamp = contentJson.getLong("log_list_timestamp");
         } catch (JSONException e) {
             throw new IOException("invalid log list format", e);

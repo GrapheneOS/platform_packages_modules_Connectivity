@@ -170,6 +170,19 @@ public class CompatibilityVersionTest {
     }
 
     @Test
+    public void testCompatibilityVersion_invalidVersion_installFails() throws Exception {
+        String invalidVersion = "../../../bad_version";
+        JSONObject logList = makeLogList(invalidVersion, "bad_content");
+
+        try (InputStream inputStream = asStream(logList)) {
+            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
+                    .isEqualTo(LogListUpdateStatus.builder().setState(LOG_LIST_INVALID).build());
+        }
+
+        assertThat(mCompatVersion.getVersionDir().exists()).isFalse();
+    }
+
+    @Test
     public void testCompatibilityVersion_incompleteVersionExists_replacesOldVersion()
             throws Exception {
         String existingVersion = "666";
