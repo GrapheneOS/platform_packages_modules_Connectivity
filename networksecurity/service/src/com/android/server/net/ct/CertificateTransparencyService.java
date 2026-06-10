@@ -16,7 +16,6 @@
 
 package com.android.server.net.ct;
 
-import static com.android.net.ct.flags.Flags.flatbuffersLogList;
 import static com.android.server.net.ct.Config.TAG;
 
 import android.annotation.RequiresApi;
@@ -44,16 +43,9 @@ public class CertificateTransparencyService implements DeviceConfig.OnProperties
         Collection<CompatibilityVersion> compatVersions = new ArrayList<>();
         compatVersions.add(
                 new CompatibilityVersion(
-                        Config.COMPATIBILITY_VERSION_V2,
-                        Config.URL_SIGNATURE_V2,
-                        Config.URL_LOG_LIST_V2));
-        if (flatbuffersLogList()) {
-            compatVersions.add(
-                    new CompatibilityVersion(
-                            Config.COMPATIBILITY_VERSION_V3,
-                            Config.URL_SIGNATURE_V3,
-                            Config.URL_LOG_LIST_V3));
-        }
+                        Config.COMPATIBILITY_VERSION_V3,
+                        Config.URL_SIGNATURE_V3,
+                        Config.URL_LOG_LIST_V3));
 
         mCertificateTransparencyJob =
                 new CertificateTransparencyJob(
