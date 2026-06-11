@@ -2347,8 +2347,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 mContext, mTelephonyManager, mRequestRestrictedWifiEnabled,
                 this::handleUidCarrierPrivilegesLost, mHandler);
 
-        if (mDeps.isAtLeastU()
-                && mDeps.isFeatureNotChickenedOut(mContext, ALLOW_SATALLITE_NETWORK_FALLBACK)) {
+        if (mDeps.isAtLeastU()) {
             mAppOptInDefaultNetworkController = mDeps.makeAppOptInDefaultNetworkController(
                     mContext, this::handleUpdateAppOptInDefaultNetworkPolicies, mHandler);
         } else {
@@ -4222,9 +4221,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @VisibleForTesting
     public static final String ALLOW_SYSUI_CONNECTIVITY_REPORTS =
             "allow_sysui_connectivity_reports";
-
-    public static final String ALLOW_SATALLITE_NETWORK_FALLBACK =
-            "allow_satallite_network_fallback";
 
     private void enforceInternetPermission() {
         mContext.enforceCallingOrSelfPermission(

@@ -2266,7 +2266,6 @@ public class ConnectivityServiceTest {
         public boolean isFeatureNotChickenedOut(Context context, String name) {
             switch (name) {
                 case ConnectivityService.ALLOW_SYSUI_CONNECTIVITY_REPORTS:
-                case ConnectivityService.ALLOW_SATALLITE_NETWORK_FALLBACK:
                 case ConnectivityFlags.INGRESS_TO_VPN_ADDRESS_FILTERING:
                 case ConnectivityFlags.BACKGROUND_FIREWALL_CHAIN:
                 case ConnectivityFlags.DELAY_DESTROY_SOCKETS:
