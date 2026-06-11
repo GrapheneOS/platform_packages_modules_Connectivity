@@ -52,7 +52,6 @@ import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyInt;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -527,8 +526,6 @@ public class ConnectivityManagerTest {
     @Test
     public void testDeclaredMethodsFlag_requestWithMixedMethods_RegistrationFlagsMatch()
             throws Exception {
-        doReturn(ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS)
-                .when(mService).getEnabledConnectivityManagerFeatures();
         final ConnectivityManager manager = new ConnectivityManager(mCtx, mService);
 
         final NetworkRequest request = new NetworkRequest.Builder().build();
@@ -569,8 +566,6 @@ public class ConnectivityManagerTest {
     public void testDeclaredMethodsFlag_listenWithMixedMethods_RegistrationFlagsMatch()
             throws Exception {
         final NetworkRequest request = new NetworkRequest.Builder().build();
-        doReturn(ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS)
-                .when(mService).getEnabledConnectivityManagerFeatures();
         final ConnectivityManager manager = new ConnectivityManager(mCtx, mService);
 
         final NetworkCallback callback2 = new ConnectivityManager.NetworkCallback() {
@@ -601,8 +596,6 @@ public class ConnectivityManagerTest {
     @Test
     public void testDeclaredMethodsFlag_requestWithHiddenAvailableCallback_RegistrationFlagsMatch()
             throws Exception {
-        doReturn(ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS)
-                .when(mService).getEnabledConnectivityManagerFeatures();
         final ConnectivityManager manager = new ConnectivityManager(mCtx, mService);
 
         final NetworkCallback hiddenOnAvailableCb = new ConnectivityManager.NetworkCallback() {
@@ -627,8 +620,6 @@ public class ConnectivityManagerTest {
     @Test
     public void testDeclaredMethodsFlag_requestWithoutAvailableCallback_RegistrationFlagsMatch()
             throws Exception {
-        doReturn(ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS)
-                .when(mService).getEnabledConnectivityManagerFeatures();
         final ConnectivityManager manager = new ConnectivityManager(mCtx, mService);
         final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -643,8 +634,6 @@ public class ConnectivityManagerTest {
     @Test
     public void testDeclaredMethodsFlag_listenWithMock_OptimizationDisabled()
             throws Exception {
-        doReturn(ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS)
-                .when(mService).getEnabledConnectivityManagerFeatures();
         final ConnectivityManager manager = new ConnectivityManager(mCtx, mService);
         final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -661,8 +650,6 @@ public class ConnectivityManagerTest {
     @Test
     public void testDeclaredMethodsFlag_requestWitNoCallback_OptimizationDisabled()
             throws Exception {
-        doReturn(ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS)
-                .when(mService).getEnabledConnectivityManagerFeatures();
         final ConnectivityManager manager = new ConnectivityManager(mCtx, mService);
         final Handler handler = new Handler(Looper.getMainLooper());
 

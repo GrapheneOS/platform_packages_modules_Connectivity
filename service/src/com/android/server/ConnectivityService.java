@@ -602,8 +602,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private final boolean mRequestRestrictedWifiEnabled;
     private final boolean mBackgroundFirewallChainEnabled;
-
-    private final boolean mUseDeclaredMethodsForCallbacksEnabled;
     private final boolean mQueueNetworkAgentEventsInSystemServer;
 
     // Flag to delay callbacks for frozen apps, suppressing duplicate and stale callbacks.
@@ -2348,9 +2346,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mLocationPermissionChecker = mDeps.makeLocationPermissionChecker(mContext);
         mRequestRestrictedWifiEnabled = mDeps.isAtLeastU();
         mBackgroundFirewallChainEnabled = mDeps.isAtLeastV();
-        mUseDeclaredMethodsForCallbacksEnabled =
-                mDeps.isFeatureNotChickenedOut(context,
-                        ConnectivityFlags.USE_DECLARED_METHODS_FOR_CALLBACKS);
         mQueueNetworkAgentEventsInSystemServer = (mDeps.isAtLeastB()
                 && mDeps.isFeatureNotChickenedOut(context,
                         ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B))
@@ -9171,8 +9166,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         boolean isCallbackOverridden(int callbackId) {
-            return !mUseDeclaredMethodsForCallbacksEnabled
-                    || (mDeclaredMethodsFlags & (1 << callbackId)) != 0;
+            return (mDeclaredMethodsFlags & (1 << callbackId)) != 0;
         }
 
         /**
@@ -16778,9 +16772,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // The bitmask must be built based on final properties initialized in the constructor, to
         // ensure that it does not change over time and is always consistent between
         // ConnectivityManager and ConnectivityService.
-        if (mUseDeclaredMethodsForCallbacksEnabled) {
-            features |= ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS;
-        }
         if (mQueueNetworkAgentEventsInSystemServer) {
             features |= ConnectivityManager.FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER;
         }

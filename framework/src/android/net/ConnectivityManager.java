@@ -1146,9 +1146,6 @@ public class ConnectivityManager {
     public @interface FirewallRule {}
 
     @Hide
-    public static final long FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS = 1L;
-
-    @Hide
     public static final long FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER = 1L << 1;
 
     @Hide
@@ -1157,7 +1154,6 @@ public class ConnectivityManager {
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, prefix = "FEATURE_", value = {
-            FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS,
             FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER,
             FEATURE_MULTI_PROXY
     })
@@ -4699,12 +4695,7 @@ public class ConnectivityManager {
         }
 
 
-        final boolean useDeclaredMethods = isFeatureEnabled(
-                FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS);
-        // Set all bits if the feature is disabled
-        int declaredMethodsFlag = useDeclaredMethods
-                ? tryGetDeclaredMethodsFlag(callback)
-                : NetworkCallback.DECLARED_METHODS_ALL;
+        int declaredMethodsFlag = tryGetDeclaredMethodsFlag(callback);
         final NetworkRequest request;
         final String callingPackageName = mContext.getOpPackageName();
         try {
