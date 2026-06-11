@@ -2287,7 +2287,6 @@ public class ConnectivityServiceTest {
                 case ConnectivityFlags.CLOSE_QUIC_CONNECTION:
                 case ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN:
                 case ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS:
-                case ConnectivityFlags.USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING:
                 case ConnectivityFlags.OTT_NETWORK_SLICING:
                     return true;
                 default:
