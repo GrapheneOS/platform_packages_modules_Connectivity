@@ -665,11 +665,15 @@ java_library {
     apex_available: ["com.android.wifi"],
 }
 
-genrule {
-    name: "statslog-framework-connectivity-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module connectivity --javaPackage com.android.net.module.util --javaClass FrameworkConnectivityStatsLog",
-    out: ["com/android/net/module/util/FrameworkConnectivityStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-framework-connectivity",
+    module_name: "connectivity",
+    package_name: "com.android.net.module.util",
+    class_name: "FrameworkConnectivityStatsLog",
+    sdk_version: "module_current",
+    libs: ["framework-statsd.stubs.module_lib"],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 java_library {

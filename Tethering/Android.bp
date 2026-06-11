@@ -56,9 +56,6 @@ java_defaults {
         "src/**/*.java",
         ":framework-connectivity-shared-srcs",
         ":services-tethering-shared-srcs",
-        ":statslog-connectivity-java-gen",
-        ":statslog-framework-connectivity-java-gen",
-        ":statslog-tethering-java-gen",
     ],
     static_libs: [
         "androidx.annotation_annotation",
@@ -83,6 +80,9 @@ java_defaults {
         "android.net.platform.flags-aconfig-java-export",
         "dnsresolver_aidl_interface-V18-java",
         "dnsresolver_unstable_aidl_interface-java",
+        "statslog-connectivity",
+        "statslog-framework-connectivity",
+        "statslog-tethering",
     ],
     defaults: ["TetheringExternalLibs"],
     libs: [
@@ -258,10 +258,13 @@ java_library_static {
     min_sdk_version: "31",
 }
 
-genrule {
-    name: "statslog-tethering-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module network_tethering" +
-        " --javaPackage com.android.networkstack.tethering.metrics --javaClass TetheringStatsLog",
-    out: ["com/android/networkstack/tethering/metrics/TetheringStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-tethering",
+    module_name: "network_tethering",
+    package_name: "com.android.networkstack.tethering.metrics",
+    class_name: "TetheringStatsLog",
+    sdk_version: "module_current",
+    libs: ["framework-statsd.stubs.module_lib"],
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }

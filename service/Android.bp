@@ -176,7 +176,6 @@ java_library {
         "src/**/*.java",
         ":framework-connectivity-shared-srcs",
         ":services-connectivity-shared-srcs",
-        ":statslog-connectivity-java-gen",
     ],
     libs: [
         "framework-annotations-lib",
@@ -224,6 +223,7 @@ java_library {
         "jsr305",
         "commercial-common",
         "MultiPacProcessor-aidl",
+        "statslog-connectivity",
     ],
     apex_available: ["com.android.tethering"],
     lint: {
@@ -462,11 +462,15 @@ java_genrule {
     visibility: ["//visibility:private"],
 }
 
-genrule {
-    name: "statslog-connectivity-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module connectivity --javaPackage com.android.server --javaClass ConnectivityStatsLog",
-    out: ["com/android/server/ConnectivityStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-connectivity",
+    module_name: "connectivity",
+    package_name: "com.android.server",
+    class_name: "ConnectivityStatsLog",
+    libs: ["framework-statsd.stubs.module_lib"],
+    sdk_version: "module_current",
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 cc_library_static {
