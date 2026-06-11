@@ -5578,8 +5578,16 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 }
                 case EVENT_PRIVATE_DNS_CONFIG_RESOLVED: {
                     if (nai == null) break;
-
-                    updatePrivateDns(nai, (PrivateDnsConfig) msg.obj);
+                    final PrivateDnsConfig cfg = (PrivateDnsConfig) msg.obj;
+                    final PrivateDnsConfig currentConfig =
+                            mDnsManager.getPrivateDnsConfig(nai.network);
+                    if (currentConfig.areSettingsSameAs(cfg)) {
+                        updatePrivateDns(nai, cfg);
+                    } else {
+                        logw("Ignoring stale private DNS config resolved: " + cfg
+                                + ", current network config: "
+                                + currentConfig);
+                    }
                     break;
                 }
                 case EVENT_CAPPORT_DATA_CHANGED: {

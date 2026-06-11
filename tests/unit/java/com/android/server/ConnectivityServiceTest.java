@@ -8652,14 +8652,26 @@ public class ConnectivityServiceTest {
         final String TLS_SERVER6 = "2001:db8:53::53";
         final InetAddress[] TLS_IPS = new InetAddress[]{ InetAddress.getByName(TLS_SERVER6) };
         final String[] TLS_SERVERS = new String[]{ TLS_SERVER6 };
+
+        setPrivateDnsSettings(PRIVATE_DNS_MODE_PROVIDER_HOSTNAME, TLS_SPECIFIER);
+        waitForIdle();
+        resolvrParams = verifyResolverParamsSent();
+        assertEquals(2, resolvrParams.servers.length);
+        assertEquals(0, resolvrParams.tlsServers.length);
+
         mCellAgent.mNmCallbacks.notifyPrivateDnsConfigResolved(
-                new PrivateDnsConfig(TLS_SPECIFIER, TLS_IPS).toParcel());
+                new PrivateDnsConfig(PRIVATE_DNS_MODE_PROVIDER_HOSTNAME, TLS_SPECIFIER, TLS_IPS,
+                        false, null, null, null, -1).toParcel());
 
         waitForIdle();
         resolvrParams = verifyResolverParamsSent();
         assertEquals(2, resolvrParams.servers.length);
         assertTrue(new ArraySet<>(resolvrParams.servers).containsAll(
                 asList("2001:db8::1", "192.0.2.1")));
+        // Strict mode.
+        assertEquals(1, resolvrParams.tlsServers.length);
+        assertTrue(CollectionUtils.contains(resolvrParams.tlsServers, TLS_SERVER6));
+        assertEquals(TLS_SPECIFIER, resolvrParams.tlsName);
     }
 
     @Test
