@@ -33,6 +33,7 @@ import android.telecom.TelecomManager;
 import android.util.ArrayMap;
 import android.util.Log;
 
+import com.android.modules.utils.build.SdkLevel;
 import com.android.tethering.flags.Flags;
 
 import java.util.Map;
@@ -95,8 +96,7 @@ public class ConnectivityCallListenerService extends InCallService {
         mPackageManager = getPackageManager();
         mConnectivityManager = getSystemService(ConnectivityManager.class);
         mTelecomManager = getSystemService(TelecomManager.class);
-        mSupportOttNetworkSlicing = mConnectivityManager.isFeatureEnabled(
-                ConnectivityManager.FEATURE_OTT_NETWORK_SLICING);
+        mSupportOttNetworkSlicing = SdkLevel.isAtLeastU();
         if (DBG) Log.d(TAG, "ott network slicing status:" + mSupportOttNetworkSlicing);
     }
 
