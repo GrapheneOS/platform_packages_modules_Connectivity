@@ -181,7 +181,6 @@ import static com.android.server.connectivity.ConnectivityFlags.INGRESS_TO_VPN_A
 import static com.android.server.connectivity.ConnectivityFlags.NAMESPACE_TETHERING_BOOT;
 import static com.android.server.connectivity.ConnectivityFlags.QUEUE_CALLBACKS_FOR_FROZEN_APPS;
 import static com.android.server.connectivity.ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B;
-import static com.android.server.connectivity.ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS;
 import static com.android.server.connectivity.ConnectivityFlags.WIFI_DATA_INACTIVITY_TIMEOUT;
 
 import android.Manifest;
@@ -365,7 +364,6 @@ import com.android.metrics.NetworkRequestCount;
 import com.android.metrics.RequestCountForType;
 import com.android.metrics.SatelliteAccessInfo;
 import com.android.metrics.SatelliteCoarseUsageMetricsCollector;
-import com.android.metrics.SatisfiedByLocalNetworkMetrics;
 import com.android.modules.utils.BasicShellCommandHandler;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.BaseNetdUnsolicitedEventListener;
@@ -1165,7 +1163,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private final IpConnectivityLog mMetricsLog;
     private final DefaultNetworkRematchMetrics mDefaultNetworkRematchMetrics;
-    private final SatisfiedByLocalNetworkMetrics mSatisfiedByLocalNetworkMetrics;
 
     @Nullable private final NetworkRequestStateStatsMetrics mNetworkRequestStateStatsMetrics;
 
@@ -1862,15 +1859,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return new DefaultNetworkRematchMetrics();
         }
 
-        /**
-         * @see SatisfiedByLocalNetworkMetrics
-         */
-        @Nullable
-        public SatisfiedByLocalNetworkMetrics makeSatisfiedByLocalNetworkMetrics(Context context,
-                Handler handler) {
-            return new SatisfiedByLocalNetworkMetrics(context, handler);
-        }
-
         /** Creates an L2capNetworkProvider */
         public L2capNetworkProvider makeL2capNetworkProvider(Context context) {
             return new L2capNetworkProvider(context);
@@ -2369,12 +2357,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else {
             mSatelliteCoarseUsageMetricsCollector = null;
             mDefaultNetworkRematchMetrics = null;
-        }
-        if (mDeps.isFeatureNotChickenedOut(mContext, SATISFIED_BY_LOCAL_NETWORK_METRICS)) {
-            mSatisfiedByLocalNetworkMetrics =
-                    mDeps.makeSatisfiedByLocalNetworkMetrics(mContext, mHandler);
-        } else {
-            mSatisfiedByLocalNetworkMetrics = null;
         }
 
         if (mDeps.flagConnectivityServiceDestroySocket()) {
@@ -4717,9 +4699,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         ConnectivitySampleMetricsHelper.start(mContext, mHandler,
                 CONNECTIVITY_STATE_SAMPLE, this::sampleConnectivityStateToStatsEvent);
-        if (mSatisfiedByLocalNetworkMetrics != null) {
-            mSatisfiedByLocalNetworkMetrics.start();
-        }
 
         if (SdkLevel.isAtLeastC()) {
             mDeps.initLoopbackEventConsumer();
@@ -5087,9 +5066,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         if (mConstrainedDataSatelliteMetrics) {
             mSatelliteCoarseUsageMetricsCollector.dump(pw);
-        }
-        if (mSatisfiedByLocalNetworkMetrics != null) {
-            mSatisfiedByLocalNetworkMetrics.dump(pw);
         }
 
         pw.println();
@@ -9576,11 +9552,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 asUid, networkRequest, messenger, binder, callbackFlags,
                 callingAttributionTag, declaredMethodsFlag);
         if (DBG) log("requestNetwork for " + nri);
-        if (mSatisfiedByLocalNetworkMetrics != null) {
-            // This has to be called before sending NRI to the handler thread,
-            // in case it is concurrently modified on the handler thread.
-            mSatisfiedByLocalNetworkMetrics.logRequest(networkRequest, asUid);
-        }
         trackUidAndRegisterNetworkRequest(EVENT_REGISTER_NETWORK_REQUEST, nri);
         if (timeoutMs > 0) {
             mHandler.sendMessageDelayed(mHandler.obtainMessage(EVENT_TIMEOUT_NETWORK_REQUEST,
@@ -9797,9 +9768,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         NetworkRequestInfo nri = new NetworkRequestInfo(callingUid, networkRequest, operation,
                 callingAttributionTag);
         if (DBG) log("pendingRequest for " + nri);
-        if (mSatisfiedByLocalNetworkMetrics != null) {
-            mSatisfiedByLocalNetworkMetrics.logRequest(networkRequest, callingUid);
-        }
         trackUidAndRegisterNetworkRequest(EVENT_REGISTER_NETWORK_REQUEST_WITH_INTENT, nri);
         return networkRequest;
     }
@@ -9948,9 +9916,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                         callingAttributionTag, declaredMethodsFlag);
         if (VDBG) log("listenForNetwork for " + nri);
 
-        if (mSatisfiedByLocalNetworkMetrics != null) {
-            mSatisfiedByLocalNetworkMetrics.logRequest(networkRequest, callingUid);
-        }
         trackUidAndRegisterNetworkRequest(EVENT_REGISTER_NETWORK_LISTENER, nri);
         return networkRequest;
     }
@@ -9980,9 +9945,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 callingAttributionTag);
         if (VDBG) log("pendingListenForNetwork for " + nri);
 
-        if (mSatisfiedByLocalNetworkMetrics != null) {
-            mSatisfiedByLocalNetworkMetrics.logRequest(networkRequest, callingUid);
-        }
         trackUidAndRegisterNetworkRequest(EVENT_REGISTER_NETWORK_LISTENER_WITH_INTENT, nri);
     }
 

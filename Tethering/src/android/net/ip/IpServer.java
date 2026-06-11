@@ -264,7 +264,6 @@ public class IpServer extends SyncStateMachine {
         public NetworkAgent makeNetworkAgent(
                 @NonNull Context context, @NonNull Looper looper, @NonNull String logTag,
                 int interfaceType, @NonNull LinkProperties lp) {
-            // LINT.IfChange
             final NetworkCapabilities.Builder builder = new NetworkCapabilities.Builder()
                     .addCapability(NET_CAPABILITY_NOT_METERED)
                     .addCapability(NET_CAPABILITY_NOT_ROAMING)
@@ -272,7 +271,6 @@ public class IpServer extends SyncStateMachine {
                     .addCapability(NET_CAPABILITY_NOT_SUSPENDED)
                     .addCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
                     .addTransportType(getTransportTypeForTetherableType(interfaceType));
-            // LINT.ThenChange(../../../../../service/src/com/android/metrics/SatisfiedByLocalNetworkMetrics.java)
             final NetworkScore.Builder scoreBuilder = new NetworkScore.Builder();
             if (lp.hasIpv4DefaultRoute()) {
                 builder.addCapability(NET_CAPABILITY_INTERNET);
