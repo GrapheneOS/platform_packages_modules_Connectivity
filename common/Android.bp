@@ -154,23 +154,6 @@ java_aconfig_library {
     apex_available: ["com.android.tethering"],
 }
 
-aconfig_declarations {
-    name: "com.android.networksecurity.flags-aconfig",
-    package: "com.android.net.ct.flags",
-    container: "com.android.tethering",
-    srcs: ["networksecurity_flags.aconfig"],
-    visibility: ["//packages/modules/Connectivity:__subpackages__"],
-}
-
-java_aconfig_library {
-    name: "networksecurity_flags_java_lib",
-    aconfig_declarations: "com.android.networksecurity.flags-aconfig",
-    min_sdk_version: "31",
-    defaults: ["framework-minus-apex-aconfig-java-defaults"],
-    apex_available: ["com.android.tethering"],
-    visibility: ["//packages/modules/Connectivity:__subpackages__"],
-}
-
 // The library requires the final artifact to contain net-utils-device-common-struct-base.
 java_library {
     name: "connectivity-net-module-utils-bpf",

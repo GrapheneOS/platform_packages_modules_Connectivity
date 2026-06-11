@@ -99,7 +99,6 @@ java_defaults {
         "modules-utils-backgroundthread",
         "modules-utils-build",
         "modules-utils-preconditions",
-        "networksecurity_flags_java_lib",
         "framework-connectivity-javastream-protos",
     ],
     impl_only_static_libs: [
@@ -270,7 +269,6 @@ java_sdk_library {
     aconfig_declarations: [
         "com.android.net.flags-aconfig-deprecated",
         "com.android.tethering.flags-aconfig",
-        "com.android.networksecurity.flags-aconfig",
     ],
 }
 
