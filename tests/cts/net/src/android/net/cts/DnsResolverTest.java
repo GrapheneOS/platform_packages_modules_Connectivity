@@ -95,6 +95,8 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 @AppModeFull(reason = "WRITE_SECURE_SETTINGS permission can't be granted to instant apps")
 @RunWith(AndroidJUnit4.class)
@@ -936,18 +938,21 @@ public class DnsResolverTest {
             mCtsNetUtils.awaitPrivateDnsSetting(msg + ": wait private DNS setting timeout",
                     network, INVALID_PRIVATE_DNS_SERVER, false);
 
+            final AtomicReference<DnsResolver.DnsException> callbackException =
+                    new AtomicReference<>(null);
+            final AtomicBoolean answerReceived = new AtomicBoolean(false);
             final CountDownLatch latch = new CountDownLatch(1);
             final DnsResolver.Callback<List<InetAddress>> errorCallback =
                     new DnsResolver.Callback<List<InetAddress>>() {
                         @Override
                         public void onAnswer(@NonNull List<InetAddress> answerList, int rcode) {
-                            fail(msg + " should not get valid answer");
+                            answerReceived.set(true);
+                            latch.countDown();
                         }
 
                         @Override
                         public void onError(@NonNull DnsResolver.DnsException error) {
-                            assertEquals(DnsResolver.ERROR_SYSTEM, error.code);
-                            assertEquals(ETIMEDOUT, ((ErrnoException) error.getCause()).errno);
+                            callbackException.set(error);
                             latch.countDown();
                         }
                     };
@@ -957,6 +962,13 @@ public class DnsResolverTest {
 
             assertTrue(msg + ": invalid server round. No response after " + TIMEOUT_MS + "ms.",
                     latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+            assertFalse(msg + " should not get valid answer", answerReceived.get());
+            final DnsResolver.DnsException dnsException = callbackException.get();
+            assertNotNull(msg + ": expected a timeout", dnsException);
+            assertEquals(msg + ": invalid exception code", DnsResolver.ERROR_SYSTEM,
+                    dnsException.code);
+            assertEquals(msg + ": invalid exception cause", ETIMEDOUT,
+                    ((ErrnoException) dnsException.getCause()).errno);
 
             final InetAddressCallback callback =
                     new InetAddressCallback(msg, null);
