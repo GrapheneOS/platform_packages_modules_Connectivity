@@ -36,7 +36,6 @@ import android.os.Build
 import android.os.Process
 import android.util.Range
 import com.android.net.module.util.ArrayTrackRecord
-import com.android.server.connectivity.ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN
 import com.android.server.connectivity.ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B
 import com.android.testutils.ConnectivityModuleTest
 import com.android.testutils.DevSdkIgnoreRule
@@ -133,19 +132,6 @@ class CSNetworkAgentTest : CSTest() {
     @Test
     fun testEarlyLinkPropertiesUpdateForNonVPN() =
             testEarlyLinkPropertiesUpdate(TRANSPORT_WIFI, expectEarlyLinkPropertiesUpdate = false)
-
-    // Test the early link properties update for the VPN network when both flags
-    // QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER and EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN are
-    // disabled. These flags are enabled by default in the CSTest.
-    @ConnectivityModuleTest
-    @FeatureFlags(
-        flags = [Flag(QUEUE_NETWORK_AGENT_EVENTS_AFTER_B, false),
-            Flag(EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN, false),
-            Flag(FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER, false)]
-    )
-    @Test
-    fun testEarlyLinkPropertiesUpdateDisabledForVPN() =
-            testEarlyLinkPropertiesUpdate(TRANSPORT_VPN, expectEarlyLinkPropertiesUpdate = false)
 
     private fun testEarlyLinkPropertiesUpdate(
             transport: Int,
