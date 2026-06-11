@@ -103,6 +103,7 @@ import com.android.testutils.ContentResolverWithFakeSettingsProvider
 import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
+import com.android.tethering.flags.Flags.FLAG_MULTI_PRIVATE_DNS_CONFIG
 import com.android.tethering.mainline.beta.Flags.FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -203,6 +204,7 @@ open class CSTest {
         it[FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT] = false
         it[ConnectivityFlags.OTT_NETWORK_SLICING] = true
         it[FLAG_ENABLE_MULTI_PROXY_SYSTEM] = false
+        it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -386,6 +388,10 @@ open class CSTest {
             enabledFeatures[FLAG_ENABLE_MULTI_PROXY_SYSTEM]
                 ?: fail("Unmocked FLAG_ENABLE_MULTI_PROXY_SYSTEM, " +
                         " see CSTest.enableFeatures")
+        override fun isMultiPrivateDnsConfigEnabled() =
+            enabledFeatures[FLAG_MULTI_PRIVATE_DNS_CONFIG]
+                ?: fail("Unmocked FLAG_MULTI_PRIVATE_DNS_CONFIG, " +
+                        " see CSTest.enabledFeatures")
         override fun getBpfNetMaps(
             context: Context,
             netd: INetd,
