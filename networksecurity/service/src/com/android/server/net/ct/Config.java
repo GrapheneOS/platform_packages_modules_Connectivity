@@ -38,11 +38,6 @@ final class Config {
     static final String METADATA_DOWNLOAD_ID = "metadata_download_id";
     static final String PUBLIC_KEY_DOWNLOAD_ID = "public_key_download_id";
 
-    // Compatibility Version v2
-    static final String COMPATIBILITY_VERSION_V2 = "v2";
-    static final String URL_PREFIX_V2 = URL_PREFIX + COMPATIBILITY_VERSION_V2 + "/";
-    static final String URL_LOG_LIST_V2 = URL_PREFIX_V2 + "log_list.json";
-    static final String URL_SIGNATURE_V2 = URL_PREFIX_V2 + "log_list.sig";
 
     // Compatibility Version v3
     static final String COMPATIBILITY_VERSION_V3 = "v3";

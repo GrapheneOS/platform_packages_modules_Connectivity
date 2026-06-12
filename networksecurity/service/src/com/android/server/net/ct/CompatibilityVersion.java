@@ -56,12 +56,7 @@ class CompatibilityVersion {
         mContentUrl = contentUrl;
         mVersionDirectory = new File(sRootDirectory, compatVersion);
         mCurrentLogsDirSymlink = new File(mVersionDirectory, CURRENT_LOGS_DIR_SYMLINK_NAME);
-
-        if (Config.COMPATIBILITY_VERSION_V3.equals(compatVersion)) {
-            mLogListProvider = new LogListFileProviderFlatbuffers(mVersionDirectory);
-        } else {
-            mLogListProvider = new LogListFileProviderJson(mVersionDirectory);
-        }
+        mLogListProvider = new LogListFileProviderFlatbuffers(mVersionDirectory);
     }
 
     @VisibleForTesting
