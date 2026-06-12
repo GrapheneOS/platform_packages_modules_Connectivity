@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+// Mainline is S+ (31), but mainline eBpf NetworkStats are T+ (33), thus must build for <=T.
+static_assert(__ANDROID_API__ <= 33);
+
 #include <inttypes.h>
 #include <net/if.h>
 #include <string.h>
