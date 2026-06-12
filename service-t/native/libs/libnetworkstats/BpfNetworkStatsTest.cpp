@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-static_assert(__ANDROID_API__ == 33);  // max(min_mainline_supported_api_level, T) - currently T/33
-
 #include <fstream>
 #include <iostream>
 #include <string>
