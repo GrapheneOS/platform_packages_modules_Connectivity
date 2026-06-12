@@ -165,6 +165,7 @@ import com.android.networkstack.tethering.wear.WearableConnectionManager;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -195,6 +196,11 @@ public class Tethering {
             MessageUtils.findMessageNames(sMessageClasses);
 
     private static final int DUMP_TIMEOUT_MS = 10_000;
+
+    @VisibleForTesting
+    // TODO: Replace with WifiP2pManager constant after it is defined as public constant
+    static final String EXTRA_WIFI_P2P_GATEWAY_IPV4_ADDRESS =
+            "android.net.wifi.p2p.extra.GATEWAY_IPV4_ADDRESS";
 
     // Keep in sync with NETID_UNSET in system/netd/include/netid_client.h
     private static final int NETID_UNSET = 0;
@@ -1541,8 +1547,28 @@ public class Tethering {
             // If there is a group but the device is not the owner, bail out.
             if (!isGroupOwner(group)) return;
 
-            // If already serving from the correct interface, nothing to do.
-            if (group.getInterface().equals(mWifiP2pTetherInterface)) return;
+            final Inet4Address gatewayAddress = SdkLevel.isAtLeastC()
+                    ? (Inet4Address) intent.getSerializableExtra(
+                            EXTRA_WIFI_P2P_GATEWAY_IPV4_ADDRESS, Inet4Address.class)
+                    : null;
+
+            // If already serving from the correct interface, we might need to update
+            // the gateway. This is a no-op if the gateway has not changed.
+            if (group.getInterface().equals(mWifiP2pTetherInterface)) {
+                final TetherState tetherState = mTetherStates.get(mWifiP2pTetherInterface);
+                if (tetherState == null) {
+                    if (SdkLevel.isAtLeastT()) {
+                        FrameworkConnectivityStatsLog.write(
+                                FrameworkConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                                FrameworkConnectivityStatsLog.CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_TETHER_P2P_EXTERNAL_GATEWAY_WITH_NO_TETHER_STATE);
+                    }
+                    Log.wtf(TAG, "No TetherState for P2P tethered interface "
+                            + mWifiP2pTetherInterface + " with gateway " + gatewayAddress);
+                    return;
+                }
+                tetherState.ipServer.setNetworkAgentExternalGateway(gatewayAddress);
+                return;
+            }
 
             // If already serving from another interface, turn it down first.
             if (!TextUtils.isEmpty(mWifiP2pTetherInterface)) {
@@ -1552,7 +1578,7 @@ public class Tethering {
                 disableWifiP2pIpServingIfNeeded(mWifiP2pTetherInterface);
             }
 
-            // Finally bring up serving on the new interface
+            // Bring up serving on the new interface.
             mWifiP2pTetherInterface = group.getInterface();
             enableWifiP2pIpServing(mWifiP2pTetherInterface);
         }
@@ -2960,6 +2986,9 @@ public class Tethering {
         }
         pw.println("Upstream wanted: " + mTetherMainSM.upstreamWanted());
         pw.println("Current upstream interface(s): " + mCurrentUpstreamIfaceSet);
+        if (mWifiP2pTetherInterface != null) {
+            pw.println("Wi-Fi P2P tether interface: " + mWifiP2pTetherInterface);
+        }
         pw.decreaseIndent();
 
         pw.println("Hardware offload:");

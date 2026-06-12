@@ -28,23 +28,33 @@
 // Helpers for writing kernel version specific bpf programs
 
 struct kver_uint { unsigned int kver; };
-#define KVER_(v) ((struct kver_uint){ .kver = (v) })
+#define KVER_(v)      ((struct kver_uint){ .kver = (v) })
 #define KVER(a, b, c) KVER_(((a) << 24) + ((b) << 16) + (c))
-#define KVER_4_9  KVER(4, 9, 0)
-#define KVER_4_14 KVER(4, 14, 0)
-#define KVER_4_19 KVER(4, 19, 0)
-#define KVER_5_4  KVER(5, 4, 0)
-#define KVER_5_10 KVER(5, 10, 0)
-#define KVER_5_15 KVER(5, 15, 0)
-#define KVER_6_1  KVER(6, 1, 0)
-#define KVER_6_6  KVER(6, 6, 0)
-#define KVER_6_12 KVER(6, 12, 0)
-#define KVER_6_12_75 KVER(6, 12, 75)
-#define KVER_6_18 KVER(6, 18, 0)
-#define KVER_7_3  KVER(7, 3, 0)  // likely to be released in mid-Nov 2026, presumed LTS
-#define KVER_INF KVER_(0xFFFFFFFFu)
+#define KVER_4_9      KVER(4, 9, 0)
+#define KVER_4_14     KVER(4, 14, 0)
+#define KVER_4_19     KVER(4, 19, 0)
+#define KVER_5_4      KVER(5, 4, 0)
+#define KVER_5_10     KVER(5, 10, 0)
+#define KVER_5_15     KVER(5, 15, 0)
+#define KVER_6_1      KVER(6, 1, 0)
+#define KVER_6_6      KVER(6, 6, 0)
+#define KVER_6_6_118  KVER(6, 6, 118)
+#define KVER_6_12     KVER(6, 12, 0)
+#define KVER_6_12_75  KVER(6, 12, 75)
+#define KVER_6_18     KVER(6, 18, 0)
+#define KVER_7_3      KVER(7, 3, 0)  // likely to be released in mid-Nov 2026, presumed LTS
+#define KVER_INF      KVER_(0xFFFFFFFFu)
 
-#define KVER_IS_AT_LEAST3(kver, a, b, c) ((kver).kver >= KVER(a, b, c).kver)
+#ifdef BPF_USE_FUNCS
+  // NetBpfLoad.cpp only loads @funcs versions on 6.6.118+
+  #define GUARANTEED_KVER KVER_6_6_118
+#else
+  // oldest kernel version we support eBPF on (also oldest kernel support by Android S and thus mainline)
+  #define GUARANTEED_KVER KVER_4_9
+#endif
+
+#define KVER_IS_AT_LEAST_(kv, abc) (kv >= abc || GUARANTEED_KVER.kver >= abc)
+#define KVER_IS_AT_LEAST3(kv, a, b, c) KVER_IS_AT_LEAST_((kv).kver, KVER(a, b, c).kver)
 #define KVER_IS_AT_LEAST(kver, a, b) KVER_IS_AT_LEAST3(kver, a, b, 0)
 
 #define KVER_IS_BETWEEN3(a, b, c, kver, d, e, f) \
@@ -261,9 +271,9 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #define function static inline __always_inline
 
 #ifdef BPF_USE_FUNCS
-  #define procedure static
+  #define procedure static __attribute__((noinline))
 #else
-  #define procedure static inline __always_inline
+  #define procedure function
 #endif
 
 // Type safe macro to declare a ring buffer and related output functions.

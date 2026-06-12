@@ -2314,7 +2314,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 ? mDeps.makeMultiProxyTracker(mContext, mHandler)
                 : mDeps.makeProxyTracker(mContext, mHandler);
 
-        if (mDeps.isAtLeastB()) {
+        if (mDeps.isAtLeast26Q2()) {
             mLocalNetEventListener = mDeps.getLocalNetEventListener(
                     mContext.getPackageManager(),
                     mContext.getSystemService(AppOpsManager.class),
@@ -2347,8 +2347,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 mContext, mTelephonyManager, mRequestRestrictedWifiEnabled,
                 this::handleUidCarrierPrivilegesLost, mHandler);
 
-        if (mDeps.isAtLeastU()
-                && mDeps.isFeatureNotChickenedOut(mContext, ALLOW_SATALLITE_NETWORK_FALLBACK)) {
+        if (mDeps.isAtLeastU()) {
             mAppOptInDefaultNetworkController = mDeps.makeAppOptInDefaultNetworkController(
                     mContext, this::handleUpdateAppOptInDefaultNetworkPolicies, mHandler);
         } else {
@@ -4223,9 +4222,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
     public static final String ALLOW_SYSUI_CONNECTIVITY_REPORTS =
             "allow_sysui_connectivity_reports";
 
-    public static final String ALLOW_SATALLITE_NETWORK_FALLBACK =
-            "allow_satallite_network_fallback";
-
     private void enforceInternetPermission() {
         mContext.enforceCallingOrSelfPermission(
                 android.Manifest.permission.INTERNET,
@@ -5096,6 +5092,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
             }
             pw.decreaseIndent();
         }
+        pw.println();
+        pw.println("mMultiProxyEnabled: " + mMultiProxyEnabled);
     }
 
     private void dumpNetworks(IndentingPrintWriter pw) {
@@ -8119,13 +8117,16 @@ public class ConnectivityService extends IConnectivityManager.Stub
     // when any network changes proxy.
     // TODO: Remove usage of broadcast extras as they are deprecated and not applicable in a
     // multi-network world where an app might be bound to a non-default network.
-    private void updateProxy(@NonNull Network network, @NonNull LinkProperties newLp,
+    private void updateProxy(@NonNull NetworkAgentInfo nai, @NonNull LinkProperties newLp,
             @Nullable LinkProperties oldLp) {
         ProxyInfo newProxyInfo = newLp.getHttpProxy();
         ProxyInfo oldProxyInfo = oldLp == null ? null : oldLp.getHttpProxy();
 
         if (!ProxyTracker.proxyInfoEqual(newProxyInfo, oldProxyInfo)) {
-            mProxyTracker.updateNetworkProxy(network, newProxyInfo, oldProxyInfo);
+            mProxyTracker.updateNetworkProxy(nai.network, newProxyInfo, oldProxyInfo);
+            if (mMultiProxyEnabled) {
+                notifyNetworkCallbacks(nai, CALLBACK_PROXY_CHANGED);
+            }
         }
     }
 
@@ -8994,6 +8995,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     // is also unnecessary if onAvailable was previously queued for this netId: the
                     // Network just appeared and disappeared while the app was frozen.
                     ignoreThisCallback = queue.hasCallback(netId, CALLBACK_AVAILABLE);
+                    // TODO (b/521285721): Ensure apps get onLost for their original network if it
+                    // was replaced by a transient network that appeared and disappeared while
+                    // frozen.
                     queue.removeCallbacksForNetId(netId);
                     break;
                 case CALLBACK_AVAILABLE:
@@ -9023,6 +9027,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 case CALLBACK_LOCAL_NETWORK_INFO_CHANGED:
                 case CALLBACK_BLK_CHANGED:
                     ignoreThisCallback = queue.hasCallback(netId, CALLBACK_AVAILABLE);
+                    break;
+                case CALLBACK_PROXY_CHANGED:
+                    // No special suppression logic is needed for proxy changes.
+                    // The default behavior below removes any previous proxy callbacks for the
+                    // same network ID before adding the new one.
                     break;
                 default:
                     Log.wtf(TAG, "Unexpected callback type: "
@@ -9403,8 +9412,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
             @Nullable String callingAttributionTag, int declaredMethodsFlag,
             boolean isProxyCallback) {
         if (isProxyCallback) {
-            // For proxy callbacks, only onProxyChanged should be invoked.
-            declaredMethodsFlag = 1 << CALLBACK_PROXY_CHANGED;
+            // For proxy callbacks, both onProxyChanged and onLost should be invoked.
+            declaredMethodsFlag = (1 << CALLBACK_PROXY_CHANGED) | (1 << CALLBACK_LOST);
         } else {
             declaredMethodsFlag = clearProxyChangedFlag(declaredMethodsFlag);
             if (declaredMethodsFlag == 0) {
@@ -9442,6 +9451,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } catch (ArrayIndexOutOfBoundsException e) {
             throw new IllegalArgumentException("Unsupported request type " + reqTypeInt);
         }
+
         switch (reqType) {
             case TRACK_DEFAULT:
                 // If the request type is TRACK_DEFAULT, the passed {@code networkCapabilities}
@@ -10689,10 +10699,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // updateDnsManagerLinkProperties, but not fields that DnsManager uses itself.
         mDnsManager.updatePrivateDnsStatus(netId, newLp);
 
-        if (isDefaultNetwork(networkAgent)) {
-            mProxyTracker.updateDefaultNetworkState(networkAgent.network, newLp.getHttpProxy());
-        } else if (networkAgent.everConnected()) {
-            updateProxy(networkAgent.network, newLp, oldLp);
+        // TODO: Move this logic down and merge it with the multi-proxy block once
+        // ProxyInfo#equals is updated to compare all fields.
+        if (!mMultiProxyEnabled) {
+            if (isDefaultNetwork(networkAgent)) {
+                mProxyTracker.updateDefaultNetworkState(networkAgent.network, newLp.getHttpProxy());
+            } else if (networkAgent.everConnected()) {
+                updateProxy(networkAgent, newLp, oldLp);
+            }
         }
 
         updateWakeOnLan(newLp);
@@ -10708,6 +10722,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
             synchronized (networkAgent) {
                 networkAgent.linkProperties = newLp;
             }
+
+            if (mMultiProxyEnabled && networkAgent.everConnected()) {
+                updateProxy(networkAgent, newLp, oldLp);
+            }
+
             // Start or stop DNS64 detection and 464xlat according to network state.
             networkAgent.clatd.update();
             // Notify NSS when relevant events happened. Currently, NSS only cares about
@@ -12562,6 +12581,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
                         networkAgent.linkProperties, nri.mPid, nri.mUid));
                 break;
             }
+            case CALLBACK_PROXY_CHANGED: {
+                bundle.putParcelable(ProxyInfo.class.getSimpleName(),
+                        networkAgent.linkProperties.getHttpProxy());
+                break;
+            }
             case CALLBACK_BLK_CHANGED: {
                 maybeLogBlockedStatusChanged(nri, networkAgent.network, arg1);
                 break;
@@ -12739,7 +12763,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mProxyTracker.updateDefaultNetworkState(
                 null != newDefaultNetwork ? newDefaultNetwork.network : null,
                 null != newDefaultNetwork ? newDefaultNetwork.linkProperties.getHttpProxy() : null);
-        resetHttpProxyForNonDefaultNetwork(oldDefaultNetwork);
+        if (!mMultiProxyEnabled) {
+            resetHttpProxyForNonDefaultNetwork(oldDefaultNetwork);
+        }
         updateTcpBufferSizes(null != newDefaultNetwork
                 ? newDefaultNetwork.linkProperties.getTcpBufferSizes() : null);
         notifyIfacesChangedForNetworkStats();
@@ -13573,7 +13599,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 // If something depends on both LinkProperties and connected state, it should be in
                 // this method as well.
                 networkAgent.clatd.update();
-                updateProxy(networkAgent.network, networkAgent.linkProperties, null);
+                updateProxy(networkAgent, networkAgent.linkProperties, null);
             }
 
             // If a rate limit has been configured and is applicable to this network (network
@@ -13705,6 +13731,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         callCallbackForRequest(nri, nai, CALLBACK_AVAILABLE, getBlockedState(nai, nri.mAsUid));
+        if (mMultiProxyEnabled) {
+            // The proxy callback is sent independently because, unlike the onAvailable sequence, it
+            // does not require the ACCESS_NETWORK_STATE permission.
+            callCallbackForRequest(nri, nai, CALLBACK_PROXY_CHANGED, 0);
+        }
     }
 
     // Notify the requests on this NAI that the network is now lingered.

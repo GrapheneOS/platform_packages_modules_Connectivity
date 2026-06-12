@@ -145,7 +145,6 @@ DEFINE_BPF_RINGBUF_EXT(loopback_access_ringbuf, LoopbackAccessEvent, 8 * 1024,
 DEFINE_BPF_MAP_NO_NETD_API(loopback_access_cache_map, LRU_HASH, LoopbackAccessEvent, uint64_t, 100,
                            25Q4)
 DEFINE_BPF_MAP_RO_NETD(loopback_access_metrics_enabled_map, ARRAY, uint32_t, bool, 1)
-DEFINE_BPF_MAP_RO_NETD(loopback_checks_enabled_map, ARRAY, uint32_t, bool, 1)
 
 // A ring buffer on which TCP connection timings metrics events are pushed.
 DEFINE_BPF_RINGBUF_EXT(tcp_metrics_ringbuf, TcpConnectEvent, 8 * 1024, AID_ROOT, AID_SYSTEM, 0060,
@@ -309,7 +308,7 @@ function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
                                          const TypeOfKey* const key,                             \
                                          const struct egress_bool egress,                        \
                                          const struct kver_uint kver,                            \
-                                         __unused const struct fullsock_bool fullsock,           \
+                                         const struct fullsock_bool fullsock,                    \
                                          const struct undo_bool undo) {                          \
         StatsValue* value = bpf_##the_stats_map##_lookup_elem(key);                              \
         if (!value) {                                                                            \
@@ -326,7 +325,8 @@ function long bpf_skb_load_bytes_net(const struct __sk_buff* const skb,
             if ((!is5_4 && bytes > mtu) || (is5_4 && gso_segs > 1)) {                            \
                 const bool is_ipv6 = (skb->protocol == htons(ETH_P_IPV6));                       \
                 const int ip_overhead = is_ipv6 ? sizeof(struct ipv6hdr) : sizeof(struct iphdr); \
-                struct bpf_sock * const sk = is5_4 && skb->sk ? bpf_sk_fullsock(skb->sk) : NULL; \
+                const bool has_fullsock = fullsock.fullsock && is5_4 && skb->sk;                 \
+                struct bpf_sock * const sk = has_fullsock ? bpf_sk_fullsock(skb->sk) : NULL;     \
                 const bool is_tcp_or_unknown = !sk || sk->protocol == IPPROTO_TCP;               \
                 const int tcphdr_size = sizeof(struct tcphdr);                                   \
                 const int udphdr_size = sizeof(struct udphdr);                                   \
@@ -521,12 +521,6 @@ function bool loopback_metrics_enabled() {
     return enabled && *enabled;
 }
 
-function bool loopback_checks_enabled() {
-    const uint32_t zero = 0;
-    bool *enabled = bpf_loopback_checks_enabled_map_lookup_elem(&zero);
-    return enabled && *enabled;
-}
-
 function bool can_force_loopback(const uint32_t permissions) {
     return (permissions & PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE)
         && (permissions & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL);
@@ -642,9 +636,8 @@ function bool parse_skb(SkbIpPacketData *const packet,
 }
 
 procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_data,
-                                            struct __sk_buff *const skb,
-                                            const uint32_t sender_uid,
-                                            const bool checks_enabled,
+                                            struct __sk_buff *const skb, const uint32_t sender_uid,
+                                            const bool cross_profile_checks_enabled,
                                             const bool metrics_enabled) {
     struct bpf_sock_tuple sock_tuple = {};
     uint32_t tuple_size;
@@ -690,7 +683,7 @@ procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_
     if (sender_uid == receiver_uid) return false;
 
     bool allowed = true;
-    if (checks_enabled) {
+    if (cross_profile_checks_enabled) {
         allowed = uids_have_loopback_permissions(sender_uid, receiver_uid);
     }
     if (metrics_enabled) {
@@ -704,11 +697,12 @@ procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_
 #define LOOPBACK_CACHE_EXPIRATION_NS (10ULL * 1000ULL * 1000ULL) // 10ms
 
 procedure bool should_block_loopback_access_cached(const SkbIpPacketData *const packet_data,
-                                            struct __sk_buff *const skb,
-                                            const uint32_t sender_uid) {
-    bool checks_enabled = loopback_checks_enabled();
+                                                   struct __sk_buff *const skb,
+                                                   const uint32_t sender_uid,
+                                                   const struct sdk_level_uint lvl) {
+    bool cross_profile_checks_enabled = API_IS_AT_LEAST(lvl, 26Q2);
     bool metrics_enabled = loopback_metrics_enabled();
-    if (!checks_enabled && !metrics_enabled) return false;
+    if (!cross_profile_checks_enabled && !metrics_enabled) return false;
 
     // TCP connections that already passed loopback access check
     if (packet_data->ip_proto == IPPROTO_TCP
@@ -716,11 +710,13 @@ procedure bool should_block_loopback_access_cached(const SkbIpPacketData *const 
     // Remaining TCP will only trigger on SYN to avoid redundant lookups for established connections
 
     struct bpf_sock* sk = skb->sk;
-    if (!sk) return should_block_loopback_access(packet_data, skb, sender_uid,
-                                                 checks_enabled, metrics_enabled);
+    if (!sk)
+        return should_block_loopback_access(packet_data, skb, sender_uid,
+                                            cross_profile_checks_enabled, metrics_enabled);
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
-    if (!sks) return should_block_loopback_access(packet_data, skb, sender_uid,
-                                                 checks_enabled, metrics_enabled);
+    if (!sks)
+        return should_block_loopback_access(packet_data, skb, sender_uid,
+                                            cross_profile_checks_enabled, metrics_enabled);
 
     LoopbackCache *lc = &sks->loopback_cache;
     uint64_t current_ns = bpf_ktime_get_boot_ns();
@@ -732,7 +728,7 @@ procedure bool should_block_loopback_access_cached(const SkbIpPacketData *const 
     }
 
     bool result = should_block_loopback_access(packet_data, skb, sender_uid,
-                                               checks_enabled, metrics_enabled);
+                                               cross_profile_checks_enabled, metrics_enabled);
 
     if (packet_data->ip_proto == IPPROTO_UDP) {
         lc->cached_at_ns = current_ns;
@@ -935,7 +931,7 @@ function long bpf_traffic_account(struct __sk_buff* skb,
 
     if (API_IS_AT_LEAST(lvl, 25Q4) && parsed && (match != DROP) && egress.egress
         && skb->ifindex == 1) {
-        if (should_block_loopback_access_cached(&packet_data, skb, sock_uid)) {
+        if (should_block_loopback_access_cached(&packet_data, skb, sock_uid, lvl)) {
             match = DROP;
         }
     }
@@ -1130,7 +1126,7 @@ function long egress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) {
     }
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, EGRESS, kver, FULLSOCK, ACCOUNT);
+    update_iface_stats_map(skb, &key, EGRESS, kver, NOFULLSOCK, ACCOUNT);
     return XTBPF_MATCH;
 }
 
@@ -1149,7 +1145,7 @@ function long ingress_xtbpf(struct __sk_buff* skb, const struct kver_uint kver) 
     // Keep that in mind when moving this out of iptables xt_bpf and into tc ingress (or xdp).
 
     uint32_t key = skb->ifindex;
-    update_iface_stats_map(skb, &key, INGRESS, kver, FULLSOCK, ACCOUNT);
+    update_iface_stats_map(skb, &key, INGRESS, kver, NOFULLSOCK, ACCOUNT);
     return XTBPF_MATCH;
 }
 
@@ -1444,11 +1440,11 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
 
-        if (!is_netd()) return bpf_disallow(EPERM);
+        if (!is_netd()) return bpf_disallow_on_61(EPERM);
 
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL);
+        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
 
-        if (!sks) return bpf_disallow(EUNATCH);
+        if (!sks) return bpf_disallow_on_61(EUNATCH);
 
         *optval = sks->l4s.enabled;
         WRITE_ONCE(ctx->retval, 0);
@@ -1460,9 +1456,9 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
         && ctx->level == SOL_SOCKET
         && ctx->optname == SO_ANDROID_DROP_REASON) {
 
-        if (optval + sizeof(uint64_t) > optval_end) return bpf_disallow(EINVAL);
+        if (optval + sizeof(uint64_t) > optval_end) return bpf_disallow(EINVAL, kver);
 
-        if (!sks) return bpf_disallow(EUNATCH);
+        if (!sks) return bpf_disallow(EUNATCH, kver);
 
         *(uint64_t *)optval = sks->dropReasons;
         sks->dropReasons = DROP_REASON_NONE;
@@ -1529,11 +1525,11 @@ function long inet_setsockopt(struct bpf_sockopt *ctx,
         && ctx->sk->type == SOCK_STREAM
         && ctx->sk->protocol == IPPROTO_TCP) {
 
-        if (!is_netd()) return bpf_disallow(EPERM);
+        if (!is_netd()) return bpf_disallow_on_61(EPERM);
 
-        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow(EINVAL);
+        if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
 
-        if (!sks) return bpf_disallow(EUNATCH);
+        if (!sks) return bpf_disallow_on_61(EUNATCH);
 
         sks->l4s.enabled = !!*optval;
         WRITE_ONCE(ctx->optlen, -1);

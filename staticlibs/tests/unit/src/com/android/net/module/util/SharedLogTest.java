@@ -16,6 +16,8 @@
 
 package com.android.net.module.util;
 
+import static com.android.testutils.Cleanup.testAndCleanup;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -84,6 +86,37 @@ public class SharedLogTest {
         assertDumpLogs(expected, logLevel2a);
         assertDumpLogs(expected, logLevel2b);
         assertDumpLogs(expected, logLevel3);
+    }
+    @Test
+    public void testDumpCallback() {
+        final SharedLog log = new SharedLog(TAG);
+        log.log("msg1");
+        log.log("msg2-longer");
+
+        final ArrayList<Integer> dumpLengths = new ArrayList<>();
+        SharedLog.setDumpCallback(dumpLengths::add);
+
+        testAndCleanup(() -> {
+            final String dumpOutput = dump(log);
+            assertEquals(1, dumpLengths.size());
+            assertEquals(dumpOutput.length(), (int) dumpLengths.get(0));
+        }, () -> SharedLog.setDumpCallback(null));
+    }
+
+    @Test
+    public void testReverseDumpCallback() {
+        final SharedLog log = new SharedLog(TAG);
+        log.log("msg1");
+        log.log("msg2-longer");
+
+        final ArrayList<Integer> dumpLengths = new ArrayList<>();
+        SharedLog.setDumpCallback(dumpLengths::add);
+
+        testAndCleanup(() -> {
+            final String reverseDumpOutput = reverseDump(log);
+            assertEquals(1, dumpLengths.size());
+            assertEquals(reverseDumpOutput.length(), (int) dumpLengths.get(0));
+        }, () -> SharedLog.setDumpCallback(null));
     }
 
     private static void assertDumpLogs(String[] expected, SharedLog log) {

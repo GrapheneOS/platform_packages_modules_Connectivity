@@ -6873,6 +6873,10 @@ public class ConnectivityManager {
                         @NonNull Network network, @Nullable ProxyInfo proxyInfo) {
                     Proxy.setHttpProxyConfiguration(proxyInfo);
                 }
+                @Override
+                public void onLost(@NonNull Network network) {
+                    Proxy.setHttpProxyConfiguration(null);
+                }
             };
             registerProxyCallback(proxyUpdateCallback, getDefaultHandler());
         } else {
@@ -6884,6 +6888,16 @@ public class ConnectivityManager {
             @NonNull NetworkCallback callback, @NonNull CallbackHandler handler) {
         sendRequestForNetwork(Process.INVALID_UID, null /* need */, callback, 0 /* timeoutMs */,
                 TRACK_DEFAULT, TYPE_NONE, handler, true /* isProxyCallback */);
+    }
+
+    /**
+     * Registers a NetworkCallback for proxy changes, for testing purposes.
+     */
+    @Hide
+    @VisibleForTesting
+    public void registerProxyCallbackForTest(@NonNull NetworkCallback callback,
+            @NonNull Handler handler) {
+        registerProxyCallback(callback, new CallbackHandler(handler));
     }
 
     @Hide

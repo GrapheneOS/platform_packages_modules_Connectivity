@@ -189,7 +189,6 @@ open class CSTest {
         it[ConnectivityFlags.NO_REMATCH_ALL_REQUESTS_ON_REGISTER] = true
         it[ConnectivityService.KEY_DESTROY_FROZEN_SOCKETS_VERSION] = true
         it[ConnectivityService.ALLOW_SYSUI_CONNECTIVITY_REPORTS] = true
-        it[ConnectivityService.ALLOW_SATALLITE_NETWORK_FALLBACK] = true
         it[ConnectivityFlags.INGRESS_TO_VPN_ADDRESS_FILTERING] = true
         it[ConnectivityFlags.BACKGROUND_FIREWALL_CHAIN] = true
         it[ConnectivityFlags.DELAY_DESTROY_SOCKETS] = true
@@ -318,31 +317,30 @@ open class CSTest {
     }
 
     protected fun handleTestAnnotations() {
-        val testMethodName = testNameRule.methodName
-        try {
-            val testMethod = this::class.java.getMethod(testMethodName)
-            // Set feature flags before constructing ConnectivityService
-            val featureFlags = testMethod.getAnnotation(FeatureFlags::class.java)
-            if (featureFlags != null) {
-                for (flag in featureFlags.flags) {
-                    setFeatureEnabled(flag.name, flag.enabled)
-                }
-            }
+        // Parameterized tests have the parameter in the name, e.g. testMethod[0].
+        // Find the method by name, or by prefix if it's a parameterized test.
+        val baseMethodName = testNameRule.methodName.substringBefore('[')
+        val testMethod = this::class.java.getMethod(baseMethodName)
 
-            val configProperty = testMethod.getAnnotation(ConfigProperty::class.java)
-            if (configProperty != null) {
-                for (config in configProperty.bools) {
-                    doReturn(config.value).`when`(sysResources).getBoolean(config.index)
-                }
+        // Set feature flags before constructing ConnectivityService
+        val featureFlags = testMethod.getAnnotation(FeatureFlags::class.java)
+        if (featureFlags != null) {
+            for (flag in featureFlags.flags) {
+                setFeatureEnabled(flag.name, flag.enabled)
             }
+        }
 
-            val systemFeature = testMethod.getAnnotation(SystemFeature::class.java)
-            if (systemFeature != null) {
-                doReturn(systemFeature.supported).`when`(packageManager)
-                        .hasSystemFeature(systemFeature.name)
+        val configProperty = testMethod.getAnnotation(ConfigProperty::class.java)
+        if (configProperty != null) {
+            for (config in configProperty.bools) {
+                doReturn(config.value).`when`(sysResources).getBoolean(config.index)
             }
-        } catch (ignored: NoSuchMethodException) {
-            // This is expected for parameterized tests
+        }
+
+        val systemFeature = testMethod.getAnnotation(SystemFeature::class.java)
+        if (systemFeature != null) {
+            doReturn(systemFeature.supported).`when`(packageManager)
+                    .hasSystemFeature(systemFeature.name)
         }
     }
 

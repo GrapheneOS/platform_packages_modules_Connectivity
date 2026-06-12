@@ -44,7 +44,6 @@ import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NONE;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NO_INTERNET;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_UPDATE_DEVICE_STATS;
-import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
 import static com.android.server.ConnectivityStatsLog.CONNECTIVITY_PERMISSION_CHANGE_LISTENER_LATENCY_REPORTED;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NETWORK;
 import static com.android.server.connectivity.NetworkPermissions.PERMISSION_NONE;
@@ -176,7 +175,6 @@ public class PermissionMonitor {
 
     private static final int MAX_PERMISSION_UPDATE_LOGS = 40;
     private final SharedLog mPermissionUpdateLogs = new SharedLog(MAX_PERMISSION_UPDATE_LOGS, TAG);
-    private final boolean mIsLoopbackPermissionEnabled;
 
     // Use this list in PermissionManagerLocal#registerBpfMap().
     public static final List<String> PERMISSIONS = List.of(
@@ -220,21 +218,14 @@ public class PermissionMonitor {
         if ((permissionBits & PERMISSION_BPF_MAP_BIT_INTERNET) == 0) {
             chunkPermissions |= PERMISSION_BIT_NO_INTERNET;
         }
-        if (!mIsLoopbackPermissionEnabled) {
-            return chunkPermissions;
-        }
-
-        if ((permissionBits & PERMISSION_BPF_MAP_BIT_USE_LOOPBACK_INTERFACE) != 0) {
-            chunkPermissions |= PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
-        }
         if ((permissionBits & PERMISSION_BPF_MAP_BIT_FORCE_USE_LOOPBACK_INTERFACE) != 0) {
             chunkPermissions |= PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE;
         }
         if ((permissionBits & PERMISSION_BPF_MAP_BIT_INTERACT_ACROSS_USERS_FULL) != 0) {
             chunkPermissions |= PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
         }
-        // INTERACT_ACROSS_PROFILES and INTERACT_ACROSS_USERS are passed down to the ebpf map as a
-        // single OR bit
+        // INTERACT_ACROSS_PROFILES and INTERACT_ACROSS_USERS are passed down to the
+        // ebpf map as a single OR bit
         if ((permissionBits & PERMISSION_BPF_MAP_BIT_INTERACT_ACROSS_PROFILES) != 0
                 || (permissionBits & PERMISSION_BPF_MAP_BIT_INTERACT_ACROSS_USERS) != 0) {
             chunkPermissions |= PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES;
@@ -284,15 +275,6 @@ public class PermissionMonitor {
         public void logPermissionChangeListenerLatency(int durationMicros) {
             ConnectivityStatsLog.write(CONNECTIVITY_PERMISSION_CHANGE_LISTENER_LATENCY_REPORTED,
                     durationMicros);
-        }
-
-        /**
-         * Wrapper to get the process stable flag and to allow injection for unit testing.
-         *
-         * @see android.permission.flags.Flags#useLoopbackInterfacePermissionEnabled()
-         */
-        public boolean isLoopbackPermissionEnabled() {
-            return android.permission.flags.Flags.useLoopbackInterfacePermissionEnabled();
         }
 
         /**
@@ -383,7 +365,6 @@ public class PermissionMonitor {
         mContext = context;
         mBpfNetMaps = bpfNetMaps;
         mThread = thread;
-        mIsLoopbackPermissionEnabled = mDeps.isLoopbackPermissionEnabled();
 
         if (mBpfNetMaps.isPermissionPropagationEnabled()) {
             mDeps.registerBpfMap(

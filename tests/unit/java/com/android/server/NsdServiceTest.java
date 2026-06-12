@@ -2943,6 +2943,148 @@ public class NsdServiceTest {
     @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
     @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterService_AppSpecificNetworkWithPermission_Succeeds() throws Exception {
+        setMdnsAdvertiserEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final RegistrationListener regListener = mock(RegistrationListener.class);
+        final ArgumentCaptor<MdnsAdvertiser.AdvertiserCallback> cbCaptor =
+                ArgumentCaptor.forClass(MdnsAdvertiser.AdvertiserCallback.class);
+        verify(mDeps).makeMdnsAdvertiser(
+                any(), any(), cbCaptor.capture(), any(), any(), any(), any());
+
+        final NsdServiceInfo regInfo = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        regInfo.setHost(parseNumericAddress("192.0.2.123"));
+        regInfo.setPort(12345);
+        regInfo.setAttribute("testattr", "testvalue");
+        regInfo.setNetwork(appSpecificNetwork);
+
+        // Should not throw SecurityException
+        client.registerService(regInfo, NsdManager.PROTOCOL_DNS_SD, Runnable::run, regListener);
+        waitForIdle();
+
+        final ArgumentCaptor<Integer> idCaptor = ArgumentCaptor.forClass(Integer.class);
+        verify(mAdvertiser).addOrUpdateService(idCaptor.capture(), any(), any(), anyInt());
+
+        // Verify onServiceRegistered callback
+        final MdnsAdvertiser.AdvertiserCallback cb = cbCaptor.getValue();
+        final int regId = idCaptor.getValue();
+        cb.onRegisterServiceSucceeded(regId, regInfo);
+
+        verify(regListener, timeout(TIMEOUT_MS)).onServiceRegistered(
+                argThat(info -> matches(info, new NsdServiceInfo(regInfo.getServiceName(), null))));
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterService_AppSpecificNetworkWithoutPermission_Fails() throws Exception {
+        setMdnsAdvertiserEnabled();
+        setupAppSpecificNetworkPermission(false);
+
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        nc.removeCapability(NET_CAPABILITY_NOT_RESTRICTED);
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final RegistrationListener regListener = mock(RegistrationListener.class);
+
+        final NsdServiceInfo regInfo = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        regInfo.setPort(12345);
+        regInfo.setNetwork(appSpecificNetwork);
+
+        assertThrows(SecurityException.class,
+                () -> client.registerService(regInfo, NsdManager.PROTOCOL_DNS_SD, Runnable::run,
+                        regListener));
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterService_RegularNetworkWithPermission_Fails() throws Exception {
+        setMdnsAdvertiserEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final Network regularNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        final int otherUid = Process.myUid() + 1;
+        nc.setUids(Collections.singleton(new Range<Integer>(otherUid, otherUid)));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(regularNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final RegistrationListener regListener = mock(RegistrationListener.class);
+
+        final NsdServiceInfo regInfo = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        regInfo.setPort(12345);
+        regInfo.setNetwork(regularNetwork);
+
+        assertThrows(SecurityException.class,
+                () -> client.registerService(regInfo, NsdManager.PROTOCOL_DNS_SD, Runnable::run,
+                        regListener));
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterService_AllNetworksWithPermission_Fails() throws Exception {
+        setMdnsAdvertiserEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final NsdManager client = connectClient(mService);
+        final RegistrationListener regListener = mock(RegistrationListener.class);
+
+        final NsdServiceInfo regInfo = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        regInfo.setPort(12345);
+        regInfo.setNetwork(null);
+
+        assertThrows(SecurityException.class,
+                () -> client.registerService(regInfo, NsdManager.PROTOCOL_DNS_SD, Runnable::run,
+                        regListener));
+    }
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
+    public void testRegisterService_AppSpecificNetworkNotRestricted_Fails() throws Exception {
+        setMdnsAdvertiserEnabled();
+        setupAppSpecificNetworkPermission(true);
+
+        final Network appSpecificNetwork = mock(Network.class);
+        final NetworkCapabilities nc = new NetworkCapabilities();
+        // Keep NET_CAPABILITY_NOT_RESTRICTED (default)
+        nc.setUids(Collections.singleton(new Range<Integer>(Process.myUid(), Process.myUid())));
+        doReturn(nc).when(mConnectivityManager).getNetworkCapabilities(appSpecificNetwork);
+
+        final NsdManager client = connectClient(mService);
+        final RegistrationListener regListener = mock(RegistrationListener.class);
+
+        final NsdServiceInfo regInfo = new NsdServiceInfo(SERVICE_NAME, SERVICE_TYPE);
+        regInfo.setPort(12345);
+        regInfo.setNetwork(appSpecificNetwork);
+
+        assertThrows(SecurityException.class,
+                () -> client.registerService(regInfo, NsdManager.PROTOCOL_DNS_SD, Runnable::run,
+                        regListener));
+    }
+
+
+    @Test
+    @DisableCompatChanges(RESTRICT_LOCAL_NETWORK)
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED)
     public void testRegisterService_HasLocalNetworkPermission_Succeeds() {
         setMdnsAdvertiserEnabled();
 
