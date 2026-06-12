@@ -53,8 +53,7 @@ cc_library {
     apex_available: [
         "com.android.tethering",
     ],
-    // apex_inherit breaks libnetworkstats_test, which isn't in an apex and would thus use 10000!
-    min_sdk_version: "31",
+    min_sdk_version: "apex_inherit",
 }
 
 cc_test {
