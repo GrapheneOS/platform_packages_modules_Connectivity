@@ -212,7 +212,7 @@ java_library {
         "com.android.tethering.mainline.beta.flags-aconfig-java-deprecated",
         "connectivity-net-module-utils-bpf",
         "connectivity_native_aidl_interface-lateststable-java",
-        "dnsresolver_aidl_interface-V17-java",
+        "dnsresolver_aidl_interface-V18-java",
         "modules-utils-shell-command-handler",
         "net-utils-service-connectivity",
         "netd-client",

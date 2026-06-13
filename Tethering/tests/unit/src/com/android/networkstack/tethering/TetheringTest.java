@@ -89,6 +89,7 @@ import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_F
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_USB_NCM_FUNCTION;
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_USB_RNDIS_FUNCTION;
 import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHERING_AND_P2P_GO_LOCAL_AGENT;
+import static com.android.networkstack.tethering.TetheringFeatureFlags.USE_NEW_DNS_PROXY;
 import static com.android.networkstack.tethering.TetheringNotificationUpdater.DOWNSTREAM_NONE;
 import static com.android.networkstack.tethering.UpstreamNetworkMonitor.EVENT_ON_CAPABILITIES;
 import static com.android.testutils.TestPermissionUtil.runAsShell;
@@ -172,6 +173,7 @@ import android.net.dhcp.IDhcpServer;
 import android.net.ip.DadProxy;
 import android.net.ip.IpServer;
 import android.net.ip.RouterAdvertisementDaemon;
+import android.net.resolv.unstable.IDnsResolverUnstable;
 import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.SoftApState;
 import android.net.wifi.WifiClient;
@@ -329,6 +331,7 @@ public class TetheringTest {
     @Mock private TetheringManager.TetheredInterfaceRequest mTetheredInterfaceRequest;
     @Mock private TetheringMetrics mTetheringMetrics;
     @Mock private PrivateAddressCoordinator.Dependencies mPrivateAddressCoordinatorDependencies;
+    @Mock private IDnsResolverUnstable mDnsResolverUnstable;
 
     private MockIpServerDependencies mIpServerDependencies;
     private final MockTetheringDependencies mTetheringDependencies =
@@ -594,6 +597,16 @@ public class TetheringTest {
                 int subId) {
             mConfig = spy(new FakeTetheringConfiguration(ctx, log, subId));
             return mConfig;
+        }
+
+        @Override
+        public boolean useNewDnsProxy() {
+            return mFeatureFlags.getOrDefault(USE_NEW_DNS_PROXY, true);
+        }
+
+        @Override
+        public @NonNull IDnsResolverUnstable getDnsResolverUnstable(Context ctx, SharedLog log) {
+            return mDnsResolverUnstable;
         }
 
         @Override
@@ -4618,5 +4631,24 @@ public class TetheringTest {
         assertContains(Arrays.asList(mTethering.getTetheredIfaces()), TEST_VIRT_IFNAME);
         mTethering.stopTethering(TETHERING_VIRTUAL);
         mLooper.dispatchAll();
+    }
+
+    @FeatureFlag(name = USE_NEW_DNS_PROXY, enabled = false)
+    @Test
+    public void testUnbindDnsProxyCalledWhenFlagDisabled() throws Exception {
+        initTetheringOnTestThread();
+        runUsbTethering(buildMobileIPv4UpstreamState());
+
+        verify(mDnsResolverUnstable).forceUnbindProxy();
+    }
+
+    @FeatureFlag(name = USE_NEW_DNS_PROXY, enabled = true)
+    @Test
+    public void testUnbindDnsProxyNotCalledWhenFlagEnabled() throws Exception {
+        when(mDnsResolverUnstable.canBindProxy()).thenReturn(true);
+        initTetheringOnTestThread();
+        runUsbTethering(buildMobileIPv4UpstreamState());
+
+        verify(mDnsResolverUnstable, never()).forceUnbindProxy();
     }
 }

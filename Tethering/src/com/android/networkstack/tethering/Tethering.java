@@ -113,6 +113,7 @@ import android.net.TetheringManager;
 import android.net.TetheringManager.TetheringRequest;
 import android.net.Uri;
 import android.net.ip.IpServer;
+import android.net.resolv.unstable.IDnsResolverUnstable;
 import android.net.wifi.SoftApState;
 import android.net.wifi.WifiClient;
 import android.net.wifi.WifiManager;
@@ -273,6 +274,7 @@ public class Tethering {
     private final BpfCoordinator mBpfCoordinator;
     private final TetheringMetrics mTetheringMetrics;
     private final WearableConnectionManager mWearableConnectionManager;
+    private final @NonNull IDnsResolverUnstable mDnsResolverUnstable;
     private int mActiveDataSubId = INVALID_SUBSCRIPTION_ID;
 
     private volatile TetheringConfiguration mConfig;
@@ -370,6 +372,8 @@ public class Tethering {
         mExecutor = new TetheringThreadExecutor(mHandler);
         mActiveDataSubIdListener = new ActiveDataSubIdListener(mExecutor);
         mNetdCallback = new NetdCallback();
+
+        mDnsResolverUnstable = mDeps.getDnsResolverUnstable(mContext, mLog);
 
         // Load tethering configuration.
         updateConfiguration();
@@ -2106,17 +2110,24 @@ public class Tethering {
                 return false;
             }
 
+            boolean useNewDnsProxy = mDeps.useNewDnsProxy() && canBindDnsProxy();
+            if (!useNewDnsProxy) {
+                // Unbinds the Rust DNS proxy to free its ports for dnsmasq.
+                // This is safe to call even if it's already unbound.
+                forceUnbindDnsProxy();
+            }
+
             // TODO: Randomize DHCPv4 ranges, especially in hotspot mode.
             // Legacy DHCP server is disabled if passed an empty ranges array
             final String[] dhcpRanges = cfg.useLegacyDhcpServer()
                     ? cfg.legacyDhcpRanges : new String[0];
             try {
-                NetdUtils.tetherStart(mNetd, true /** usingLegacyDnsProxy */, dhcpRanges);
+                NetdUtils.tetherStart(mNetd, !useNewDnsProxy, dhcpRanges);
             } catch (RemoteException | ServiceSpecificException e) {
                 try {
                     // Stop and retry.
                     mNetd.tetherStop();
-                    NetdUtils.tetherStart(mNetd, true /** usingLegacyDnsProxy */, dhcpRanges);
+                    NetdUtils.tetherStart(mNetd, !useNewDnsProxy, dhcpRanges);
                 } catch (RemoteException | ServiceSpecificException ee) {
                     mLog.e(ee);
                     transitionTo(mStartTetheringErrorState);
@@ -3199,5 +3210,22 @@ public class Tethering {
     @VisibleForTesting
     public TetherMainSM getTetherMainSMForTesting() {
         return mTetherMainSM;
+    }
+
+    private void forceUnbindDnsProxy() {
+        try {
+            mDnsResolverUnstable.forceUnbindProxy();
+        } catch (RemoteException e) {
+            mLog.e(e);
+        }
+    }
+
+    private boolean canBindDnsProxy() {
+        try {
+            return mDnsResolverUnstable.canBindProxy();
+        } catch (RemoteException e) {
+            mLog.e(e);
+            return false;
+        }
     }
 }

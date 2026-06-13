@@ -40,9 +40,10 @@ import android.net.Uri;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.net.ct.CertificateTransparencyLogger.CTLogListUpdateState;
+import com.android.server.net.ct.internal.fbs.LogList;
 
-import org.json.JSONException;
-import org.json.JSONObject;
+import com.google.flatbuffers.FlatBufferBuilder;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -122,9 +123,9 @@ public class CertificateTransparencyDownloaderTest {
         CompatibilityVersion.setRootDirectoryForTesting(mContext.getFilesDir());
         mCompatVersion =
                 new CompatibilityVersion(
-                        /* compatVersion= */ "v666",
-                        Config.URL_SIGNATURE_V2,
-                        Config.URL_LOG_LIST_V2);
+                        Config.COMPATIBILITY_VERSION_V3,
+                        Config.URL_SIGNATURE_V3,
+                        Config.URL_LOG_LIST_V3);
         mCertificateTransparencyDownloader =
                 new CertificateTransparencyDownloader(
                         new DownloadHelper(mDownloadManager),
@@ -354,8 +355,7 @@ public class CertificateTransparencyDownloaderTest {
 
     @Test
     public void testDownloader_contentDownloadSuccess_installSuccess() throws Exception {
-        String newVersion = "456";
-        File logListFile = makeLogListFile(newVersion);
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
         mSignatureVerifier.setPublicKey(mPublicKey);
         mCertificateTransparencyDownloader.startMetadataDownload();
@@ -367,13 +367,12 @@ public class CertificateTransparencyDownloaderTest {
                 mContext, makeContentDownloadCompleteIntent(mCompatVersion, logListFile));
 
         assertInstallCompleted();
-        assertInstallSuccessful(newVersion);
+        assertInstallSuccessful(/* majorVersion= */ 4, /* minorVersion= */ 56);
     }
 
     @Test
     public void testDownloader_logListAlreadyExists_sendsBroadcast() throws Exception {
-        String newVersion = "456";
-        File logListFile = makeLogListFile(newVersion);
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
         mSignatureVerifier.setPublicKey(mPublicKey);
 
@@ -404,7 +403,7 @@ public class CertificateTransparencyDownloaderTest {
         mCertificateTransparencyDownloader.onReceive(
                 installTwiceContext,
                 makeContentDownloadCompleteIntent(mCompatVersion, logListFile));
-        assertInstallSuccessful(newVersion);
+        assertInstallSuccessful(/* majorVersion= */ 4, /* minorVersion= */ 56);
 
         // 2. Receiving the same log list does not reinstall but the broadcast is sent.
         mCertificateTransparencyDownloader.onReceive(
@@ -414,7 +413,7 @@ public class CertificateTransparencyDownloaderTest {
         assertTrue(
                 "The test timed out while waiting for the log list download.",
                 installTwiceLatch.await(10, TimeUnit.SECONDS));
-        assertInstallSuccessful(newVersion);
+        assertInstallSuccessful(/* majorVersion= */ 4, /* minorVersion= */ 56);
     }
 
     @Test
@@ -453,7 +452,7 @@ public class CertificateTransparencyDownloaderTest {
     @Test
     public void testDownloader_contentDownloadSuccess_invalidLogList_installFails()
             throws Exception {
-        File invalidLogListFile = writeToFile("not_a_json_log_list".getBytes());
+        File invalidLogListFile = writeToFile("not_a_flatbuffers_log_list".getBytes());
         File metadataFile = sign(invalidLogListFile);
         mSignatureVerifier.setPublicKey(mPublicKey);
         mCertificateTransparencyDownloader.startMetadataDownload();
@@ -470,7 +469,7 @@ public class CertificateTransparencyDownloaderTest {
     @Test
     public void testDownloader_contentDownloadSuccess_noPublicKeyFound_logsSingleFailure()
             throws Exception {
-        File logListFile = makeLogListFile("456");
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
         mSignatureVerifier.setPublicKey(mPublicKey);
         mCertificateTransparencyDownloader.startMetadataDownload();
@@ -491,7 +490,7 @@ public class CertificateTransparencyDownloaderTest {
     @Test
     public void testDownloader_contentDownloadSuccess_signatureFileNotRead_logsSingleFailure()
             throws Exception {
-        File logListFile = makeLogListFile("456");
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
         mSignatureVerifier.setPublicKey(mPublicKey);
         mCertificateTransparencyDownloader.startMetadataDownload();
@@ -513,7 +512,7 @@ public class CertificateTransparencyDownloaderTest {
     public void testDownloader_contentDownloadSuccess_wrongSignatureAlgo_logsSingleFailure()
             throws Exception {
         // Arrange
-        File logListFile = makeLogListFile("456");
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
 
         // Set the key to be deliberately wrong by using diff algorithm
@@ -540,7 +539,7 @@ public class CertificateTransparencyDownloaderTest {
     public void testDownloader_contentDownloadSuccess_signatureNotVerified_logsSingleFailure()
             throws Exception {
         // Arrange
-        File logListFile = makeLogListFile("456");
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         mSignatureVerifier.setPublicKey(mPublicKey);
 
         // Sign the list with a disallowed key pair
@@ -565,7 +564,7 @@ public class CertificateTransparencyDownloaderTest {
 
     @Test
     public void testDownloader_contentDownloadSuccess_installFail_logsFailure() throws Exception {
-        File invalidLogListFile = writeToFile("not_a_json_log_list".getBytes());
+        File invalidLogListFile = writeToFile("not_a_flatbuffers_log_list".getBytes());
         File metadataFile = sign(invalidLogListFile);
         mSignatureVerifier.setPublicKey(mPublicKey);
 
@@ -585,7 +584,7 @@ public class CertificateTransparencyDownloaderTest {
     @Test
     public void testDownloader_contentDownloadSuccess_verificationFail_doNotInstall()
             throws Exception {
-        File logListFile = makeLogListFile("456");
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = File.createTempFile("log_list-wrong_metadata", "sig");
         mSignatureVerifier.setPublicKey(mPublicKey);
 
@@ -602,7 +601,7 @@ public class CertificateTransparencyDownloaderTest {
     @Test
     public void testDownloader_contentDownloadSuccess_missingVerificationPublicKey_doNotInstall()
             throws Exception {
-        File logListFile = makeLogListFile("456");
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
         mSignatureVerifier.resetPublicKey();
 
@@ -619,8 +618,7 @@ public class CertificateTransparencyDownloaderTest {
     @Test
     public void testDownloader_endToEndSuccess_installNewVersion_andLogsSuccess() throws Exception {
         // Arrange
-        String newVersion = "456";
-        File logListFile = makeLogListFile(newVersion);
+        File logListFile = makeLogListFile(/* majorVersion= */ 4, /* minorVersion= */ 56);
         File metadataFile = sign(logListFile);
         File publicKeyFile = writePublicKeyToFile(mPublicKey);
 
@@ -646,7 +644,7 @@ public class CertificateTransparencyDownloaderTest {
 
         // Assert
         assertInstallCompleted();
-        assertInstallSuccessful(newVersion);
+        assertInstallSuccessful(/* majorVersion= */ 4, /* minorVersion= */ 56);
         verify(mLogger, times(1))
                 .logCTLogListUpdateStateChangedEvent(mUpdateStatusCaptor.capture());
 
@@ -660,11 +658,11 @@ public class CertificateTransparencyDownloaderTest {
         assertThat(mCompatVersion.getVersionDir().exists()).isFalse();
     }
 
-    private void assertInstallSuccessful(String version) {
+    private void assertInstallSuccessful(int majorVersion, int minorVersion) {
         File logsDir =
                 new File(
                         mCompatVersion.getVersionDir(),
-                        CompatibilityVersion.LOGS_DIR_PREFIX + version);
+                        CompatibilityVersion.LOGS_DIR_PREFIX + majorVersion + "." + minorVersion);
         assertThat(logsDir.exists()).isTrue();
         File logsFile = new File(logsDir, mCompatVersion.getLogsFile().getName());
         assertThat(logsFile.exists()).isTrue();
@@ -764,15 +762,15 @@ public class CertificateTransparencyDownloaderTest {
         return file;
     }
 
-    private File makeLogListFile(String version) throws IOException, JSONException {
-        File logListFile = File.createTempFile("log_list", "json");
+    private File makeLogListFile(int majorVersion, int minorVersion) throws IOException {
+        File logListFile = File.createTempFile("log_list", "ctfb");
+        FlatBufferBuilder builder = new FlatBufferBuilder();
+        int offset =
+                LogList.createLogList(builder, majorVersion, minorVersion, LOG_LIST_TIMESTAMP, 0);
+        builder.finish(offset);
 
         try (OutputStream outputStream = new FileOutputStream(logListFile)) {
-            JSONObject contentJson =
-                    new JSONObject()
-                            .put("version", version)
-                            .put("log_list_timestamp", LOG_LIST_TIMESTAMP);
-            outputStream.write(contentJson.toString().getBytes());
+            outputStream.write(builder.sizedByteArray());
         }
 
         return logListFile;

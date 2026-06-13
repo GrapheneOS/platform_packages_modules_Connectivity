@@ -81,10 +81,13 @@ java_defaults {
         "netd-client",
         "tetheringstatsprotos",
         "android.net.platform.flags-aconfig-java-export",
+        "dnsresolver_aidl_interface-V18-java",
+        "dnsresolver_unstable_aidl_interface-java",
     ],
     defaults: ["TetheringExternalLibs"],
     libs: [
         "framework-annotations-lib",
+        "framework-connectivity-pre-jarjar",
         "framework-tethering.impl",
     ],
     manifest: "AndroidManifestBase.xml",

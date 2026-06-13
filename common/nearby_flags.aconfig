@@ -8,3 +8,10 @@ flag {
     description: "Controls whether the Powered Off Finding feature is enabled"
     bug: "307898240"
 }
+
+flag {
+    name: "powered_off_finding_callbacks"
+    namespace: "nearby"
+    description: "Gate the Powered Off Finding Callback APIs"
+    bug: "518927340"
+}

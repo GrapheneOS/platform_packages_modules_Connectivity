@@ -61,4 +61,9 @@ public class TetheringFeatureFlags {
      */
     public static final String TETHERING_AND_P2P_GO_LOCAL_AGENT =
             "tethering_and_p2p_go_local_agent";
+
+    /**
+     * A feature flag to control whether the new DNS proxy is enabled.
+     */
+    public static final String USE_NEW_DNS_PROXY = "use_new_dns_proxy";
 }
