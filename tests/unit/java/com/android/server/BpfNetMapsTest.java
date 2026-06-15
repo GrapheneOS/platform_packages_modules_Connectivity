@@ -66,6 +66,7 @@ import static android.net.INetd.PERMISSION_UNINSTALLED;
 import static android.net.INetd.PERMISSION_UPDATE_DEVICE_STATS;
 import static android.net.InetAddresses.parseNumericAddress;
 import static android.permission.flags.Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED;
+import static android.permission.flags.Flags.FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED;
 import static android.system.OsConstants.EINVAL;
 import static android.system.OsConstants.ENOMEM;
 import static android.system.OsConstants.ENOSPC;
@@ -259,6 +260,8 @@ public final class BpfNetMapsTest {
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mLoopbackAccessMetricsEnabledBpfBoolean =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
+    private final BpfBoolean mLoopbackPermissionEnabledBpfBoolean =
+            new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
 
     @Before
     public void setUp() throws Exception {
@@ -274,7 +277,9 @@ public final class BpfNetMapsTest {
                 .when(mDeps).isAccessLocalNetworkPermissionEnabled();
         doAnswer(invocation -> mFeatureFlags.getOrDefault(FLAG_LOOPBACK_ACCESS_METRICS, false))
                 .when(mDeps).isLoopbackAccessMetricsEnabled();
-
+        doAnswer(invocation -> mFeatureFlags.getOrDefault(
+                        FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, false))
+                .when(mDeps).isLoopbackPermissionEnabled();
         doAnswer(invocation -> mFeatureFlags.getOrDefault(
                 FLAG_COLLECT_BETA_METRICS, false))
                 .when(mDeps).isBetaMetricsEnabled();
@@ -298,6 +303,8 @@ public final class BpfNetMapsTest {
         BpfNetMaps.setUidPermissionChunkMapForTest(mUidPermissionChunkMap);
         BpfNetMaps.setLoopbackAccessMetricsEnabledBpfBooleanForTest(
                 mLoopbackAccessMetricsEnabledBpfBoolean);
+        BpfNetMaps.setLoopbackPermissionEnabledBpfBooleanForTest(
+                mLoopbackPermissionEnabledBpfBoolean);
         BpfNetMaps.setInitializedForTest(false);
         mBpfNetMaps = new BpfNetMaps(mContext, mNetd, mDeps, mInterfaceTracker);
     }
@@ -1891,6 +1898,20 @@ public final class BpfNetMapsTest {
     }
 
     @Test
+    @FeatureFlag(name = FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, enabled = false)
+    @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
+    public void testDumpLoopbackPermissionEnabledDisabled() throws Exception {
+        assertDumpContains(getDump(), "sLoopbackPermissionEnabledBpfBoolean: false");
+    }
+
+    @Test
+    @FeatureFlag(name = FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, enabled = true)
+    @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
+    public void testDumpLoopbackPermissionEnabledEnabled() throws Exception {
+        assertDumpContains(getDump(), "sLoopbackPermissionEnabledBpfBoolean: true");
+    }
+
+    @Test
     @IgnoreAfter(Build.VERSION_CODES.S_V2)
     @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     public void testSetPermListForUids_BeforeT()
@@ -2382,5 +2403,21 @@ public final class BpfNetMapsTest {
         assertEquals(
                 PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES,
                 mBpfNetMaps.getChunkPermForUid(TEST_UID_1));
+    }
+
+    @Test
+    @FeatureFlag(name = FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, enabled = true)
+    @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
+    public void testLoopbackPermissionEnabled() throws Exception {
+        assertTrue(mBpfNetMaps.isLoopbackPermissionEnabled());
+        assertTrue(mLoopbackPermissionEnabledBpfBoolean.get());
+    }
+
+    @Test
+    @FeatureFlag(name = FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, enabled = false)
+    @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
+    public void testLoopbackPermissionDisabled() throws Exception {
+        assertFalse(mBpfNetMaps.isLoopbackPermissionEnabled());
+        assertFalse(mLoopbackPermissionEnabledBpfBoolean.get());
     }
 }

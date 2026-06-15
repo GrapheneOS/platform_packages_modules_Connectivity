@@ -74,6 +74,8 @@ public class BpfNetMapsConstants {
             "/sys/fs/bpf/netd_shared/map_netd_l4s_accecn_enabled_map";
     public static final String LOOPBACK_ACCESS_METRICS_ENABLED_MAP_PATH =
             "/sys/fs/bpf/netd_shared/map_netd_loopback_access_metrics_enabled_map";
+    public static final String LOOPBACK_PERMISSION_ENABLED_MAP_PATH =
+            "/sys/fs/bpf/netd_shared/map_netd_loopback_permission_enabled_map";
 
     public static final String L4S_SOCKOPS_PROGRAM_PATH =
             "/sys/fs/bpf/netd_shared/prog_netd_sockops_accecn_option";
