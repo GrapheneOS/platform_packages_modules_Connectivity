@@ -44,6 +44,7 @@ android_library {
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
     apex_available: ["com.android.tethering"],
     static_libs: ["MultiProxyHandler-api"],
+    libs: ["hide-annotation-lib"],
 }
 
 // TODO: b/472278566 - rename this library to MultiProxyHandler-aidl.
