@@ -63,7 +63,6 @@ java_defaults {
         ":framework-connectivity-sources",
         ":net-utils-framework-common-srcs",
         ":framework-connectivity-api-shared-srcs",
-        ":statslog-framework-connectivity-java-gen",
     ],
     aidl: {
         generate_get_transaction_name: true,
@@ -89,6 +88,7 @@ java_defaults {
         "framework-wifi.stubs.module_lib",
     ],
     static_libs: [
+        "statslog-framework-connectivity",
         "com.android.net.flags-aconfig-java-deprecated",
         "com.android.tethering.flags-aconfig-java",
         "android.net.platform.flags-aconfig-java-export",
