@@ -4457,13 +4457,22 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
     }
 
-    private void enforceKeepalivePermission() {
+    private boolean hasKeepalivePermission() {
         if (SdkUtil.isAtLeast26Q2()) {
-            mContext.enforceCallingOrSelfPermission(KeepaliveTracker.PERMISSION,
-                    "ConnectivityService");
+            return mContext.checkCallingOrSelfPermission(KeepaliveTracker.PERMISSION)
+                    == PackageManager.PERMISSION_GRANTED;
         } else {
-            PermissionUtils.enforceAnyPermissionOf(mContext, KeepaliveTracker.PERMISSION,
-                    Manifest.permission.SCHEDULE_PRIORITIZED_ALARM);
+            return mContext.checkCallingOrSelfPermission(KeepaliveTracker.PERMISSION)
+                    == PackageManager.PERMISSION_GRANTED
+                    || mContext.checkCallingOrSelfPermission(
+                    Manifest.permission.SCHEDULE_PRIORITIZED_ALARM)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+    }
+
+    private void enforceKeepalivePermission() {
+        if (!hasKeepalivePermission()) {
+            throw new SecurityException("Keepalive permission denied");
         }
     }
 
@@ -13986,6 +13995,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
     public void startNattKeepalive(Network network, int intervalSeconds,
             ISocketKeepaliveCallback cb, String srcAddr, int srcPort, String dstAddr) {
         enforceKeepalivePermission();
+        final int pid = Binder.getCallingPid();
+        final int uid = Binder.getCallingUid();
+        final boolean privileged = true;
         mKeepaliveTracker.startNattKeepalive(
                 getNetworkAgentInfoForNetwork(network), null /* fd */,
                 intervalSeconds, cb, srcAddr, srcPort, dstAddr, NattSocketKeepalive.NATT_PORT,
@@ -13993,19 +14005,32 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 // false and set the underpinned network to null because there is no way and no
                 // plan to configure automaticOnOffKeepalives or underpinnedNetwork in this
                 // deprecated method.
-                false /* automaticOnOffKeepalives */, null /* underpinnedNetwork */);
+                false /* automaticOnOffKeepalives */, null /* underpinnedNetwork */,
+                pid, uid, privileged);
     }
 
     @Override
     public void startNattKeepaliveWithFd(Network network, ParcelFileDescriptor pfd, int resourceId,
             int intervalSeconds, ISocketKeepaliveCallback cb, String srcAddr,
             String dstAddr, boolean automaticOnOffKeepalives, Network underpinnedNetwork) {
+        final int pid = Binder.getCallingPid();
+        final int uid = Binder.getCallingUid();
+        final boolean privileged = hasKeepalivePermission();
+        final FileDescriptor fd = pfd != null ? pfd.getFileDescriptor() : null;
+        if (fd == null && !privileged) {
+            try {
+                cb.onError(SocketKeepalive.ERROR_INVALID_SOCKET);
+            } catch (RemoteException e) {
+                // ignore
+            }
+            return;
+        }
         try {
-            final FileDescriptor fd = pfd.getFileDescriptor();
             mKeepaliveTracker.startNattKeepalive(
                     getNetworkAgentInfoForNetwork(network), fd, resourceId,
                     intervalSeconds, cb, srcAddr, dstAddr, NattSocketKeepalive.NATT_PORT,
-                    automaticOnOffKeepalives, underpinnedNetwork);
+                    automaticOnOffKeepalives, underpinnedNetwork,
+                    pid, uid, privileged);
         } finally {
             // FileDescriptors coming from AIDL calls must be manually closed to prevent leaks.
             // startNattKeepalive calls Os.dup(fd) before returning, so we can close immediately.
@@ -14020,9 +14045,21 @@ public class ConnectivityService extends IConnectivityManager.Stub
             ISocketKeepaliveCallback cb) {
         try {
             enforceKeepalivePermission();
-            final FileDescriptor fd = pfd.getFileDescriptor();
+            final int pid = Binder.getCallingPid();
+            final int uid = Binder.getCallingUid();
+            final boolean privileged = true;
+            final FileDescriptor fd = pfd != null ? pfd.getFileDescriptor() : null;
+            if (fd == null) {
+                try {
+                    cb.onError(SocketKeepalive.ERROR_INVALID_SOCKET);
+                } catch (RemoteException e) {
+                    // ignore
+                }
+                return;
+            }
             mKeepaliveTracker.startTcpKeepalive(
-                    getNetworkAgentInfoForNetwork(network), fd, intervalSeconds, cb);
+                    getNetworkAgentInfoForNetwork(network), fd, intervalSeconds, cb,
+                    pid, uid, privileged);
         } finally {
             // FileDescriptors coming from AIDL calls must be manually closed to prevent leaks.
             // startTcpKeepalive calls Os.dup(fd) before returning, so we can close immediately.

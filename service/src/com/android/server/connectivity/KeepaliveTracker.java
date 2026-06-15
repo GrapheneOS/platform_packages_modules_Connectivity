@@ -16,7 +16,6 @@
 
 package com.android.server.connectivity;
 
-import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.net.NattSocketKeepalive.NATT_PORT;
 import static android.net.SocketKeepalive.BINDER_DIED;
 import static android.net.SocketKeepalive.DATA_RECEIVED;
@@ -64,7 +63,6 @@ import com.android.internal.util.IndentingPrintWriter;
 import com.android.net.module.util.DeviceConfigUtils;
 import com.android.net.module.util.HexDump;
 import com.android.net.module.util.IpUtils;
-import com.android.net.module.util.SdkUtil;
 
 import java.io.FileDescriptor;
 import java.net.Inet4Address;
@@ -151,7 +149,6 @@ public class KeepaliveTracker {
         private final boolean mPrivileged;
         public final NetworkAgentInfo mNai;
         private final int mType;
-        public final FileDescriptor mFd;
         // True if this was resumed from a previously turned off keepalive, otherwise false.
         // This is necessary to send the correct callbacks.
         public final boolean mResumed;
@@ -179,34 +176,17 @@ public class KeepaliveTracker {
         KeepaliveInfo(@NonNull ISocketKeepaliveCallback callback,
                 @NonNull NetworkAgentInfo nai,
                 @NonNull KeepalivePacketData packet,
-                int interval,
-                int type,
-                @Nullable FileDescriptor fd) throws InvalidSocketException {
-            this(callback, nai, packet, Binder.getCallingPid(), Binder.getCallingUid(), interval,
-                    type, fd, NO_KEEPALIVE /* slot */, false /* resumed */);
-        }
-
-        KeepaliveInfo(@NonNull ISocketKeepaliveCallback callback,
-                @NonNull NetworkAgentInfo nai,
-                @NonNull KeepalivePacketData packet,
                 int pid,
                 int uid,
                 int interval,
                 int type,
-                @Nullable FileDescriptor fd,
                 int slot,
-                boolean resumed) throws InvalidSocketException {
+                boolean privileged,
+                boolean resumed) {
             mCallback = callback;
             mPid = pid;
             mUid = uid;
-            if (SdkUtil.isAtLeast26Q2()) {
-                mPrivileged = (PERMISSION_GRANTED == mContext.checkPermission(PERMISSION, mPid,
-                        mUid));
-            } else {
-                mPrivileged = (PERMISSION_GRANTED == mContext.checkPermission(PERMISSION, mPid,
-                        mUid)) || (PERMISSION_GRANTED == mContext.checkPermission(
-                        android.Manifest.permission.SCHEDULE_PRIORITIZED_ALARM, mPid, mUid));
-            }
+            mPrivileged = privileged;
 
             mNai = nai;
             mPacket = packet;
@@ -214,30 +194,6 @@ public class KeepaliveTracker {
             mType = type;
             mSlot = slot;
             mResumed = resumed;
-
-            // For SocketKeepalive, a dup of fd is kept in mFd so the source port from which the
-            // keepalives are sent cannot be reused by another app even if the fd gets closed by
-            // the user. A null is acceptable here for backward compatibility of PacketKeepalive
-            // API.
-            try {
-                if (fd != null) {
-                    mFd = Os.dup(fd);
-                }  else {
-                    Log.d(TAG, toString() + " calls with null fd");
-                    if (!mPrivileged) {
-                        throw new SecurityException(
-                                "null fd is not allowed for unprivileged access.");
-                    }
-                    if (mType == TYPE_TCP) {
-                        throw new IllegalArgumentException(
-                                "null fd is not allowed for tcp socket keepalives.");
-                    }
-                    mFd = null;
-                }
-            } catch (ErrnoException e) {
-                Log.e(TAG, "Cannot dup fd: ", e);
-                throw new InvalidSocketException(ERROR_INVALID_SOCKET, e);
-            }
 
             try {
                 mCallback.asBinder().linkToDeath(this, 0);
@@ -394,9 +350,10 @@ public class KeepaliveTracker {
          * Attempt to start the keepalive on the given slot.
          *
          * @param slot the slot to start the keepalive on.
+         * @param fd the file descriptor associated with the keepalive.
          * @return SUCCESS if the keepalive is successfully starting and the error reason otherwise.
          */
-        int start(int slot) {
+        int start(int slot, @Nullable FileDescriptor fd) {
             // BINDER_DIED can happen if the binder died before the KeepaliveInfo was created and
             // the constructor set the state to BINDER_DIED. If that's the case, the KI is already
             // cleaned up.
@@ -412,8 +369,9 @@ public class KeepaliveTracker {
                         mNai.onStartNattSocketKeepalive(slot, mInterval, nattData);
                         break;
                     case TYPE_TCP:
+
                         try {
-                            mTcpController.startSocketMonitor(mFd, mCallback, mSlot);
+                            mTcpController.startSocketMonitor(fd, mCallback, mSlot);
                         } catch (InvalidSocketException e) {
                             handleStopKeepalive(mNai, mSlot, ERROR_INVALID_SOCKET);
                             return ERROR_INVALID_SOCKET;
@@ -479,35 +437,22 @@ public class KeepaliveTracker {
                             Log.wtf(TAG, "Stopping keepalive with unknown type: " + mType);
                     }
             }
-
-            // Close the duplicated fd that maintains the lifecycle of socket whenever
-            // keepalive is running.
-            if (mFd != null) {
-                try {
-                    Os.close(mFd);
-                } catch (ErrnoException e) {
-                    // This should not happen since system server controls the lifecycle of fd when
-                    // keepalive offload is running.
-                    Log.wtf(TAG, "Error closing fd for keepalive " + mSlot + ": " + e);
-                }
-            }
-        }
-
-        /**
-         * Construct a new KeepaliveInfo from existing KeepaliveInfo with a new fd.
-         */
-        public KeepaliveInfo withFd(@NonNull FileDescriptor fd) throws InvalidSocketException {
-            return new KeepaliveInfo(mCallback, mNai, mPacket, mPid, mUid, mInterval, mType,
-                    fd, mSlot, true /* resumed */);
         }
 
         /**
          * Construct a new KeepaliveInfo from existing KeepaliveInfo with a new KeepalivePacketData.
          */
-        public KeepaliveInfo withPacketData(@NonNull KeepalivePacketData packet)
-                throws InvalidSocketException {
+        public KeepaliveInfo withPacketData(@NonNull KeepalivePacketData packet) {
             return new KeepaliveInfo(mCallback, mNai, packet, mPid, mUid, mInterval, mType,
-                    mFd, mSlot, mResumed);
+                    mSlot, mPrivileged, mResumed);
+        }
+
+        /**
+         * Construct a new KeepaliveInfo from existing KeepaliveInfo but marked as resumed.
+         */
+        public KeepaliveInfo resumed() {
+            return new KeepaliveInfo(mCallback, mNai, mPacket, mPid, mUid, mInterval, mType,
+                    mSlot, mPrivileged, true /* resumed */);
         }
     }
 
@@ -545,14 +490,12 @@ public class KeepaliveTracker {
      * @return Pair of (SUCCESS if the keepalive is successfully starting and the error reason
      *         otherwise, the started KeepaliveInfo object)
      */
-    public Pair<Integer, KeepaliveInfo> handleStartKeepalive(KeepaliveInfo ki) {
-        final KeepaliveInfo newKi;
-        try {
-            newKi = handleUpdateKeepaliveForClat(ki);
-        } catch (InvalidSocketException | InvalidPacketException e) {
+    public Pair<Integer, KeepaliveInfo> handleStartKeepalive(KeepaliveInfo ki,
+            @Nullable FileDescriptor fd) {
+        final KeepaliveInfo newKi = handleUpdateKeepaliveForClat(ki);
+        if (newKi == null) {
             Log.e(TAG, "Fail to construct keepalive packet");
             notifyErrorCallback(ki.mCallback, ERROR_INVALID_IP_ADDRESS);
-            // Fail to create new keepalive packet for clat. Return the original keepalive info.
             return new Pair<>(ERROR_INVALID_IP_ADDRESS, ki);
         }
 
@@ -562,11 +505,10 @@ public class KeepaliveTracker {
         final int slot = NO_KEEPALIVE != newKi.mSlot ? newKi.mSlot : findFirstFreeSlot(nai);
         mKeepalives.get(nai).put(slot, newKi);
 
-        return new Pair<>(newKi.start(slot), newKi);
+        return new Pair<>(newKi.start(slot, fd), newKi);
     }
 
-    private KeepaliveInfo handleUpdateKeepaliveForClat(KeepaliveInfo ki)
-            throws InvalidSocketException, InvalidPacketException {
+    private KeepaliveInfo handleUpdateKeepaliveForClat(KeepaliveInfo ki) {
         if (!mDependencies.isAddressTranslationEnabled(mContext)) return ki;
 
         // Translation applies to only NAT-T keepalive
@@ -583,10 +525,16 @@ public class KeepaliveTracker {
         if (address == null) return ki;
 
         final int srcPort = ki.mPacket.getSrcPort();
-        final KeepaliveInfo newInfo = ki.withPacketData(NattKeepalivePacketData.nattKeepalivePacket(
-                ki.getNai().getClatv6SrcAddress(), srcPort, address, NATT_PORT));
-        Log.d(TAG, "Src is clat v4 address. Convert from " + ki + " to " + newInfo);
-        return newInfo;
+        try {
+            final KeepaliveInfo newInfo =
+                    ki.withPacketData(NattKeepalivePacketData.nattKeepalivePacket(
+                            ki.getNai().getClatv6SrcAddress(), srcPort, address, NATT_PORT));
+            Log.d(TAG, "Src is clat v4 address. Convert from " + ki + " to " + newInfo);
+            return newInfo;
+        } catch (InvalidPacketException e) {
+            Log.e(TAG, "Fail to construct keepalive packet", e);
+            return null;
+        }
     }
 
     public void handleStopAllKeepalives(NetworkAgentInfo nai, int reason) {
@@ -803,13 +751,15 @@ public class KeepaliveTracker {
      **/
     @Nullable
     public KeepaliveInfo makeNattKeepaliveInfo(@Nullable NetworkAgentInfo nai,
-            @Nullable FileDescriptor fd,
             int intervalSeconds,
             @NonNull ISocketKeepaliveCallback cb,
             @NonNull String srcAddrString,
             int srcPort,
             @NonNull String dstAddrString,
-            int dstPort) {
+            int dstPort,
+            int pid,
+            int uid,
+            boolean privileged) {
         if (nai == null) {
             notifyErrorCallback(cb, ERROR_INVALID_NETWORK);
             return null;
@@ -834,15 +784,8 @@ public class KeepaliveTracker {
             notifyErrorCallback(cb, e.getError());
             return null;
         }
-        KeepaliveInfo ki = null;
-        try {
-            ki = new KeepaliveInfo(cb, nai, packet, intervalSeconds,
-                    KeepaliveInfo.TYPE_NATT, fd);
-        } catch (InvalidSocketException | IllegalArgumentException | SecurityException e) {
-            Log.e(TAG, "Fail to construct keepalive", e);
-            notifyErrorCallback(cb, ERROR_INVALID_SOCKET);
-            return null;
-        }
+        KeepaliveInfo ki = new KeepaliveInfo(cb, nai, packet, pid, uid, intervalSeconds,
+                KeepaliveInfo.TYPE_NATT, NO_KEEPALIVE, privileged, false /* resumed */);
         Log.d(TAG, "Created keepalive: " + ki);
         return ki;
     }
@@ -861,7 +804,10 @@ public class KeepaliveTracker {
     public KeepaliveInfo makeTcpKeepaliveInfo(@Nullable NetworkAgentInfo nai,
             @NonNull FileDescriptor fd,
             int intervalSeconds,
-            @NonNull ISocketKeepaliveCallback cb) {
+            @NonNull ISocketKeepaliveCallback cb,
+            int pid,
+            int uid,
+            boolean privileged) {
         if (nai == null) {
             notifyErrorCallback(cb, ERROR_INVALID_NETWORK);
             return null;
@@ -877,15 +823,8 @@ public class KeepaliveTracker {
             notifyErrorCallback(cb, e.getError());
             return null;
         }
-        KeepaliveInfo ki = null;
-        try {
-            ki = new KeepaliveInfo(cb, nai, packet, intervalSeconds,
-                    KeepaliveInfo.TYPE_TCP, fd);
-        } catch (InvalidSocketException | IllegalArgumentException | SecurityException e) {
-            Log.e(TAG, "Fail to construct keepalive e=" + e);
-            notifyErrorCallback(cb, ERROR_INVALID_SOCKET);
-            return null;
-        }
+        KeepaliveInfo ki = new KeepaliveInfo(cb, nai, packet, pid, uid, intervalSeconds,
+                KeepaliveInfo.TYPE_TCP, NO_KEEPALIVE, privileged, false /* resumed */);
         Log.d(TAG, "Created keepalive: " + ki.toString());
         return ki;
     }
@@ -906,7 +845,10 @@ public class KeepaliveTracker {
             @NonNull ISocketKeepaliveCallback cb,
             @NonNull String srcAddrString,
             @NonNull String dstAddrString,
-            int dstPort) {
+            int dstPort,
+            int pid,
+            int uid,
+            boolean privileged) {
         // Ensure that the socket is created by IpSecService.
         if (!isNattKeepaliveSocketValid(fd, resourceId)) {
             notifyErrorCallback(cb, ERROR_INVALID_SOCKET);
@@ -924,8 +866,8 @@ public class KeepaliveTracker {
         }
 
         // Forward request to old API.
-        return makeNattKeepaliveInfo(nai, fd, intervalSeconds, cb, srcAddrString, srcPort,
-                dstAddrString, dstPort);
+        return makeNattKeepaliveInfo(nai, intervalSeconds, cb, srcAddrString, srcPort,
+                dstAddrString, dstPort, pid, uid, privileged);
     }
 
     /**
