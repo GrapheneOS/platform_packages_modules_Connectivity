@@ -98,33 +98,33 @@ public class CompatibilityVersionTest {
     @Test
     public void testCompatibilityVersion_installSuccessful_keepsStatusDetails() throws Exception {
         byte[] logList = makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 2);
+        LogListUpdateStatus.Builder builder =
+                LogListUpdateStatus.builder().setSignature(SIGNATURE).setState(UNKNOWN_STATE);
 
         try (InputStream inputStream = asStream(logList)) {
-            assertThat(
-                            mCompatVersion.install(
-                                    inputStream,
-                                    LogListUpdateStatus.builder()
-                                            .setSignature(SIGNATURE)
-                                            .setState(UNKNOWN_STATE)))
-                    .isEqualTo(
-                            LogListUpdateStatus.builder()
-                                    .setSignature(SIGNATURE)
-                                    .setLogListTimestamp(LOG_LIST_TIMESTAMP)
-                                    // Ensure the state is correctly overridden to SUCCESS
-                                    .setState(SUCCESS)
-                                    .build());
+            mCompatVersion.install(inputStream, builder);
         }
+
+        assertThat(builder.build())
+                .isEqualTo(
+                        LogListUpdateStatus.builder()
+                                .setSignature(SIGNATURE)
+                                .setLogListTimestamp(LOG_LIST_TIMESTAMP)
+                                // Ensure the state is correctly overridden to SUCCESS
+                                .setState(SUCCESS)
+                                .build());
     }
 
     @Test
     public void testCompatibilityVersion_installSuccessful() throws Exception {
         byte[] logList = makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 2);
+        LogListUpdateStatus.Builder builder = LogListUpdateStatus.builder();
 
         try (InputStream inputStream = asStream(logList)) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
+            mCompatVersion.install(inputStream, builder);
         }
 
+        assertThat(builder.build()).isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
         File logListFile = mCompatVersion.getLogsFile();
         assertThat(logListFile.exists()).isTrue();
         assertThat(logListFile.getCanonicalPath())
@@ -149,11 +149,12 @@ public class CompatibilityVersionTest {
 
     @Test
     public void testCompatibilityVersion_deleteSuccessfully() throws Exception {
-        try (InputStream inputStream = asStream(
-                makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 2))) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
+        LogListUpdateStatus.Builder builder = LogListUpdateStatus.builder();
+        try (InputStream inputStream =
+                asStream(makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 2))) {
+            mCompatVersion.install(inputStream, builder);
         }
+        assertThat(builder.build()).isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
 
         mCompatVersion.delete();
 
@@ -162,11 +163,14 @@ public class CompatibilityVersionTest {
 
     @Test
     public void testCompatibilityVersion_invalidLogList() throws Exception {
+        LogListUpdateStatus.Builder builder = LogListUpdateStatus.builder();
+
         try (InputStream inputStream = new ByteArrayInputStream(("not_a_valid_list".getBytes()))) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(LogListUpdateStatus.builder().setState(LOG_LIST_INVALID).build());
+            mCompatVersion.install(inputStream, builder);
         }
 
+        assertThat(builder.build())
+                .isEqualTo(LogListUpdateStatus.builder().setState(LOG_LIST_INVALID).build());
         assertThat(mCompatVersion.getLogsFile().exists()).isFalse();
     }
 
@@ -183,11 +187,12 @@ public class CompatibilityVersionTest {
         assertThat(logsListFile.createNewFile()).isTrue();
 
         byte[] newLogList = makeLogList(/* majorVersion= */ 6, /* minorVersion= */ 6);
+        LogListUpdateStatus.Builder builder = LogListUpdateStatus.builder();
         try (InputStream inputStream = asStream(newLogList)) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
+            mCompatVersion.install(inputStream, builder);
         }
 
+        assertThat(builder.build()).isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
         assertThat(readAsBytes(logsListFile)).isEqualTo(newLogList);
     }
 
@@ -195,25 +200,31 @@ public class CompatibilityVersionTest {
     public void testCompatibilityVersion_versionAlreadyExists_earlierTimestamp_installFails()
             throws Exception {
         long existingTimestamp = 123456L;
-        byte[] existingLogList = makeLogList(
-                /* majorVersion= */ 6, /* minorVersion= */ 6, existingTimestamp);
+        byte[] existingLogList =
+                makeLogList(/* majorVersion= */ 6, /* minorVersion= */ 6, existingTimestamp);
+        LogListUpdateStatus.Builder firstUpdateBuilder = LogListUpdateStatus.builder();
         try (InputStream inputStream = asStream(existingLogList)) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(getSuccessfulUpdateStatus(existingTimestamp));
+            mCompatVersion.install(inputStream, firstUpdateBuilder);
+        }
+        assertThat(firstUpdateBuilder.build())
+                .isEqualTo(getSuccessfulUpdateStatus(existingTimestamp));
+
+        LogListUpdateStatus.Builder secondUpdateBuilder = LogListUpdateStatus.builder();
+        try (InputStream inputStream =
+                asStream(
+                        makeLogList(
+                                /* majorVersion= */ 6,
+                                /* minorVersion= */ 6,
+                                existingTimestamp - 1))) {
+            mCompatVersion.install(inputStream, secondUpdateBuilder);
         }
 
-        try (InputStream inputStream = asStream(makeLogList(
-                /* majorVersion= */ 6,
-                /* minorVersion= */ 6,
-                existingTimestamp - 1))) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(
-                            LogListUpdateStatus.builder()
-                                    .setState(VERSION_ALREADY_EXISTS)
-                                    .setLogListTimestamp(existingTimestamp - 1)
-                                    .build());
-        }
-
+        assertThat(secondUpdateBuilder.build())
+                .isEqualTo(
+                        LogListUpdateStatus.builder()
+                                .setState(VERSION_ALREADY_EXISTS)
+                                .setLogListTimestamp(existingTimestamp - 1)
+                                .build());
         assertThat(readAsBytes(mCompatVersion.getLogsFile())).isEqualTo(existingLogList);
     }
 
@@ -221,23 +232,42 @@ public class CompatibilityVersionTest {
     public void testCompatibilityVersion_versionAlreadyExists_laterTimestamp_installSucceeds()
             throws Exception {
         long existingTimestamp = 123456L;
-        byte[] existingLogList = makeLogList(
-                /* majorVersion= */ 6, /* minorVersion= */ 6, existingTimestamp);
+        byte[] existingLogList =
+                makeLogList(/* majorVersion= */ 6, /* minorVersion= */ 6, existingTimestamp);
+        LogListUpdateStatus.Builder firstUpdateBuilder = LogListUpdateStatus.builder();
         try (InputStream inputStream = asStream(existingLogList)) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(getSuccessfulUpdateStatus(existingTimestamp));
+            mCompatVersion.install(inputStream, firstUpdateBuilder);
         }
+        assertThat(firstUpdateBuilder.build())
+                .isEqualTo(getSuccessfulUpdateStatus(existingTimestamp));
 
-        byte[] newLogList = makeLogList(
-                /* majorVersion= */ 6,
-                /* minorVersion= */ 6,
-                existingTimestamp + 1);
+        byte[] newLogList =
+                makeLogList(
+                        /* majorVersion= */ 6, /* minorVersion= */ 6, existingTimestamp + 1);
+        LogListUpdateStatus.Builder secondUpdateBuilder = LogListUpdateStatus.builder();
         try (InputStream inputStream = asStream(newLogList)) {
-            assertThat(mCompatVersion.install(inputStream, LogListUpdateStatus.builder()))
-                    .isEqualTo(getSuccessfulUpdateStatus(existingTimestamp + 1));
+            mCompatVersion.install(inputStream, secondUpdateBuilder);
         }
 
+        assertThat(secondUpdateBuilder.build())
+                .isEqualTo(getSuccessfulUpdateStatus(existingTimestamp + 1));
         assertThat(readAsBytes(mCompatVersion.getLogsFile())).isEqualTo(newLogList);
+    }
+
+    @Test
+    public void testCompatibilityVersion_installWithStaleTempSymlink_recoversAndSucceeds()
+            throws Exception {
+        // Create a stale real directory named "new_symlink" where the temp symlink will be created
+        File staleSymlink = new File(mCompatVersion.getVersionDir(), "new_symlink");
+        assertThat(staleSymlink.mkdirs()).isTrue();
+
+        byte[] logList = makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 2);
+        LogListUpdateStatus.Builder builder = LogListUpdateStatus.builder();
+        try (InputStream inputStream = asStream(logList)) {
+            mCompatVersion.install(inputStream, builder);
+        }
+
+        assertThat(builder.build()).isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
     }
 
     private static InputStream asStream(byte[] bytes) {
