@@ -16,11 +16,4 @@
 
 package android.nearby;
 
-/**
- * Find My Device network ephemeral ID for powered off finding.
- *
- * @hide
- */
-parcelable PoweredOffFindingEphemeralId {
-    byte[20] bytes;
-}
+parcelable PoweredOffFindingEphemeralId;

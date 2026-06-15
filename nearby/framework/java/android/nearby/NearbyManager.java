@@ -23,6 +23,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -42,6 +43,7 @@ import com.android.nearby.flags.Flags;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.WeakHashMap;
@@ -132,6 +134,9 @@ public class NearbyManager {
     @GuardedBy("sBroadcastListeners")
     private static final WeakHashMap<BroadcastCallback, WeakReference<BroadcastListenerTransport>>
             sBroadcastListeners = new WeakHashMap<>();
+    @GuardedBy("mPoweredOffFindingCallback")
+    private final HashMap<PoweredOffFindingCallback, IPoweredOffFindingCallback>
+            mPoweredOffFindingCallback = new HashMap<>();
 
     private final Context mContext;
     private final INearbyManager mService;
@@ -498,8 +503,8 @@ public class NearbyManager {
         List<PoweredOffFindingEphemeralId> ephemeralIdList = eids.stream().map(
                 eid -> {
                     Preconditions.checkArgument(eid.length == POWERED_OFF_FINDING_EID_LENGTH);
-                    PoweredOffFindingEphemeralId ephemeralId = new PoweredOffFindingEphemeralId();
-                    ephemeralId.bytes = eid;
+                    PoweredOffFindingEphemeralId ephemeralId =
+                            new PoweredOffFindingEphemeralId(eid);
                     return ephemeralId;
                 }).collect(Collectors.toUnmodifiableList());
         try {
@@ -551,6 +556,100 @@ public class NearbyManager {
                     poweredOffFindingMode == POWERED_OFF_FINDING_MODE_ENABLED);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Transport class that adapts the IPC {@link IPoweredOffFindingCallback} to the
+     * app-provided {@link PoweredOffFindingCallback}, running the callback methods
+     * on the supplied {@link Executor}.
+     */
+    private static class PoweredOffFindingCallbackTransport
+            extends IPoweredOffFindingCallback.Stub {
+        private final Executor mExecutor;
+        private final PoweredOffFindingCallback mCallback;
+
+        PoweredOffFindingCallbackTransport(
+                Executor executor, PoweredOffFindingCallback callback) {
+            mExecutor = executor;
+            mCallback = callback;
+        }
+
+        @RequiresNoPermission
+        @Override
+        public void generateEids(EidPreGenParams params, IGenerateEidsCallback resultCallback) {
+            mExecutor.execute(() -> {
+                try {
+                    EidList eidList = mCallback.onGenerateEids(params);
+                    resultCallback.onSuccess(eidList);
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to generate EIDs", e);
+                    try {
+                        resultCallback.onError(e.toString());
+                    } catch (RemoteException re) {
+                        Log.e(TAG, "Failed to send error back to service", re);
+                    }
+                }
+            });
+        }
+    }
+
+    /**
+     * Enable powered off finding and register callbacks.
+     *
+     * <p>Only one {@link PoweredOffFindingCallback} can be registered at a time. A registered
+     * callback must be unregistered by calling {@link #disablePoweredOffFinding()}
+     * before registering a different callback.
+     *
+     * @throws IllegalStateException if a different callback is already registered
+     */
+    @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED)
+    public void enablePoweredOffFinding(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull PoweredOffFindingCallback callback) {
+        Objects.requireNonNull(executor, "executor must not be null");
+        Objects.requireNonNull(callback, "callback must not be null");
+        if (!isPoweredOffFindingSupported()) {
+            throw new UnsupportedOperationException(
+                    "Powered off finding is not supported on this device");
+        }
+        Preconditions.checkState(areLocationAndBluetoothEnabled(),
+                "Location services and Bluetooth must be on");
+        synchronized (mPoweredOffFindingCallback) {
+            if (!mPoweredOffFindingCallback.isEmpty()
+                    && !mPoweredOffFindingCallback.containsKey(callback)) {
+                throw new IllegalStateException("A different callback is already registered. "
+                        + "You must disable powered off finding before registering a new one.");
+            }
+            PoweredOffFindingCallbackTransport transport =
+                    new PoweredOffFindingCallbackTransport(executor, callback);
+            try {
+                mService.enablePoweredOffFinding(transport);
+                mPoweredOffFindingCallback.put(callback, transport);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    /**
+     * Disable powered off finding and unregister callbacks.
+     */
+    @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED)
+    public void disablePoweredOffFinding() {
+        if (!isPoweredOffFindingSupported()) {
+            throw new UnsupportedOperationException(
+                    "Powered off finding is not supported on this device");
+        }
+        synchronized (mPoweredOffFindingCallback) {
+            try {
+                mService.disablePoweredOffFinding();
+                mPoweredOffFindingCallback.clear();
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
         }
     }
 
