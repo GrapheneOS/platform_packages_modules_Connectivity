@@ -530,6 +530,25 @@ int BpfHandler::tagSocket(int sockFd, uint32_t tag, uid_t chargeUid, uid_t realU
     // com_android_server_connectivity_ClatCoordinator.cpp
     if (chargeUid == AID_CLAT) return -EPERM;
 
+    // AID_DNS + TAG_SYSTEM_DNS is special due to DROP_UNLESS_DNS, and should *only* be used by
+    // the dns resolver in netd (which runs as root)
+    // Note: we should probably rework dns resolver to hit a dns-specific version of this function,
+    // which could skip all the checks.
+    // this should be possible now that this is all shipped via tethering apex.
+    if (chargeUid == AID_DNS) {
+        switch (realUid) {
+            case AID_ROOT:
+            case AID_SYSTEM:
+            case AID_DNS:
+            case AID_DNS_TETHER:
+            case AID_NETWORK_STACK:
+            case AID_SHELL:
+               break;
+            default:
+              return -EPERM;
+        }
+    }
+
     // The socket destroy listener only monitors on the group {INET_TCP, INET_UDP, INET6_TCP,
     // INET6_UDP}. Tagging listener unsupported sockets (on <5.10) means the tag cannot be
     // removed from tag map automatically. Eventually, it may run out of space due to dead tag
