@@ -3715,6 +3715,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @Override
     public boolean requestRouteToHostAddress(int networkType, byte[] hostAddress,
             String callingPackageName, String callingAttributionTag) {
+        // On C+, netd no longer supports legacy routes.
+        if (SdkLevel.isAtLeastC()) {
+            return false;
+        }
         if (disallowedBecauseSystemCaller()) {
             return false;
         }
