@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 
+#ifndef __riscv
+// Mainline is S+ (31), but mainline eBpf NetworkStats are T+ (33), thus must build for <=T.
+// However RiscV isn't supported, and thus ignores min_sdk_version and always builds as 10000
+static_assert(__ANDROID_API__ <= 33);
+#endif
+
 #include <inttypes.h>
 #include <net/if.h>
 #include <string.h>
