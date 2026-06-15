@@ -22,8 +22,8 @@
 #include <arpa/inet.h>
 #include <bpf/BpfUtils.h>
 #include <log/log.h>
+#include <netdbpf/network_trace.pbzero.h>
 #include <perfetto/config/android/network_trace_config.pbzero.h>
-#include <perfetto/trace/android/network_trace.pbzero.h>
 #include <perfetto/trace/profiling/profile_packet.pbzero.h>
 #include <perfetto/tracing/platform.h>
 #include <perfetto/tracing/tracing.h>
@@ -35,11 +35,11 @@ PERFETTO_DEFINE_DATA_SOURCE_STATIC_MEMBERS(android::bpf::NetworkTraceHandler);
 namespace android {
 namespace bpf {
 using ::android::bpf::internal::NetworkTracePoller;
-using ::perfetto::protos::pbzero::NetworkPacketBundle;
-using ::perfetto::protos::pbzero::NetworkPacketEvent;
+using ::android::net::connectivity::tracing::pbzero::NetworkPacketBundle;
+using ::android::net::connectivity::tracing::pbzero::NetworkPacketEvent;
+using ::android::net::connectivity::tracing::pbzero::TrafficDirection;
 using ::perfetto::protos::pbzero::NetworkPacketTraceConfig;
 using ::perfetto::protos::pbzero::TracePacket;
-using ::perfetto::protos::pbzero::TrafficDirection;
 
 // Bundling takes groups of packets with similar contextual fields (generally,
 // all fields except timestamp and length) and summarises them in a single trace
@@ -204,7 +204,10 @@ void NetworkTraceHandler::Write(const std::vector<PacketTrace>& packets,
     for (const PacketTrace& pkt : packets) {
       auto dst = ctx.NewTracePacket();
       dst->set_timestamp(pkt.timestampNs);
-      auto* event = dst->set_network_packet();
+      auto *event =
+          static_cast<android::net::connectivity::tracing::pbzero::ConnectivityTracePacket *>(
+              dst.get())
+              ->set_network_packet();
       event->set_length(pkt.length);
       Fill(BundleKey(pkt), event);
     }
@@ -306,7 +309,10 @@ NetworkPacketBundle* NetworkTraceHandler::FillWithInterning(
 
     if (success) {
       // If we successfully empaced, record the newly interned data.
-      auto* packet_context = dst->set_interned_data()->add_packet_context();
+      auto *packet_context =
+          static_cast<android::net::connectivity::tracing::pbzero::ConnectivityInternedData *>(
+              dst->set_interned_data())
+              ->add_packet_context();
       Fill(key, packet_context->set_ctx());
       packet_context->set_iid(iid);
     }
@@ -318,7 +324,9 @@ NetworkPacketBundle* NetworkTraceHandler::FillWithInterning(
     }
   }
 
-  auto* event = dst->set_network_packet_bundle();
+  auto *event =
+      static_cast<android::net::connectivity::tracing::pbzero::ConnectivityTracePacket *>(dst)
+          ->set_network_packet_bundle();
   if (found) {
     event->set_iid(iid);
   } else {

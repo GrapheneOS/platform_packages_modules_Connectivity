@@ -27,6 +27,11 @@
 // For PacketTrace struct definition
 #include "netd.h"
 
+namespace android::net::connectivity::tracing::pbzero {
+class NetworkPacketEvent;
+class NetworkPacketBundle;
+} // namespace android::net::connectivity::tracing::pbzero
+
 namespace android {
 namespace bpf {
 
@@ -111,12 +116,12 @@ class NetworkTraceHandler
  private:
   // Fills in contextual information from a bundle without interning.
   void Fill(const BundleKey& src,
-            ::perfetto::protos::pbzero::NetworkPacketEvent* event);
+            ::android::net::connectivity::tracing::pbzero::NetworkPacketEvent* event);
 
   // Fills in contextual information either inline or via interning.
-  ::perfetto::protos::pbzero::NetworkPacketBundle* FillWithInterning(
-      NetworkTraceState* state, const BundleKey& src,
-      ::perfetto::protos::pbzero::TracePacket* dst);
+  ::android::net::connectivity::tracing::pbzero::NetworkPacketBundle*
+  FillWithInterning(NetworkTraceState* state, const BundleKey& src,
+                    ::perfetto::protos::pbzero::TracePacket* dst);
 
   static internal::NetworkTracePoller sPoller;
   bool mStarted;
