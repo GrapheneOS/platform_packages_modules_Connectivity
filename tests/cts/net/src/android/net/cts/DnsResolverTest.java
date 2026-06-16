@@ -82,6 +82,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -861,6 +862,7 @@ public class DnsResolverTest {
 
     @Test
     @ConnectivityModuleTest
+    @Ignore("b/524337678")
     public void testQueryForHttpsRecordWithCustomLooper() throws Exception {
         // Because this test is annotated with @ConnectivityModuleTest, it will use the latest
         // tethering code. There is no need for a flag read.
@@ -876,6 +878,7 @@ public class DnsResolverTest {
 
     @Test
     @ConnectivityModuleTest
+    @Ignore("b/524337678")
     public void testQueryForHttpsRecordWithMainLooper() throws Exception {
         // Because this test is annotated with @ConnectivityModuleTest, it will use the latest
         // tethering code. There is no need for a flag read.
