@@ -186,6 +186,7 @@ static const set<string> MAINLINE_FOR_26Q2_PLUS = {
     NETD "map_netd_l4s_accecn_enabled_map",
     NETD "map_netd_l4s_conn_counter",
     NETD "map_netd_tcp_metrics_ringbuf",
+    NETD "map_netd_test_ringbuf",
 };
 
 // Provided by *current* mainline module for 26Q2+ devices with 6.1+ kernels
