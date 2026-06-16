@@ -1945,6 +1945,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         /**
+         * Initialize the loopback access event consumer.
+         */
+        @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+        public void initLoopbackEventConsumer() {
+            BpfEventPoller.nativeInitLoopbackEventConsumer();
+        }
+
+        /**
          * Creates a LocalNetEventListener.
          */
         @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -4692,8 +4700,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mSatisfiedByLocalNetworkMetrics.start();
         }
 
-        if (mBpfNetMaps.isLoopbackAccessMetricsEnabled()) {
-            BpfEventPoller.nativeInitLoopbackEventConsumer();
+        if (SdkLevel.isAtLeastC()) {
+            mDeps.initLoopbackEventConsumer();
         }
 
         if (mLocalNetEventListener != null) {
