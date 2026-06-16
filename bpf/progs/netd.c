@@ -77,8 +77,7 @@ static const int DROP_UNLESS_DNS = 2;  // internal to our program
 DEFINE_BPF_MAP_RO_NETD(configuration_map, ARRAY, uint32_t, uint32_t, CONFIGURATION_MAP_SIZE)
 
 // TODO: consider whether we can merge some of these maps
-// for example it might be possible to merge 2 or 3 of:
-//   uid_counterset_map + uid_owner_map + uid_permission_map
+// for example it might be possible to merge uid_counterset_map + uid_owner_map
 DEFINE_BPF_MAP_NO_NETD(blocked_ports_map, MMAPABLE_ARRAY, int, uint64_t,
                        1024 /* 64K ports -> 1024 u64s */)
 DEFINE_BPF_MAP_RW_NETD(cookie_tag_map, HASH, uint64_t, UidTagValue, 10000)
@@ -88,7 +87,6 @@ DEFINE_BPF_MAP_RO_NETD(stats_map_A, HASH, StatsKey, StatsValue, STATS_MAP_SIZE)
 DEFINE_BPF_MAP_RO_NETD(stats_map_B, HASH, StatsKey, StatsValue, STATS_MAP_SIZE)
 DEFINE_BPF_MAP_NO_NETD(iface_stats_map, HASH, uint32_t, StatsValue, 1000)
 DEFINE_BPF_MAP_RO_NETD(uid_owner_map, HASH, uint32_t, UidOwnerValue, 20000)
-DEFINE_BPF_MAP_RO_NETD(uid_permission_map, HASH, uint32_t, uint8_t, 6000)
 // Support up to 1152 * 900 = 1,036,800 UIDs
 DEFINE_BPF_MAP_RO_NETD(uid_permission_chunk_map, HASH, uint32_t,
                        UidPermissionChunk, -900)
@@ -145,6 +143,9 @@ DEFINE_BPF_RINGBUF_EXT(loopback_access_ringbuf, LoopbackAccessEvent, 8 * 1024,
 DEFINE_BPF_MAP_NO_NETD_API(loopback_access_cache_map, LRU_HASH, LoopbackAccessEvent, uint64_t, 100,
                            25Q4)
 DEFINE_BPF_MAP_RO_NETD(loopback_access_metrics_enabled_map, ARRAY, uint32_t, bool, 1)
+// Whether to enable USE_LOOPBACK_INTERFACE permission checks for cross-app and
+// cross-profile interactions.
+DEFINE_BPF_MAP_RO_NETD(loopback_permission_enabled_map, ARRAY, uint32_t, bool, 1)
 
 // A ring buffer on which TCP connection timings metrics events are pushed.
 DEFINE_BPF_RINGBUF_EXT(tcp_metrics_ringbuf, TcpConnectEvent, 8 * 1024, AID_ROOT, AID_SYSTEM, 0060,

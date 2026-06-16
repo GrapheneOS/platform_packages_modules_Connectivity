@@ -63,7 +63,6 @@ import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_M
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_MAINLINE_NETWORK_STACK;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSIONS;
 import static com.android.testutils.TestPermissionUtil.runAsShell;
-import static com.android.tethering.flags.Flags.FLAG_PERMISSION_MAP_UID_MIGRATION;
 
 import static junit.framework.Assert.fail;
 
@@ -252,8 +251,6 @@ public class PermissionMonitorTest {
         doReturn(VERSION_Q).when(mDeps).getDeviceFirstSdkInt();
         doAnswer(invocation -> mFeatureFlags.getOrDefault((String) invocation.getArgument(1), true))
                 .when(mDeps).isFeatureNotChickenedOut(any(), anyString());
-        doAnswer(invocation -> mFeatureFlags.getOrDefault(FLAG_PERMISSION_MAP_UID_MIGRATION, false))
-                .when(mBpfNetMaps).isUidMigrationEnabled();
         doAnswer(invocation -> mFeatureFlags.getOrDefault(
                         FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, false))
                 .when(mBpfNetMaps).isPermissionPropagationEnabled();
@@ -1536,7 +1533,6 @@ public class PermissionMonitorTest {
 
     @Test
     @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    @FeatureFlag(name = FLAG_PERMISSION_MAP_UID_MIGRATION, enabled = true)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testSetUidsPermissionBits_crossProfilePermissionBits() throws RemoteException {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();

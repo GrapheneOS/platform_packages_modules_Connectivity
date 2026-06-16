@@ -63,6 +63,7 @@ import android.util.Log
 import android.util.Range
 import androidx.test.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
+import com.android.compatibility.common.util.PollingCheck
 import com.android.net.module.util.IpUtils
 import com.android.net.module.util.NetworkStackConstants.ETHER_TYPE_IPV4
 import com.android.net.module.util.NetworkStackConstants.ETHER_TYPE_IPV6
@@ -89,6 +90,7 @@ import java.nio.ByteOrder
 import java.util.regex.Pattern
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.After
@@ -170,6 +172,7 @@ class DscpPolicyTest {
             val req = TestInterfaceRequest.Builder()
                     .setTap()
                     .addLinkAddress(LinkAddress(LOCAL_IPV4_ADDRESS, IP4_PREFIX_LEN))
+                    .setDisableIpv6ProvisioningDelay(true)
                     .build()
             iface = tnm.createTestInterface(req)
             assertNotNull(iface)
@@ -226,12 +229,12 @@ class DscpPolicyTest {
     }
 
     private fun waitForGlobalIpv6Address(network: Network): Inet6Address {
-        // Wait for global IPv6 address to be available
-        var inet6Addr: Inet6Address? = null
         val onLinkPrefix = ndResponder.prefix
-        val startTime = SystemClock.elapsedRealtime()
-        while (SystemClock.elapsedRealtime() - startTime < IPV6_ADDRESS_WAIT_TIME_MS) {
-            SystemClock.sleep(50 /* ms */)
+        var inet6Addr: Inet6Address? = null
+        PollingCheck.check(
+            "Wait for global IPv6 address",
+            IPV6_ADDRESS_WAIT_TIME_MS
+        ) {
             val sock = Os.socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP)
             try {
                 network.bindSocket(sock)
@@ -241,19 +244,19 @@ class DscpPolicyTest {
                     Os.connect(sock, TEST_TARGET_IPV6_ADDR, 12345)
                 } catch (e: ErrnoException) {
                     // there may not be an address available yet.
-                    if (e.errno == ENETUNREACH) continue
+                    if (e.errno == ENETUNREACH) return@check false
                     throw e
                 }
                 val sockAddr = Os.getsockname(sock) as InetSocketAddress
                 if (onLinkPrefix.contains(sockAddr.address)) {
                     inet6Addr = sockAddr.address as Inet6Address
-                    break
+                    return@check true
                 }
             } finally {
                 Os.close(sock)
             }
+            false
         }
-        assertNotNull(inet6Addr)
         return inet6Addr!!
     }
 
@@ -413,32 +416,28 @@ class DscpPolicyTest {
         dstPort: Int = 0,
         times: Int = 1
     ) {
-        var packetFound = 0
         sendPacket(agent, sendV6, dstPort, times)
         // TODO: grab source port from socket in sendPacket
 
         Log.e(TAG, "find DSCP value:" + dscpValue)
-        val packets = generateSequence { reader.poll(PACKET_TIMEOUT_MS) }
-        for (packet in packets) {
+        val matcher = { packet: ByteArray ->
             val buffer = ByteBuffer.wrap(packet, 0, packet.size).order(ByteOrder.BIG_ENDIAN)
-
-            // TODO: consider using Struct.parse for all packet parsing.
             val etherHdr = Struct.parse(EthernetHeader::class.java, buffer)
             val expectedType = if (sendV6) ETHER_TYPE_IPV6 else ETHER_TYPE_IPV4
-            if (etherHdr.etherType != expectedType) {
-                continue
-            }
-            val dscp = if (sendV6) parseV6PacketDscp(buffer) else parseV4PacketDscp(buffer)
-            Log.e(TAG, "DSCP value:" + dscp)
 
-            // TODO: Add source port comparison. Use 0 for now.
-            if (parsePacketIp(buffer, sendV6) && parsePacketPort(buffer, 0, dstPort)) {
-                Log.e(TAG, "DSCP value found")
-                assertEquals(dscpValue, dscp)
-                packetFound++
-            }
+            etherHdr.etherType == expectedType &&
+            dscpValue == (if (sendV6) parseV6PacketDscp(buffer) else parseV4PacketDscp(buffer)) &&
+            parsePacketIp(buffer, sendV6) &&
+            parsePacketPort(buffer, 0, dstPort)
         }
-        assertTrue(packetFound == times)
+
+        for (i in 1..times) {
+            val packet = reader.poll(PACKET_TIMEOUT_MS) { matcher(it) }
+            assertNotNull(packet, "Timed out waiting for matching packet $i")
+        }
+
+        val extraPacket = reader.poll(50L) { matcher(it) }
+        assertNull(extraPacket, "Received unexpected duplicate packet")
     }
 
     fun validatePackets(
@@ -730,8 +729,7 @@ class DscpPolicyTest {
     }
 
     @Test
-    fun testParcelingDscpPolicyIsLossless(): Unit = createConnectedNetworkAgent().let {
-                (agent, callback) ->
+    fun testParcelingDscpPolicyIsLossless() {
         val policyId = 1
         val dscpValue = 1
         val range = Range(4444, 4444)

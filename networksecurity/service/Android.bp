@@ -24,7 +24,6 @@ java_library {
 
     srcs: [
         "src/**/*.java",
-        ":statslog-certificate-transparency-java-gen",
     ],
 
     libs: [
@@ -40,6 +39,7 @@ java_library {
         "android.security.flags-aconfig-java-export",
         "flatbuffers-java",
         "conscrypt-flatbuffers-java",
+        "statslog-certificate-transparency",
     ],
 
     plugins: [
@@ -52,11 +52,15 @@ java_library {
     apex_available: ["com.android.tethering"],
 }
 
-genrule {
-    name: "statslog-certificate-transparency-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module certificate_transparency --javaPackage com.android.server.net.ct --javaClass CertificateTransparencyStatsLog",
-    out: ["com/android/server/net/ct/CertificateTransparencyStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-certificate-transparency",
+    module_name: "certificate_transparency",
+    package_name: "com.android.server.net.ct",
+    class_name: "CertificateTransparencyStatsLog",
+    libs: ["framework-statsd.stubs.module_lib"],
+    sdk_version: "system_server_current",
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
 
 java_library {

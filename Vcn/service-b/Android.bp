@@ -23,7 +23,6 @@ filegroup {
     name: "service-vcn-sources",
     srcs: [
         "src/**/*.java",
-        ":statslog-vcn-java-gen",
     ],
     visibility: [
         "//packages/modules/Connectivity/service-b",
@@ -62,6 +61,7 @@ java_library {
     static_libs: [
         "net-utils-service-vcn",
         "modules-utils-handlerexecutor",
+        "statslog-vcn",
     ],
 
     apex_available: [
@@ -69,9 +69,13 @@ java_library {
     ],
 }
 
-genrule {
-    name: "statslog-vcn-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module vcn --javaPackage com.android.server.vcn.metrics --javaClass VcnStatsLog",
-    out: ["com/android/server/vcn/metrics/VcnStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-vcn",
+    module_name: "vcn",
+    package_name: "com.android.server.vcn.metrics",
+    class_name: "VcnStatsLog",
+    sdk_version: "system_server_current",
+    min_sdk_version: "31",
+    libs: ["framework-statsd.stubs.module_lib"],
+    apex_available: ["com.android.tethering"],
 }

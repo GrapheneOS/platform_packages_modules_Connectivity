@@ -1,0 +1,26 @@
+{
+  "extensions": [
+    {
+      "scope": "perfetto.protos.TracePacket",
+      "ranges": [[88, 88], [92, 92]],
+      "allocations": [
+        {
+          "name": "connectivity_network",
+          "ranges": [[88, 88], [92, 92]],
+          "proto": "packages/modules/Connectivity/service-t/native/libs/libnetworkstats/proto/netdbpf/network_trace.proto"
+        }
+      ]
+    },
+    {
+      "scope": "perfetto.protos.InternedData",
+      "ranges": [[30, 30]],
+      "allocations": [
+        {
+          "name": "connectivity_network_interned",
+          "ranges": [[30, 30]],
+          "proto": "packages/modules/Connectivity/service-t/native/libs/libnetworkstats/proto/netdbpf/network_trace.proto"
+        }
+      ]
+    }
+  ]
+}

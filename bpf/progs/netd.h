@@ -236,7 +236,6 @@ ASSERT_STRING_EQUAL(XT_BPF_DENYLIST_PROG_PATH,  BPF_NETD_PATH "prog_netd_skfilte
 #define UID_OWNER_MAP_PATH BPF_NETD_PATH "map_netd_uid_owner_map"
 #define UID_PERMISSION_CHUNK_MAP_PATH                                          \
     BPF_NETD_PATH "map_netd_uid_permission_chunk_map"
-#define UID_PERMISSION_MAP_PATH BPF_NETD_PATH "map_netd_uid_permission_map"
 #define INGRESS_DISCARD_MAP_PATH BPF_NETD_PATH "map_netd_ingress_discard_map"
 #define NETD_PID_MAP_PATH BPF_NETD_PATH "map_netd_netd_pid_map"
 #define PACKET_TRACE_RINGBUF_PATH BPF_NETD_PATH "map_netd_packet_trace_ringbuf"
@@ -255,6 +254,8 @@ ASSERT_STRING_EQUAL(XT_BPF_DENYLIST_PROG_PATH,  BPF_NETD_PATH "prog_netd_skfilte
 #define LOOPBACK_ACCESS_CACHE_MAP_NETD_PATH BPF_NETD_PATH "map_netd_loopback_access_cache_map"
 #define LOOPBACK_ACCESS_METRICS_ENABLED_MAP_NETD_PATH                                              \
     BPF_NETD_PATH "map_netd_loopback_access_metrics_enabled_map"
+#define LOOPBACK_PERMISSION_ENABLED_MAP_NETD_PATH                                                  \
+    BPF_NETD_PATH "map_netd_loopback_permission_enabled_map"
 
 #define L4S_EGRESS_ETHER_PROG_PATH    BPF_NETD_PATH "prog_netd_schedcls_egress_accecn_eth"
 #define L4S_EGRESS_RAWIP_PROG_PATH    BPF_NETD_PATH "prog_netd_schedcls_egress_accecn_rawip"

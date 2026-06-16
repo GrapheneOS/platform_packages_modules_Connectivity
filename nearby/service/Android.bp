@@ -21,7 +21,6 @@ filegroup {
     name: "nearby-service-srcs",
     srcs: [
         "java/**/*.java",
-        ":statslog-nearby-java-gen",
     ],
 }
 
@@ -50,6 +49,7 @@ java_library {
         "modules-utils-preconditions",
         "modules-utils-backgroundthread",
         "presence-lite-protos",
+        "statslog-nearby",
     ],
     sdk_version: "system_server_current",
     min_sdk_version: "31",
@@ -69,11 +69,13 @@ java_library {
     },
 }
 
-genrule {
-    name: "statslog-nearby-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module nearby " +
-        " --javaPackage com.android.server.nearby.proto --javaClass NearbyStatsLog" +
-        " --minApiLevel 33",
-    out: ["com/android/server/nearby/proto/NearbyStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-nearby",
+    module_name: "nearby",
+    package_name: "com.android.server.nearby.proto",
+    class_name: "NearbyStatsLog",
+    libs: ["framework-statsd.stubs.module_lib"],
+    sdk_version: "system_server_current",
+    min_sdk_version: "31",
+    apex_available: ["com.android.tethering"],
 }
