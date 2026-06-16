@@ -270,6 +270,55 @@ public class CompatibilityVersionTest {
         assertThat(builder.build()).isEqualTo(getSuccessfulUpdateStatus(LOG_LIST_TIMESTAMP));
     }
 
+    @Test
+    // Test the situation described in b/513384388.
+    public void testCompatibilityVersion_downgradeAttack_installFails()
+            throws Exception {
+        long firstTimestamp = 2000L;
+        byte[] firstLogList =
+                makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 2, firstTimestamp);
+        LogListUpdateStatus.Builder updateStatusBuilder = LogListUpdateStatus.builder();
+        try (InputStream inputStream = asStream(firstLogList)) {
+            mCompatVersion.install(inputStream, updateStatusBuilder);
+        }
+        assertThat(updateStatusBuilder.build())
+                .isEqualTo(getSuccessfulUpdateStatus(firstTimestamp));
+
+        // Now install a newer version
+        long secondTimestamp = 3000L;
+        byte[] secondLogList =
+                makeLogList(/* majorVersion= */ 1, /* minorVersion= */ 3, secondTimestamp);
+        updateStatusBuilder = LogListUpdateStatus.builder();
+        try (InputStream inputStream = asStream(secondLogList)) {
+            mCompatVersion.install(inputStream, updateStatusBuilder);
+        }
+        assertThat(updateStatusBuilder.build())
+                .isEqualTo(getSuccessfulUpdateStatus(secondTimestamp));
+
+        // Verify that the first version directory was deleted
+        File firstLogDir =
+                new File(
+                        mCompatVersion.getVersionDir(),
+                        CompatibilityVersion.LOGS_DIR_PREFIX + "1.2");
+        assertThat(firstLogDir.exists()).isFalse();
+
+        // Now try to replay the first version (downgrade)
+        updateStatusBuilder = LogListUpdateStatus.builder();
+        try (InputStream inputStream = asStream(firstLogList)) {
+            mCompatVersion.install(inputStream, updateStatusBuilder);
+        }
+
+        assertThat(updateStatusBuilder.build())
+                .isEqualTo(
+                        LogListUpdateStatus.builder()
+                                .setState(VERSION_ALREADY_EXISTS)
+                                .setLogListTimestamp(firstTimestamp)
+                                .build());
+
+        // Ensure the current logs file is still the second one
+        assertThat(readAsBytes(mCompatVersion.getLogsFile())).isEqualTo(secondLogList);
+    }
+
     private static InputStream asStream(byte[] bytes) {
         return new ByteArrayInputStream(bytes);
     }

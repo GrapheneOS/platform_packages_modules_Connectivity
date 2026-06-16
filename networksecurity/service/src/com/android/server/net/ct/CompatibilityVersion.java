@@ -75,7 +75,7 @@ class CompatibilityVersion {
             throws IOException {
         byte[] contentBytes = newContent.readAllBytes();
 
-        LogListFile newLogList = null;
+        LogListFile newLogList;
         try {
             newLogList = mLogListProvider.fromBytes(contentBytes);
         } catch (IOException e) {
@@ -100,9 +100,34 @@ class CompatibilityVersion {
     }
 
     boolean shouldInstall(LogListFile logList) throws IOException {
-        File logsDir = logList.directory();
+        File currentLogListFile = new File(mCurrentLogsDirSymlink, mLogListProvider.getFileName());
+        if (!currentLogListFile.exists()) {
+            Log.i(TAG, "No log lists exist currently.");
+            clearLogDirectory();
+            return true;
+        }
+
+        LogListFile currentLogList = null;
+        try {
+            currentLogList = mLogListProvider.fromFile(currentLogListFile);
+        } catch (IOException e) {
+            Log.w(TAG, "Failure reading the current log list", e);
+        }
+
+        // The current log list is not valid.
+        if (currentLogList == null) {
+            clearLogDirectory();
+            return true;
+        }
+
+        // The new log list has an earlier timestamp, ignore it.
+        if (logList.timestamp() < currentLogList.timestamp()) {
+            Log.i(TAG, "The new log list is older than the installed log list.");
+            return false;
+        }
 
         // This new version was not seen before, proceed with installation.
+        File logsDir = logList.directory();
         if (!logsDir.exists()) {
             return true;
         }
@@ -111,29 +136,19 @@ class CompatibilityVersion {
         // this is a re-attempt. Clean-up leftover files and try again.
         if (!logsDir.getCanonicalPath().equals(mCurrentLogsDirSymlink.getCanonicalPath())) {
             Log.i(TAG, logsDir + " installation failed, reattempt.");
-            DirectoryUtils.removeDir(logsDir);
-            return true;
-        }
-
-        LogListFile existingLogList = null;
-        try {
-            existingLogList = mLogListProvider.fromFile(logList.file());
-        } catch (IOException e) {
-            Log.w(TAG, "The existing log list is not valid", e);
-            DirectoryUtils.removeDir(logsDir);
+            clearLogDirectory();
             return true;
         }
 
         // If the previous installation was successful but the new log list has a later timestamp it
         // means it's a bug fix for a previously broken version.
-        if (existingLogList.timestamp() < logList.timestamp()) {
+        if (currentLogList.timestamp() < logList.timestamp()) {
             Log.i(TAG, "The new log list has a later timestamp.");
-            DirectoryUtils.removeDir(logsDir);
+            clearLogDirectory();
             return true;
         }
 
-        // In all other cases, the update died between steps 5 and 6 and so we cannot delete the
-        // directory since it is in use.
+        // The new log list appears the same as the installed one, do not install.
         return false;
     }
 
@@ -235,6 +250,15 @@ class CompatibilityVersion {
                     && file.getName().startsWith(LOGS_DIR_PREFIX)) {
                 DirectoryUtils.removeDir(file);
             }
+        }
+    }
+
+    private void clearLogDirectory() {
+        if (!mVersionDirectory.exists()) {
+            return;
+        }
+        for (File file : mVersionDirectory.listFiles()) {
+            DirectoryUtils.removeDir(file);
         }
     }
 }
