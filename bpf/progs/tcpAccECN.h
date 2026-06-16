@@ -252,6 +252,7 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
 
     // if SYN, then set ACE to 111
     if (tcph->syn && !tcph->ack) {
+        if (sks->l4s.syn_ace_sent) return;
         __u16 cur_flags = load_half(skb, tcp_flags_offset);  // load_half() implicitly ntohs()
         __be16 new_flags = htons(cur_flags | 0x01c0);
         __u8 cur_ace = (cur_flags & 0x01c0) >> 6;
@@ -261,6 +262,7 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
 
         if (bpf_l4_csum_replace(skb, tcp_csum_offset, htons(cur_flags), new_flags, 2)) return;
         if (bpf_skb_store_bytes(skb, tcp_flags_offset, &new_flags, sizeof(new_flags), 0)) return;
+        sks->l4s.syn_ace_sent = true;
         return;
     }
 

@@ -179,6 +179,39 @@ class L4sTest : TestInterfaceBase() {
         doTestAccEcnOption(network, OFF_LINK_IPV6_ADDRESS)
     }
 
+    private fun doTestSynRetransmitNoACE(network: Network, addr: InetAddress) {
+        setL4sDeveloperOptionAndCheck(L4S_DEVELOPER_OPTION_ENABLED)
+
+        val channel = startTcpConnection(network, addr)
+        try {
+            // The first SYN should have L4S flags (ACE=111).
+            val syn = packetReader.poll(TEST_TIMEOUT_MS, { packet ->
+                matchTcpPacket(packet, addr, TCPHDR_SYN, L4S_SYN_FLAGS)
+            })
+            assertNotNull(syn, "Did not receive first SYN with L4S flags")
+
+            // Do not respond to the SYN.
+            // Wait for the retransmitted SYN and verify it does NOT have ACE=111.
+            val retransmitSyn = packetReader.poll(TEST_TIMEOUT_MS, { packet ->
+                matchTcpPacket(packet, addr, TCPHDR_SYN, TCPHDR_SYN)
+            })
+            assertNotNull(retransmitSyn,
+                "Did not receive retransmitted SYN without L4S flags")
+        } finally {
+            channel.close()
+        }
+    }
+
+    @Test
+    fun testSynRetransmitNoACEIpv4() {
+        doTestSynRetransmitNoACE(network, OFF_LINK_IPV4_ADDRESS)
+    }
+
+    @Test
+    fun testSynRetransmitNoACEIpv6() {
+        doTestSynRetransmitNoACE(network, OFF_LINK_IPV6_ADDRESS)
+    }
+
     private fun reflectTcpPacket(packet: ByteArray, markCe: Boolean): ByteBuffer {
         val pkt = ByteBuffer.wrap(packet)
         // Might have to add an AccECN option.
