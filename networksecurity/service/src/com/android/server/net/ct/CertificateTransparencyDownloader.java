@@ -195,12 +195,13 @@ class CertificateTransparencyDownloader extends BroadcastReceiver {
             return;
         }
 
+        LogListUpdateStatus.Builder statusBuilder = updateStatus.toBuilder();
         try (InputStream inputStream = context.getContentResolver().openInputStream(contentUri)) {
-            updateStatus = compatVersion.install(inputStream, updateStatus.toBuilder());
+            compatVersion.install(inputStream, statusBuilder);
         } catch (IOException e) {
             Log.e(TAG, "Could not install new content", e);
-            return;
         }
+        updateStatus = statusBuilder.build();
 
         if (updateStatus.isLogListAvailable()) {
             context.sendBroadcast(INSTALL_COMPLETE);

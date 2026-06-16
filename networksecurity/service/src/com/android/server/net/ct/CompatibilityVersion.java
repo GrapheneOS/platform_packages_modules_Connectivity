@@ -69,10 +69,9 @@ class CompatibilityVersion {
      *
      * @param newContent an input stream providing the log list
      * @param statusBuilder status obj builder containing details of the log list update process
-     * @return true if the log list was installed successfully, false otherwise.
      * @throws IOException if the list cannot be saved in the CT directory.
      */
-    LogListUpdateStatus install(InputStream newContent, LogListUpdateStatus.Builder statusBuilder)
+    void install(InputStream newContent, LogListUpdateStatus.Builder statusBuilder)
             throws IOException {
         byte[] contentBytes = newContent.readAllBytes();
 
@@ -81,19 +80,20 @@ class CompatibilityVersion {
             newLogList = mLogListProvider.fromBytes(contentBytes);
         } catch (IOException e) {
             Log.e(TAG, "invalid log list format", e);
-            return statusBuilder.setState(CTLogListUpdateState.LOG_LIST_INVALID).build();
+            statusBuilder.setState(CTLogListUpdateState.LOG_LIST_INVALID);
+            return;
         }
 
         if (!shouldInstall(newLogList)) {
             Log.i(TAG, newLogList.directory() + " already exists, skipping install.");
             deleteOldLogDirectories();
-            return statusBuilder
+            statusBuilder
                     .setLogListTimestamp(newLogList.timestamp())
-                    .setState(CTLogListUpdateState.VERSION_ALREADY_EXISTS)
-                    .build();
+                    .setState(CTLogListUpdateState.VERSION_ALREADY_EXISTS);
+            return;
         }
 
-        return install(
+        install(
                 new ByteArrayInputStream(contentBytes),
                 newLogList,
                 statusBuilder.setLogListTimestamp(newLogList.timestamp()));
@@ -137,7 +137,7 @@ class CompatibilityVersion {
         return false;
     }
 
-    LogListUpdateStatus install(
+    void install(
             InputStream newContent,
             LogListFile newLogList,
             LogListUpdateStatus.Builder statusBuilder)
@@ -157,28 +157,34 @@ class CompatibilityVersion {
             // 3. Move the log list json file in logs-<new_version>/ .
             File logListFile = newLogList.file();
             if (Files.copy(newContent, logListFile.toPath()) == 0) {
+                statusBuilder.setState(CTLogListUpdateState.LOG_LIST_INVALID);
                 throw new IOException("The log list appears empty");
             }
             DirectoryUtils.setWorldReadable(logListFile);
 
             // 4. Create temp symlink. We rename to the target symlink for an atomic update.
             File tempSymlink = new File(mVersionDirectory, "new_symlink");
+            tempSymlink.delete();
             try {
-                Os.symlink(newLogsDir.getCanonicalPath(), tempSymlink.getCanonicalPath());
+                Os.symlink(newLogsDir.getCanonicalPath(), tempSymlink.getAbsolutePath());
             } catch (ErrnoException e) {
+                statusBuilder.setState(CTLogListUpdateState.UNABLE_TO_READ_FILE);
                 throw new IOException("Failed to create symlink", e);
             }
 
             // 5. Update the symlink target, this is the actual update step.
-            tempSymlink.renameTo(mCurrentLogsDirSymlink.getAbsoluteFile());
+            if (!tempSymlink.renameTo(mCurrentLogsDirSymlink.getAbsoluteFile())) {
+                statusBuilder.setState(CTLogListUpdateState.UNABLE_TO_READ_FILE);
+                throw new IOException("Failed to update current symlink target");
+            }
         } catch (IOException | RuntimeException e) {
             DirectoryUtils.removeDir(newLogsDir);
             throw e;
         }
         // 6. Cleanup
         Log.i(TAG, "New logs installed at " + newLogsDir);
+        statusBuilder.setState(CTLogListUpdateState.SUCCESS);
         deleteOldLogDirectories();
-        return statusBuilder.setState(CTLogListUpdateState.SUCCESS).build();
     }
 
     String getCompatVersion() {
