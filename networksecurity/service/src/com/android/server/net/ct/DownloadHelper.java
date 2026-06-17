@@ -35,6 +35,10 @@ import java.util.Objects;
 public class DownloadHelper {
 
     private final DownloadManager mDownloadManager;
+    private static final int MAX_TRACKED_DOWNLOADS = 100;
+    // The Boolean value is ignored, mEnqueuedDownloads is only used as a set.
+    private final android.util.LruCache<Long, Boolean> mEnqueuedDownloads =
+            new android.util.LruCache<>(MAX_TRACKED_DOWNLOADS);
 
     @VisibleForTesting
     DownloadHelper(DownloadManager downloadManager) {
@@ -57,11 +61,13 @@ public class DownloadHelper {
             Log.i(TAG, "Download for " + url + " already scheduled.");
             return downloadId;
         }
-        return mDownloadManager.enqueue(
+        long newDownloadId = mDownloadManager.enqueue(
                 new Request(Uri.parse(url))
                         .setAllowedOverRoaming(false)
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
                         .setRequiresCharging(true));
+        mEnqueuedDownloads.put(newDownloadId, true);
+        return newDownloadId;
     }
 
     private long isUrlAlreadyScheduled(String url) {
@@ -82,6 +88,9 @@ public class DownloadHelper {
                     continue;
                 }
                 long downloadId = cursor.getLong(idIndex);
+                if (mEnqueuedDownloads.get(downloadId) == null) {
+                    continue;
+                }
                 String uri = cursor.getString(uriIndex);
                 if (Objects.equals(uri, url)) {
                     return downloadId;
@@ -122,6 +131,15 @@ public class DownloadHelper {
             return null;
         }
         return mDownloadManager.getUriForDownloadedFile(downloadId);
+    }
+
+    /**
+     * Removes the provided download id from the tracked list.
+     *
+     * @param downloadId the download to remove.
+     */
+    public void removeDownload(long downloadId) {
+        mEnqueuedDownloads.remove(downloadId);
     }
 
     /** A wrapper around the status and reason Ids returned by the {@link DownloadManager}. */

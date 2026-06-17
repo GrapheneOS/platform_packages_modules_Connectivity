@@ -154,6 +154,8 @@ public class CertificateTransparencyJob extends BroadcastReceiver {
         mContext.registerReceiver(
                 mCertificateTransparencyDownloader,
                 new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                "android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS",
+                /* scheduler= */ null,
                 Context.RECEIVER_EXPORTED);
 
         if (Config.DEBUG) {
