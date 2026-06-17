@@ -2487,7 +2487,8 @@ public class ConnectivityServiceTest {
 
         @Override
         public QuicConnectionCloser makeQuicConnectionCloser(
-                final SparseArray<NetworkAgentInfo> networkForNetId, final Handler handler) {
+                final Map<Network, NetworkAgentInfo> networkAgentInfos,
+                final Handler handler) {
             return mQuicConnectionCloser;
         }
 

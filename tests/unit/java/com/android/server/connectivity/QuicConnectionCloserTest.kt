@@ -24,7 +24,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.system.OsConstants.SOL_SOCKET
-import android.util.SparseArray
 import com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_LOST_ACCESS
 import com.android.net.module.util.FrameworkConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY
 import com.android.net.module.util.SkDestroyListener
@@ -34,6 +33,7 @@ import com.android.net.module.util.netlink.StructNlMsgHdr
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.visibleOnHandlerThread
 import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,11 +94,11 @@ class QuicConnectionCloserTest {
         doReturn(TEST_NETWORK).`when`(it).network()
     }
 
-    private val networkForNetId = SparseArray<NetworkAgentInfo>().apply {
-        put(TEST_NETID, nai)
+    private val networkAgentInfos = ConcurrentHashMap<Network, NetworkAgentInfo>().apply {
+        put(TEST_NETWORK, nai)
     }
 
-    private val mQuicConnectionCloser = QuicConnectionCloser(networkForNetId, handler, mDeps)
+    private val mQuicConnectionCloser = QuicConnectionCloser(networkAgentInfos, handler, mDeps)
 
     private fun InOrder.expectDestroyUdpSocket() = verify(mDeps).destroyUdpSocket(
             TEST_SRC_SOCKET_ADDRESS,
@@ -160,10 +160,8 @@ class QuicConnectionCloserTest {
     fun testCloseQuicConnectionByUids_networkDisconnected() {
         mQuicConnectionCloser.registerQuicConnectionClosePayload(TEST_UID, pfd, TEST_PAYLOAD)
         // closeQuicConnectionByUids determines that the network is disconnected by
-        // checking if it's absent from the networkForNetId set.
-        synchronized (networkForNetId) {
-            networkForNetId.clear()
-        }
+        // checking if it's absent from the networkAgentInfos map.
+        networkAgentInfos.clear()
         visibleOnHandlerThread(handler) {
             mQuicConnectionCloser.closeQuicConnectionByUids(setOf(TEST_UID))
         }

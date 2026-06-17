@@ -70,7 +70,6 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.testing.TestableContext
 import android.util.Range
-import android.util.SparseArray
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.internal.app.IBatteryStats
 import com.android.internal.util.test.BroadcastInterceptingContext
@@ -592,7 +591,7 @@ open class CSTest {
         override fun makeL2capNetworkProvider(context: Context) = null
 
         override fun makeQuicConnectionCloser(
-                networkForNetId: SparseArray<NetworkAgentInfo>,
+                networkAgentInfos: Map<Network, NetworkAgentInfo>,
                 handler: Handler
         ): QuicConnectionCloser = quicConnectionCloser
 
