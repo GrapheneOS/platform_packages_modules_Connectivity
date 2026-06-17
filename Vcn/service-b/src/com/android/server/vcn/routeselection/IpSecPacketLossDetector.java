@@ -32,7 +32,6 @@ import android.net.IpSecTransformState;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.vcn.Flags;
 import android.os.Build;
 import android.os.Handler;
 import android.os.OutcomeReceiver;
@@ -75,12 +74,6 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
     static final int IPSEC_REPLAY_BITMAP_SIZE = 4096;
 
     private static final int PACKET_LOSS_PERCENT_UNAVAILABLE = -1;
-
-    // Ignore the packet loss detection result if the expected packet number is smaller than 10.
-    // Solarwinds NPM uses 10 ICMP echos to calculate packet loss rate (as per
-    // https://thwack.solarwinds.com/products/network-performance-monitor-npm/f/forum/63829/how-is-packet-loss-calculated)
-    @VisibleForTesting(visibility = Visibility.PRIVATE)
-    static final int MIN_VALID_EXPECTED_RX_PACKET_NUM = 10;
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -259,7 +252,7 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
 
                         if (mPowerManager.isDeviceIdleMode()) {
                             mLastIpSecTransformState = null;
-                        } else if (Flags.improvePacketLossDetector()) {
+                        } else {
                             if (canStart()) {
                                 start();
                             }
@@ -293,32 +286,29 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
     }
 
     private void validate() {
-        if (Flags.improvePacketLossDetector()) {
-            // For each VALID detection, the time diff MUST fall into [mPollIpSecStateIntervalSec,
-            // mMaxTimeDiffSec]. The following check ensures the upper bound is not smaller than the
-            // lower bound
-            if (mPollIpSecStateIntervalSec > mMaxTimeDiffSec) {
-                throw new IllegalArgumentException(
-                        "Poll interval cannot be greater than max time difference; pollInterval="
-                                + mPollIpSecStateIntervalSec
-                                + ", maxTimeDiff="
-                                + mMaxTimeDiffSec);
-            }
+        // For each VALID detection, the time diff MUST fall into [mPollIpSecStateIntervalSec,
+        // mMaxTimeDiffSec]. The following check ensures the upper bound is not smaller than the
+        // lower bound
+        if (mPollIpSecStateIntervalSec > mMaxTimeDiffSec) {
+            throw new IllegalArgumentException(
+                    "Poll interval cannot be greater than max time difference; pollInterval="
+                            + mPollIpSecStateIntervalSec
+                            + ", maxTimeDiff="
+                            + mMaxTimeDiffSec);
+        }
 
-            // For each VALID detection, the seq diff MUST fall into [mMinSeqNumIncrease,
-            // maxSeqNumIncrease]. The following check ensures the upper bound is not smaller than
-            // the lower bound
-            final long maxSeqNumIncrease =
-                    (long) mMaxSeqNumIncreasePerSec * mPollIpSecStateIntervalSec;
-            if (mMaxSeqNumIncreasePerSec != MAX_SEQ_NUM_INCREASE_DEFAULT_DISABLED
-                    && mMinSeqNumIncrease > maxSeqNumIncrease) {
-                throw new IllegalArgumentException(
-                        "Minimum sequence increase cannot be greater than maximum sequence"
-                                + " increase; minSeqIncrease="
-                                + mMinSeqNumIncrease
-                                + ", maxSeqIncrease="
-                                + maxSeqNumIncrease);
-            }
+        // For each VALID detection, the seq diff MUST fall into [mMinSeqNumIncrease,
+        // maxSeqNumIncrease]. The following check ensures the upper bound is not smaller than
+        // the lower bound
+        final long maxSeqNumIncrease = (long) mMaxSeqNumIncreasePerSec * mPollIpSecStateIntervalSec;
+        if (mMaxSeqNumIncreasePerSec != MAX_SEQ_NUM_INCREASE_DEFAULT_DISABLED
+                && mMinSeqNumIncrease > maxSeqNumIncrease) {
+            throw new IllegalArgumentException(
+                    "Minimum sequence increase cannot be greater than maximum sequence"
+                            + " increase; minSeqIncrease="
+                            + mMinSeqNumIncrease
+                            + ", maxSeqIncrease="
+                            + maxSeqNumIncrease);
         }
     }
 
@@ -414,8 +404,7 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
         clearTransformStateAndPollingEvents();
         mHandler.postDelayed(new PollIpSecStateRunnable(), mCancellationToken, 0L);
 
-        if (Flags.improvePacketLossDetector()
-                && mRapidModeExitTimerSec > RAPID_MODE_EXIT_TIMER_RAPID_MODE_DISABLED) {
+        if (mRapidModeExitTimerSec > RAPID_MODE_EXIT_TIMER_RAPID_MODE_DISABLED) {
             mDetectionMode = DETECTION_MODE_RAPID;
             mHandler.postDelayed(
                     new ExitRapidModeRunnable(),
@@ -437,10 +426,8 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
         mLastIpSecTransformState = null;
         mLastCalculateResult = null;
 
-        if (Flags.improvePacketLossDetector()) {
-            mConsecutiveReportNotLossyCount = 0;
-            mHandler.removeCallbacksAndEqualMessages(mCancelExitRapidModeToken);
-        }
+        mConsecutiveReportNotLossyCount = 0;
+        mHandler.removeCallbacksAndEqualMessages(mCancelExitRapidModeToken);
     }
 
     @Override
@@ -541,24 +528,14 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
             return;
         }
 
-        final PacketLossCalculationResult calculateResult;
-        if (Flags.improvePacketLossDetector()) {
-            calculateResult =
-                    mPacketLossCalculator.getPacketLossRatePercentage(
-                            mLastIpSecTransformState,
-                            state,
-                            mMaxSeqNumIncreasePerSec,
-                            mMinSeqNumIncrease,
-                            mMaxTimeDiffSec,
-                            getLogPrefix());
-        } else {
-            calculateResult =
-                    mPacketLossCalculator.getPacketLossRatePercentageLegacy(
-                            mLastIpSecTransformState,
-                            state,
-                            mMaxSeqNumIncreasePerSec,
-                            getLogPrefix());
-        }
+        final PacketLossCalculationResult calculateResult =
+                mPacketLossCalculator.getPacketLossRatePercentage(
+                        mLastIpSecTransformState,
+                        state,
+                        mMaxSeqNumIncreasePerSec,
+                        mMinSeqNumIncrease,
+                        mMaxTimeDiffSec,
+                        getLogPrefix());
 
         if (mLastCalculateResult == null
                 || mLastCalculateResult.getPacketLossRatePercent()
@@ -632,17 +609,15 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
     void handleValidationResultReceivedInternal(boolean isLossy) {
         onValidationResultReceivedInternal(!isLossy /* isSucceeded */);
 
-        if (Flags.improvePacketLossDetector()) {
-            if (isLossy) {
-                mConsecutiveReportNotLossyCount = 0;
-            } else {
-                mConsecutiveReportNotLossyCount++;
+        if (isLossy) {
+            mConsecutiveReportNotLossyCount = 0;
+        } else {
+            mConsecutiveReportNotLossyCount++;
 
-                if (mDetectionMode == DETECTION_MODE_RAPID
-                        && mConsecutiveReportNotLossyCount >= RAPID_MODE_EXIT_NOT_LOSSY_COUNT) {
-                    mHandler.removeCallbacksAndEqualMessages(mCancelExitRapidModeToken);
-                    mDetectionMode = DETECTION_MODE_NORMAL;
-                }
+            if (mDetectionMode == DETECTION_MODE_RAPID
+                    && mConsecutiveReportNotLossyCount >= RAPID_MODE_EXIT_NOT_LOSSY_COUNT) {
+                mHandler.removeCallbacksAndEqualMessages(mCancelExitRapidModeToken);
+                mDetectionMode = DETECTION_MODE_NORMAL;
             }
         }
     }
@@ -762,74 +737,6 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
                     : PacketLossCalculationResult.valid(percent);
         }
 
-        /**
-         * Calculate the packet loss rate between two timestamps.
-         *
-         * <p>This is a legacy implementation.
-         */
-        public PacketLossCalculationResult getPacketLossRatePercentageLegacy(
-                @NonNull IpSecTransformState oldState,
-                @NonNull IpSecTransformState newState,
-                int maxSeqNumIncreasePerSec,
-                String logPrefix) {
-            logVIpSecTransform("oldState", oldState, logPrefix);
-            logVIpSecTransform("newState", newState, logPrefix);
-
-            final int replayWindowSize = oldState.getReplayBitmap().length * 8;
-            final long oldSeqHi = oldState.getRxHighestSequenceNumber();
-            final long oldSeqLow = Math.max(0L, oldSeqHi - replayWindowSize + 1);
-            final long newSeqHi = newState.getRxHighestSequenceNumber();
-            final long newSeqLow = Math.max(0L, newSeqHi - replayWindowSize + 1);
-
-            if (oldSeqHi == newSeqHi || newSeqHi < replayWindowSize) {
-                // The replay window did not proceed and all packets might have been delivered out
-                // of order
-                return PacketLossCalculationResult.seqDiffTooSmall();
-            }
-
-            final long timeDiffMillis =
-                    newState.getTimestampMillis() - oldState.getTimestampMillis();
-            final boolean isUnusualSeqNumLeap =
-                    isUnusualSeqNumLeap(
-                            timeDiffMillis, maxSeqNumIncreasePerSec, newSeqHi - oldSeqHi);
-
-            // Get the expected packet count by assuming there is no packet loss. In this case, SA
-            // should receive all packets whose sequence numbers are smaller than the lower bound of
-            // the replay window AND the packets received within the window.
-            // When the lower bound is 0, it's not possible to tell whether packet with seqNo 0 is
-            // received or not. For simplicity just assume that packet is received.
-            final long newExpectedPktCnt = newSeqLow + getPacketCntInReplayWindow(newState);
-            final long oldExpectedPktCnt = oldSeqLow + getPacketCntInReplayWindow(oldState);
-
-            final long expectedPktCntDiff = newExpectedPktCnt - oldExpectedPktCnt;
-            final long actualPktCntDiff = newState.getPacketCount() - oldState.getPacketCount();
-
-            logV(
-                    TAG,
-                    logPrefix
-                            + " expectedPktCntDiff: "
-                            + expectedPktCntDiff
-                            + " actualPktCntDiff: "
-                            + actualPktCntDiff);
-
-            if (expectedPktCntDiff < MIN_VALID_EXPECTED_RX_PACKET_NUM) {
-                // The sample size is too small to ensure a reliable detection result
-                return PacketLossCalculationResult.seqDiffTooSmall();
-            }
-
-            if (expectedPktCntDiff < 0
-                    || expectedPktCntDiff == 0
-                    || actualPktCntDiff < 0
-                    || actualPktCntDiff > expectedPktCntDiff) {
-                logWtf(TAG, "Impossible values for expectedPktCntDiff or" + " actualPktCntDiff");
-                return PacketLossCalculationResult.unexpectedError();
-            }
-
-            final int percent = 100 - (int) (actualPktCntDiff * 100 / expectedPktCntDiff);
-            return isUnusualSeqNumLeap
-                    ? PacketLossCalculationResult.unusualSeqNumLeap(percent)
-                    : PacketLossCalculationResult.valid(percent);
-        }
     }
 
     private static boolean isUnusualSeqNumLeap(

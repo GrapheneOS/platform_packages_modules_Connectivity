@@ -16,8 +16,6 @@
 
 package com.android.server.vcn.routeselection;
 
-import static android.net.vcn.Flags.FLAG_IMPROVE_PACKET_LOSS_DETECTOR;
-
 import static com.android.server.vcn.routeselection.IpSecPacketLossDetector.DETECTION_MODE_NORMAL;
 import static com.android.server.vcn.routeselection.IpSecPacketLossDetector.DETECTION_MODE_RAPID;
 import static com.android.server.vcn.routeselection.IpSecPacketLossDetector.IPSEC_PACKET_LOSS_PERCENT_THRESHOLD_DISABLE_DETECTOR;
@@ -54,8 +52,6 @@ import android.net.NetworkCapabilities;
 import android.os.Message;
 import android.os.OutcomeReceiver;
 import android.os.PowerManager;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -68,7 +64,6 @@ import com.android.server.vcn.routeselection.NetworkMetricMonitor.IpSecTransform
 import com.android.server.vcn.routeselection.NetworkMetricMonitor.NetworkMetricMonitorCallback;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -81,13 +76,10 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-@EnableFlags(FLAG_IMPROVE_PACKET_LOSS_DETECTOR)
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class IpSecPacketLossDetectorTest extends NetworkEvaluationTestBase {
     private static final String TAG = IpSecPacketLossDetectorTest.class.getSimpleName();
-
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final int REPLAY_BITMAP_LEN_BYTE = 512;
     private static final int REPLAY_BITMAP_LEN_BIT = REPLAY_BITMAP_LEN_BYTE * 8;
@@ -211,7 +203,7 @@ public class IpSecPacketLossDetectorTest extends NetworkEvaluationTestBase {
 
     private void verifyStopped() {
         assertFalse(mIpSecPacketLossDetector.isStarted());
-        assertTrue(mIpSecPacketLossDetector.isValidationSucceeded());
+        assertFalse(mIpSecPacketLossDetector.isPenalized());
         assertNull(mIpSecPacketLossDetector.getLastTransformState());
 
         // No event scheduled
@@ -243,7 +235,7 @@ public class IpSecPacketLossDetectorTest extends NetworkEvaluationTestBase {
                 startMonitorAndCaptureStateReceiver();
 
         assertTrue(mIpSecPacketLossDetector.isStarted());
-        assertTrue(mIpSecPacketLossDetector.isValidationSucceeded());
+        assertFalse(mIpSecPacketLossDetector.isPenalized());
         assertTrue(mIpSecPacketLossDetector.isSelectedUnderlyingNetwork());
         assertEquals(mIpSecTransform, mIpSecPacketLossDetector.getInboundTransformInternal());
 
