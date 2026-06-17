@@ -18746,15 +18746,9 @@ public class ConnectivityServiceTest {
 
     @Test
     public void testRequestRouteToHostAddress_PackageDoesNotBelongToCaller() {
-        if (SdkLevel.isAtLeastC()) {
-            assertFalse(mService.requestRouteToHostAddress(
-                    ConnectivityManager.TYPE_NONE, null /* hostAddress */, "com.not.package.owner",
-                    null /* callingAttributionTag */));
-        } else {
-            assertThrows(SecurityException.class, () -> mService.requestRouteToHostAddress(
-                    ConnectivityManager.TYPE_NONE, null /* hostAddress */, "com.not.package.owner",
-                    null /* callingAttributionTag */));
-        }
+        assertThrows(SecurityException.class, () -> mService.requestRouteToHostAddress(
+                ConnectivityManager.TYPE_NONE, null /* hostAddress */, "com.not.package.owner",
+                null /* callingAttributionTag */));
     }
 
     @Test @IgnoreUpTo(Build.VERSION_CODES.S_V2)
