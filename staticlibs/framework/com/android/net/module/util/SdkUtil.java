@@ -18,7 +18,10 @@ package com.android.net.module.util;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.os.Build;
+
+import androidx.annotation.ChecksSdkIntAtLeast;
 
 import java.util.Objects;
 
@@ -57,6 +60,13 @@ public class SdkUtil {
         return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1;
     }
 
+    /** Checks if the device is running on a release version of Android 17 or newer */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
+    @SuppressLint("AndroidFrameworkCompatChange")
+    public static boolean isAtLeast26Q2() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN;
+    }
+
     /**
      * Checks if the full SDK version is at most the given version.
      */
@@ -68,13 +78,14 @@ public class SdkUtil {
         return Build.VERSION.SDK_INT_FULL <= version;
     }
 
-    /** Checks if the device is running on a release version of Android 17 or newer */
-    public static boolean isAtLeast26Q2() {
-        final int sdkIntFull = Build.VERSION.SDK_INT_FULL;
-        if (sdkIntFull == Build.VERSION_CODES_FULL.BAKLAVA_1 && !Objects.equals(
-                Build.VERSION.CODENAME, "REL")) {
-            return true;
-        }
-        return sdkIntFull >= Build.VERSION_CODES_FULL.CINNAMON_BUN;
+   /** Checks if the device is running on a release version of Android 26Q3 or newer */
+    public static boolean isAtLeast26Q3() {
+        return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN);
     }
+
+   /** Checks if the device is running on a release version of Android 26Q4 or newer */
+    public static boolean isAtLeast26Q4() {
+        return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN_1);
+    }
+
 }
