@@ -25,6 +25,7 @@ enum DropReasonType : uint64_t {
 enum AndroidSocketOption : int32_t {
     SO_ANDROID_BASE = 0xAD01D00,
     SO_ANDROID_DROP_REASON,
+    SO_ANDROID_SUBMIT_RINGBUF_TEST_EVENT,
 };
 
 // Socket options for SOL_TCP (aka IPPROTO_TCP)
