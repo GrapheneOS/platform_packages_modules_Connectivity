@@ -26,6 +26,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assume.assumeTrue;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.TetheringInterface;
 import android.net.cts.util.CtsTetheringUtils;
 import android.net.cts.util.CtsTetheringUtils.TestTetheringEventCallback;
@@ -33,6 +34,7 @@ import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.WifiSsid;
 
 import com.android.modules.utils.build.SdkLevel;
+import com.android.testutils.ConnectUtil;
 
 import org.junit.After;
 import org.junit.Before;
@@ -41,15 +43,18 @@ import org.junit.Test;
 import java.nio.charset.StandardCharsets;
 
 public class TetheringTest {
+    private Context mTargetContext;
     private CtsTetheringUtils mCtsTetheringUtils;
+    private ConnectUtil mConnectUtil;
     private TetheringHelperClient mTetheringHelperClient;
     private TestTetheringEventCallback mTetheringEventCallback;
 
     @Before
     public void setUp() throws Exception {
-        Context targetContext = getInstrumentation().getTargetContext();
-        mCtsTetheringUtils = new CtsTetheringUtils(targetContext);
-        mTetheringHelperClient = new TetheringHelperClient(targetContext);
+        mTargetContext = getInstrumentation().getTargetContext();
+        mCtsTetheringUtils = new CtsTetheringUtils(mTargetContext);
+        mConnectUtil = new ConnectUtil(mTargetContext);
+        mTetheringHelperClient = new TetheringHelperClient(mTargetContext);
         mTetheringHelperClient.bind();
         mTetheringEventCallback = mCtsTetheringUtils.registerTetheringEventCallback();
     }
@@ -59,6 +64,12 @@ public class TetheringTest {
         mTetheringHelperClient.unbind();
         mCtsTetheringUtils.unregisterTetheringEventCallback(mTetheringEventCallback);
         mCtsTetheringUtils.stopAllTethering();
+        if (mTargetContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI)) {
+            // Wi-Fi tethering (Soft AP) may disable or disconnect the Wi-Fi client interface.
+            // Actively restore and connect back to the pre-configured Wi-Fi network and wait until
+            // it is validated to prevent network failures in subsequent tests.
+            mConnectUtil.ensureWifiValidated();
+        }
     }
 
     /**
