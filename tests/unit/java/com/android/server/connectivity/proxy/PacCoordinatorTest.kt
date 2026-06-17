@@ -25,6 +25,7 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.MATCH_SYSTEM_ONLY
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
+import android.net.Network
 import android.net.ProxyInfo
 import android.os.Handler
 import android.os.HandlerThread
@@ -35,12 +36,11 @@ import com.android.multipacprocessor.IMultiPacService
 import com.android.net.module.util.DeviceConfigUtils.TETHERING_MODULE_NAME
 import com.android.server.HANDLER_TIMEOUT_MS
 import com.android.testutils.DevSdkIgnoreRunner
-import java.util.Optional
 import java.util.concurrent.Executor
 import java.util.function.BiConsumer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,7 +68,7 @@ class PacCoordinatorTest {
     private val PAC_URL = "http://example.com/pac"
 
     private val PAC_PROXY_INFO = ProxyInfo.buildPacProxy(PAC_URL.toUri())
-    private val NET_ID = Optional.empty<Int>()
+    private val NETWORK: Network? = null
 
     @get:Rule
     val mockito: MockitoRule = MockitoJUnit.rule()
@@ -139,7 +139,7 @@ class PacCoordinatorTest {
     @Test
     fun testStartServingPacScript_downloadsPacScript() {
         mHandler.post {
-            mPacCoordinator.startServingPacScript(PAC_PROXY_INFO, NET_ID)
+            mPacCoordinator.startServingPacScript(PAC_PROXY_INFO, NETWORK)
         }
 
         verify(
@@ -149,13 +149,13 @@ class PacCoordinatorTest {
 
         val key = mPacKeyCaptor.value
         assertEquals(key.pacUrl, PAC_URL.toUri())
-        assertTrue(!key.networkId.isPresent)
+        assertNull(key.network)
     }
 
     @Test
     fun testStartServingPacScript_bindsToServices() {
         mHandler.post {
-            mPacCoordinator.startServingPacScript(PAC_PROXY_INFO, NET_ID)
+            mPacCoordinator.startServingPacScript(PAC_PROXY_INFO, NETWORK)
         }
 
         verify(
@@ -179,7 +179,7 @@ class PacCoordinatorTest {
 
     private fun startServingPacScript(): StartPacScriptResult {
         mHandler.post {
-            mPacCoordinator.startServingPacScript(PAC_PROXY_INFO, NET_ID)
+            mPacCoordinator.startServingPacScript(PAC_PROXY_INFO, NETWORK)
         }
 
         val downloadPacCallbackCaptor = ArgumentCaptor.forClass(
@@ -232,7 +232,7 @@ class PacCoordinatorTest {
         }
 
         // Now download the PAC script.
-        val pacKey = PacKey(PAC_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(PAC_URL.toUri(), null)
         downloadPacCallback.accept(pacKey, PAC_SCRIPT)
 
         // Verify that the PacProcessor instance is started.
@@ -252,7 +252,7 @@ class PacCoordinatorTest {
         doReturn(multiPacService).`when`(pacBinder).queryLocalInterface(anyString())
 
         // Download the PAC script first.
-        val pacKey = PacKey(PAC_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(PAC_URL.toUri(), null)
         downloadPacCallback.accept(pacKey, PAC_SCRIPT)
 
         // Now connect to services.

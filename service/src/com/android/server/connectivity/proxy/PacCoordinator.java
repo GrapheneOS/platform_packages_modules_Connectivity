@@ -21,12 +21,14 @@ import static android.content.pm.PackageManager.MATCH_SYSTEM_ONLY;
 import static com.android.net.module.util.DeviceConfigUtils.TETHERING_MODULE_NAME;
 
 import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.ResolveInfo;
+import android.net.Network;
 import android.net.ProxyInfo;
 import android.os.Handler;
 import android.os.IBinder;
@@ -109,11 +111,11 @@ public class PacCoordinator {
      * notifies MultiPacService to start a PacProcessor for the given PAC script. mListener will be
      * notified when the PAC setup is complete.
      */
-    public void startServingPacScript(ProxyInfo proxy, Optional<Integer> netId) {
+    public void startServingPacScript(ProxyInfo proxy, @Nullable Network network) {
         ensureRunningOnHandlerThread();
         bindToMultiPacServiceIfNeeded();
 
-        PacKey pacKey = new PacKey(proxy.getPacFileUrl(), netId);
+        PacKey pacKey = new PacKey(proxy.getPacFileUrl(), network);
 
         if (!mPacData.containsKey(pacKey)) {
             mPacData.put(pacKey, new PacData());
@@ -127,7 +129,7 @@ public class PacCoordinator {
      * Notifies MultiPacService to stop the PacProcessor for the given PAC script and (optionally)
      * network. Invoked by MultiProxyTracker when the PAC script is no longer be used.
      */
-    public void stopServingPacScript(ProxyInfo proxy, Optional<Integer> netId) {
+    public void stopServingPacScript(ProxyInfo proxy, @Nullable Network network) {
         ensureRunningOnHandlerThread();
         throw new UnsupportedOperationException("not implemented");
     }
@@ -238,7 +240,7 @@ public class PacCoordinator {
     /**
      * Invoked by PacDownloader when a PAC script is downloaded.
      *
-     * @param pacKey    PAC script identifier (URL and optional network ID).
+     * @param pacKey    PAC script identifier (PAC URL + optional network).
      * @param pacScript the PAC script.
      */
     private void onPacScriptDownloaded(PacKey pacKey, String pacScript) {

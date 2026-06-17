@@ -23,7 +23,6 @@ import com.android.server.HANDLER_TIMEOUT_MS
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.net.URLConnection
-import java.util.Optional
 import java.util.function.BiConsumer
 import org.junit.After
 import org.junit.Before
@@ -66,7 +65,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_Success() {
-        val pacKey = PacKey(TEST_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(TEST_URL.toUri(), null)
         `when`(mMockConnection.contentLengthLong).thenReturn(
             TEST_SCRIPT.length.toLong()
         )
@@ -80,7 +79,7 @@ class PacDownloaderTest {
 
     @Test
     fun testDownloadPacScript_TooLargeContentLength() {
-        val pacKey = PacKey(TEST_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(TEST_URL.toUri(), null)
         // 20MB + 1 byte
         val tooBig = (20 * 1000 * 1000 + 1).toLong()
         `when`(mMockConnection.contentLengthLong).thenReturn(tooBig)
@@ -93,7 +92,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_TooLargeActualContent() {
-        val pacKey = PacKey(TEST_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(TEST_URL.toUri(), null)
         `when`(mMockConnection.contentLengthLong).thenReturn(-1L)
         // Stream that returns more than MAX_PAC_SIZE.
         val largeData = ByteArray(20 * 1000 * 1000 + 1024)
@@ -109,7 +108,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_OpenConnectionFailure() {
-        val pacKey = PacKey(TEST_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(TEST_URL.toUri(), null)
         `when`(mDeps.openConnection(ArgumentMatchers.any()))
             .thenThrow(IOException("Connection failed"))
 
@@ -121,7 +120,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_ReadFailure() {
-        val pacKey = PacKey(TEST_URL.toUri(), Optional.empty())
+        val pacKey = PacKey(TEST_URL.toUri(), null)
         `when`(mMockConnection.getInputStream()).thenThrow(
             IOException("Read failed")
         )

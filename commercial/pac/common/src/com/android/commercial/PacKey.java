@@ -18,11 +18,13 @@ package com.android.commercial;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * This is a structure that holds the information needed to identify a PAC script. Each script is
@@ -32,24 +34,25 @@ import java.util.Optional;
  */
 @Hide
 public final class PacKey implements Parcelable {
+    @NonNull
     public final Uri pacUrl;
-    public final Optional<Integer> networkId;
+    @Nullable
+    public final Network network;
 
-    public PacKey(Uri pacUrl, Optional<Integer> networkId) {
+    public PacKey(@NonNull Uri pacUrl, @Nullable Network network) {
         this.pacUrl = pacUrl;
-        this.networkId = networkId;
+        this.network = network;
     }
 
     private PacKey(@NonNull Parcel in) {
         this.pacUrl = Uri.parse(in.readString());
-        int rawNetworkId = in.readInt();
-        this.networkId = rawNetworkId == -1 ? Optional.empty() : Optional.of(rawNetworkId);
+        this.network = in.readTypedObject(Network.CREATOR);
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(pacUrl.toString());
-        dest.writeInt(networkId.orElse(-1));
+        dest.writeTypedObject(network, flags);
     }
 
     @Override
@@ -75,20 +78,19 @@ public final class PacKey implements Parcelable {
         if (this == o) return true;
         if (!(o instanceof PacKey)) return false;
         PacKey pacKey = (PacKey) o;
-        return Objects.equals(networkId, pacKey.networkId) && Objects.equals(pacUrl, pacKey.pacUrl);
+        return Objects.equals(network, pacKey.network) && Objects.equals(pacUrl, pacKey.pacUrl);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(pacUrl, networkId);
+        return Objects.hash(pacUrl, network);
     }
 
     @Override
     public String toString() {
         return "PacKey{" +
                 "pacUrl='" + pacUrl + '\'' +
-                ", networkId=" + networkId +
-                '}';
+                ", network=" + network + '}';
     }
 }
 
