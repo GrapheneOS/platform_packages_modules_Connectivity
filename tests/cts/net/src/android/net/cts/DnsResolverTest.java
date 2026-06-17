@@ -16,6 +16,7 @@
 
 package android.net.cts;
 
+import static android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS;
 import static android.net.DnsResolver.CLASS_IN;
 import static android.net.DnsResolver.FLAG_EMPTY;
 import static android.net.DnsResolver.FLAG_NO_CACHE_LOOKUP;
@@ -27,6 +28,7 @@ import static android.provider.DeviceConfig.NAMESPACE_CONNECTIVITY;
 import static android.system.OsConstants.ETIMEDOUT;
 
 import static com.android.testutils.Cleanup.testAndCleanup;
+import static com.android.testutils.TestPermissionUtil.runAsShell;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -967,10 +969,13 @@ public class DnsResolverTest {
                     };
             // Private DNS strict mode with invalid DNS server is set
             // Expect no valid answer returned but ErrnoException with ETIMEDOUT
-            mDns.query(network, TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP, mExecutor, null, errorCallback);
+            runAsShell(CONNECTIVITY_USE_RESTRICTED_NETWORKS, () -> {
+                mDns.query(network, TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP,
+                        mExecutor, null, errorCallback);
+                assertTrue(msg + ": invalid server. No error after " + TIMEOUT_MS + "ms.",
+                        latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
+            });
 
-            assertTrue(msg + ": invalid server round. No response after " + TIMEOUT_MS + "ms.",
-                    latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
             assertFalse(msg + " should not get valid answer", answerReceived.get());
             final DnsResolver.DnsException dnsException = callbackException.get();
             assertNotNull(msg + ": expected a timeout", dnsException);
@@ -982,24 +987,27 @@ public class DnsResolverTest {
             final InetAddressCallback callback =
                     new InetAddressCallback(msg, null);
             // Bypass privateDns, expect query works fine
-            mDns.query(network.getPrivateDnsBypassingCopy(),
-                    TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP, mExecutor, null, callback);
-
-            assertTrue(msg + " bypass private DNS round. No answer after " + TIMEOUT_MS + "ms.",
-                    callback.waitForAnswer());
+            runAsShell(CONNECTIVITY_USE_RESTRICTED_NETWORKS, () -> {
+                mDns.query(network.getPrivateDnsBypassingCopy(),
+                        TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP, mExecutor, null, callback);
+                assertTrue(msg + " with bypass private DNS: no answer after " + TIMEOUT_MS + "ms.",
+                        callback.waitForAnswer());
+            });
             callback.assertNoError();
             assertTrue(msg + " returned 0 results", !callback.isAnswerEmpty());
+
 
             // To ensure private DNS bypass still work even if passing null network.
             // Bind process network with a private DNS bypassable network.
             mCM.bindProcessToNetwork(network.getPrivateDnsBypassingCopy());
             final InetAddressCallback callbackWithNullNetwork =
                     new InetAddressCallback(msg + " with null network ", null);
-            mDns.query(null,
-                    TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP, mExecutor, null, callbackWithNullNetwork);
-
-            assertTrue(msg + " with null network bypass private DNS round. No answer after " +
-                    TIMEOUT_MS + "ms.", callbackWithNullNetwork.waitForAnswer());
+            runAsShell(CONNECTIVITY_USE_RESTRICTED_NETWORKS, () -> {
+                mDns.query(null, TEST_DOMAIN, FLAG_NO_CACHE_LOOKUP,
+                        mExecutor, null, callbackWithNullNetwork);
+                assertTrue(msg + " with null network and bypass private DNS. No answer after "
+                        + TIMEOUT_MS + "ms.", callbackWithNullNetwork.waitForAnswer());
+            });
             callbackWithNullNetwork.assertNoError();
             assertTrue(msg + " with null network returned 0 results",
                     !callbackWithNullNetwork.isAnswerEmpty());
