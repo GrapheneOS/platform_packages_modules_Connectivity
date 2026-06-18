@@ -2857,16 +2857,16 @@ public class ConnectivityManagerTest {
     public void testSetOemNetworkPreferenceForTestPref() throws Exception {
         assumeTrue(mPackageManager.hasSystemFeature(FEATURE_WIFI));
 
-        final TestNetworkTracker tnt = callWithShellPermissionIdentity(
-                () -> initTestNetwork(mContext, TEST_LINKADDR, NETWORK_CALLBACK_TIMEOUT_MS));
-        final TestableNetworkCallback defaultCallback = new TestableNetworkCallback();
-        final TestableNetworkCallback systemDefaultCallback = new TestableNetworkCallback();
-
         final Network wifiNetwork = mCtsNetUtils.ensureWifiConnected();
         final NetworkCapabilities wifiNetworkCapabilities = callWithShellPermissionIdentity(
                 () -> mCm.getNetworkCapabilities(wifiNetwork));
         final String ssid = unquoteSSID(wifiNetworkCapabilities.getSsid());
         final boolean oldMeteredValue = wifiNetworkCapabilities.isMetered();
+
+        final TestNetworkTracker tnt = callWithShellPermissionIdentity(
+                () -> initTestNetwork(mContext, TEST_LINKADDR, NETWORK_CALLBACK_TIMEOUT_MS));
+        final TestableNetworkCallback defaultCallback = new TestableNetworkCallback();
+        final TestableNetworkCallback systemDefaultCallback = new TestableNetworkCallback();
 
         testAndCleanup(() -> {
             // This network will be used for unmetered. Wait for it to be validated because
@@ -2919,12 +2919,12 @@ public class ConnectivityManagerTest {
     public void testSetOemNetworkPreferenceForTestOnlyPref() throws Exception {
         assumeTrue(mPackageManager.hasSystemFeature(FEATURE_WIFI));
 
+        final Network wifiNetwork = mCtsNetUtils.ensureWifiConnected();
+
         final TestNetworkTracker tnt = callWithShellPermissionIdentity(
                 () -> initTestNetwork(mContext, TEST_LINKADDR, NETWORK_CALLBACK_TIMEOUT_MS));
         final TestableNetworkCallback defaultCallback = new TestableNetworkCallback();
         final TestableNetworkCallback systemDefaultCallback = new TestableNetworkCallback();
-
-        final Network wifiNetwork = mCtsNetUtils.ensureWifiConnected();
         final Network testNetwork = tnt.getNetwork();
 
         testAndCleanup(() -> {
