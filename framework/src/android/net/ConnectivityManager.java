@@ -2042,10 +2042,6 @@ public class ConnectivityManager {
     @Deprecated
     public int startUsingNetworkFeature(int networkType, String feature) {
         checkLegacyRoutingApiAccess();
-        // On C+, netd no longer supports legacy routes.
-        if (SdkLevel.isAtLeastC()) {
-            return DEPRECATED_PHONE_CONSTANT_APN_REQUEST_FAILED;
-        }
         NetworkCapabilities netCap = networkCapabilitiesForFeature(networkType, feature);
         if (netCap == null) {
             Log.d(TAG, "Can't satisfy startUsingNetworkFeature for " + networkType + ", " +
@@ -2706,10 +2702,6 @@ public class ConnectivityManager {
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean requestRouteToHostAddress(int networkType, InetAddress hostAddress) {
         checkLegacyRoutingApiAccess();
-        // On C+, netd no longer supports legacy routes.
-        if (SdkLevel.isAtLeastC()) {
-            return false;
-        }
         try {
             return mService.requestRouteToHostAddress(networkType, hostAddress.getAddress(),
                     mContext.getOpPackageName(), mContext.getAttributionTag());
