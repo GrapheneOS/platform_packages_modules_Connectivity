@@ -15,7 +15,6 @@
  */
 package android.net.nsd;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -24,7 +23,6 @@ import android.net.nsd.NsdManager.ProtocolType;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-import com.android.net.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -34,7 +32,6 @@ import java.util.Objects;
 /**
  * Encapsulates parameters for {@link NsdManager#registerService}.
  */
-@FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
 public final class AdvertisingRequest implements Parcelable {
 
     /**
@@ -201,7 +198,6 @@ public final class AdvertisingRequest implements Parcelable {
     /**
      * A builder for creating new {@link AdvertisingRequest} objects.
      */
-    @FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
     public static final class Builder {
         @NonNull
         private final NsdServiceInfo mServiceInfo;

@@ -16,7 +16,6 @@
 
 package android.net;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -26,7 +25,6 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-import com.android.net.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -61,7 +59,6 @@ import java.util.Objects;
  * NetworkCallback#onAvailable}, will be called on the callback object passed to {@code
  * ConnectivityManager#reserveNetwork} or {@code ConnectivityManager#requestNetwork}.
  */
-@FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
 public final class L2capNetworkSpecifier extends NetworkSpecifier implements Parcelable {
     /**
      * Match any role.

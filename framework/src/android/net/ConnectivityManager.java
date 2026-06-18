@@ -4386,7 +4386,6 @@ public class ConnectivityManager {
          *
          * @param networkCapabilities The {@link NetworkCapabilities} of the reservation.
          */
-        @FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
         @FilteredCallback(methodId = METHOD_ONRESERVED, calledByCallbackId = CALLBACK_RESERVED)
         public void onReserved(@NonNull NetworkCapabilities networkCapabilities) {}
         private static final int METHOD_ONRESERVED = 15;
@@ -5035,7 +5034,6 @@ public class ConnectivityManager {
     // TODO: add executor overloads for all network request methods. Any method that passed an
     // Executor could process the messages on the singleton ConnectivityThread Handler.
     @SuppressLint("ExecutorRegistration")
-    @FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
     public void reserveNetwork(@NonNull NetworkRequest request,
             @NonNull Handler handler,
             @NonNull NetworkCallback networkCallback) {
