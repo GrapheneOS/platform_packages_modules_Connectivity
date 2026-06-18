@@ -214,10 +214,12 @@ java_sdk_library {
         include: "r8_include_list.txt",
     },
     // R8 runs in --release mode by default, which strips local variable debug info.
-    // We override this to preserve debugging capabilities, as the impact of
-    // losing this data was not evaluated during the initial R8 integration.
-    // TODO(b/478801159): Investigate whether `--debug` is needed.
-    dxflags: ["--debug"],
+    // We override this by default to preserve debugging capabilities, but allow
+    // disabling it via RELEASE_CONNECTIVITY_DISABLE_R8_DEBUG_INFO flag.
+    dxflags: select(release_flag("RELEASE_CONNECTIVITY_DISABLE_R8_DEBUG_INFO"), {
+        true: [],
+        default: ["--debug"],
+    }),
     installable: true,
     // Depending on `framework-connectivity-post-jarjar` directly is complicated because the
     // sources used to generate the stubs must be propagated correctly to this module. Hence, this
