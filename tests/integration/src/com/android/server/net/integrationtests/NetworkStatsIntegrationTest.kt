@@ -41,13 +41,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.modules.utils.build.SdkLevel
 import com.android.server.net.integrationtests.NetworkStatsIntegrationTest.Direction.DOWNLOAD
 import com.android.server.net.integrationtests.NetworkStatsIntegrationTest.Direction.UPLOAD
+import com.android.testutils.ConnectivityDiagnosticsCollector
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.PacketBridge
-import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.TestDnsServer
 import com.android.testutils.TestHttpServer
 import com.android.testutils.TestableNetworkCallback
+import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.runAsShell
 import fi.iki.elonen.NanoHTTPD
 import java.io.BufferedInputStream
@@ -202,6 +203,7 @@ class NetworkStatsIntegrationTest {
      * the packets originated from the mocked v6 address, and destined to a local v6 address.
      */
     @Test
+    @ConnectivityDiagnosticsCollector.CollectTcpdumpOnFailure
     fun test464XlatTcpStats() {
         // Wait for 464Xlat to be ready.
         val internalInterfaceName = waitFor464XlatReady(packetBridge.internalNetwork)
