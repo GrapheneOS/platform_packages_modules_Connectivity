@@ -40,9 +40,11 @@ import android.net.NetworkCapabilities
 import android.net.NetworkScore
 import android.net.RouteInfo
 import android.net.metrics.IpConnectivityLog
+import android.net.resolv.unstable.IDnsResolverUnstable
 import android.os.Binder
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.IBinder
 import android.os.SystemClock
 import android.os.SystemConfigManager
 import android.os.UserHandle
@@ -208,6 +210,12 @@ internal fun initMockedResources(res: Resources) {
     res.mock(R.integer.config_networkAvoidBadWifi, 1)
     res.mock(R.integer.config_activelyPreferBadWifi, 0)
     res.mock(R.bool.config_cellular_radio_timesharing_capable, true)
+}
+
+internal fun initDnsResolver(dnsResolver: IDnsResolver) {
+    val resUnstable = mock<IBinder>()
+    doReturn(resUnstable).`when`(dnsResolver).getUnstableInterface()
+    doReturn(mock<IDnsResolverUnstable>()).`when`(resUnstable).queryLocalInterface(anyString())
 }
 
 private val TEST_LINGER_DELAY_MS = 400

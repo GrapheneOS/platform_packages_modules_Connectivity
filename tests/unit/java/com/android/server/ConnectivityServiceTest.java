@@ -345,6 +345,8 @@ import android.net.netd.aidl.NativeUidRangeConfig;
 import android.net.networkstack.NetworkStackClientBase;
 import android.net.resolv.aidl.Nat64PrefixEventParcel;
 import android.net.resolv.aidl.PrivateDnsValidationEventParcel;
+import android.net.resolv.unstable.IDnsResolverUnstable;
+import android.net.resolv.unstable.IDnsResolverUnstableCallback;
 import android.net.shared.PrivateDnsConfig;
 import android.net.wifi.WifiInfo;
 import android.os.BadParcelableException;
@@ -632,6 +634,7 @@ public class ConnectivityServiceTest {
     @Mock INetworkManagementService mNetworkManagementService;
     @Mock NetworkStatsManager mStatsManager;
     @Mock IDnsResolver mMockDnsResolver;
+    @Mock IDnsResolverUnstable mMockDnsResolverUnstable;
     private final ArrayTrackRecord<ResolverParamsParcel>.ReadHead mCapturedResolverConfigs =
             new ArrayTrackRecord<ResolverParamsParcel>().newReadHead();
     @Mock INetd mMockNetd;
@@ -1957,6 +1960,11 @@ public class ConnectivityServiceTest {
             return null;
         }).when(mMockDnsResolver).setResolverConfiguration(any());
 
+        IBinder resUnstableIBinder = mock(IBinder.class);
+        doReturn(resUnstableIBinder).when(mMockDnsResolver).getUnstableInterface();
+        doReturn(mMockDnsResolverUnstable)
+                .when(resUnstableIBinder).queryLocalInterface(anyString());
+
         mService = new ConnectivityService(mServiceContext,
                 mMockDnsResolver,
                 mock(IpConnectivityLog.class),
@@ -1983,7 +1991,11 @@ public class ConnectivityServiceTest {
         // getSystemService() correctly.
         mCm = new WrappedConnectivityManager(InstrumentationRegistry.getContext(), mService);
         mService.systemReadyInternal();
+
+        verify(mMockDnsResolver).getUnstableInterface();
         verify(mMockDnsResolver).registerUnsolicitedEventListener(any());
+        verify(mMockDnsResolverUnstable).setDnsResolverUnstableCallback(
+                any(IDnsResolverUnstableCallback.class));
 
         mMockVpn = new MockVpn();
         mCm.bindProcessToNetwork(null);
