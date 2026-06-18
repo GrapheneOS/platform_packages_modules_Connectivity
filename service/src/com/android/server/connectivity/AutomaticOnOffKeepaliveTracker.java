@@ -239,6 +239,20 @@ public class AutomaticOnOffKeepaliveTracker {
             mFd = dupFd(ki.mFd);
         }
 
+        /**
+         * Effectively a copy constructor. Needed because mKi is final and immutable.
+         */
+        private AutomaticOnOffKeepalive(AutomaticOnOffKeepalive orig,
+                KeepaliveTracker.KeepaliveInfo ki) {
+            mCallback = orig.mCallback;
+            mFd = orig.mFd;  // no dup. original object must be deleted immediately.
+            mAlarmListener = orig.mAlarmListener;
+            mAutomaticOnOffState = orig.mAutomaticOnOffState;
+            mUnderpinnedNetwork = orig.mUnderpinnedNetwork;
+
+            mKi = ki;
+        }
+
         private FileDescriptor dupFd(FileDescriptor fd) throws InvalidSocketException {
             try {
                 if (fd == null) return null;
@@ -292,18 +306,6 @@ public class AutomaticOnOffKeepaliveTracker {
                     Log.e(TAG, "Get unexpected state:" + state);
                     return Integer.toString(state);
             }
-        }
-
-        /**
-         * Construct a new AutomaticOnOffKeepalive from existing AutomaticOnOffKeepalive with a
-         * new KeepaliveInfo.
-         */
-        public AutomaticOnOffKeepalive withKeepaliveInfo(KeepaliveTracker.KeepaliveInfo ki)
-                throws InvalidSocketException {
-            return new AutomaticOnOffKeepalive(
-                    ki,
-                    mAutomaticOnOffState != STATE_ALWAYS_ON /* autoOnOff */,
-                    mUnderpinnedNetwork);
         }
 
         @Override
@@ -501,14 +503,7 @@ public class AutomaticOnOffKeepaliveTracker {
             return;
         }
         // Generate a new auto ki with the started keepalive info.
-        final AutomaticOnOffKeepalive autoKi;
-        try {
-            autoKi = target.withKeepaliveInfo(res.second);
-            target.close();
-        } catch (InvalidSocketException e) {
-            Log.wtf(TAG, "Fail to create AutomaticOnOffKeepalive", e);
-            return;
-        }
+        final AutomaticOnOffKeepalive autoKi = new AutomaticOnOffKeepalive(target, res.second);
 
         mEventLog.log("Start keepalive " + autoKi.mCallback + " on " + autoKi.getNetwork());
         mKeepaliveStatsTracker.onStartKeepalive(
