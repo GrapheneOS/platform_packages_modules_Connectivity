@@ -359,7 +359,7 @@ open class TestInterfaceBase {
             val flags = tcpHeader.dataOffsetAndControlBits.toInt() and 0xfff
 
             if ((flags and matchFlags) == matchFlags) {
-                assertEquals(flags.toString(16), assertFlags.toString(16),
+                assertEquals(assertFlags.toString(16), flags.toString(16),
                     "Received unexpected TCP flags:")
                 return true
             }

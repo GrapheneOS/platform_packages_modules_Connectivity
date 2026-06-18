@@ -110,7 +110,7 @@ typedef struct {
     bool enabled;
     bool ce_inited;
     bool byte_inited;
-    uint8_t pad;
+    bool syn_ace_sent;
 } L4SStorage;
 STRUCT_SIZE(L4SStorage, 8 + 8 + 8 + 4 + 1 + 1 + 1 + 1); // 32
 
