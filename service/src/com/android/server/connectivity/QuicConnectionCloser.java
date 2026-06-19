@@ -141,12 +141,13 @@ public class QuicConnectionCloser {
         public void sendQuicConnectionClosePayload(final Network network,
                 final InetSocketAddress src, final InetSocketAddress dst, final byte[] payload)
                 throws IOException, ErrnoException {
-            final DatagramSocket socket = new DatagramSocket(src);
-            network.bindSocket(socket);
-            socket.connect(dst);
-            Os.setsockoptTimeval(socket.getFileDescriptor$(), SOL_SOCKET, SO_SNDTIMEO,
-                    StructTimeval.fromMillis(SOCKET_WRITE_TIMEOUT_MS));
-            Os.write(socket.getFileDescriptor$(), payload, 0 /* byteOffset */, payload.length);
+            try (DatagramSocket socket = new DatagramSocket(src)) {
+                network.bindSocket(socket);
+                socket.connect(dst);
+                Os.setsockoptTimeval(socket.getFileDescriptor$(), SOL_SOCKET, SO_SNDTIMEO,
+                        StructTimeval.fromMillis(SOCKET_WRITE_TIMEOUT_MS));
+                Os.write(socket.getFileDescriptor$(), payload, 0 /* byteOffset */, payload.length);
+            }
         }
 
         /**
