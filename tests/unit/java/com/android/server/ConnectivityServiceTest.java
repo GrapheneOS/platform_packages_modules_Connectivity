@@ -6142,8 +6142,16 @@ public class ConnectivityServiceTest {
     }
 
     private void setPrivateDnsSettings(int mode, String specifier) {
-        ConnectivitySettingsManager.setPrivateDnsMode(mServiceContext, mode);
-        ConnectivitySettingsManager.setPrivateDnsHostname(mServiceContext, specifier);
+        // When setting to provider hostname mode, write the specifier (hostname) first so
+        // it is already available when the mode change notification is processed by CS.
+        // For other modes, set the mode first to avoid trying to resolve the specifier.
+        if (mode == PRIVATE_DNS_MODE_PROVIDER_HOSTNAME) {
+            ConnectivitySettingsManager.setPrivateDnsHostname(mServiceContext, specifier);
+            ConnectivitySettingsManager.setPrivateDnsMode(mServiceContext, mode);
+        } else {
+            ConnectivitySettingsManager.setPrivateDnsMode(mServiceContext, mode);
+            ConnectivitySettingsManager.setPrivateDnsHostname(mServiceContext, specifier);
+        }
         waitForIdle();
     }
 
