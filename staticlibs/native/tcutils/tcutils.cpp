@@ -362,7 +362,6 @@ const sockaddr_nl KERNEL_NLADDR = {AF_NETLINK, 0, 0, 0};
 const uint16_t NETLINK_REQUEST_FLAGS = NLM_F_REQUEST | NLM_F_ACK;
 
 int sendAndProcessNetlinkResponse(const void *req, int len, bool enoent_ok) {
-  // TODO: use unique_fd instead of ScopeGuard
   unique_fd fd(socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE));
   if (!fd.ok()) {
     int error = errno;
@@ -372,20 +371,20 @@ int sendAndProcessNetlinkResponse(const void *req, int len, bool enoent_ok) {
   }
 
   static constexpr int on = 1;
-  if (setsockopt(fd, SOL_NETLINK, NETLINK_CAP_ACK, &on, sizeof(on))) {
+  if (setsockopt(fd.get(), SOL_NETLINK, NETLINK_CAP_ACK, &on, sizeof(on))) {
     int error = errno;
     ALOGE("setsockopt(fd, SOL_NETLINK, NETLINK_CAP_ACK, 1): %d", error);
     return -error;
   }
 
-  if (setsockopt(fd, SOL_NETLINK, NETLINK_EXT_ACK, &on, sizeof(on))) {
+  if (setsockopt(fd.get(), SOL_NETLINK, NETLINK_EXT_ACK, &on, sizeof(on))) {
     int error = errno;
     ALOGW("setsockopt(fd, SOL_NETLINK, NETLINK_EXT_ACK, 1): %d", error);
     // will fail on 4.9 kernels so don't: return -error;
   }
 
   // this is needed to get valid strace netlink parsing, it allocates the pid
-  if (bind(fd, (const struct sockaddr *)&KERNEL_NLADDR,
+  if (bind(fd.get(), (const struct sockaddr *)&KERNEL_NLADDR,
            sizeof(KERNEL_NLADDR))) {
     int error = errno;
     ALOGE("bind(fd, {AF_NETLINK, 0, 0}: %d)", error);
@@ -393,14 +392,14 @@ int sendAndProcessNetlinkResponse(const void *req, int len, bool enoent_ok) {
   }
 
   // we do not want to receive messages from anyone besides the kernel
-  if (connect(fd, (const struct sockaddr *)&KERNEL_NLADDR,
+  if (connect(fd.get(), (const struct sockaddr *)&KERNEL_NLADDR,
               sizeof(KERNEL_NLADDR))) {
     int error = errno;
     ALOGE("connect(fd, {AF_NETLINK, 0, 0}): %d", error);
     return -error;
   }
 
-  int rv = send(fd, req, len, 0);
+  int rv = send(fd.get(), req, len, 0);
 
   if (rv == -1) {
     int error = errno;
@@ -420,7 +419,7 @@ int sendAndProcessNetlinkResponse(const void *req, int len, bool enoent_ok) {
     char buf[256];
   } resp = {};
 
-  rv = recv(fd, &resp, sizeof(resp), MSG_TRUNC);
+  rv = recv(fd.get(), &resp, sizeof(resp), MSG_TRUNC);
 
   if (rv == -1) {
     int error = errno;
@@ -467,7 +466,7 @@ int hardwareAddressType(const char *interface) {
   // match a truncated interface if one were to exist.
   strncpy(ifr.ifr_name, interface, sizeof(ifr.ifr_name));
 
-  if (ioctl(fd, SIOCGIFHWADDR, &ifr, sizeof(ifr))) {
+  if (ioctl(fd.get(), SIOCGIFHWADDR, &ifr, sizeof(ifr))) {
     return -errno;
   }
   return ifr.ifr_hwaddr.sa_family;
@@ -641,7 +640,7 @@ int tcAddBpfFilter(int ifIndex, bool ingress, uint16_t prio, uint16_t proto,
                               .nla_len = sizeof(req.options.fd),
                               .nla_type = TCA_BPF_FD,
                           },
-                      .u32 = static_cast<__u32>(bpfFd),
+                      .u32 = static_cast<__u32>(bpfFd.get()),
                   },
               .name =
                   {
