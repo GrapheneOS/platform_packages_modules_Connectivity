@@ -35,6 +35,7 @@ import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
@@ -2036,15 +2037,11 @@ public class ConnectivityManager {
      *             {@link #requestNetwork(NetworkRequest, NetworkCallback)} API.
      *             In {@link VERSION_CODES#M}, and above, this method is unsupported and will
      *             throw {@code UnsupportedOperationException} if called.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public int startUsingNetworkFeature(int networkType, String feature) {
         checkLegacyRoutingApiAccess();
-        // On C+, netd no longer supports legacy routes.
-        if (SdkLevel.isAtLeastC()) {
-            return DEPRECATED_PHONE_CONSTANT_APN_REQUEST_FAILED;
-        }
         NetworkCapabilities netCap = networkCapabilitiesForFeature(networkType, feature);
         if (netCap == null) {
             Log.d(TAG, "Can't satisfy startUsingNetworkFeature for " + networkType + ", " +
@@ -2097,8 +2094,8 @@ public class ConnectivityManager {
      *             {@link #unregisterNetworkCallback(NetworkCallback)} API.
      *             In {@link VERSION_CODES#M}, and above, this method is unsupported and will
      *             throw {@code UnsupportedOperationException} if called.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public int stopUsingNetworkFeature(int networkType, String feature) {
         checkLegacyRoutingApiAccess();
@@ -2676,8 +2673,8 @@ public class ConnectivityManager {
      *             {@link #bindProcessToNetwork} and {@link Network#getSocketFactory} API.
      *             In {@link VERSION_CODES#M}, and above, this method is unsupported and will
      *             throw {@code UnsupportedOperationException} if called.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public boolean requestRouteToHost(int networkType, int hostAddress) {
         return requestRouteToHostAddress(networkType, NetworkUtils.intToInetAddress(hostAddress));
@@ -2705,10 +2702,6 @@ public class ConnectivityManager {
     @SystemApi(client = MODULE_LIBRARIES)
     public boolean requestRouteToHostAddress(int networkType, InetAddress hostAddress) {
         checkLegacyRoutingApiAccess();
-        // On C+, netd no longer supports legacy routes.
-        if (SdkLevel.isAtLeastC()) {
-            return false;
-        }
         try {
             return mService.requestRouteToHostAddress(networkType, hostAddress.getAddress(),
                     mContext.getOpPackageName(), mContext.getAttributionTag());

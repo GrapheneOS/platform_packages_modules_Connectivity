@@ -24,6 +24,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIV
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -617,10 +618,9 @@ public class TrafficStats {
      * <p>
      * Changes only take effect during subsequent calls to
      * {@link #tagSocket(Socket)}.
-     *
-     * @removed
      * @deprecated use {@link #setThreadStatsUid(int)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public static void setThreadStatsUidSelf() {
         setThreadStatsUid(getMyUid());
