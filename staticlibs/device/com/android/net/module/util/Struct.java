@@ -308,9 +308,9 @@ public class Struct {
         return clazz != null && Struct.class.isAssignableFrom(clazz) && Struct.class != clazz;
     }
 
-    private static int getAnnotationFieldCount(final Class clazz) {
+    private static int getAnnotationFieldCount(java.lang.reflect.Field[] declaredFields) {
         int count = 0;
-        for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
+        for (java.lang.reflect.Field field : declaredFields) {
             if (field.isAnnotationPresent(Field.class)
                     && !field.isAnnotationPresent(Computed.class)) {
                 count++;
@@ -318,10 +318,6 @@ public class Struct {
         }
         return count;
     }
-
-
-
-
 
     private static boolean matchConstructor(final Constructor cons, final FieldInfo[] fields) {
         final Class[] paramTypes = cons.getParameterTypes();
@@ -675,8 +671,9 @@ public class Struct {
         // ByteBuffer. Store the fields appeared by the order() defined in the Field annotation.
         boolean hasMutable = false;
         boolean hasImmutable = false;
-        final FieldInfo[] annotationFields = new FieldInfo[getAnnotationFieldCount(clazz)];
-        for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
+        final java.lang.reflect.Field[] declaredFields = clazz.getDeclaredFields();
+        final FieldInfo[] annotationFields = new FieldInfo[getAnnotationFieldCount(declaredFields)];
+        for (java.lang.reflect.Field field : declaredFields) {
             if (field.getAnnotation(Computed.class) != null) continue;
 
             final Field annotation = field.getAnnotation(Field.class);
