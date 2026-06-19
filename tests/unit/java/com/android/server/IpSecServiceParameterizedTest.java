@@ -150,7 +150,8 @@ public class IpSecServiceParameterizedTest {
                 android.Manifest.permission.MANAGE_IPSEC_TUNNELS,
                 android.Manifest.permission.NETWORK_STACK,
                 android.Manifest.permission.ACCESS_NETWORK_STATE,
-                PERMISSION_MAINLINE_NETWORK_STACK));
+                PERMISSION_MAINLINE_NETWORK_STACK,
+                android.Manifest.permission.INTERNET));
 
         private void setAllowedPermissions(String... permissions) {
             mAllowedPermissions = new ArraySet<>(permissions);
@@ -913,7 +914,9 @@ public class IpSecServiceParameterizedTest {
 
     @Test
     public void testApplyTunnelModeTransformOutboundNonNetworkStack() throws Exception {
-        mTestContext.setAllowedPermissions(android.Manifest.permission.MANAGE_IPSEC_TUNNELS);
+        mTestContext.setAllowedPermissions(
+                android.Manifest.permission.MANAGE_IPSEC_TUNNELS,
+                android.Manifest.permission.INTERNET);
         verifyApplyTunnelModeTransformCommon(false /* closeSpiBeforeApply */, DIRECTION_OUT);
     }
 
@@ -929,7 +932,9 @@ public class IpSecServiceParameterizedTest {
 
     @Test
     public void testApplyTunnelModeTransformInboundNonNetworkStack() throws Exception {
-        mTestContext.setAllowedPermissions(android.Manifest.permission.MANAGE_IPSEC_TUNNELS);
+        mTestContext.setAllowedPermissions(
+                android.Manifest.permission.MANAGE_IPSEC_TUNNELS,
+                android.Manifest.permission.INTERNET);
         verifyApplyTunnelModeTransformCommon(true /* closeSpiBeforeApply */, DIRECTION_IN);
     }
 
@@ -940,7 +945,9 @@ public class IpSecServiceParameterizedTest {
 
     @Test
     public void testApplyTunnelModeTransformForwardNonNetworkStack() throws Exception {
-        mTestContext.setAllowedPermissions(android.Manifest.permission.MANAGE_IPSEC_TUNNELS);
+        mTestContext.setAllowedPermissions(
+                android.Manifest.permission.MANAGE_IPSEC_TUNNELS,
+                android.Manifest.permission.INTERNET);
 
         try {
             verifyApplyTunnelModeTransformCommon(true /* closeSpiBeforeApply */, DIRECTION_FWD);
