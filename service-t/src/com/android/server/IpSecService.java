@@ -1164,6 +1164,8 @@ public class IpSecService extends IIpSecService.Stub {
     @Override
     public synchronized IpSecSpiResponse allocateSecurityParameterIndex(
             String destinationAddress, int requestedSpi, IBinder binder) throws RemoteException {
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.INTERNET, "IpSecService");
         checkInetAddress(destinationAddress);
         // RFC 4303 Section 2.1 - 0=local, 1-255=reserved.
         if (requestedSpi > 0 && requestedSpi < 256) {
@@ -1281,6 +1283,8 @@ public class IpSecService extends IIpSecService.Stub {
     @Override
     public synchronized IpSecUdpEncapResponse openUdpEncapsulationSocket(int port, IBinder binder)
             throws RemoteException {
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.INTERNET, "IpSecService");
         // Experimental support for IPv6 UDP encap.
         final int family;
         final InetAddress localAddr;
@@ -1779,6 +1783,8 @@ public class IpSecService extends IIpSecService.Stub {
     @Override
     public synchronized IpSecTransformResponse createTransform(
             IpSecConfig c, IBinder binder, String callingPackage) throws RemoteException {
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.INTERNET, "IpSecService");
         Objects.requireNonNull(c);
         if (c.getMode() == IpSecTransform.MODE_TUNNEL) {
             enforceTunnelFeatureAndPermissions(callingPackage);
@@ -1924,6 +1930,8 @@ public class IpSecService extends IIpSecService.Stub {
     @Override
     public synchronized void applyTransportModeTransform(
             ParcelFileDescriptor socket, int direction, int resourceId) throws RemoteException {
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.INTERNET, "IpSecService");
         int callingUid = Binder.getCallingUid();
         UserRecord userRecord = mUserResourceTracker.getUserRecord(callingUid);
         checkDirection(direction);
