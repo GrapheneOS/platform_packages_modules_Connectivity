@@ -20,6 +20,8 @@ import android.net.InetAddresses
 import android.net.LinkAddress
 import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkAgentConfig
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -289,5 +291,107 @@ class QuicConnectionCloserTest {
                 CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_QUIC_CONNECTION_CLOSE_SOCKET_DESTROY
             )
         }
+    }
+
+    private fun addVpnNetwork(appUid: Int, bypassable: Boolean) {
+        val vpnNetId = TEST_NETID + 1
+        val vpnNai = mock(NetworkAgentInfo::class.java)
+        doReturn(true).`when`(vpnNai).isVPN()
+        vpnNai.linkProperties = TEST_LP
+        val vpnNetwork = Network(vpnNetId)
+        doReturn(vpnNetwork).`when`(vpnNai).network()
+        val nc = mock(NetworkCapabilities::class.java)
+        doReturn(true).`when`(nc).appliesToUid(appUid)
+        vpnNai.networkCapabilities = nc
+
+        val config = NetworkAgentConfig.Builder().setBypassableVpn(bypassable).build()
+        doReturn(config).`when`(vpnNai).netAgentConfig()
+
+        networkAgentInfos.put(vpnNetwork, vpnNai)
+    }
+
+    @Test
+    fun testRegisterClosePayload_skippedIfNonBypassableVpn() {
+        addVpnNetwork(TEST_UID, bypassable = false)
+
+        mQuicConnectionCloser.registerQuicConnectionClosePayload(TEST_UID, pfd, TEST_PAYLOAD)
+
+        visibleOnHandlerThread(handler) {
+            mQuicConnectionCloser.closeQuicConnectionByUids(setOf(TEST_UID))
+        }
+
+        val inOrder = inOrder(mDeps)
+        inOrder.assertNoDestroyUdpSocket()
+        inOrder.assertNoSendQuicConnectionClosePayload()
+    }
+
+    @Test
+    fun testCloseQuicConnection_skippedIfNonBypassableVpn() {
+        mQuicConnectionCloser.registerQuicConnectionClosePayload(TEST_UID, pfd, TEST_PAYLOAD)
+
+        addVpnNetwork(TEST_UID, bypassable = false)
+
+        visibleOnHandlerThread(handler) {
+            mQuicConnectionCloser.closeQuicConnectionByUids(setOf(TEST_UID))
+        }
+
+        val inOrder = inOrder(mDeps)
+        inOrder.assertNoDestroyUdpSocket()
+        inOrder.assertNoSendQuicConnectionClosePayload()
+    }
+
+    @Test
+    fun testCloseQuicConnection_sentIfBypassableVpn() {
+        mQuicConnectionCloser.registerQuicConnectionClosePayload(TEST_UID, pfd, TEST_PAYLOAD)
+
+        addVpnNetwork(TEST_UID, bypassable = true)
+
+        visibleOnHandlerThread(handler) {
+            mQuicConnectionCloser.closeQuicConnectionByUids(setOf(TEST_UID))
+        }
+
+        val inOrder = inOrder(mDeps)
+        inOrder.expectDestroyUdpSocket()
+        inOrder.expectSendQuicConnectionClosePayload()
+    }
+
+    @Test
+    fun testRegisterClosePayload_sentIfVpnDoesNotApplyToUid() {
+        addVpnNetwork(TEST_UID + 1, bypassable = false)
+
+        mQuicConnectionCloser.registerQuicConnectionClosePayload(TEST_UID, pfd, TEST_PAYLOAD)
+
+        visibleOnHandlerThread(handler) {
+            mQuicConnectionCloser.closeQuicConnectionByUids(setOf(TEST_UID))
+        }
+
+        val inOrder = inOrder(mDeps)
+        inOrder.expectDestroyUdpSocket()
+        inOrder.expectSendQuicConnectionClosePayload()
+    }
+
+    @Test
+    fun testRegisterClosePayload_sentIfBoundToNonBypassableVpn() {
+        val vpnNetId = TEST_NETID + 1
+        val vpnNetwork = Network(vpnNetId)
+
+        doReturn(vpnNetId).`when`(mDeps).getsockoptInt(any(), eq(SOL_SOCKET), eq(SO_MARK))
+
+        addVpnNetwork(TEST_UID, bypassable = false)
+
+        mQuicConnectionCloser.registerQuicConnectionClosePayload(TEST_UID, pfd, TEST_PAYLOAD)
+
+        visibleOnHandlerThread(handler) {
+            mQuicConnectionCloser.closeQuicConnectionByUids(setOf(TEST_UID))
+        }
+
+        val inOrder = inOrder(mDeps)
+        inOrder.expectDestroyUdpSocket()
+        verify(mDeps).sendQuicConnectionClosePayload(
+            eq(vpnNetwork),
+            eq(TEST_SRC_SOCKET_ADDRESS),
+            eq(TEST_DST_SOCKET_ADDRESS),
+            eq(TEST_PAYLOAD)
+        )
     }
 }
