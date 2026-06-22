@@ -28,6 +28,7 @@ java_library {
         "src/com/android/commercial/PacKey.java",
     ],
     static_libs: ["framework-annotations-lib"],
+    libs: ["framework-connectivity.stubs.module_lib"],
     visibility: ["//packages/modules/Connectivity:__subpackages__"],
     apex_available: ["com.android.tethering"],
 }
