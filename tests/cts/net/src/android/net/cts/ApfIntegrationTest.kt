@@ -654,6 +654,15 @@ class ApfIntegrationTest : ApfTestBase() {
         // Assert that filter age has increased, but not too much.
         assertThat(timeDiff).isGreaterThan(timeDiffLowerBound)
         assertThat(timeDiff).isLessThan(timeDiffUpperBound)
+
+        // Assert that the counter does not have a fractional portion of zero for both reads.
+        // If both are multiples of 16384, it is highly likely that the implementation is just
+        // returning seconds multiplied by 16384, rather than a high-resolution timestamp.
+        // Expected flaky rate: (1/16384) * (1/16384) = 1/268,435,456 (negligible).
+        val hasFractionalPortion =
+                (filterAge16384thSeconds % 16384 != 0L) ||
+                (filterAge16384thSecondsOrig % 16384 != 0L)
+        assertThat(hasFractionalPortion).isTrue()
     }
 
     @VsrTest(
