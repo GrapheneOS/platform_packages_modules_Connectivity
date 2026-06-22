@@ -22,8 +22,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import android.app.DownloadManager;
-
 import android.database.MatrixCursor;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -75,6 +75,20 @@ public class DownloadHelperTest {
 
         assertThrows(
                 IllegalArgumentException.class, () -> mDownloadHelper.startDownload("not_a_uri"));
+    }
+
+    @Test
+    public void testDownloadHelper_foreignDownload_isNotAdopted() {
+        long foreignDownloadId = 999;
+        String url = "http://test.org";
+        mockPendingDownload(foreignDownloadId, url);
+
+        long myDownloadId = 666;
+        when(mDownloadManager.enqueue(any())).thenReturn(myDownloadId);
+
+        // Even though a download for the same URL is pending, it was not enqueued by us,
+        // so we should start a new download.
+        assertThat(mDownloadHelper.startDownload(url)).isEqualTo(myDownloadId);
     }
 
     private void mockPendingDownload(long downloadId, String url) {
