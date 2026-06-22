@@ -34,7 +34,7 @@ oneway interface IMultiPacService {
     /**
      * This method is called to start a new PacProcessor.
      *
-     * @param pacKey PAC instance identifier (PAC URL + optional network ID).
+     * @param pacKey PAC instance identifier (PAC URL + optional network).
      * @param pacScript PAC script to be used.
      * @param callback callback to be invoked when a PacProcessor instance is started.
      */

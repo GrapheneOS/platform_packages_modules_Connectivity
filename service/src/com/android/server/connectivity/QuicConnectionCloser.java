@@ -47,9 +47,7 @@ import android.system.StructTimeval;
 import android.util.ArrayMap;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
-import android.util.SparseArray;
 
-import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.HandlerUtils;
 import com.android.net.module.util.SharedLog;
@@ -65,6 +63,7 @@ import java.io.InterruptedIOException;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketException;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
@@ -86,12 +85,11 @@ public class QuicConnectionCloser {
 
     private final Handler mHandler;
 
-    // Reference to ConnectivityService#mNetworkForNetId, must be synchronized on itself.
+    // Reference to ConnectivityService#mNetworkAgentInfos
     // mHandler in this class is associated with the ConnectivityService handler thread.
-    // The only code that can update mNetworkForNetId runs on that thread, so no entries can be
+    // The only code that can update mNetworkAgentInfos runs on that thread, so no entries can be
     // updated while the code in this class is running on mHandler thread.
-    @GuardedBy("mNetworkForNetId")
-    private final SparseArray<NetworkAgentInfo> mNetworkForNetId;
+    private final Map<Network, NetworkAgentInfo> mNetworkAgentInfos;
 
     @NonNull
     private final Dependencies mDeps;
@@ -210,15 +208,17 @@ public class QuicConnectionCloser {
         }
     }
 
-    public QuicConnectionCloser(final SparseArray<NetworkAgentInfo> networkForNetId,
+    public QuicConnectionCloser(
+            final Map<Network, NetworkAgentInfo> networkAgentInfos,
             final Handler handler) {
-        this(networkForNetId, handler, new Dependencies());
+        this(networkAgentInfos, handler, new Dependencies());
     }
 
     @VisibleForTesting
-    public QuicConnectionCloser(final SparseArray<NetworkAgentInfo> networkForNetId,
+    public QuicConnectionCloser(
+            final Map<Network, NetworkAgentInfo> networkAgentInfos,
             final Handler handler, final Dependencies deps) {
-        mNetworkForNetId = networkForNetId;
+        mNetworkAgentInfos = Collections.unmodifiableMap(networkAgentInfos);
         mHandler = handler;
         mDeps = deps;
 
@@ -272,10 +272,21 @@ public class QuicConnectionCloser {
         }
     }
 
-    private NetworkAgentInfo getNetworkAgentInfoForNetId(int netId) {
-        synchronized (mNetworkForNetId) {
-            return mNetworkForNetId.get(netId);
+    /**
+     * Returns whether the UID is bypassing a non-bypassable VPN on the specified network.
+     */
+    private boolean isBypassingNonBypassableVpn(int uid, int netId) {
+        for (final NetworkAgentInfo nai : mNetworkAgentInfos.values()) {
+            if (nai.isVPN() && nai.networkCapabilities.appliesToUid(uid)
+                    && !nai.netAgentConfig().allowBypass) {
+                return nai.network().netId != netId;
+            }
         }
+        return false;
+    }
+
+    private NetworkAgentInfo getNetworkAgentInfoForNetId(int netId) {
+        return mNetworkAgentInfos.get(new Network(netId));
     }
 
     /**
@@ -286,6 +297,8 @@ public class QuicConnectionCloser {
         ensureRunningOnHandlerThread();
 
         Log.d(TAG, "Close QUIC socket for " + info + ", destroySocket=" + destroySocket);
+        if (isBypassingNonBypassableVpn(info.uid, info.netId)) return false;
+
         final NetworkAgentInfo nai = getNetworkAgentInfoForNetId(info.netId);
         if (nai == null) {
             // The network has gone away already
@@ -372,6 +385,11 @@ public class QuicConnectionCloser {
      */
     private void handleRegisterQuicConnectionCloseInfo(final QuicConnectionCloseInfo info) {
         ensureRunningOnHandlerThread();
+
+        if (isBypassingNonBypassableVpn(info.uid, info.netId)) {
+            Log.d(TAG, "Skip registration for UID " + info.uid + " due to non-bypassable VPN");
+            return;
+        }
 
         if (mRegisteredQuicConnectionCloseInfos.size()
                 >= MAX_REGISTERED_QUIC_CONNECTION_CLOSE_INFO) {

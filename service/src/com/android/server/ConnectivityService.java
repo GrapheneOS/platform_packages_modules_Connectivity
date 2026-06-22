@@ -182,7 +182,6 @@ import static com.android.server.connectivity.ConnectivityFlags.NAMESPACE_TETHER
 import static com.android.server.connectivity.ConnectivityFlags.QUEUE_CALLBACKS_FOR_FROZEN_APPS;
 import static com.android.server.connectivity.ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B;
 import static com.android.server.connectivity.ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS;
-import static com.android.server.connectivity.ConnectivityFlags.USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING;
 import static com.android.server.connectivity.ConnectivityFlags.WIFI_DATA_INACTIVITY_TIMEOUT;
 
 import android.Manifest;
@@ -475,6 +474,7 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.StringJoiner;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -609,7 +609,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     // Flag for early link properties update
     private final boolean mSupportEarlyLinkPropertiesUpdateForVPN;
     private final boolean mConstrainedDataSatelliteMetrics;
-    private final boolean mUseSatelliteReportedSuspendedAndRoaming;
+
     // Flag for ott network slicing enable status
     private final boolean mIsOttNetworkSlicingEnabled;
     private final boolean mMultiProxyEnabled;
@@ -2120,8 +2120,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
          * Create {@link QuicConnectionCloser}.
          */
         public QuicConnectionCloser makeQuicConnectionCloser(
-                final SparseArray<NetworkAgentInfo> networkForNetId, final Handler handler) {
-            return new QuicConnectionCloser(networkForNetId, handler);
+                final Map<Network, NetworkAgentInfo> networkAgentInfos,
+                final Handler handler) {
+            return new QuicConnectionCloser(networkAgentInfos, handler);
         }
 
         /** Whether the flag for connectivity service socket destroy is enabled or not. */
@@ -2329,8 +2330,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mAppOpsManager = (AppOpsManager) mContext.getSystemService(Context.APP_OPS_SERVICE);
         mLocationPermissionChecker = mDeps.makeLocationPermissionChecker(mContext);
         mRequestRestrictedWifiEnabled = mDeps.isAtLeastU();
-        mBackgroundFirewallChainEnabled = mDeps.isAtLeastV() && mDeps.isFeatureNotChickenedOut(
-                context, ConnectivityFlags.BACKGROUND_FIREWALL_CHAIN);
+        mBackgroundFirewallChainEnabled = mDeps.isAtLeastV();
         mUseDeclaredMethodsForCallbacksEnabled =
                 mDeps.isFeatureNotChickenedOut(context,
                         ConnectivityFlags.USE_DECLARED_METHODS_FOR_CALLBACKS);
@@ -2548,13 +2548,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mCloseQuicConnection = mDeps.isAtLeastU()
                 && mDeps.isFeatureNotChickenedOut(context, CLOSE_QUIC_CONNECTION);
         if (mCloseQuicConnection) {
-            mQuicConnectionCloser = mDeps.makeQuicConnectionCloser(mNetworkForNetId, mHandler);
+            mQuicConnectionCloser = mDeps.makeQuicConnectionCloser(mNetworkAgentInfos, mHandler);
         } else {
             mQuicConnectionCloser = null;
         }
 
-        mUseSatelliteReportedSuspendedAndRoaming = mDeps.isFeatureNotChickenedOut(
-                context, USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING);
         mIsAutomotiveDevice = mContext.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_AUTOMOTIVE);
     }
@@ -2718,28 +2716,21 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (network == null) {
             return null;
         }
-        return getNetworkAgentInfoForNetId(network.getNetId());
+        return mNetworkAgentInfos.get(network);
     }
 
     private NetworkAgentInfo getNetworkAgentInfoForNetId(int netId) {
-        synchronized (mNetworkForNetId) {
-            return mNetworkForNetId.get(netId);
-        }
+        // TODO: evaluate whether it's worth avoiding allocating a Network object here
+        // (e.g., by maintaining a SparseArray that maps netId to Network for every Network
+        // that is currently connected).
+        return mNetworkAgentInfos.get(new Network(netId));
     }
 
     // TODO: determine what to do when more than one VPN applies to |uid|.
     @Nullable
     private NetworkAgentInfo getVpnForUid(int uid) {
-        synchronized (mNetworkForNetId) {
-            for (int i = 0; i < mNetworkForNetId.size(); i++) {
-                final NetworkAgentInfo nai = mNetworkForNetId.valueAt(i);
-                if (nai.isVPN() && nai.everConnected()
-                        && nai.networkCapabilities.appliesToUid(uid)) {
-                    return nai;
-                }
-            }
-        }
-        return null;
+        return firstNetworkAgentInfoThat(nai ->
+                nai.isVPN() && nai.everConnected() && nai.networkCapabilities.appliesToUid(uid));
     }
 
     @Nullable
@@ -3013,13 +3004,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @NonNull
     public Network[] getAllNetworks() {
         enforceAccessPermission();
-        synchronized (mNetworkForNetId) {
-            final Network[] result = new Network[mNetworkForNetId.size()];
-            for (int i = 0; i < mNetworkForNetId.size(); i++) {
-                result[i] = mNetworkForNetId.valueAt(i).network;
-            }
-            return result;
-        }
+        final Network[] networks = mNetworkAgentInfos.keySet().toArray(new Network[0]);
+        Arrays.sort(networks, Comparator.comparingInt(Network::getNetId));
+        return networks;
     }
 
     @Override
@@ -3109,10 +3096,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
     public ConnectivityStateSample sampleConnectivityState() {
         ensureRunningOnConnectivityServiceThread();
         final ConnectivityStateSample.Builder builder = ConnectivityStateSample.newBuilder();
-        builder.setNetworkCountPerTransports(sampleNetworkCount(mNetworkAgentInfos));
-        builder.setConnectionDurationPerTransports(sampleConnectionDuration(mNetworkAgentInfos));
+        builder.setNetworkCountPerTransports(sampleNetworkCount(mNetworkAgentInfos.values()));
+        builder.setConnectionDurationPerTransports(
+                sampleConnectionDuration(mNetworkAgentInfos.values()));
         builder.setNetworkRequestCount(sampleNetworkRequestCount(mNetworkRequests.values()));
-        builder.setNetworks(sampleNetworks(mNetworkAgentInfos));
+        builder.setNetworks(sampleNetworks(mNetworkAgentInfos.values()));
         if (mConstrainedDataSatelliteMetrics) {
             builder.setSatelliteAccessInfo(sampleSatelliteAccessInfo(
                     mAppOptInDefaultNetworkController));
@@ -3121,7 +3109,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private static NetworkCountPerTransports sampleNetworkCount(
-            @NonNull final ArraySet<NetworkAgentInfo> nais) {
+            @NonNull final Collection<NetworkAgentInfo> nais) {
         final SparseIntArray countPerTransports = new SparseIntArray();
         for (final NetworkAgentInfo nai : nais) {
             int transports = (int) nai.networkCapabilities.getTransportTypesInternal();
@@ -3138,7 +3126,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private static ConnectionDurationPerTransports sampleConnectionDuration(
-            @NonNull final ArraySet<NetworkAgentInfo> nais) {
+            @NonNull final Collection<NetworkAgentInfo> nais) {
         final ConnectionDurationPerTransports.Builder builder =
                 ConnectionDurationPerTransports.newBuilder();
         for (final NetworkAgentInfo nai : nais) {
@@ -3182,7 +3170,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         return builder.build();
     }
 
-    private static NetworkList sampleNetworks(@NonNull final ArraySet<NetworkAgentInfo> nais) {
+    private static NetworkList sampleNetworks(@NonNull final Collection<NetworkAgentInfo> nais) {
         final NetworkList.Builder builder = NetworkList.newBuilder();
         for (final NetworkAgentInfo nai : nais) {
             builder.addNetworkDescription(getNetworkDescription(nai));
@@ -5236,7 +5224,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
      */
     private NetworkAgentInfo[] networksSortedById() {
         NetworkAgentInfo[] networks = new NetworkAgentInfo[0];
-        networks = mNetworkAgentInfos.toArray(networks);
+        networks = mNetworkAgentInfos.values().toArray(networks);
         Arrays.sort(networks, Comparator.comparingInt(nai -> nai.network.getNetId()));
         return networks;
     }
@@ -5257,12 +5245,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         return requests;
     }
 
-    private boolean isLiveNetworkAgent(NetworkAgentInfo nai, int what) {
+    private boolean isLiveNetworkAgent(NetworkAgentInfo nai) {
         final NetworkAgentInfo officialNai = getNetworkAgentInfoForNetwork(nai.network);
         if (officialNai != null && officialNai.equals(nai)) return true;
         if (officialNai != null || VDBG) {
-            loge(eventName(what) + " - isLiveNetworkAgent found mismatched netId: " + officialNai +
-                " - " + nai);
+            loge("isLiveNetworkAgent found mismatched netId: " + officialNai + " - " + nai);
         }
         return false;
     }
@@ -5306,7 +5293,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
             // If the nai has been registered (and doesn't enqueue), it should now be
             // in the list of NAIs.
-            if (!mNetworkAgentInfos.contains(nai)) {
+            if (!isLiveNetworkAgent(nai)) {
                 // TODO : this is supposed to be impossible
                 if (VDBG) {
                     log(String.format("%s from unknown NetworkAgent", eventName(msg.what)));
@@ -5705,7 +5692,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     return false;
                 case NetworkAgentInfo.EVENT_NETWORK_LINGER_COMPLETE: {
                     NetworkAgentInfo nai = (NetworkAgentInfo) msg.obj;
-                    if (nai != null && isLiveNetworkAgent(nai, msg.what)) {
+                    if (nai != null && isLiveNetworkAgent(nai)) {
                         handleLingerComplete(nai);
                     }
                     break;
@@ -5954,7 +5941,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private void handleNat64PrefixEvent(int netId, int operation, String prefixAddress,
             int prefixLength) {
-        NetworkAgentInfo nai = mNetworkForNetId.get(netId);
+        NetworkAgentInfo nai = getNetworkAgentInfoForNetId(netId);
         if (nai == null) return;
 
         log(String.format("NAT64 prefix changed on netId %d: operation=%d, %s/%d",
@@ -6012,7 +5999,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private void handleNetworkAgentRegistered(Message msg) {
         final NetworkAgentInfo nai = (NetworkAgentInfo) msg.obj;
-        if (!mNetworkAgentInfos.contains(nai)) {
+        if (!isLiveNetworkAgent(nai)) {
             return;
         }
 
@@ -6020,16 +6007,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
             if (VDBG) log("NetworkAgent registered");
         } else {
             loge("Error connecting NetworkAgent");
-            mNetworkAgentInfos.remove(nai);
-            if (nai != null) {
-                final boolean wasDefault = isDefaultNetwork(nai);
-                synchronized (mNetworkForNetId) {
-                    mNetworkForNetId.remove(nai.network.getNetId());
-                }
-                mNetIdManager.releaseNetId(nai.network.getNetId());
-                // Just in case.
-                mLegacyTypeTracker.remove(nai, wasDefault);
-            }
+            mNetworkAgentInfos.remove(nai.network);
+            final boolean wasDefault = isDefaultNetwork(nai);
+            mNetIdManager.releaseNetId(nai.network.getNetId());
+            // Just in case.
+            mLegacyTypeTracker.remove(nai, wasDefault);
         }
     }
 
@@ -6101,7 +6083,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     private void disconnectAndDestroyNetwork(NetworkAgentInfo nai) {
         ensureRunningOnConnectivityServiceThread();
 
-        if (!mNetworkAgentInfos.contains(nai)) return;
+        if (!isLiveNetworkAgent(nai)) return;
 
         if (DBG) {
             log(nai.toShortString() + " disconnected, was satisfying " + nai.numNetworkRequests());
@@ -6165,7 +6147,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
             }
             updateAllVpnForDelegateUid(oldDelegateBypassUids, newDelegateBypassUids);
         }
-        mNetworkAgentInfos.remove(nai);
+        // Remove the NetworkAgent, but don't mark the netId as
+        // available until we've told netd to delete it below.
+        mNetworkAgentInfos.remove(nai.network);
         if (mDeps.isShortNetworkSuspensionEnforced(mContext)) {
             // Remove the message to disconnect the network if it's in suspended state for too long,
             // this is to allow the system to reclaim the memory associated with this NAI earlier,
@@ -6173,11 +6157,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mHandler.removeMessages(EVENT_TIMEOUT_NETWORK_SUSPENDED, nai);
         }
         nai.clatd.update();
-        synchronized (mNetworkForNetId) {
-            // Remove the NetworkAgent, but don't mark the netId as
-            // available until we've told netd to delete it below.
-            mNetworkForNetId.remove(nai.network.getNetId());
-        }
         propagateUnderlyingNetworkCapabilities(nai.network);
         // Update allowed network lists in netd. This should be called after removing nai
         // from mNetworkAgentInfos.
@@ -6894,8 +6873,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // Create a copy instead of iterating over the set so |op| is allowed to disconnect any
         // number of networks (which removes it from mNetworkAgentInfos). The copy is cheap
         // because there are at most a handful of NetworkAgents connected at any given time.
-        final NetworkAgentInfo[] nais = new NetworkAgentInfo[mNetworkAgentInfos.size()];
-        mNetworkAgentInfos.toArray(nais);
+        final NetworkAgentInfo[] nais =
+                mNetworkAgentInfos.values().toArray(new NetworkAgentInfo[0]);
         for (NetworkAgentInfo nai : nais) {
             op.accept(nai);
         }
@@ -6912,10 +6891,30 @@ public class ConnectivityService extends IConnectivityManager.Stub
      * @return whether {@code condition} returned true for any network
      */
     private boolean anyNetworkAgentInfo(final Predicate<NetworkAgentInfo> condition) {
-        for (int i = mNetworkAgentInfos.size() - 1; i >= 0; i--) {
-            if (condition.test(mNetworkAgentInfos.valueAt(i))) return true;
+        for (final NetworkAgentInfo nai : mNetworkAgentInfos.values()) {
+            if (condition.test(nai)) return true;
         }
         return false;
+    }
+
+    /**
+     * Check whether the specified condition is true for any network and return the first matched
+     * network.
+     *
+     * This method will stop evaluating as soon as the condition returns true for any network.
+     * The order of iteration is not contractual.
+     *
+     * @param condition the condition to verify. This method must not modify the set of networks in
+     *                  any way.
+     * @return the first NetworkAgentInfo that satisfies the condition, or null if none do.
+     */
+    @Nullable
+    private NetworkAgentInfo firstNetworkAgentInfoThat(
+            final Predicate<NetworkAgentInfo> condition) {
+        for (final NetworkAgentInfo nai : mNetworkAgentInfos.values()) {
+            if (condition.test(nai)) return nai;
+        }
+        return null;
     }
 
     private RequestInfoPerUidCounter getRequestCounter(NetworkRequestInfo nri) {
@@ -9674,13 +9673,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @Override
     public boolean requestBandwidthUpdate(Network network) {
         enforceAccessPermission();
-        NetworkAgentInfo nai = null;
         if (network == null) {
             return false;
         }
-        synchronized (mNetworkForNetId) {
-            nai = mNetworkForNetId.get(network.getNetId());
-        }
+        NetworkAgentInfo nai = mNetworkAgentInfos.get(network);
         if (nai != null) {
             nai.onBandwidthUpdateRequested();
             synchronized (mBandwidthRequests) {
@@ -10059,20 +10055,20 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
     }
 
-    // NOTE: Accessed on multiple threads, must be synchronized on itself.
-    @GuardedBy("mNetworkForNetId")
-    private final SparseArray<NetworkAgentInfo> mNetworkForNetId = new SparseArray<>();
-    // NOTE: Accessed on multiple threads, synchronized with mNetworkForNetId.
-    // An entry is first reserved with NetIdManager, prior to being added to mNetworkForNetId, so
+    // NOTE: Accessed on multiple threads.
+    // An entry is first reserved with NetIdManager, prior to being added to mNetworkAgentInfos, so
     // there may not be a strict 1:1 correlation between the two.
     private final NetIdManager mNetIdManager;
 
     // Tracks all NetworkAgents that are currently registered.
-    // NOTE: Only should be accessed on ConnectivityServiceThread, except dump().
-    // Code iterating over this set is recommended to use forAllNetworkAgentInfos(), which allows
-    // code within the loop to disconnect networks during iteration without causing null pointer or
-    // OOB exceptions.
-    private final ArraySet<NetworkAgentInfo> mNetworkAgentInfos = new ArraySet<>();
+    // NOTE: Read from multiple threads, but must only be modified on the ConnectivityService
+    // handler thread.
+    // Code iterating over this map is recommended to use the helper methods
+    // forEachNetworkAgentInfo(), anyNetworkAgentInfo(), or firstNetworkAgentInfoThat().
+    // forEachNetworkAgentInfo() iterates over a snapshot of the values. This ensures
+    // deterministic iteration even if networks are disconnected or added during the loop.
+    private final ConcurrentHashMap<Network, NetworkAgentInfo> mNetworkAgentInfos =
+            new ConcurrentHashMap<>();
 
     // UID ranges for users that are currently blocked by VPNs.
     // This array is accessed and iterated on multiple threads without holding locks, so its
@@ -10476,10 +10472,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 nai.getDeclaredCapabilitiesSanitized(mCarrierPrivilegeAuthenticator)));
         processLinkPropertiesFromAgent(nai, nai.linkProperties);
 
-        mNetworkAgentInfos.add(nai);
-        synchronized (mNetworkForNetId) {
-            mNetworkForNetId.put(nai.network.getNetId(), nai);
-        }
+        mNetworkAgentInfos.put(nai.network, nai);
 
         try {
             networkMonitor.start();
@@ -11608,7 +11601,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
      */
     private Set<Pair<InetAddress, String>> generateIngressDiscardRules(
             @NonNull final NetworkAgentInfo nai, @Nullable final LinkProperties lp) {
-        Set<NetworkAgentInfo> nais = new ArraySet<>(mNetworkAgentInfos);
+        Set<NetworkAgentInfo> nais = new ArraySet<>(mNetworkAgentInfos.values());
+        // nai might have disconnected and been removed from nais
         nais.add(nai);
         // Determine how many networks each IP address is currently configured on.
         // Ingress rules are added only for IP addresses that are configured on single interface.
@@ -11828,8 +11822,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         // TODO : remove this once all factories are updated to send NOT_SUSPENDED and NOT_ROAMING
         if (!newNc.hasTransport(TRANSPORT_CELLULAR)
-                && !(mUseSatelliteReportedSuspendedAndRoaming
-                     && newNc.hasTransport(TRANSPORT_SATELLITE))) {
+                && !newNc.hasTransport(TRANSPORT_SATELLITE)) {
             newNc.addCapability(NET_CAPABILITY_NOT_SUSPENDED);
             newNc.addCapability(NET_CAPABILITY_NOT_ROAMING);
         }
@@ -12391,7 +12384,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             @NonNull LinkProperties newLp) {
         ensureRunningOnConnectivityServiceThread();
 
-        if (!mNetworkAgentInfos.contains(nai)) {
+        if (!isLiveNetworkAgent(nai)) {
             // Ignore updates for disconnected networks
             return;
         }
@@ -13156,7 +13149,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private void applyNetworkReassignment(@NonNull final NetworkReassignment changes,
             final long now) {
-        final Collection<NetworkAgentInfo> nais = mNetworkAgentInfos;
+        final Collection<NetworkAgentInfo> nais = mNetworkAgentInfos.values();
 
         // Since most of the time there are only 0 or 1 background networks, it would probably
         // be more efficient to just use an ArrayList here. TODO : measure performance
@@ -14686,15 +14679,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         // Once registered, provide ConnectivityReports for matching Networks
         final List<NetworkAgentInfo> matchingNetworks = new ArrayList<>();
-        synchronized (mNetworkForNetId) {
-            for (int i = 0; i < mNetworkForNetId.size(); i++) {
-                final NetworkAgentInfo nai = mNetworkForNetId.valueAt(i);
-                // Connectivity Diagnostics rejects multilayer requests at registration hence get(0)
-                if (nai.satisfies(nri.mRequests.get(0))) {
-                    matchingNetworks.add(nai);
-                }
+        forEachNetworkAgentInfo(nai -> {
+            // Connectivity Diagnostics rejects multilayer requests at registration hence get(0)
+            if (nai.satisfies(nri.mRequests.get(0))) {
+                matchingNetworks.add(nai);
             }
-        }
+        });
         for (final NetworkAgentInfo nai : matchingNetworks) {
             final ConnectivityReport report = nai.getConnectivityReport();
             if (report == null) {

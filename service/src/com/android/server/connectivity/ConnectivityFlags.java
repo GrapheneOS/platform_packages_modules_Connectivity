@@ -41,8 +41,6 @@ public final class ConnectivityFlags {
     public static final String INGRESS_TO_VPN_ADDRESS_FILTERING =
             "ingress_to_vpn_address_filtering";
 
-    public static final String BACKGROUND_FIREWALL_CHAIN = "background_firewall_chain";
-
     public static final String CELLULAR_DATA_INACTIVITY_TIMEOUT =
             "cellular_data_inactivity_timeout";
 
@@ -63,9 +61,6 @@ public final class ConnectivityFlags {
 
     public static final String SATISFIED_BY_LOCAL_NETWORK_METRICS =
             "satisfied_by_local_network_metrics";
-
-    public static final String USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING =
-            "use_satellite_reported_suspended_and_roaming";
 
     /**
      * A feature flag to control whether the early link properties update for vpn should be enabled.

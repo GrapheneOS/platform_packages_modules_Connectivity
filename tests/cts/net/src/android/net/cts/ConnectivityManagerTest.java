@@ -2857,16 +2857,16 @@ public class ConnectivityManagerTest {
     public void testSetOemNetworkPreferenceForTestPref() throws Exception {
         assumeTrue(mPackageManager.hasSystemFeature(FEATURE_WIFI));
 
-        final TestNetworkTracker tnt = callWithShellPermissionIdentity(
-                () -> initTestNetwork(mContext, TEST_LINKADDR, NETWORK_CALLBACK_TIMEOUT_MS));
-        final TestableNetworkCallback defaultCallback = new TestableNetworkCallback();
-        final TestableNetworkCallback systemDefaultCallback = new TestableNetworkCallback();
-
         final Network wifiNetwork = mCtsNetUtils.ensureWifiConnected();
         final NetworkCapabilities wifiNetworkCapabilities = callWithShellPermissionIdentity(
                 () -> mCm.getNetworkCapabilities(wifiNetwork));
         final String ssid = unquoteSSID(wifiNetworkCapabilities.getSsid());
         final boolean oldMeteredValue = wifiNetworkCapabilities.isMetered();
+
+        final TestNetworkTracker tnt = callWithShellPermissionIdentity(
+                () -> initTestNetwork(mContext, TEST_LINKADDR, NETWORK_CALLBACK_TIMEOUT_MS));
+        final TestableNetworkCallback defaultCallback = new TestableNetworkCallback();
+        final TestableNetworkCallback systemDefaultCallback = new TestableNetworkCallback();
 
         testAndCleanup(() -> {
             // This network will be used for unmetered. Wait for it to be validated because
@@ -2919,12 +2919,12 @@ public class ConnectivityManagerTest {
     public void testSetOemNetworkPreferenceForTestOnlyPref() throws Exception {
         assumeTrue(mPackageManager.hasSystemFeature(FEATURE_WIFI));
 
+        final Network wifiNetwork = mCtsNetUtils.ensureWifiConnected();
+
         final TestNetworkTracker tnt = callWithShellPermissionIdentity(
                 () -> initTestNetwork(mContext, TEST_LINKADDR, NETWORK_CALLBACK_TIMEOUT_MS));
         final TestableNetworkCallback defaultCallback = new TestableNetworkCallback();
         final TestableNetworkCallback systemDefaultCallback = new TestableNetworkCallback();
-
-        final Network wifiNetwork = mCtsNetUtils.ensureWifiConnected();
         final Network testNetwork = tnt.getNetwork();
 
         testAndCleanup(() -> {
@@ -4143,23 +4143,24 @@ public class ConnectivityManagerTest {
         assertThrows(UnsupportedOperationException.class, () -> mCm.untether("iface"));
     }
 
-    private ParcelFileDescriptor setupTestNetworkAndGetFd() {
+    private TestNetworkInterface setupTestNetwork() {
         return runWithShellPermissionIdentity(() -> {
             final TestNetworkManager tnm = mContext.getSystemService(TestNetworkManager.class);
             final List<LinkAddress> linkAddresses = List.of(new LinkAddress("192.0.2.2/24"),
                     new LinkAddress("2001:db8:1:2::2/64"));
             final TestNetworkInterface iface = tnm.createTunInterface(linkAddresses);
             tnm.setupTestNetwork(iface.getInterfaceName(), new Binder());
-            return iface.getFileDescriptor();
+            return iface;
         }, MANAGE_TEST_NETWORKS);
     }
 
-    private Network getTestNetwork() {
+    private Network getTestNetwork(String ifaceName) {
         final TestableNetworkCallback callback = networkCallbackRule.requestNetwork(
                 new NetworkRequest.Builder()
                         .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                         .removeCapability(NetworkCapabilities.NET_CAPABILITY_TRUSTED)
                         .addTransportType(TRANSPORT_TEST)
+                        .setNetworkSpecifier(CompatUtil.makeTestNetworkSpecifier(ifaceName))
                         .build()
         );
         return waitForAvailable(callback).getNetwork();
@@ -4191,8 +4192,9 @@ public class ConnectivityManagerTest {
         final InetSocketAddress dstSockAddress = new InetSocketAddress(dstAddress, 443);
         final int myUid = Process.myUid();
 
-        final ParcelFileDescriptor tunFd = setupTestNetworkAndGetFd();
-        final Network testNetwork = getTestNetwork();
+        final TestNetworkInterface iface = setupTestNetwork();
+        final ParcelFileDescriptor tunFd = iface.getFileDescriptor();
+        final Network testNetwork = getTestNetwork(iface.getInterfaceName());
 
         // Firewall chain status will be restored after the test.
         final boolean wasChainEnabled = runWithShellPermissionIdentity(() ->
@@ -4391,8 +4393,9 @@ public class ConnectivityManagerTest {
             throws Exception {
         assumeTrue(mCm.isConnectivityServiceFeatureEnabledForTesting(CLOSE_QUIC_CONNECTION));
 
-        final ParcelFileDescriptor tunFd = setupTestNetworkAndGetFd();
-        final Network testNetwork = getTestNetwork();
+        final TestNetworkInterface iface = setupTestNetwork();
+        final ParcelFileDescriptor tunFd = iface.getFileDescriptor();
+        final Network testNetwork = getTestNetwork(iface.getInterfaceName());
 
         final Random random = new Random();
         final byte[] payload = new byte[100];

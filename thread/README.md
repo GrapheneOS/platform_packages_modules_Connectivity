@@ -19,4 +19,4 @@ demoapp (with the Thread logo) in the cuttlefish instance. Open it and have fun 
 
 ## More docs
 
-- [Make your Android Border Router](./docs/make-your-android-border-router.md)
+- [Make your Android Border Router](./docs/build-an-android-border-router.md)

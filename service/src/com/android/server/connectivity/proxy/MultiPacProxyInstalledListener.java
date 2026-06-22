@@ -30,7 +30,7 @@ public interface MultiPacProxyInstalledListener {
      * This method is called when the PAC script is downloaded and ready to be used for the given
      * pacKey.
      *
-     * @param pacKey    PAC instance identifier (PAC URL + optional network ID).
+     * @param pacKey    PAC instance identifier (PAC URL + optional network).
      * @param pacScript PAC script content.
      */
     void onPacProxyInstalled(PacKey pacKey, String pacScript);

@@ -67,14 +67,12 @@ class CompatibilityVersion {
     /**
      * Installs a log list within this compatibility version directory.
      *
-     * @param newContent an input stream providing the log list
+     * @param contentBytes of the log list
      * @param statusBuilder status obj builder containing details of the log list update process
      * @throws IOException if the list cannot be saved in the CT directory.
      */
-    void install(InputStream newContent, LogListUpdateStatus.Builder statusBuilder)
+    void install(byte[] contentBytes, LogListUpdateStatus.Builder statusBuilder)
             throws IOException {
-        byte[] contentBytes = newContent.readAllBytes();
-
         LogListFile newLogList;
         try {
             newLogList = mLogListProvider.fromBytes(contentBytes);

@@ -72,6 +72,7 @@ import com.android.compatibility.common.util.PollingCheck
 import com.android.compatibility.common.util.PropertyUtil
 import com.android.compatibility.common.util.SystemUtil
 import com.android.compatibility.common.util.UiAutomatorUtils2
+import com.android.compatibility.common.util.UserHelper
 import com.android.modules.utils.build.SdkLevel.isAtLeastU
 import com.android.net.module.util.DnsPacket
 import com.android.net.module.util.DnsPacket.ANSECTION
@@ -213,6 +214,10 @@ class NsdManagerTest {
     }
 
     private val cm by lazy { context.getSystemService(ConnectivityManager::class.java)!! }
+
+    private fun getDisplayId(): Int {
+        return UserHelper(context).mainDisplayId
+    }
     private val serviceName = "NsdTest%09d".format(Random().nextInt(1_000_000_000))
     private val serviceName2 = "NsdTest%09d".format(Random().nextInt(1_000_000_000))
     private val serviceName3 = "NsdTest%09d".format(Random().nextInt(1_000_000_000))
@@ -747,7 +752,7 @@ class NsdManagerTest {
 
             // Wait for the picker to appear and click on the second service
             UiAutomatorUtils2.waitFindObject(
-                By.text(serviceName2), UI_TIMEOUT_MS
+                By.text(serviceName2).displayId(getDisplayId()), UI_TIMEOUT_MS
             ).click()
 
             // Expect the next callback to be the 2nd service being found, even though the response
@@ -814,11 +819,14 @@ class NsdManagerTest {
 
             // serviceName should be filtered out by serviceNameFilter, so it should not appear.
             // Only serviceName2 should appear, although its payload was received later.
+            val displayId = getDisplayId()
             UiAutomatorUtils2.waitFindObject(
-                By.text(serviceName2), UI_TIMEOUT_MS
+                By.text(serviceName2).displayId(displayId), UI_TIMEOUT_MS
             )
 
-            val service1Text = uiDevice.findObject(By.text(serviceName))
+            val service1Text = uiDevice.findObject(
+                By.text(serviceName).displayId(displayId)
+            )
             assertNull(service1Text, "Picker showed filtered service $serviceName")
         } cleanup {
             packetReader.handler.post { packetReader.stop() }
@@ -3575,8 +3583,9 @@ class NsdManagerTest {
             replaceServiceNameAndTypeWithTestSuffix(payload2, serviceName2)
             packetReader.sendResponse(buildMdnsPacket(payload2))
 
+            val displayId = getDisplayId()
             val service1Text = UiAutomatorUtils2.waitFindObject(
-                By.text("Display Name 1"), UI_TIMEOUT_MS
+                By.text("Display Name 1").displayId(displayId), UI_TIMEOUT_MS
             )
             assertNotNull(
                 service1Text,
@@ -3584,7 +3593,7 @@ class NsdManagerTest {
             )
 
             val service2Text = UiAutomatorUtils2.waitFindObject(
-                By.text(serviceName2), UI_TIMEOUT_MS
+                By.text(serviceName2).displayId(displayId), UI_TIMEOUT_MS
             )
             assertNotNull(service2Text, "Picker did not show service 2 with its service name")
         } cleanup {
@@ -3615,9 +3624,10 @@ class NsdManagerTest {
             )
             discoveryRecord.expectCallback<DiscoveryStarted>()
 
+            val displayId = getDisplayId()
             // Find and click the standard dialog negative button (Cancel)
             val buttonMatcher = By.pkg(Pattern.compile(".*android.connectivity.resources"))
-                .res("android:id/button2")
+                .res("android:id/button2").displayId(displayId)
             val cancelButton = uiDevice.wait(Until.findObject(buttonMatcher), UI_TIMEOUT_MS)
             assertNotNull(cancelButton, "Cancel button not found")
             cancelButton.click()
@@ -4005,11 +4015,17 @@ class NsdManagerTest {
             replaceServiceNameAndTypeWithTestSuffix(payload2, serviceName2)
             packetReader.sendResponse(buildMdnsPacket(payload2))
 
+            val displayId = getDisplayId()
             // Only serviceName2 should appear because its attribute matches.
-            val service2Text = uiDevice.wait(Until.findObject(By.text(serviceName2)), UI_TIMEOUT_MS)
+            val service2Text = uiDevice.wait(
+                Until.findObject(By.text(serviceName2).displayId(displayId)),
+                UI_TIMEOUT_MS
+            )
             assertNotNull(service2Text, "Picker did not show matching service $serviceName2")
 
-            val service1Text = uiDevice.findObject(By.text(serviceName))
+            val service1Text = uiDevice.findObject(
+                By.text(serviceName).displayId(displayId)
+            )
             assertNull(service1Text, "Picker showed non-matching service $serviceName")
 
             // Select the service

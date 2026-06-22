@@ -123,7 +123,7 @@ public class SignatureVerifier {
         mPublicKey = Optional.of(publicKey);
     }
 
-    LogListUpdateStatus verify(Uri file, Uri signature) {
+    LogListUpdateStatus verify(byte[] contentBytes, Uri signature) {
         LogListUpdateStatus.Builder statusBuilder = LogListUpdateStatus.builder();
 
         if (!mPublicKey.isPresent()) {
@@ -134,11 +134,10 @@ public class SignatureVerifier {
 
         ContentResolver contentResolver = mContext.getContentResolver();
 
-        try (InputStream fileStream = contentResolver.openInputStream(file);
-                InputStream signatureStream = contentResolver.openInputStream(signature)) {
+        try (InputStream signatureStream = contentResolver.openInputStream(signature)) {
             Signature verifier = Signature.getInstance("SHA256withRSA");
             verifier.initVerify(mPublicKey.get());
-            verifier.update(fileStream.readAllBytes());
+            verifier.update(contentBytes);
 
             byte[] signatureBytes = signatureStream.readAllBytes();
             statusBuilder.setSignature(new String(signatureBytes));
@@ -157,8 +156,8 @@ public class SignatureVerifier {
             statusBuilder.setState(SIGNATURE_INVALID);
             return statusBuilder.build();
         } catch (IOException e) {
-            Log.e(TAG, "Could not read log list file", e);
-            statusBuilder.setState(UNABLE_TO_READ_FILE);
+            Log.e(TAG, "Could not read signature file", e);
+            statusBuilder.setState(SIGNATURE_INVALID);
             return statusBuilder.build();
         } catch (GeneralSecurityException e) {
             Log.e(TAG, "Could not verify new log list", e);

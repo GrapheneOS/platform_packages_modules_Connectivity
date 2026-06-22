@@ -90,6 +90,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 public final class CtsNetUtils {
@@ -519,6 +520,7 @@ public final class CtsNetUtils {
     public void awaitPrivateDnsSetting(@NonNull String msg, @NonNull Network network,
             @Nullable String server, boolean requiresValidatedServer) throws InterruptedException {
         final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicBoolean networkLost = new AtomicBoolean(false);
         final NetworkRequest request = new NetworkRequest.Builder().clearCapabilities().build();
         final NetworkCallback callback = new NetworkCallback() {
             @Override
@@ -535,10 +537,26 @@ public final class CtsNetUtils {
                     latch.countDown();
                 }
             }
+
+            @Override
+            public void onLost(Network n) {
+                if (network.equals(n)) {
+                    Log.w(TAG, "Network " + network
+                            + " lost while waiting for private DNS setting");
+                    networkLost.set(true);
+                    latch.countDown();
+                }
+            }
         };
         mCm.registerNetworkCallback(request, callback);
-        assertTrue(msg, latch.await(PRIVATE_DNS_SETTING_TIMEOUT_MS, TimeUnit.MILLISECONDS));
-        mCm.unregisterNetworkCallback(callback);
+        try {
+            assertTrue(msg, latch.await(PRIVATE_DNS_SETTING_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+            if (networkLost.get()) {
+                fail("Network " + network + " was lost while waiting for private DNS setting");
+            }
+        } finally {
+            mCm.unregisterNetworkCallback(callback);
+        }
         // Wait some time for NetworkMonitor's private DNS probe to complete. If we do not do
         // this, then the test could complete before the NetworkMonitor private DNS probe
         // completes. This would result in tearDown disabling private DNS, and the NetworkMonitor

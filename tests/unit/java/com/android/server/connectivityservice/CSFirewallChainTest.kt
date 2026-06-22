@@ -26,7 +26,6 @@ import android.net.ConnectivityManager.FIREWALL_RULE_DEFAULT
 import android.net.ConnectivityManager.FIREWALL_RULE_DENY
 import android.os.Build
 import androidx.test.filters.SmallTest
-import com.android.server.connectivity.ConnectivityFlags.BACKGROUND_FIREWALL_CHAIN
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
@@ -51,15 +50,14 @@ class CSFirewallChainTest : CSTest() {
 
     // Tests for setFirewallChainEnabled on FIREWALL_CHAIN_BACKGROUND
     @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, false)])
+    @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun setFirewallChainEnabled_backgroundChainDisabled() {
         verifySetFirewallChainEnabledOnBackgroundDoesNothing()
     }
 
     @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, true)])
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    fun setFirewallChainEnabled_backgroundChainEnabled_afterU() {
+    fun setFirewallChainEnabled_backgroundChainEnabled() {
         cm.setFirewallChainEnabled(FIREWALL_CHAIN_BACKGROUND, true)
         verify(bpfNetMaps).setChildChain(FIREWALL_CHAIN_BACKGROUND, true)
 
@@ -67,13 +65,6 @@ class CSFirewallChainTest : CSTest() {
 
         cm.setFirewallChainEnabled(FIREWALL_CHAIN_BACKGROUND, false)
         verify(bpfNetMaps).setChildChain(FIREWALL_CHAIN_BACKGROUND, false)
-    }
-
-    @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, true)])
-    @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    fun setFirewallChainEnabled_backgroundChainEnabled_uptoU() {
-        verifySetFirewallChainEnabledOnBackgroundDoesNothing()
     }
 
     private fun verifySetFirewallChainEnabledOnBackgroundDoesNothing() {
@@ -86,25 +77,17 @@ class CSFirewallChainTest : CSTest() {
 
     // Tests for replaceFirewallChain on FIREWALL_CHAIN_BACKGROUND
     @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, false)])
+    @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun replaceFirewallChain_backgroundChainDisabled() {
         verifyReplaceFirewallChainOnBackgroundDoesNothing()
     }
 
     @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, true)])
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    fun replaceFirewallChain_backgroundChainEnabled_afterU() {
+    fun replaceFirewallChain_backgroundChainEnabled() {
         val uids = intArrayOf(53, 42, 79)
         cm.replaceFirewallChain(FIREWALL_CHAIN_BACKGROUND, uids)
         verify(bpfNetMaps).replaceUidChain(FIREWALL_CHAIN_BACKGROUND, uids)
-    }
-
-    @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, true)])
-    @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    fun replaceFirewallChain_backgroundChainEnabled_uptoU() {
-        verifyReplaceFirewallChainOnBackgroundDoesNothing()
     }
 
     private fun verifyReplaceFirewallChainOnBackgroundDoesNothing() {
@@ -115,15 +98,14 @@ class CSFirewallChainTest : CSTest() {
 
     // Tests for setUidFirewallRule on FIREWALL_CHAIN_BACKGROUND
     @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, false)])
+    @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun setUidFirewallRule_backgroundChainDisabled() {
         verifySetUidFirewallRuleOnBackgroundDoesNothing()
     }
 
     @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, true)])
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    fun setUidFirewallRule_backgroundChainEnabled_afterU() {
+    fun setUidFirewallRule_backgroundChainEnabled() {
         val uid = 2345
 
         cm.setUidFirewallRule(FIREWALL_CHAIN_BACKGROUND, uid, FIREWALL_RULE_DEFAULT)
@@ -138,13 +120,6 @@ class CSFirewallChainTest : CSTest() {
 
         cm.setUidFirewallRule(FIREWALL_CHAIN_BACKGROUND, uid, FIREWALL_RULE_ALLOW)
         verify(bpfNetMaps).setUidRule(FIREWALL_CHAIN_BACKGROUND, uid, FIREWALL_RULE_ALLOW)
-    }
-
-    @Test
-    @FeatureFlags(flags = [Flag(BACKGROUND_FIREWALL_CHAIN, true)])
-    @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    fun setUidFirewallRule_backgroundChainEnabled_uptoU() {
-        verifySetUidFirewallRuleOnBackgroundDoesNothing()
     }
 
     private fun verifySetUidFirewallRuleOnBackgroundDoesNothing() {

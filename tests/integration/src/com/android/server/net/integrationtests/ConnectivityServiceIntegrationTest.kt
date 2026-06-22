@@ -340,13 +340,13 @@ class ConnectivityServiceIntegrationTest {
 
     @After
     fun tearDown() {
-        nsInstrumentation.clearAllState()
         ConnectivityResources.setResourcesContextForTest(null)
         handlerThreads.forEach {
             it.quitSafely()
             it.join()
         }
         handlerThreads.clear()
+        nsInstrumentation.clearAllState()
     }
 
     @Test
