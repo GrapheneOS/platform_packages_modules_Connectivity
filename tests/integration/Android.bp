@@ -41,7 +41,7 @@ android_test {
         "compatibility-device-util-axt",
         "frameworks-net-integration-testutils",
         "kotlin-reflect",
-        "mockito-target-extended-minus-junit4",
+        "mockito-target-minus-junit4",
         "net-tests-utils",
         "net-utils-networkstack",
         "service-connectivity-pre-jarjar",
@@ -52,9 +52,7 @@ android_test {
     test_suites: ["device-tests"],
     use_embedded_native_libs: true,
     jni_libs: [
-        // For mockito extended
-        "libdexmakerjvmtiagent",
-        "libstaticjvmtiagent",
+
         // android_library does not include JNI libs: include NetworkStack dependencies here
         "libnativehelper_compat_libc++",
         "libnetworkstackutilsjni",
