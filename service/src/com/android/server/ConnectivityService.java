@@ -182,7 +182,6 @@ import static com.android.server.connectivity.ConnectivityFlags.NAMESPACE_TETHER
 import static com.android.server.connectivity.ConnectivityFlags.QUEUE_CALLBACKS_FOR_FROZEN_APPS;
 import static com.android.server.connectivity.ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B;
 import static com.android.server.connectivity.ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS;
-import static com.android.server.connectivity.ConnectivityFlags.USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING;
 import static com.android.server.connectivity.ConnectivityFlags.WIFI_DATA_INACTIVITY_TIMEOUT;
 
 import android.Manifest;
@@ -610,7 +609,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     // Flag for early link properties update
     private final boolean mSupportEarlyLinkPropertiesUpdateForVPN;
     private final boolean mConstrainedDataSatelliteMetrics;
-    private final boolean mUseSatelliteReportedSuspendedAndRoaming;
+
     // Flag for ott network slicing enable status
     private final boolean mIsOttNetworkSlicingEnabled;
     private final boolean mMultiProxyEnabled;
@@ -2555,8 +2554,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mQuicConnectionCloser = null;
         }
 
-        mUseSatelliteReportedSuspendedAndRoaming = mDeps.isFeatureNotChickenedOut(
-                context, USE_SATELLITE_REPORTED_SUSPENDED_AND_ROAMING);
         mIsAutomotiveDevice = mContext.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_AUTOMOTIVE);
     }
@@ -11826,8 +11823,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         // TODO : remove this once all factories are updated to send NOT_SUSPENDED and NOT_ROAMING
         if (!newNc.hasTransport(TRANSPORT_CELLULAR)
-                && !(mUseSatelliteReportedSuspendedAndRoaming
-                     && newNc.hasTransport(TRANSPORT_SATELLITE))) {
+                && !newNc.hasTransport(TRANSPORT_SATELLITE)) {
             newNc.addCapability(NET_CAPABILITY_NOT_SUSPENDED);
             newNc.addCapability(NET_CAPABILITY_NOT_ROAMING);
         }
