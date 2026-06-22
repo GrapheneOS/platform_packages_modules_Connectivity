@@ -96,7 +96,6 @@ import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISS
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_UNINSTALLED;
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_UPDATE_DEVICE_STATS;
 import static com.android.tethering.flags.Flags.FLAG_COLLECT_BETA_METRICS;
-import static com.android.tethering.flags.Flags.FLAG_LOOPBACK_ACCESS_METRICS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -254,8 +253,6 @@ public final class BpfNetMapsTest {
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mL4sEnabledMap =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
-    private final BpfBoolean mLoopbackAccessMetricsEnabledBpfBoolean =
-            new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mLoopbackPermissionEnabledBpfBoolean =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
 
@@ -269,8 +266,6 @@ public final class BpfNetMapsTest {
         doAnswer(invocation -> mFeatureFlags.getOrDefault(
                         FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, true))
                 .when(mDeps).isAccessLocalNetworkPermissionEnabled();
-        doAnswer(invocation -> mFeatureFlags.getOrDefault(FLAG_LOOPBACK_ACCESS_METRICS, false))
-                .when(mDeps).isLoopbackAccessMetricsEnabled();
         doAnswer(invocation -> mFeatureFlags.getOrDefault(
                         FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, false))
                 .when(mDeps).isLoopbackPermissionEnabled();
@@ -294,8 +289,6 @@ public final class BpfNetMapsTest {
         BpfNetMaps.setIngressDiscardMapForTest(mIngressDiscardMap);
         BpfNetMaps.setLocalNetNoteOpsEnabledBpfBooleanForTest(mLocalNetNoteOpsEnabledBpfBoolean);
         BpfNetMaps.setUidPermissionChunkMapForTest(mUidPermissionChunkMap);
-        BpfNetMaps.setLoopbackAccessMetricsEnabledBpfBooleanForTest(
-                mLoopbackAccessMetricsEnabledBpfBoolean);
         BpfNetMaps.setLoopbackPermissionEnabledBpfBooleanForTest(
                 mLoopbackPermissionEnabledBpfBoolean);
         BpfNetMaps.setInitializedForTest(false);
@@ -1683,34 +1676,6 @@ public final class BpfNetMapsTest {
                 DATA_SAVER_ENABLED,
                 false /* expectRestricted */
         );
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_LOOPBACK_ACCESS_METRICS, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testLoopbackAccessMetricsDisabled() throws Exception {
-        assertFalse(mLoopbackAccessMetricsEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_LOOPBACK_ACCESS_METRICS, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testLoopbackAccessMetricsEnabled() throws Exception {
-        assertTrue(mLoopbackAccessMetricsEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_LOOPBACK_ACCESS_METRICS, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpLoopbackAccessMetricsDisabled() throws Exception {
-        assertDumpContains(getDump(), "sLoopbackAccessMetricsEnabledBpfBoolean: false");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_LOOPBACK_ACCESS_METRICS, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpLoopbackAccessMetricsEnabled() throws Exception {
-        assertDumpContains(getDump(), "sLoopbackAccessMetricsEnabledBpfBoolean: true");
     }
 
     @Test

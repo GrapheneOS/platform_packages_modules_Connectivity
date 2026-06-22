@@ -2373,6 +2373,9 @@ public class ConnectivityServiceTest {
             return mLocalNetEventListener;
         }
 
+        @Override
+        public void initLoopbackEventConsumer() {}
+
         final ArrayTrackRecord<Pair<String, Long>> mRateLimitHistory = new ArrayTrackRecord<>();
         final Map<String, Long> mActiveRateLimit = new HashMap<>();
 

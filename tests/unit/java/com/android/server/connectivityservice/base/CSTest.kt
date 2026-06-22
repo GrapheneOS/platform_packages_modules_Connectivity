@@ -399,6 +399,7 @@ open class CSTest {
             metricsEnabled: Boolean,
             noteOpsEnabled: Boolean
         ) = this@CSTest.localNetEventListener
+        override fun initLoopbackEventConsumer() {}
 
         override fun makeHandlerThread(tag: String) = csHandlerThread
         override fun makeProxyTracker(

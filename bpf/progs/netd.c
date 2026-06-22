@@ -140,10 +140,9 @@ DEFINE_BPF_MAP_NO_NETD_API(local_net_cache_generation_id_map, ARRAY, uint32_t, u
 // A ring buffer on which loopback access events are pushed.
 DEFINE_BPF_RINGBUF_EXT(loopback_access_ringbuf, LoopbackAccessEvent, 8 * 1024,
                        AID_ROOT, AID_SYSTEM, 0060, "net_shared", DEFAULT_BPF_PIN_SUBDIR,
-                       25Q4, MAXAPI);
+                       26Q2, MAXAPI);
 DEFINE_BPF_MAP_NO_NETD_API(loopback_access_cache_map, LRU_HASH, LoopbackAccessEvent, uint64_t, 100,
-                           25Q4)
-DEFINE_BPF_MAP_RO_NETD(loopback_access_metrics_enabled_map, ARRAY, uint32_t, bool, 1)
+                           26Q2)
 // Whether to enable USE_LOOPBACK_INTERFACE permission checks for cross-app and
 // cross-profile interactions.
 DEFINE_BPF_MAP_RO_NETD(loopback_permission_enabled_map, ARRAY, uint32_t, bool, 1)
@@ -521,12 +520,6 @@ function void add_loopback_access_event(const uint32_t src_uid,
     bpf_loopback_access_ringbuf_submit(event);
 }
 
-function bool loopback_metrics_enabled() {
-    const uint32_t zero = 0;
-    bool *enabled = bpf_loopback_access_metrics_enabled_map_lookup_elem(&zero);
-    return enabled && *enabled;
-}
-
 function bool can_force_loopback(const uint32_t permissions) {
     return (permissions & PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE)
         && (permissions & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL);
@@ -642,9 +635,8 @@ function bool parse_skb(SkbIpPacketData *const packet,
 }
 
 procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_data,
-                                            struct __sk_buff *const skb, const uint32_t sender_uid,
-                                            const bool cross_profile_checks_enabled,
-                                            const bool metrics_enabled) {
+                                            struct __sk_buff *const skb,
+                                            const uint32_t sender_uid) {
     struct bpf_sock_tuple sock_tuple = {};
     uint32_t tuple_size;
 
@@ -688,15 +680,9 @@ procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_
     // themselves.
     if (sender_uid == receiver_uid) return false;
 
-    bool allowed = true;
-    if (cross_profile_checks_enabled) {
-        allowed = uids_have_loopback_permissions(sender_uid, receiver_uid);
-    }
-    if (metrics_enabled) {
-        add_loopback_access_event(
-                sender_uid, receiver_uid,
-                allowed ? LOOPBACK_ACCESS_ALLOWED : LOOPBACK_ACCESS_BLOCKED);
-    }
+    bool allowed = uids_have_loopback_permissions(sender_uid, receiver_uid);
+    add_loopback_access_event(sender_uid, receiver_uid,
+                              allowed ? LOOPBACK_ACCESS_ALLOWED : LOOPBACK_ACCESS_BLOCKED);
     return !allowed;
 }
 
@@ -704,25 +690,16 @@ procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_
 
 procedure bool should_block_loopback_access_cached(const SkbIpPacketData *const packet_data,
                                                    struct __sk_buff *const skb,
-                                                   const uint32_t sender_uid,
-                                                   const struct sdk_level_uint lvl) {
-    bool cross_profile_checks_enabled = API_IS_AT_LEAST(lvl, 26Q2);
-    bool metrics_enabled = loopback_metrics_enabled();
-    if (!cross_profile_checks_enabled && !metrics_enabled) return false;
-
+                                                   const uint32_t sender_uid) {
     // TCP connections that already passed loopback access check
     if (packet_data->ip_proto == IPPROTO_TCP
         && !(packet_data->tcp_flags & TCP_FLAG8_SYN)) return false;
     // Remaining TCP will only trigger on SYN to avoid redundant lookups for established connections
 
     struct bpf_sock* sk = skb->sk;
-    if (!sk)
-        return should_block_loopback_access(packet_data, skb, sender_uid,
-                                            cross_profile_checks_enabled, metrics_enabled);
+    if (!sk) return should_block_loopback_access(packet_data, skb, sender_uid);
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
-    if (!sks)
-        return should_block_loopback_access(packet_data, skb, sender_uid,
-                                            cross_profile_checks_enabled, metrics_enabled);
+    if (!sks) return should_block_loopback_access(packet_data, skb, sender_uid);
 
     LoopbackCache *lc = &sks->loopback_cache;
     uint64_t current_ns = bpf_ktime_get_boot_ns();
@@ -733,8 +710,7 @@ procedure bool should_block_loopback_access_cached(const SkbIpPacketData *const 
         return lc->result;
     }
 
-    bool result = should_block_loopback_access(packet_data, skb, sender_uid,
-                                               cross_profile_checks_enabled, metrics_enabled);
+    bool result = should_block_loopback_access(packet_data, skb, sender_uid);
 
     if (packet_data->ip_proto == IPPROTO_UDP) {
         lc->cached_at_ns = current_ns;
@@ -935,9 +911,9 @@ function long bpf_traffic_account(struct __sk_buff* skb,
         if (match == DROP_UNLESS_DNS) match = DROP;
     }
 
-    if (API_IS_AT_LEAST(lvl, 25Q4) && parsed && (match != DROP) && egress.egress
-        && skb->ifindex == 1) {
-        if (should_block_loopback_access_cached(&packet_data, skb, sock_uid, lvl)) {
+    if (API_IS_AT_LEAST(lvl, 26Q2) && parsed && (match != DROP) && egress.egress &&
+        skb->ifindex == 1) {
+        if (should_block_loopback_access_cached(&packet_data, skb, sock_uid)) {
             match = DROP;
         }
     }
