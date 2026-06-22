@@ -24,8 +24,6 @@ import static android.net.thread.ThreadNetworkController.DEVICE_ROLE_STOPPED;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
-import static com.android.net.thread.flags.Flags.FLAG_THREAD_MOBILE_ENABLED;
-
 import static com.google.common.io.BaseEncoding.base16;
 
 import static org.junit.Assert.assertThrows;
@@ -63,10 +61,7 @@ import java.util.Set;
  */
 @LargeTest
 @RequiresThreadFeature
-@RequiresFlagsEnabled({
-    FLAG_THREAD_MOBILE_ENABLED,
-    com.android.net.thread.platform.flags.Flags.FLAG_THREAD_MOBILE_ENABLED
-})
+@RequiresFlagsEnabled(com.android.net.thread.platform.flags.Flags.FLAG_THREAD_MOBILE_ENABLED)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
 public final class ThreadNetworkRequestTest {
     private static final int JOIN_TIMEOUT_MILLIS = 30_000;
