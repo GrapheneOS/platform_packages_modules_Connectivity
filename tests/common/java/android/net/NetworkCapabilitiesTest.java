@@ -1761,4 +1761,30 @@ public class NetworkCapabilitiesTest {
         // The toString() method dynamically looks up capability names.
         assertTrue(netCap.toString().contains("PRIORITIZE_UNIFIED_COMMUNICATIONS"));
     }
+
+    @Test
+    public void testEquals() {
+        final NetworkCapabilities nc1 = new NetworkCapabilities();
+        final NetworkCapabilities nc2 = new NetworkCapabilities();
+
+        // Verifies the equals and hashCode contract for empty NetworkCapabilities.
+        assertEquals(nc1, nc2);
+        assertEquals(nc1.hashCode(), nc2.hashCode());
+
+        // Verifies that changing the requestor UID updates equals.
+        nc1.setRequestorUid(1000);
+        assertNotEquals(nc1, nc2);
+
+        nc2.setRequestorUid(1000);
+        assertEquals(nc1, nc2);
+        assertEquals(nc1.hashCode(), nc2.hashCode());
+
+        // Verifies that changing the requestor package name updates equals.
+        nc1.setRequestorPackageName("com.android.test");
+        assertNotEquals(nc1, nc2);
+
+        nc2.setRequestorPackageName("com.android.test");
+        assertEquals(nc1, nc2);
+        assertEquals(nc1.hashCode(), nc2.hashCode());
+    }
 }
