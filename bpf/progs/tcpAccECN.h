@@ -46,6 +46,36 @@ typedef struct {
 } tcp_accecn_option;
 STRUCT_SIZE(tcp_accecn_option, 1 + 1 + 3 * 3); // 11
 
+    // is there still room for a true option?
+    if (opt_off + 2 > end_off) break;
+
+    // in case of EOL/NOP we'll read garbage length, but it doesn't hurt us
+    struct {
+        uint8_t kind, length;
+    } option;
+    if (bpf_skb_load_bytes(skb, opt_off, &option, sizeof(option))) return -1;
+
+    // TCP option 'End of Option List' - no length field, done.
+    if (option.kind == 0) break;
+
+    // TCP option 'No-Operation' - no length field (used for padding)
+    if (option.kind == 1) {
+        opt_off++;
+        continue;
+    }
+
+    // all other TCP options have a length field, and it MUST be >= 2
+    if (option.length < 2) break;
+
+    // does the TCP option fit in the TCP header?
+    if (opt_off + option.length > end_off) break;
+
+    // TCP options 'Accurate ECN Order 0/1 (AccECN0/1)'
+    if (option.kind == 172 || option.kind == 174) return opt_off - offset;
+
+    // Move on to the next option
+    opt_off += option.length;
+
 // prefer long/u64 because they're native register size.
 // int/u32 require constant <<=32 >>=32 adjustments
 procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset) {
@@ -60,35 +90,6 @@ procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset
 
     // in theory could have up to 40 NOPs, so really 8 should be 40
     for (uint64_t i = 0; i < 8; i++) {
-        // is there still room for a true option?
-        if (opt_off + 2 > end_off) break;
-
-        // in case of EOL/NOP we'll read garbage length, but it doesn't hurt us
-        struct {
-            uint8_t kind, length;
-        } option;
-        if (bpf_skb_load_bytes(skb, opt_off, &option, sizeof(option))) return -1;
-
-        // TCP option 'End of Option List' - no length field, done.
-        if (option.kind == 0) break;
-
-        // TCP option 'No-Operation' - no length field (used for padding)
-        if (option.kind == 1) {
-            opt_off++;
-            continue;
-        }
-
-        // all other TCP options have a length field, and it MUST be >= 2
-        if (option.length < 2) break;
-
-        // does the TCP option fit in the TCP header?
-        if (opt_off + option.length > end_off) break;
-
-        // TCP options 'Accurate ECN Order 0/1 (AccECN0/1)'
-        if (option.kind == 172 || option.kind == 174) return opt_off - offset;
-
-        // Move on to the next option
-        opt_off += option.length;
     }
 
     // TCP AccECN option not found
