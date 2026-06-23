@@ -46,35 +46,51 @@ typedef struct {
 } tcp_accecn_option;
 STRUCT_SIZE(tcp_accecn_option, 1 + 1 + 3 * 3); // 11
 
+struct find_accecn_ctx {
+    struct __sk_buff *skb;
+    uint64_t offset;
+    uint64_t end_off;
+    uint64_t opt_off;
+    long result;
+};
+
+procedure long find_accecn_opt(__unused uint64_t index, void *ctx_) {
+    struct find_accecn_ctx *ctx = ctx_;
+
     // is there still room for a true option?
-    if (opt_off + 2 > end_off) break;
+    if (ctx->opt_off + 2 > ctx->end_off) return 1;
 
     // in case of EOL/NOP we'll read garbage length, but it doesn't hurt us
     struct {
         uint8_t kind, length;
     } option;
-    if (bpf_skb_load_bytes(skb, opt_off, &option, sizeof(option))) return -1;
+    if (bpf_skb_load_bytes(ctx->skb, ctx->opt_off, &option, sizeof(option))) return 1;
 
     // TCP option 'End of Option List' - no length field, done.
-    if (option.kind == 0) break;
+    if (option.kind == 0) return 1;
 
     // TCP option 'No-Operation' - no length field (used for padding)
     if (option.kind == 1) {
-        opt_off++;
-        continue;
+        ctx->opt_off++;
+        return 0;
     }
 
     // all other TCP options have a length field, and it MUST be >= 2
-    if (option.length < 2) break;
+    if (option.length < 2) return 1;
 
     // does the TCP option fit in the TCP header?
-    if (opt_off + option.length > end_off) break;
+    if (ctx->opt_off + option.length > ctx->end_off) return 1;
 
     // TCP options 'Accurate ECN Order 0/1 (AccECN0/1)'
-    if (option.kind == 172 || option.kind == 174) return opt_off - offset;
+    if (option.kind == 172 || option.kind == 174) {
+        ctx->result = ctx->opt_off - ctx->offset;
+        return 1;
+    }
 
     // Move on to the next option
-    opt_off += option.length;
+    ctx->opt_off += option.length;
+    return 0;
+}
 
 // prefer long/u64 because they're native register size.
 // int/u32 require constant <<=32 >>=32 adjustments
@@ -85,15 +101,20 @@ procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset
     // nibble, so 0..15, counts u32s, so 0..60, but 20 tcp header + 0..40 options
     if (tcp_header.doff < 5) return -1;  // invalid TCP header
 
-    const uint64_t end_off = offset + tcp_header.doff * 4;
-    uint64_t opt_off = offset + sizeof(tcp_header);
+    struct find_accecn_ctx ctx = {
+        .skb = skb,
+        .offset = offset,
+        .end_off = offset + tcp_header.doff * 4,
+        .opt_off = offset + sizeof(tcp_header),
+        .result = -1,
+    };
 
     // in theory could have up to 40 NOPs, so really 8 should be 40
     for (uint64_t i = 0; i < 8; i++) {
+        if (find_accecn_opt(i, &ctx)) break;
     }
 
-    // TCP AccECN option not found
-    return -1;
+    return ctx.result;
 }
 
 procedure void update_accecn_counter(struct __sk_buff* skb) {
