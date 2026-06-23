@@ -147,6 +147,13 @@ flag {
     bug: "513078214"
 }
 
+flag {
+    name: "multi_private_dns_config"
+    namespace: "com_android_tethering"
+    description: "Support multiple private DNS settings including one per user"
+    bug: "502123077"
+}
+
 #
 # NetworkStats flags
 #

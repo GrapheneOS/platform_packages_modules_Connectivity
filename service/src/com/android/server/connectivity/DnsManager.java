@@ -23,7 +23,6 @@ import static android.net.ConnectivitySettingsManager.DNS_RESOLVER_SUCCESS_THRES
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_DEFAULT_MODE;
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE;
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_OFF;
-import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALIDATION_RESULT_FAILURE;
 import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALIDATION_RESULT_SUCCESS;
@@ -37,7 +36,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
-import android.net.ConnectivitySettingsManager;
 import android.net.IDnsResolver;
 import android.net.InetAddresses;
 import android.net.LinkProperties;
@@ -130,7 +128,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *         step A.5 above.
  */
 @Hide
-public class DnsManager {
+public class DnsManager extends BaseDnsConfigService {
     private static final String TAG = DnsManager.class.getSimpleName();
     private static final PrivateDnsConfig PRIVATE_DNS_OFF = new PrivateDnsConfig();
 
@@ -143,23 +141,6 @@ public class DnsManager {
     private static final int DNS_RESOLVER_RETRY_COUNT = 2;
 
     private final Dependencies mDeps;
-
-    /**
-     * Get PrivateDnsConfig.
-     */
-    public static PrivateDnsConfig getPrivateDnsConfig(Context context) {
-        final int mode = ConnectivitySettingsManager.getPrivateDnsMode(context);
-
-        final boolean useTls = mode != PRIVATE_DNS_MODE_OFF;
-
-        if (PRIVATE_DNS_MODE_PROVIDER_HOSTNAME == mode) {
-            final String specifier = getStringSetting(context.getContentResolver(),
-                    PRIVATE_DNS_SPECIFIER);
-            return new PrivateDnsConfig(specifier, null);
-        }
-
-        return new PrivateDnsConfig(useTls);
-    }
 
     public static Uri[] getPrivateDnsSettingsUris() {
         return new Uri[]{
@@ -271,7 +252,6 @@ public class DnsManager {
         }
     }
 
-    private final Context mContext;
     private final ContentResolver mContentResolver;
     private final IDnsResolver mDnsResolver;
     private final ConcurrentHashMap<Integer, PrivateDnsConfig> mPrivateDnsMap;
@@ -289,7 +269,7 @@ public class DnsManager {
     }
 
     public DnsManager(Context ctx, IDnsResolver dnsResolver, Dependencies deps) {
-        mContext = ctx;
+        super(ctx);
         mContentResolver = mContext.getContentResolver();
         mDnsResolver = dnsResolver;
         mPrivateDnsMap = new ConcurrentHashMap<>();
@@ -325,6 +305,7 @@ public class DnsManager {
         return getPrivateDnsConfig(mContext);
     }
 
+    @Override
     public void removeNetwork(Network network) {
         mPrivateDnsMap.remove(network.getNetId());
         mPrivateDnsValidationMap.remove(network.getNetId());
@@ -333,6 +314,7 @@ public class DnsManager {
 
     // This is exclusively called by ConnectivityService#dumpNetworkDiagnostics() which
     // is not on the ConnectivityService handler thread.
+    @Override
     public PrivateDnsConfig getPrivateDnsConfig(@NonNull Network network) {
         return mPrivateDnsMap.getOrDefault(network.getNetId(), PRIVATE_DNS_OFF);
     }
@@ -353,6 +335,12 @@ public class DnsManager {
         if (updateWithPrivateDnsConfig(getOrCreateParamsParcel(netId), lp, privateDnsCfg)) {
             forceRestartPrivateDnsValidation(netId);
         }
+    }
+
+    @Override
+    public void updatePrivateDnsStatus(int netId, LinkProperties lp, int uid) {
+        // uid unused: DnsManager does not support per-UID DNS info in the LinkProperties
+        updatePrivateDnsStatus(netId, lp);
     }
 
     /**
@@ -401,6 +389,7 @@ public class DnsManager {
      * the hashMap. To prevent concurrency issues, the hashMap should always be accessed from the
      * same thread.
      */
+    @Override
     public void onCapabilitiesChanged(int netId, @NonNull final NetworkCapabilities nc) {
         final ResolverParamsParcel paramsParcel = getOrCreateParamsParcel(netId);
         if (updateWithNetworkCapabilities(paramsParcel, nc) && isComplete(paramsParcel)) {
@@ -415,6 +404,7 @@ public class DnsManager {
      * When destroying network, the specific network will be removed from the hashMap.
      * The hashMap is always accessed on the same thread.
      */
+    @Override
     public void onLinkPropertiesChanged(int netId, @NonNull LinkProperties newLp) {
         final ResolverParamsParcel paramsParcel = getOrCreateParamsParcel(netId);
         final PrivateDnsConfig privateDnsCfg = mPrivateDnsMap.getOrDefault(netId, PRIVATE_DNS_OFF);
@@ -429,6 +419,7 @@ public class DnsManager {
     /**
      * Called by ConnectivityService to force-restart private DNS validation.
      */
+    @Override
     public void forceRestartPrivateDnsValidation(int netId) {
         final ResolverParamsParcel paramsParcel = getOrCreateParamsParcel(netId);
         if (isComplete(paramsParcel)) {
@@ -619,10 +610,6 @@ public class DnsManager {
             result[i++] = addr.getHostAddress();
         }
         return result;
-    }
-
-    private static String getStringSetting(ContentResolver cr, String which) {
-        return Settings.Global.getString(cr, which);
     }
 
     private static String[] getDomainStrings(String domains) {

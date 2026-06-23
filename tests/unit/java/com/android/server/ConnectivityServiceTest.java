@@ -2183,6 +2183,11 @@ public class ConnectivityServiceTest {
         }
 
         @Override
+        public boolean isMultiPrivateDnsConfigEnabled() {
+            return false;
+        }
+
+        @Override
         public int getCallingUid() {
             synchronized (this) {
                 if (null != mCallingUid) return mCallingUid;
