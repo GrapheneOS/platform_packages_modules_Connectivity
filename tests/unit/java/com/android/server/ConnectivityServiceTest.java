@@ -2183,6 +2183,11 @@ public class ConnectivityServiceTest {
         }
 
         @Override
+        public boolean isMultiPrivateDnsConfigEnabled() {
+            return false;
+        }
+
+        @Override
         public int getCallingUid() {
             synchronized (this) {
                 if (null != mCallingUid) return mCallingUid;
@@ -2285,7 +2290,6 @@ public class ConnectivityServiceTest {
                 case ConnectivityFlags.CLOSE_QUIC_CONNECTION:
                 case ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN:
                 case ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS:
-                case ConnectivityFlags.OTT_NETWORK_SLICING:
                     return true;
                 default:
                     throw new UnsupportedOperationException("Unknown flag " + name
@@ -2372,6 +2376,9 @@ public class ConnectivityServiceTest {
                 boolean metricsEnabled, boolean noteOpsEnabled) {
             return mLocalNetEventListener;
         }
+
+        @Override
+        public void initLoopbackEventConsumer() {}
 
         final ArrayTrackRecord<Pair<String, Long>> mRateLimitHistory = new ArrayTrackRecord<>();
         final Map<String, Long> mActiveRateLimit = new HashMap<>();
@@ -6152,8 +6159,16 @@ public class ConnectivityServiceTest {
     }
 
     private void setPrivateDnsSettings(int mode, String specifier) {
-        ConnectivitySettingsManager.setPrivateDnsMode(mServiceContext, mode);
-        ConnectivitySettingsManager.setPrivateDnsHostname(mServiceContext, specifier);
+        // When setting to provider hostname mode, write the specifier (hostname) first so
+        // it is already available when the mode change notification is processed by CS.
+        // For other modes, set the mode first to avoid trying to resolve the specifier.
+        if (mode == PRIVATE_DNS_MODE_PROVIDER_HOSTNAME) {
+            ConnectivitySettingsManager.setPrivateDnsHostname(mServiceContext, specifier);
+            ConnectivitySettingsManager.setPrivateDnsMode(mServiceContext, mode);
+        } else {
+            ConnectivitySettingsManager.setPrivateDnsMode(mServiceContext, mode);
+            ConnectivitySettingsManager.setPrivateDnsHostname(mServiceContext, specifier);
+        }
         waitForIdle();
     }
 

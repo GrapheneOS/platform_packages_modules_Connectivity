@@ -1152,9 +1152,6 @@ public class ConnectivityManager {
     public static final long FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER = 1L << 1;
 
     @Hide
-    public static final long FEATURE_OTT_NETWORK_SLICING = 1L << 2;
-
-    @Hide
     public static final long FEATURE_MULTI_PROXY = 1L << 3;
 
     @Hide

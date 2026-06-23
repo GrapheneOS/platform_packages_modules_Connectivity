@@ -16,9 +16,6 @@
 
 package com.android.server;
 
-import static android.net.NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH;
-import static android.net.NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY;
-import static android.net.NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS;
 import static android.Manifest.permission.RECEIVE_DATA_ACTIVITY_CHANGE;
 import static android.app.ActivityManager.UidFrozenStateChangedCallback.UID_FROZEN_STATE_FROZEN;
 import static android.content.pm.PackageManager.FEATURE_BLUETOOTH;
@@ -110,6 +107,9 @@ import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_OEM_PAID;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_OEM_PRIVATE;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_PARTIAL_CONNECTIVITY;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_BANDWIDTH;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_LATENCY;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED;
 import static android.net.NetworkCapabilities.NET_ENTERPRISE_ID_1;
 import static android.net.NetworkCapabilities.NET_ENTERPRISE_ID_5;
@@ -401,12 +401,14 @@ import com.android.server.connectivity.ApplicationSelfCertifiedNetworkCapabiliti
 import com.android.server.connectivity.AutodestructReference;
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker;
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker.AutomaticOnOffKeepalive;
+import com.android.server.connectivity.BaseDnsConfigService;
 import com.android.server.connectivity.BpfEventPoller;
 import com.android.server.connectivity.BroadcastReceiveHelper;
 import com.android.server.connectivity.CarrierPrivilegeAuthenticator;
 import com.android.server.connectivity.ClatCoordinator;
 import com.android.server.connectivity.ConnectivityFlags;
 import com.android.server.connectivity.ConnectivityResources;
+import com.android.server.connectivity.DnsConfigService;
 import com.android.server.connectivity.DnsManager;
 import com.android.server.connectivity.DnsManager.PrivateDnsValidationUpdate;
 import com.android.server.connectivity.DscpPolicyTracker;
@@ -609,9 +611,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
     // Flag for early link properties update
     private final boolean mSupportEarlyLinkPropertiesUpdateForVPN;
     private final boolean mConstrainedDataSatelliteMetrics;
-
-    // Flag for ott network slicing enable status
-    private final boolean mIsOttNetworkSlicingEnabled;
     private final boolean mMultiProxyEnabled;
 
     /**
@@ -1107,7 +1106,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @VisibleForTesting
     final ConnectivityDiagnosticsHandler mConnectivityDiagnosticsHandler;
 
-    private final DnsManager mDnsManager;
+    private final BaseDnsConfigService mDnsManager;
     @VisibleForTesting
     final NetworkRanker mNetworkRanker;
 
@@ -1219,6 +1218,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     // Flag to close QUIC connection for registered sockets when apps lose network access.
     private final boolean mCloseQuicConnection;
+
+    // Flag to enable support for multiple private DNS configurations
+    private final boolean mMultiPrivateDnsConfig;
 
     // This is null if mCloseQuicConnection is false
     @Nullable
@@ -1650,6 +1652,13 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return com.android.tethering.flags.Flags.enableMultiProxySystem();
         }
 
+        /**
+         * Whether the multi-user Private DNS configuration is enabled.
+         */
+        public boolean isMultiPrivateDnsConfigEnabled() {
+            return com.android.tethering.flags.Flags.multiPrivateDnsConfig();
+        }
+
         /** Get SystemClock.elapsedRealtime() */
         public long getElapsedRealtime() {
             return SystemClock.elapsedRealtime();
@@ -1942,6 +1951,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
                         return netd;
                     }
                 });
+        }
+
+        /**
+         * Initialize the loopback access event consumer.
+         */
+        @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+        public void initLoopbackEventConsumer() {
+            BpfEventPoller.nativeInitLoopbackEventConsumer();
         }
 
         /**
@@ -2353,8 +2370,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else {
             mAppOptInDefaultNetworkController = null;
         }
-        mIsOttNetworkSlicingEnabled = (mAppOptInDefaultNetworkController != null)
-                && mDeps.isFeatureNotChickenedOut(context, ConnectivityFlags.OTT_NETWORK_SLICING);
         mConstrainedDataSatelliteMetrics = (mAppOptInDefaultNetworkController != null);
         if (mConstrainedDataSatelliteMetrics) {
             mSatelliteCoarseUsageMetricsCollector =
@@ -2466,7 +2481,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         mMultinetworkPolicyTracker.start();
 
-        mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
+        mMultiPrivateDnsConfig = mDeps.isMultiPrivateDnsConfigEnabled();
+        if (mMultiPrivateDnsConfig) {
+            mDnsManager = new DnsConfigService(mContext,
+                    new DnsConfigServiceCallbacksImpl(),
+                    mHandlerThread.getLooper());
+        } else {
+            mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
+        }
         registerPrivateDnsSettingsCallbacks();
 
         // This NAI is a sentinel used to offer no service to apps that are on a multi-layer
@@ -2699,8 +2721,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void registerPrivateDnsSettingsCallbacks() {
-        for (Uri uri : DnsManager.getPrivateDnsSettingsUris()) {
-            mSettingsObserver.observe(uri, EVENT_PRIVATE_DNS_SETTINGS_CHANGED);
+        // DnsConfigService watches settings changes by itself, so this is only used for DnsManager
+        if (!mMultiPrivateDnsConfig) {
+            for (Uri uri : DnsManager.getPrivateDnsSettingsUris()) {
+                mSettingsObserver.observe(uri, EVENT_PRIVATE_DNS_SETTINGS_CHANGED);
+            }
         }
     }
 
@@ -3817,17 +3842,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         @Override
         public void onDnsHealthEvent(final DnsHealthEventParcel event) {
-            NetworkAgentInfo nai = getNetworkAgentInfoForNetId(event.netId);
-            // Netd event only allow registrants from system. Each NetworkMonitor thread is under
-            // the caller thread of registerNetworkAgent. Thus, it's not allowed to register netd
-            // event callback for certain nai. e.g. cellular. Register here to pass to
-            // NetworkMonitor instead.
-            // TODO: Move the Dns Event to NetworkMonitor. NetdEventListenerService only allows one
-            // callback from each caller type. Need to re-factor NetdEventListenerService to allow
-            // multiple NetworkMonitor registrants.
-            if (nai != null && nai.satisfies(mDefaultRequest.mRequests.get(0))) {
-                nai.networkMonitor().notifyDnsResponse(event.healthResult);
-            }
+            ConnectivityService.this.onDnsHealthEvent(event);
         }
 
         @Override
@@ -3847,15 +3862,54 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
     }
 
+    private void onDnsHealthEvent(final DnsHealthEventParcel event) {
+        NetworkAgentInfo nai = getNetworkAgentInfoForNetId(event.netId);
+        // Netd event only allow registrants from system. Each NetworkMonitor thread is under
+        // the caller thread of registerNetworkAgent. Thus, it's not allowed to register netd
+        // event callback for certain nai. e.g. cellular. Register here to pass to
+        // NetworkMonitor instead.
+        // TODO: Move the Dns Event to NetworkMonitor. NetdEventListenerService only allows one
+        // callback from each caller type. Need to re-factor NetdEventListenerService to allow
+        // multiple NetworkMonitor registrants.
+        if (nai != null && nai.satisfies(mDefaultRequest.mRequests.get(0))) {
+            nai.networkMonitor().notifyDnsResponse(event.healthResult);
+        }
+    }
+
     @VisibleForTesting
     protected final DnsResolverUnsolicitedEventCallback mResolverUnsolEventCallback =
             new DnsResolverUnsolicitedEventCallback();
 
+    private class DnsConfigServiceCallbacksImpl implements DnsConfigService.Callbacks {
+        @Override
+        public void onPrivateDnsValidationStatusChanged(int netId) {
+            handlePrivateDnsValidationUpdate(netId, /* update= */null);
+        }
+
+        @Override
+        public void onDeviceDefaultPrivateDnsConfigChanged(@NonNull PrivateDnsConfig cfg) {
+            handlePrivateDnsSettingsChanged();
+        }
+
+        @Override
+        public void onDnsHealthEvent(@NonNull DnsHealthEventParcel event) {
+            ConnectivityService.this.onDnsHealthEvent(event);
+        }
+
+        @Override
+        public void onNat64PrefixEvent(final Nat64PrefixEventParcel event) {
+            mHandler.post(() -> handleNat64PrefixEvent(event.netId, event.prefixOperation,
+                    event.prefixAddress, event.prefixLength));
+        }
+    }
+
     private void registerDnsResolverUnsolicitedEventListener() {
-        try {
-            mDnsResolver.registerUnsolicitedEventListener(mResolverUnsolEventCallback);
-        } catch (Exception e) {
-            loge("Error registering DnsResolver unsolicited event callback: " + e);
+        if (!mMultiPrivateDnsConfig) {
+            try {
+                mDnsResolver.registerUnsolicitedEventListener(mResolverUnsolEventCallback);
+            } catch (Exception e) {
+                loge("Error registering DnsResolver unsolicited event callback: " + e);
+            }
         }
     }
 
@@ -4676,8 +4730,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mSatisfiedByLocalNetworkMetrics.start();
         }
 
-        if (mBpfNetMaps.isLoopbackAccessMetricsEnabled()) {
-            BpfEventPoller.nativeInitLoopbackEventConsumer();
+        if (SdkLevel.isAtLeastC()) {
+            mDeps.initLoopbackEventConsumer();
         }
 
         if (mLocalNetEventListener != null) {
@@ -5064,7 +5118,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 (mMulticastRoutingCoordinatorService != null));
         pw.println("Background firewall chain enabled: " + mBackgroundFirewallChainEnabled);
         pw.println("IngressToVpnAddressFiltering: " + mIngressToVpnAddressFiltering);
-        pw.println("mIsOttNetworkSlicingEnabled: " + mIsOttNetworkSlicingEnabled);
 
         if (mIpToNetworksMap != null) {
             pw.println();
@@ -5927,15 +5980,21 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void updatePrivateDns(NetworkAgentInfo nai, PrivateDnsConfig newCfg) {
-        mDnsManager.onPrivateDnsConfigChanged(nai.network, nai.linkProperties, newCfg);
+        // DnsConfigService is the source of these updates so this is only used for DnsManager
+        if (!mMultiPrivateDnsConfig) {
+            ((DnsManager) mDnsManager).onPrivateDnsConfigChanged(
+                    nai.network, nai.linkProperties, newCfg);
+        }
     }
 
-    private void handlePrivateDnsValidationUpdate(PrivateDnsValidationUpdate update) {
-        NetworkAgentInfo nai = getNetworkAgentInfoForNetId(update.netId);
+    private void handlePrivateDnsValidationUpdate(int netId, PrivateDnsValidationUpdate update) {
+        NetworkAgentInfo nai = getNetworkAgentInfoForNetId(netId);
         if (nai == null) {
             return;
         }
-        mDnsManager.onPrivateDnsValidationUpdated(update);
+        if (update != null) {
+            ((DnsManager) mDnsManager).onPrivateDnsValidationUpdated(update);
+        }
         handleUpdateLinkProperties(nai, new LinkProperties(nai.linkProperties));
     }
 
@@ -7728,8 +7787,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     handlePrivateDnsSettingsChanged();
                     break;
                 case EVENT_PRIVATE_DNS_VALIDATION_UPDATE:
-                    handlePrivateDnsValidationUpdate(
-                            (PrivateDnsValidationUpdate) msg.obj);
+                    final PrivateDnsValidationUpdate update = (PrivateDnsValidationUpdate) msg.obj;
+                    handlePrivateDnsValidationUpdate(update.netId, update);
                     break;
                 case EVENT_BLOCKED_REASONS_CHANGED:
                     handleBlockedReasonsChanged((List) msg.obj);
@@ -10690,7 +10749,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // updateDnsManagerLinkProperties will fetch the private DNS configuration from DnsManager.
         // Note this modifies the same LinkProperties instance that DnsManager received in
         // updateDnsManagerLinkProperties, but not fields that DnsManager uses itself.
-        mDnsManager.updatePrivateDnsStatus(netId, newLp);
+        mDnsManager.updatePrivateDnsStatus(netId, newLp, Process.myUid());
 
         // TODO: Move this logic down and merge it with the multi-proxy block once
         // ProxyInfo#equals is updated to compare all fields.
@@ -16724,9 +16783,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         if (mQueueNetworkAgentEventsInSystemServer) {
             features |= ConnectivityManager.FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER;
-        }
-        if (mIsOttNetworkSlicingEnabled) {
-            features |= ConnectivityManager.FEATURE_OTT_NETWORK_SLICING;
         }
         if (mMultiProxyEnabled) {
             features |= ConnectivityManager.FEATURE_MULTI_PROXY;

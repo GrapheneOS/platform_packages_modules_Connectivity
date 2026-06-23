@@ -287,6 +287,7 @@ class ConnectivityServiceIntegrationTest {
             noteOpsEnabled: Boolean
         ) = mock(LocalNetEventListener::class.java)
         override fun isChangeEnabled(changeId: Long, uid: Int) = true
+        override fun initLoopbackEventConsumer() {}
 
         override fun makeMultinetworkPolicyTracker(
             c: Context,

@@ -71,8 +71,6 @@ public final class ConnectivityFlags {
     public static final String EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN =
             "early_link_properties_update_for_vpn";
 
-    public static final String OTT_NETWORK_SLICING = "ott_network_slicing";
-
     private boolean mNoRematchAllRequestsOnRegister;
 
     /**
