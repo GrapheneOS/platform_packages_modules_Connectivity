@@ -55,6 +55,7 @@ interface TrackRecord<E> : List<E> {
 class ArrayTrackRecord<E> : TrackRecord<E> {
     private val lock = ReentrantLock()
     private val condition = lock.newCondition()
+
     // Backing store. This stores the elements in this ArrayTrackRecord.
     private val elements = ArrayList<E>()
 
@@ -115,13 +116,15 @@ class ArrayTrackRecord<E> : TrackRecord<E> {
     private fun pollForIndexReadLocked(timeoutMs: Long, pos: Int, predicate: (E) -> Boolean): Int {
         val deadline = System.currentTimeMillis() + timeoutMs
         var index = pos
-        do {
+        while (true) {
             while (index < elements.size) {
                 if (predicate(elements[index])) return index
                 ++index
             }
-        } while (condition.await(deadline - System.currentTimeMillis()))
-        return -1
+            val remainingMs = deadline - System.currentTimeMillis()
+            if (remainingMs <= 0) return -1
+            condition.await(remainingMs)
+        }
     }
 
     /**
@@ -243,7 +246,8 @@ class ArrayTrackRecord<E> : TrackRecord<E> {
 
         private fun concurrentAccessDetected(): Nothing {
             throw ConcurrentModificationException(
-                    "ReadHeads can't be used concurrently. Check your threading model.")
+                    "ReadHeads can't be used concurrently. Check your threading model."
+            )
         }
 
         /**
