@@ -53,9 +53,9 @@ private val TEST_USER_HANDLE: UserHandle = UserHandle.of(0)
 private val TEST_SECONDARY_USER_ID = 10
 private val TEST_SECONDARY_UID = 1012345
 private val TEST_SECONDARY_USER_HANDLE: UserHandle = UserHandle.of(TEST_SECONDARY_USER_ID)
+
 // Constant to mirror the private capability flag in the service for testing
 private const val TEST_CAPABILITY_OPT_OUT_OF_PREMIUM_NETWORK = 0x200000
-
 
 @RunWith(DevSdkIgnoreRunner::class)
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -82,10 +82,6 @@ class ConnectivityCallListenerServiceTest {
                 ConnectivityManager::class.java)
         doReturn(mockPackageManager).`when`(service).packageManager
         doReturn(mockTelecomManager).`when`(service).getSystemService(TelecomManager::class.java)
-        // Stub the feature flag check to enable the OTT slicing path
-        doReturn(true).`when`(mockConnectivityManager).isFeatureEnabled(
-                ConnectivityManager.FEATURE_OTT_NETWORK_SLICING)
-
         // Mock any base context calls the spy might still make to the real object
         doReturn(mockContext).`when`(service).applicationContext
 
@@ -122,7 +118,6 @@ class ConnectivityCallListenerServiceTest {
         // Mock the new opt-out capability check using the test constant
         doReturn(hasOptOutCapability).`when`(mockPhoneAccount)
                 .hasCapabilities(TEST_CAPABILITY_OPT_OUT_OF_PREMIUM_NETWORK)
-
     }
 
     @Test

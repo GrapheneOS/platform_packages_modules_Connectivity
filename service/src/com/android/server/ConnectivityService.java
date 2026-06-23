@@ -611,9 +611,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
     // Flag for early link properties update
     private final boolean mSupportEarlyLinkPropertiesUpdateForVPN;
     private final boolean mConstrainedDataSatelliteMetrics;
-
-    // Flag for ott network slicing enable status
-    private final boolean mIsOttNetworkSlicingEnabled;
     private final boolean mMultiProxyEnabled;
 
     /**
@@ -2373,8 +2370,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else {
             mAppOptInDefaultNetworkController = null;
         }
-        mIsOttNetworkSlicingEnabled = (mAppOptInDefaultNetworkController != null)
-                && mDeps.isFeatureNotChickenedOut(context, ConnectivityFlags.OTT_NETWORK_SLICING);
         mConstrainedDataSatelliteMetrics = (mAppOptInDefaultNetworkController != null);
         if (mConstrainedDataSatelliteMetrics) {
             mSatelliteCoarseUsageMetricsCollector =
@@ -5123,7 +5118,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 (mMulticastRoutingCoordinatorService != null));
         pw.println("Background firewall chain enabled: " + mBackgroundFirewallChainEnabled);
         pw.println("IngressToVpnAddressFiltering: " + mIngressToVpnAddressFiltering);
-        pw.println("mIsOttNetworkSlicingEnabled: " + mIsOttNetworkSlicingEnabled);
 
         if (mIpToNetworksMap != null) {
             pw.println();
@@ -16789,9 +16783,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         if (mQueueNetworkAgentEventsInSystemServer) {
             features |= ConnectivityManager.FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER;
-        }
-        if (mIsOttNetworkSlicingEnabled) {
-            features |= ConnectivityManager.FEATURE_OTT_NETWORK_SLICING;
         }
         if (mMultiProxyEnabled) {
             features |= ConnectivityManager.FEATURE_MULTI_PROXY;
