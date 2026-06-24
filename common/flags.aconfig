@@ -31,6 +31,14 @@ flag {
 #
 
 flag {
+  name: "net_capability_satellite_messaging"
+  namespace: "com_android_tethering"
+  description: "Flag for NET_CAPABILITY_SATELLITE_MESSAGING API"
+  bug: "485544076"
+  is_exported: true
+}
+
+flag {
   name: "net_capability_prioritize_unified_communications"
   namespace: "com_android_tethering"
   description: "Flag for NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS API"

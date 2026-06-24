@@ -30,7 +30,7 @@ import com.android.multipacprocessor.IPacProcessorStartedCallback;
  *
  * @hide
  */
-oneway interface IMultiPacService {
+interface IMultiPacService {
     /**
      * This method is called to start a new PacProcessor.
      *
@@ -40,4 +40,14 @@ oneway interface IMultiPacService {
      */
     void startPacProcessor(
             in PacKey pacKey, String pacScript, IPacProcessorStartedCallback callback) = 1;
+
+    // TODO(b/524183120): add stopPacProcessor method.
+
+    /**
+     * This method is called to resolve a URL with a PacProcessor that matches the pacKey.
+     *
+     * @param pacKey PAC instance identifier (PAC URL + optional network).
+     * @param url URL to resolve the script for.
+     */
+    String resolvePacFile(in PacKey pacKey, String url) = 2;
 }

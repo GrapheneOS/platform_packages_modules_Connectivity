@@ -19,6 +19,7 @@ package android.net;
 import static android.net.NetworkCapabilities.LINK_BANDWIDTH_UNSPECIFIED;
 import static android.net.NetworkCapabilities.MAX_TRANSPORT;
 import static android.net.NetworkCapabilities.MIN_TRANSPORT;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_SATELLITE_MESSAGING;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_CBS;
 import static android.net.NetworkCapabilities.NET_CAPABILITY_DUN;
@@ -66,11 +67,9 @@ import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI_AWARE;
 import static android.os.Process.INVALID_UID;
 
-import static com.android.modules.utils.build.SdkLevel.isAtLeastB;
 import static com.android.modules.utils.build.SdkLevel.isAtLeastS;
 import static com.android.modules.utils.build.SdkLevel.isAtLeastT;
 import static com.android.modules.utils.build.SdkLevel.isAtLeastV;
-import static com.android.net.thread.platform.flags.Flags.FLAG_THREAD_MOBILE_ENABLED;
 import static com.android.testutils.MiscAsserts.assertEmpty;
 import static com.android.testutils.MiscAsserts.assertThrows;
 import static com.android.testutils.ParcelUtils.assertParcelingIsLossless;
@@ -79,11 +78,9 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
 import android.annotation.Nullable;
@@ -108,7 +105,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -823,6 +819,23 @@ public class NetworkCapabilitiesTest {
         assertThrows("Cannot set NetworkSpecifier on a NetworkCapability with multiple transports!",
                 IllegalStateException.class,
                 () -> nc1.setNetworkSpecifier(specifier));
+    }
+
+    @Test
+    public void testAllowRestrictedAccessCapability() {
+        NetworkCapabilities nc = new NetworkCapabilities.Builder()
+                .addCapability(NET_CAPABILITY_SATELLITE_MESSAGING)
+                .build();
+        assertTrue(nc.hasCapability(NET_CAPABILITY_SATELLITE_MESSAGING));
+
+        nc = new NetworkCapabilities.Builder()
+                .addCapability(NET_CAPABILITY_INTERNET)
+                .build();
+        assertFalse(nc.hasCapability(NET_CAPABILITY_SATELLITE_MESSAGING));
+
+        // verify it is not part of default capabilities
+        NetworkCapabilities defaultNc = new NetworkCapabilities();
+        assertFalse(defaultNc.hasCapability(NET_CAPABILITY_SATELLITE_MESSAGING));
     }
 
     @Test
@@ -1760,5 +1773,31 @@ public class NetworkCapabilitiesTest {
 
         // The toString() method dynamically looks up capability names.
         assertTrue(netCap.toString().contains("PRIORITIZE_UNIFIED_COMMUNICATIONS"));
+    }
+
+    @Test
+    public void testEquals() {
+        final NetworkCapabilities nc1 = new NetworkCapabilities();
+        final NetworkCapabilities nc2 = new NetworkCapabilities();
+
+        // Verifies the equals and hashCode contract for empty NetworkCapabilities.
+        assertEquals(nc1, nc2);
+        assertEquals(nc1.hashCode(), nc2.hashCode());
+
+        // Verifies that changing the requestor UID updates equals.
+        nc1.setRequestorUid(1000);
+        assertNotEquals(nc1, nc2);
+
+        nc2.setRequestorUid(1000);
+        assertEquals(nc1, nc2);
+        assertEquals(nc1.hashCode(), nc2.hashCode());
+
+        // Verifies that changing the requestor package name updates equals.
+        nc1.setRequestorPackageName("com.android.test");
+        assertNotEquals(nc1, nc2);
+
+        nc2.setRequestorPackageName("com.android.test");
+        assertEquals(nc1, nc2);
+        assertEquals(nc1.hashCode(), nc2.hashCode());
     }
 }
