@@ -43,6 +43,7 @@ import com.android.net.module.util.structs.AccEcnOpt174Len11
 import com.android.net.module.util.structs.Ipv4Header
 import com.android.net.module.util.structs.Ipv6Header
 import com.android.net.module.util.structs.TcpHeader
+import com.android.testutils.ConnectivityModuleTest
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.DumpTestUtils
@@ -64,6 +65,7 @@ import org.junit.runner.RunWith
 @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
 @RunWith(DevSdkIgnoreRunner::class)
 @AppModeFull(reason = "Cannot create test network in instant app mode")
+@ConnectivityModuleTest
 class L4sTest : TestInterfaceBase() {
     // ECN Congestion Experienced values in the IP header.
     private val IPV4_TOS_CE: Int = 0b11
