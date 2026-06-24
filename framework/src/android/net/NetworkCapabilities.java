@@ -471,6 +471,7 @@ public final class NetworkCapabilities implements Parcelable {
             NET_CAPABILITY_LOCAL_NETWORK,
             NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED,
             NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS,
+            NET_CAPABILITY_SATELLITE_MESSAGING,
     })
     public @interface NetCapability { }
 
@@ -794,7 +795,17 @@ public final class NetworkCapabilities implements Parcelable {
             .FLAG_NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS)
     public static final int NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS = 38;
 
-    private static final int MAX_NET_CAPABILITY = NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS;
+    /**
+     * Indicates that this network is available for use by messaging applications.
+     *
+     * This capability is used by the system to manage access to restricted
+     * satellite networks for the default messaging application.
+     */
+    @FlaggedApi(com.android.tethering.flags.Flags
+            .FLAG_NET_CAPABILITY_SATELLITE_MESSAGING)
+    public static final int NET_CAPABILITY_SATELLITE_MESSAGING = 39;
+
+    private static final int MAX_NET_CAPABILITY = NET_CAPABILITY_SATELLITE_MESSAGING;
 
     // Set all bits up to the MAX_NET_CAPABILITY-th bit
     private static final long ALL_VALID_CAPABILITIES = (2L << MAX_NET_CAPABILITY) - 1;
@@ -2661,6 +2672,7 @@ public final class NetworkCapabilities implements Parcelable {
             case NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED:    return "NOT_BANDWIDTH_CONSTRAINED";
             case NET_CAPABILITY_PRIORITIZE_UNIFIED_COMMUNICATIONS:
                 return "PRIORITIZE_UNIFIED_COMMUNICATIONS";
+            case NET_CAPABILITY_SATELLITE_MESSAGING: return "SATELLITE_MESSAGING";
             default:                                  return Integer.toString(capability);
         }
     }
