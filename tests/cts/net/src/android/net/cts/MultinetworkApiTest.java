@@ -26,6 +26,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -40,6 +41,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.net.module.util.CollectionUtils;
 import com.android.testutils.AutoReleaseNetworkCallbackRule;
+import com.android.testutils.ConnectUtil;
 import com.android.testutils.ConnectivityDiagnosticsCollector;
 import com.android.testutils.DevSdkIgnoreRunner;
 import com.android.testutils.DeviceConfigRule;
@@ -336,6 +338,10 @@ public class MultinetworkApiTest {
             }
         } finally {
             mCtsNetUtils.restorePrivateDnsSetting();
+            final Context context = InstrumentationRegistry.getInstrumentation().getContext();
+            if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI)) {
+                new ConnectUtil(context).ensureWifiValidated();
+            }
         }
     }
 }
