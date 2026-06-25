@@ -23,7 +23,6 @@ import static com.android.server.vcn.routeselection.NetworkPriorityClassifier.PR
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -31,7 +30,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,13 +50,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 
-import java.util.concurrent.TimeUnit;
-
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
     private static final int PENALTY_TIMEOUT_MIN = 10;
-    private static final long PENALTY_TIMEOUT_MS = TimeUnit.MINUTES.toMillis(PENALTY_TIMEOUT_MIN);
 
     @Mock private PersistableBundleWrapper mCarrierConfig;
     @Mock private IpSecPacketLossDetector mIpSecPacketLossDetector;
@@ -226,7 +221,6 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
         mNetworkEvaluator.close();
 
         verify(mIpSecPacketLossDetector).close();
-        mTestLooper.moveTimeForward(PENALTY_TIMEOUT_MS);
         assertNull(mTestLooper.nextMessage());
     }
 
@@ -238,90 +232,14 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
         return mMetricMonitorCbCaptor.getValue();
     }
 
-    private void checkPenalizeNetwork() throws Exception {
-        assertFalse(mNetworkEvaluator.isPenalized());
-
-        // Validation failed
-        when(mIpSecPacketLossDetector.isValidationSucceeded()).thenReturn(false);
-        getMetricMonitorCbCaptor().onValidationResultReceived();
-
-        // Verify the evaluator is penalized
-        assertTrue(mNetworkEvaluator.isPenalized());
-        verify(mEvaluatorCallback).onEvaluationResultChanged();
-    }
-
-    @Test
-    public void testRcvValidationResult_penalizeNetwork_penaltyTimeout() throws Exception {
-        checkPenalizeNetwork();
-
-        // Penalty timeout
-        mTestLooper.moveTimeForward(PENALTY_TIMEOUT_MS);
-        mTestLooper.dispatchAll();
-
-        // Verify the evaluator is not penalized
-        assertFalse(mNetworkEvaluator.isPenalized());
-        verify(mEvaluatorCallback, times(2)).onEvaluationResultChanged();
-    }
-
-    @Test
-    public void testRcvValidationResult_penalizeNetwork_passValidation() throws Exception {
-        checkPenalizeNetwork();
-
-        // Validation passed
-        when(mIpSecPacketLossDetector.isValidationSucceeded()).thenReturn(true);
-        getMetricMonitorCbCaptor().onValidationResultReceived();
-
-        // Verify the evaluator is not penalized and penalty timeout is canceled
-        assertFalse(mNetworkEvaluator.isPenalized());
-        verify(mEvaluatorCallback, times(2)).onEvaluationResultChanged();
-        mTestLooper.moveTimeForward(PENALTY_TIMEOUT_MS);
-        assertNull(mTestLooper.nextMessage());
-    }
-
-    @Test
-    public void testRcvValidationResult_penalizeNetwork_closeEvaluator() throws Exception {
-        checkPenalizeNetwork();
-
-        mNetworkEvaluator.close();
-
-        // Verify penalty timeout is canceled
-        mTestLooper.moveTimeForward(PENALTY_TIMEOUT_MS);
-        assertNull(mTestLooper.nextMessage());
-    }
-
-    @Test
-    public void testRcvValidationResult_PenaltyStateUnchanged() throws Exception {
-        assertFalse(mNetworkEvaluator.isPenalized());
-
-        // Validation passed
-        when(mIpSecPacketLossDetector.isValidationSucceeded()).thenReturn(true);
-        getMetricMonitorCbCaptor().onValidationResultReceived();
-
-        // Verifications
-        assertFalse(mNetworkEvaluator.isPenalized());
-        verify(mEvaluatorCallback, never()).onEvaluationResultChanged();
-    }
-
     @Test
     public void testSetCarrierConfig() throws Exception {
-        final int additionalTimeoutMin = 10;
-        when(mCarrierConfig.getIntArray(
-                        eq(KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY), any()))
-                .thenReturn(new int[] {PENALTY_TIMEOUT_MIN + additionalTimeoutMin});
-
-        // Update evaluator and penalize the network
+        // Update evaluator
         mNetworkEvaluator.reevaluate(
                 VcnGatewayConnectionConfig.DEFAULT_UNDERLYING_NETWORK_TEMPLATES,
                 SUB_GROUP,
                 mSubscriptionSnapshot,
                 mCarrierConfig);
-        checkPenalizeNetwork();
-
-        // Verify penalty timeout is changed
-        mTestLooper.moveTimeForward(PENALTY_TIMEOUT_MS);
-        assertNull(mTestLooper.nextMessage());
-        mTestLooper.moveTimeForward(TimeUnit.MINUTES.toMillis(additionalTimeoutMin));
-        assertNotNull(mTestLooper.nextMessage());
 
         // Verify NetworkMetricMonitor is notified
         verify(mIpSecPacketLossDetector).setCarrierConfig(any());
@@ -329,8 +247,8 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
 
     @Test
     public void testCompare() throws Exception {
-        when(mIpSecPacketLossDetector.isValidationSucceeded()).thenReturn(false);
-        getMetricMonitorCbCaptor().onValidationResultReceived();
+        when(mIpSecPacketLossDetector.isPenalized()).thenReturn(true);
+        getMetricMonitorCbCaptor().onIsPenalizedChanged();
 
         final UnderlyingNetworkEvaluator penalized = mNetworkEvaluator;
         final UnderlyingNetworkEvaluator notPenalized = newValidUnderlyingNetworkEvaluator();

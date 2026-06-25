@@ -602,14 +602,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private final boolean mRequestRestrictedWifiEnabled;
     private final boolean mBackgroundFirewallChainEnabled;
-
-    private final boolean mUseDeclaredMethodsForCallbacksEnabled;
     private final boolean mQueueNetworkAgentEventsInSystemServer;
 
     // Flag to delay callbacks for frozen apps, suppressing duplicate and stale callbacks.
     private final boolean mQueueCallbacksForFrozenApps;
-    // Flag for early link properties update
-    private final boolean mSupportEarlyLinkPropertiesUpdateForVPN;
     private final boolean mConstrainedDataSatelliteMetrics;
     private final boolean mMultiProxyEnabled;
 
@@ -2348,15 +2344,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
         mLocationPermissionChecker = mDeps.makeLocationPermissionChecker(mContext);
         mRequestRestrictedWifiEnabled = mDeps.isAtLeastU();
         mBackgroundFirewallChainEnabled = mDeps.isAtLeastV();
-        mUseDeclaredMethodsForCallbacksEnabled =
-                mDeps.isFeatureNotChickenedOut(context,
-                        ConnectivityFlags.USE_DECLARED_METHODS_FOR_CALLBACKS);
         mQueueNetworkAgentEventsInSystemServer = (mDeps.isAtLeastB()
                 && mDeps.isFeatureNotChickenedOut(context,
                         ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B))
                 || mDeps.shouldQueueNetworkAgentEventsInSystemServer();
-        mSupportEarlyLinkPropertiesUpdateForVPN = mDeps.isFeatureNotChickenedOut(context,
-                ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN);
         // registerUidFrozenStateChangedCallback is only available on U+
         mQueueCallbacksForFrozenApps = mDeps.isAtLeastU()
                 && mDeps.isFeatureNotChickenedOut(context, QUEUE_CALLBACKS_FOR_FROZEN_APPS);
@@ -6086,10 +6077,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 && !caps.hasTransport(TRANSPORT_THREAD));
     }
 
-    private boolean shouldUpdateLinkPropertiesEarlyForVPNNetwork(@NonNull NetworkAgentInfo nai) {
-        return mSupportEarlyLinkPropertiesUpdateForVPN && nai.isVPN();
-    }
-
     private boolean shouldCreateNativeNetwork(@NonNull NetworkAgentInfo nai,
             @NonNull NetworkInfo.State state) {
         if (nai.isCreated()) return false;
@@ -9171,8 +9158,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         boolean isCallbackOverridden(int callbackId) {
-            return !mUseDeclaredMethodsForCallbacksEnabled
-                    || (mDeclaredMethodsFlags & (1 << callbackId)) != 0;
+            return (mDeclaredMethodsFlags & (1 << callbackId)) != 0;
         }
 
         /**
@@ -13614,7 +13600,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             // For VPNs, this must be done before the capabilities are updated, because as soon as
             // that happens, UIDs are routed to the network.
             if (shouldCreateNetworksImmediately(networkAgent.getCapsNoCopy())
-                    || shouldUpdateLinkPropertiesEarlyForVPNNetwork(networkAgent)) {
+                    || networkAgent.isVPN()) {
                 applyInitialLinkProperties(networkAgent);
             }
 
@@ -13640,7 +13626,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
             handlePerNetworkPrivateDnsConfig(networkAgent, mDnsManager.getPrivateDnsConfig());
             if (!(shouldCreateNetworksImmediately(networkAgent.getCapsNoCopy())
-                    || shouldUpdateLinkPropertiesEarlyForVPNNetwork(networkAgent))) {
+                    || networkAgent.isVPN())) {
                 applyInitialLinkProperties(networkAgent);
             } else {
                 // The network was created when the agent registered, and the LinkProperties are
@@ -16779,9 +16765,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // The bitmask must be built based on final properties initialized in the constructor, to
         // ensure that it does not change over time and is always consistent between
         // ConnectivityManager and ConnectivityService.
-        if (mUseDeclaredMethodsForCallbacksEnabled) {
-            features |= ConnectivityManager.FEATURE_USE_DECLARED_METHODS_FOR_CALLBACKS;
-        }
         if (mQueueNetworkAgentEventsInSystemServer) {
             features |= ConnectivityManager.FEATURE_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER;
         }

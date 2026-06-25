@@ -26,7 +26,6 @@ import android.net.IpSecTransformState;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.vcn.Flags;
 import android.os.Build;
 import android.os.Handler;
 import android.os.OutcomeReceiver;
@@ -67,7 +66,6 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
 
     private boolean mIsSelectedUnderlyingNetwork;
     private boolean mIsStarted;
-    private boolean mIsValidationSucceeded;
 
     private boolean mIsPenalized;
     @NonNull private ListIterator<Long> mPenaltyTimeoutIterator;
@@ -86,9 +84,6 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
 
         mIsSelectedUnderlyingNetwork = false;
         mIsStarted = false;
-
-        // Assume the network is good before running validation
-        mIsValidationSucceeded = true;
 
         mPenaltyTimeoutIterator = carrierConfig.getNwSelectPenaltyTimeoutMillis().listIterator();
         mIsPenalized = false;
@@ -113,9 +108,6 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
 
     /** Callback to notify caller of the validation result */
     public interface NetworkMetricMonitorCallback {
-        /** Called when there is a validation result is ready */
-        void onValidationResultReceived();
-
         /** Called when there the penalty state has changed */
         void onIsPenalizedChanged();
     }
@@ -161,47 +153,40 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
 
     /** Called by the subclasses when the validation result is ready */
     protected void onValidationResultReceivedInternal(boolean isSucceeded) {
-        if (Flags.improvePacketLossDetector()) {
-            final boolean oldIsPenalized = mIsPenalized;
-            mIsPenalized = !isSucceeded;
+        final boolean oldIsPenalized = mIsPenalized;
+        mIsPenalized = !isSucceeded;
 
-            logV("#onValidationResultReceivedInternal: isSucceeded " + isSucceeded);
+        logV("#onValidationResultReceivedInternal: isSucceeded " + isSucceeded);
 
-            if (!mIsPenalized) {
-                // Regardless of the previous state, the network has affirmatively passed
-                // validation, so it is known to be good/working. Reset all monitor state.
-                rewind(mPenaltyTimeoutIterator);
-                mHandler.removeCallbacksAndEqualMessages(mCancellationToken);
-            } else if (!oldIsPenalized) {
-                // The network transitions either from "unknown" or from "successful validation" to
-                // "failing validation".
+        if (!mIsPenalized) {
+            // Regardless of the previous state, the network has affirmatively passed
+            // validation, so it is known to be good/working. Reset all monitor state.
+            rewind(mPenaltyTimeoutIterator);
+            mHandler.removeCallbacksAndEqualMessages(mCancellationToken);
+        } else if (!oldIsPenalized) {
+            // The network transitions either from "unknown" or from "successful validation" to
+            // "failing validation".
 
-                // When max penalty reached, call previous() to return the last item and move the
-                // cursor to immediately before the last item. This ensures the next call
-                // to .next() returns this last item again.
-                final long penaltyTimeoutMillis =
-                        mPenaltyTimeoutIterator.hasNext()
-                                ? mPenaltyTimeoutIterator.next()
-                                : mPenaltyTimeoutIterator.previous();
+            // When max penalty reached, call previous() to return the last item and move the
+            // cursor to immediately before the last item. This ensures the next call
+            // to .next() returns this last item again.
+            final long penaltyTimeoutMillis =
+                    mPenaltyTimeoutIterator.hasNext()
+                            ? mPenaltyTimeoutIterator.next()
+                            : mPenaltyTimeoutIterator.previous();
 
-                mHandler.postDelayed(
-                        new ExitPenaltyBoxRunnable(), mCancellationToken, penaltyTimeoutMillis);
-                logInfo(
-                        "#onValidationResultReceivedInternal: Penalize for "
-                                + penaltyTimeoutMillis
-                                + "ms");
-            }
+            mHandler.postDelayed(
+                    new ExitPenaltyBoxRunnable(), mCancellationToken, penaltyTimeoutMillis);
+            logInfo(
+                    "#onValidationResultReceivedInternal: Penalize for "
+                            + penaltyTimeoutMillis
+                            + "ms");
+        }
 
-            // Notify the callback if penalty state has changed
-            if (oldIsPenalized != mIsPenalized) {
-                logInfo(
-                        "#onValidationResultReceivedInternal: mIsPenalized changed to "
-                                + mIsPenalized);
-                mCallback.onIsPenalizedChanged();
-            }
-        } else {
-            mIsValidationSucceeded = isSucceeded;
-            mCallback.onValidationResultReceived();
+        // Notify the callback if penalty state has changed
+        if (oldIsPenalized != mIsPenalized) {
+            logInfo("#onValidationResultReceivedInternal: mIsPenalized changed to " + mIsPenalized);
+            mCallback.onIsPenalizedChanged();
         }
     }
 
@@ -292,10 +277,6 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
     /** Called when NetworkCapabilities have changed */
     public void onNetworkCapabilitiesChanged(@NonNull NetworkCapabilities nc) {
         // Subclasses MUST override it if they care
-    }
-
-    public boolean isValidationSucceeded() {
-        return mIsValidationSucceeded;
     }
 
     public boolean isPenalized() {
