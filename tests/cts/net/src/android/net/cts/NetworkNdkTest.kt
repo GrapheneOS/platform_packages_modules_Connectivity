@@ -49,6 +49,7 @@ class NetworkNdkTest {
 
     private val context by lazy { InstrumentationRegistry.getInstrumentation().context }
     private val tnm by lazy { context.getSystemService(TestNetworkManager::class.java)!! }
+    private val binder = Binder()
 
     init {
         System.loadLibrary("nativemultinetwork_jni")
@@ -83,7 +84,7 @@ class NetworkNdkTest {
                 LinkAddress("2001:db8:1:2::2/64")
             )
             val iface = tnm.createTunInterface(linkAddresses)
-            tnm.setupTestNetwork(iface.interfaceName, Binder())
+            tnm.setupTestNetwork(iface.interfaceName, binder)
             iface
         }
         val cb = networkCallbackRule.requestNetwork(
