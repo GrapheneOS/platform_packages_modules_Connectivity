@@ -137,15 +137,20 @@ static inline int get_api_level_full() {
     src_apex[res] = 0; // forcibly NUL terminate, safe since sizeof-1 above
 
     // to continue version must match current value from netbpfload.rc + unreleased flag.
-    if (rv != 3711) return rv;
+    if (rv != 3711) return rv;  // 3711 is 37.1.0 unreleased
 
     int val = atoi(src_apex);
     if (val % 100000 != 99999) return rv;  // builds from source end in five 9s
-    if (val >= 400000000) return rv;  // ignore ridiculously large values
+    val /= 100000;  // leaves us with the first 4 digits
+    if (val >= 4000) return rv;  // ignore ridiculously large values
 
     // platform/system reported value of RELEASE_DEFAULT_UPDATABLE_MODULE_VERSION at build time
-    if (val >= 373399999) return 3721; // trunk & (current) trunk_staging -> 26Q4
-    //if (val >= 374899999) return 3723; // (predicted future) trunk_staging -> 27Q1
+    // (based on observation, starts at major sdk * 100 + 3, and goes up by 5 per month)
+    if (val >= 3800) return 3801; // 27Q2 - Android 18,      D
+    if (val >= 3743) return 3723; // 27Q1 - Android 17 QPR3, C2+, Feb QPR
+    if (val >= 3728) return 3721; // 26Q4 - Android 17 QPR2, C2,  Nov QPR
+    // (val >= 3718) return 3711; // 26Q3 - Android 17 QPR1, C1,  Sep QPR
+    // (val >= 3703) return 3701; // 26Q2 - Android 17,      C,   Jun
 
     return rv;
 }
