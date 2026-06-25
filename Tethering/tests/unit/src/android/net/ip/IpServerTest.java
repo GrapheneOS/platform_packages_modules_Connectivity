@@ -145,6 +145,8 @@ public class IpServerTest {
             }, (name) -> mFeatureFlags.getOrDefault(name, false));
 
     private static final String IFACE_NAME = "testnet1";
+    private static final RouteInfo LINK_LOCAL_ROUTE = new RouteInfo(new IpPrefix("fe80::/64"),
+            null, IFACE_NAME, RouteInfo.RTN_UNICAST);
     private static final String UPSTREAM_IFACE = "upstream0";
     private static final String UPSTREAM_IFACE2 = "upstream1";
     private static final String IPSEC_IFACE = "ipsec0";
@@ -836,7 +838,12 @@ public class IpServerTest {
         final LinkProperties linkProperties = lpCaptor.getValue();
         final List<LinkAddress> linkAddresses = linkProperties.getLinkAddresses();
         assertEquals(1, linkProperties.getLinkAddresses().size());
-        assertEquals(1, linkProperties.getRoutes().size());
+        final RouteInfo expectedIpv4Route = new RouteInfo(
+                new IpPrefix(linkAddresses.get(0).getAddress(),
+                        linkAddresses.get(0).getPrefixLength()),
+                null, IFACE_NAME, RouteInfo.RTN_UNICAST);
+        assertRoutes(List.of(LINK_LOCAL_ROUTE, expectedIpv4Route),
+                linkProperties.getRoutes());
         final IpPrefix prefix = new IpPrefix(linkAddresses.get(0).getAddress(),
                 linkAddresses.get(0).getPrefixLength());
         assertNotEquals(prefix, new IpPrefix("192.168.42.0/24"));
@@ -1104,7 +1111,7 @@ public class IpServerTest {
 
     private void assertNoAddressesNorRoutes(LinkProperties lp) {
         assertTrue(lp.getLinkAddresses().isEmpty());
-        assertTrue(lp.getRoutes().isEmpty());
+        assertRoutes(List.of(LINK_LOCAL_ROUTE), lp.getRoutes());
         // We also check that interface name is non-empty, because we should
         // never see an empty interface name in any LinkProperties update.
         assertFalse(TextUtils.isEmpty(lp.getInterfaceName()));
@@ -1278,14 +1285,13 @@ public class IpServerTest {
         inOrder.verify(mNetd, never()).networkCreate(any());
         verifyNeverNetworkAddRoute(inOrder);
 
-        // Ipv6 link local route won't show up in the LinkProperties, so just
-        // verify ipv4 route.
         final ArgumentCaptor<LinkProperties> lpCaptor =
                 ArgumentCaptor.forClass(LinkProperties.class);
         inOrder.verify(mNetworkAgent).sendLinkProperties(lpCaptor.capture());
         final RouteInfo expectedIpv4Route = new RouteInfo(PrefixUtils.asIpPrefix(mTestAddress),
                 null, IFACE_NAME, RouteInfo.RTN_UNICAST);
-        assertRoutes(List.of(expectedIpv4Route), lpCaptor.getValue().getRoutes());
+        assertRoutes(List.of(LINK_LOCAL_ROUTE, expectedIpv4Route),
+                lpCaptor.getValue().getRoutes());
         assertEquals(IFACE_NAME, lpCaptor.getValue().getInterfaceName());
 
         inOrder.verify(mNetworkAgent).markConnected();
@@ -1302,10 +1308,10 @@ public class IpServerTest {
         verifyNeverNetworkAddRoute(inOrder);
         inOrder.verify(mNetworkAgent).sendLinkProperties(lpCaptor.capture());
 
-        // Expect one Ipv4 route, plus one Ipv6 route.
+        // Expect one Ipv4 route, plus one Ipv6 route and one link local route.
         final RouteInfo expectedIpv6Route = new RouteInfo(UPSTREAM_PREFIXES.toArray(
                 new IpPrefix[0])[0], null, IFACE_NAME, RouteInfo.RTN_UNICAST);
-        assertRoutes(List.of(expectedIpv4Route, expectedIpv6Route),
+        assertRoutes(List.of(LINK_LOCAL_ROUTE, expectedIpv4Route, expectedIpv6Route),
                 lpCaptor.getValue().getRoutes());
         assertEquals(IFACE_NAME, lpCaptor.getValue().getInterfaceName());
 
@@ -1332,7 +1338,8 @@ public class IpServerTest {
         inOrder.verify(mNetworkAgent).sendLinkProperties(lpCaptor.capture());
         final RouteInfo expectedIpv4Route = new RouteInfo(PrefixUtils.asIpPrefix(mTestAddress),
                 null, IFACE_NAME, RouteInfo.RTN_UNICAST);
-        assertRoutes(List.of(expectedIpv4Route), lpCaptor.getValue().getRoutes());
+        assertRoutes(List.of(LINK_LOCAL_ROUTE, expectedIpv4Route),
+                lpCaptor.getValue().getRoutes());
         assertTrue(lpCaptor.getValue().getDnsServers().isEmpty());
 
         inOrder.verify(mNetworkAgent).markConnected();
@@ -1342,7 +1349,7 @@ public class IpServerTest {
         final RouteInfo expectedDefaultRoute = new RouteInfo(new IpPrefix("0.0.0.0/0"),
                 gateway, IFACE_NAME, RouteInfo.RTN_UNICAST);
         setExternalGatewayAndVerifyNetworkAgentRecreated(inOrder, gateway, true /* isInternet */,
-                List.of(expectedIpv4Route, expectedDefaultRoute));
+                List.of(LINK_LOCAL_ROUTE, expectedIpv4Route, expectedDefaultRoute));
 
         // Unchanged external gateway (same address)
         mIpServer.setNetworkAgentExternalGateway(gateway);
@@ -1351,7 +1358,7 @@ public class IpServerTest {
 
         // Unset external gateway
         setExternalGatewayAndVerifyNetworkAgentRecreated(inOrder, null, false /* isInternet */,
-                List.of(expectedIpv4Route));
+                List.of(LINK_LOCAL_ROUTE, expectedIpv4Route));
     }
 
     @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
