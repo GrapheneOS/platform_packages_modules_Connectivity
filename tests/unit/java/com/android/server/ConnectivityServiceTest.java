@@ -2286,7 +2286,6 @@ public class ConnectivityServiceTest {
                 case ConnectivityFlags.QUEUE_CALLBACKS_FOR_FROZEN_APPS:
                 case ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B:
                 case ConnectivityFlags.CLOSE_QUIC_CONNECTION:
-                case ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN:
                 case ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS:
                     return true;
                 default:

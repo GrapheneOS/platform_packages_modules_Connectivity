@@ -606,8 +606,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     // Flag to delay callbacks for frozen apps, suppressing duplicate and stale callbacks.
     private final boolean mQueueCallbacksForFrozenApps;
-    // Flag for early link properties update
-    private final boolean mSupportEarlyLinkPropertiesUpdateForVPN;
     private final boolean mConstrainedDataSatelliteMetrics;
     private final boolean mMultiProxyEnabled;
 
@@ -2350,8 +2348,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 && mDeps.isFeatureNotChickenedOut(context,
                         ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B))
                 || mDeps.shouldQueueNetworkAgentEventsInSystemServer();
-        mSupportEarlyLinkPropertiesUpdateForVPN = mDeps.isFeatureNotChickenedOut(context,
-                ConnectivityFlags.EARLY_LINK_PROPERTIES_UPDATE_FOR_VPN);
         // registerUidFrozenStateChangedCallback is only available on U+
         mQueueCallbacksForFrozenApps = mDeps.isAtLeastU()
                 && mDeps.isFeatureNotChickenedOut(context, QUEUE_CALLBACKS_FOR_FROZEN_APPS);
@@ -6079,10 +6075,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 // but other local agents (tethering, P2P) require this to function.
                 || (caps.hasCapability(NET_CAPABILITY_LOCAL_NETWORK)
                 && !caps.hasTransport(TRANSPORT_THREAD));
-    }
-
-    private boolean shouldUpdateLinkPropertiesEarlyForVPNNetwork(@NonNull NetworkAgentInfo nai) {
-        return mSupportEarlyLinkPropertiesUpdateForVPN && nai.isVPN();
     }
 
     private boolean shouldCreateNativeNetwork(@NonNull NetworkAgentInfo nai,
@@ -13608,7 +13600,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             // For VPNs, this must be done before the capabilities are updated, because as soon as
             // that happens, UIDs are routed to the network.
             if (shouldCreateNetworksImmediately(networkAgent.getCapsNoCopy())
-                    || shouldUpdateLinkPropertiesEarlyForVPNNetwork(networkAgent)) {
+                    || networkAgent.isVPN()) {
                 applyInitialLinkProperties(networkAgent);
             }
 
@@ -13634,7 +13626,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
             handlePerNetworkPrivateDnsConfig(networkAgent, mDnsManager.getPrivateDnsConfig());
             if (!(shouldCreateNetworksImmediately(networkAgent.getCapsNoCopy())
-                    || shouldUpdateLinkPropertiesEarlyForVPNNetwork(networkAgent))) {
+                    || networkAgent.isVPN())) {
                 applyInitialLinkProperties(networkAgent);
             } else {
                 // The network was created when the agent registered, and the LinkProperties are
