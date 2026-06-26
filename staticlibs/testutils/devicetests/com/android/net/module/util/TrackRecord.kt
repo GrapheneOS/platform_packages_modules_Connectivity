@@ -16,6 +16,7 @@
 
 package com.android.net.module.util
 
+import android.os.SystemClock
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.Condition
 import java.util.concurrent.locks.ReentrantLock
@@ -114,14 +115,14 @@ class ArrayTrackRecord<E> : TrackRecord<E> {
     // necessary waiting until such a time that such an element is available, with a timeout.
     // If no such element is found within the timeout -1 is returned.
     private fun pollForIndexReadLocked(timeoutMs: Long, pos: Int, predicate: (E) -> Boolean): Int {
-        val deadline = System.currentTimeMillis() + timeoutMs
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
         var index = pos
         while (true) {
             while (index < elements.size) {
                 if (predicate(elements[index])) return index
                 ++index
             }
-            val remainingMs = deadline - System.currentTimeMillis()
+            val remainingMs = deadline - SystemClock.elapsedRealtime()
             if (remainingMs <= 0) return -1
             condition.await(remainingMs)
         }
