@@ -1,3 +1,8 @@
+# Drop android.annotation.Hide instances as the class definition
+# is not available after renaming and causes Error Prone and
+# annotation processor failures downstream.
+strip-annotation android.annotation.Hide
+
 rule android.annotation.** com.android.net.module.annotation.@1
 rule com.android.internal.annotations.** com.android.net.module.annotation.@1
 rule com.android.modules.utils.build.** com.android.net.module.util.build.$1
