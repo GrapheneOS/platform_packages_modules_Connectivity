@@ -40,17 +40,21 @@ import static android.net.INetd.PERMISSION_SYSTEM;
 import static android.net.INetd.PERMISSION_UNINSTALLED;
 import static android.net.INetd.PERMISSION_UPDATE_DEVICE_STATS;
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
+import static android.net.connectivity.ConnectivityCompatChanges.ENFORCE_LOOPBACK_RESTRICTIONS;
 import static android.os.Process.SYSTEM_UID;
 import static android.permission.flags.Flags.FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED;
+import static android.permission.flags.Flags.FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED;
 import static android.permission.PermissionManager.PERMISSION_GRANTED;
 
 import static com.android.modules.utils.build.SdkLevel.isAtLeastB;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_ACCESS_LOCAL_NETWORK;
+import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NONE;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_NO_INTERNET;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_UPDATE_DEVICE_STATS;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
 import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES;
+import static com.android.net.module.util.bpf.UidPermissionChunk.PERMISSION_BIT_USE_LOOPBACK_INTERFACE;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_ACCESS_NETWORK_STATE;
 import static com.android.server.connectivity.PermissionMonitor.isHigherNetworkPermission;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_ACCESS_LOCAL_NETWORK;
@@ -61,6 +65,7 @@ import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_M
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_INTERACT_ACROSS_USERS;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_INTERACT_ACROSS_USERS_FULL;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_MAINLINE_NETWORK_STACK;
+import static com.android.server.connectivity.PermissionMonitor.PERMISSION_BPF_MAP_BIT_USE_LOOPBACK_INTERFACE;
 import static com.android.server.connectivity.PermissionMonitor.PERMISSIONS;
 import static com.android.testutils.TestPermissionUtil.runAsShell;
 
@@ -254,6 +259,9 @@ public class PermissionMonitorTest {
         doAnswer(invocation -> mFeatureFlags.getOrDefault(
                         FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, false))
                 .when(mBpfNetMaps).isPermissionPropagationEnabled();
+        doAnswer(invocation -> mFeatureFlags.getOrDefault(
+                        FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, false))
+                .when(mBpfNetMaps).isLoopbackPermissionEnabled();
         // BPF maps for local network restrictions are only supported on B+
         doReturn(isAtLeastB()).when(mDeps).isAccessLocalNetworkPermissionEnabled();
 
@@ -1532,7 +1540,7 @@ public class PermissionMonitorTest {
     }
 
     @Test
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
     public void testSetUidsPermissionBits_crossProfilePermissionBits() throws RemoteException {
         LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
@@ -1562,6 +1570,59 @@ public class PermissionMonitorTest {
         expected.put(MOCK_UID14, PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES);
         expected.put(Process.toSdkSandboxUid(MOCK_UID14),
                 PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES);
+
+        assertSameSparseIntArray(expected, actual);
+        verify(mDeps).logPermissionChangeListenerLatency(anyInt());
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
+    @FeatureFlag(name = FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, enabled = true)
+    public void testSetUidsPermissionBits_loopbackPermissionEnabled() throws RemoteException {
+        LocalPermissionBpfMap permissionBpfMap = verifyAndCapturePermissionBpfMap();
+
+        doReturn(true).when(mDeps).isChangeEnabled(ENFORCE_LOOPBACK_RESTRICTIONS, MOCK_UID11);
+        doReturn(true).when(mDeps).isChangeEnabled(ENFORCE_LOOPBACK_RESTRICTIONS, MOCK_UID12);
+        doReturn(false).when(mDeps).isChangeEnabled(ENFORCE_LOOPBACK_RESTRICTIONS, MOCK_UID13);
+        doReturn(false).when(mDeps).isChangeEnabled(ENFORCE_LOOPBACK_RESTRICTIONS, MOCK_UID14);
+
+        SparseIntArray permsToSet = new SparseIntArray();
+
+        // 1. Compat change enabled:
+        // MOCK_UID11 has requested USE_LOOPBACK_INTERFACE. It should get
+        // PERMISSION_BIT_USE_LOOPBACK_INTERFACE.
+        permsToSet.put(MOCK_UID11, PERMISSION_BPF_MAP_BIT_USE_LOOPBACK_INTERFACE);
+        // MOCK_UID12 has NOT requested USE_LOOPBACK_INTERFACE (only has INTERNET).
+        // It should NOT get PERMISSION_BIT_USE_LOOPBACK_INTERFACE.
+        permsToSet.put(MOCK_UID12, PERMISSION_BPF_MAP_BIT_INTERNET);
+
+        // 2. Compat change disabled:
+        // MOCK_UID13 has requested USE_LOOPBACK_INTERFACE but does NOT have INTERNET.
+        // It should NOT get PERMISSION_BIT_USE_LOOPBACK_INTERFACE.
+        permsToSet.put(MOCK_UID13, PERMISSION_BPF_MAP_BIT_USE_LOOPBACK_INTERFACE);
+        // MOCK_UID14 has INTERNET (but did not request USE_LOOPBACK_INTERFACE).
+        // It should get PERMISSION_BIT_USE_LOOPBACK_INTERFACE.
+        permsToSet.put(MOCK_UID14, PERMISSION_BPF_MAP_BIT_INTERNET);
+
+        permissionBpfMap.setUidsPermissionBits(permsToSet);
+
+        SparseIntArray actual = verifySetChunkPermListForUidsAndCaptureInput();
+        SparseIntArray expected = new SparseIntArray();
+
+        expected.put(MOCK_UID11,
+                PERMISSION_BIT_USE_LOOPBACK_INTERFACE | PERMISSION_BIT_NO_INTERNET);
+        expected.put(Process.toSdkSandboxUid(MOCK_UID11),
+                PERMISSION_BIT_USE_LOOPBACK_INTERFACE | PERMISSION_BIT_NO_INTERNET);
+
+        expected.put(MOCK_UID12, PERMISSION_BIT_NONE);
+        expected.put(Process.toSdkSandboxUid(MOCK_UID12), PERMISSION_BIT_NONE);
+
+        expected.put(MOCK_UID13, PERMISSION_BIT_NO_INTERNET);
+        expected.put(Process.toSdkSandboxUid(MOCK_UID13), PERMISSION_BIT_NO_INTERNET);
+
+        expected.put(MOCK_UID14, PERMISSION_BIT_USE_LOOPBACK_INTERFACE);
+        expected.put(Process.toSdkSandboxUid(MOCK_UID14), PERMISSION_BIT_USE_LOOPBACK_INTERFACE);
 
         assertSameSparseIntArray(expected, actual);
         verify(mDeps).logPermissionChangeListenerLatency(anyInt());

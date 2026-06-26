@@ -17,6 +17,7 @@
 package com.android.server.connectivity.proxy;
 
 import android.annotation.Hide;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -51,10 +52,9 @@ public class PacDownloader {
 
     public static class Dependencies {
         @VisibleForTesting
-        URLConnection openConnection(URL url) throws IOException {
-            // TODO (b/512367008): Consider downloading network-specific PAC scripts on that
-            // network.
-            return url.openConnection(java.net.Proxy.NO_PROXY);
+        URLConnection openConnection(URL url, Network network) throws IOException {
+            return network != null ? network.openConnection(url, java.net.Proxy.NO_PROXY)
+                    : url.openConnection(java.net.Proxy.NO_PROXY);
         }
 
         @VisibleForTesting
@@ -71,9 +71,9 @@ public class PacDownloader {
         mHandler = mDeps.createDefaultHandler();
     }
 
-    private String downloadFile(Uri uri) throws IOException {
+    private String downloadFile(Uri uri, Network network) throws IOException {
         URL url = new URL(uri.toString());
-        URLConnection connection = mDeps.openConnection(url);
+        URLConnection connection = mDeps.openConnection(url, network);
         // Explicitly disable HTTP cache, since generally we need to refetch the PAC script from
         // the server as its content may have changed.
         connection.setUseCaches(false);
@@ -127,7 +127,7 @@ public class PacDownloader {
                 () -> {
                     String script;
                     try {
-                        script = downloadFile(pacKey.pacUrl);
+                        script = downloadFile(pacKey.pacUrl, pacKey.network);
                     } catch (IOException e) {
                         script = null;
                         Log.w(TAG, "Failed to load PAC file: " + pacKey.pacUrl + ": " + e);

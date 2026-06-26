@@ -15,6 +15,7 @@
  */
 package com.android.server.connectivity.proxy
 
+import android.net.Network
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.core.net.toUri
@@ -22,6 +23,7 @@ import com.android.commercial.PacKey
 import com.android.server.HANDLER_TIMEOUT_MS
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.net.URL
 import java.net.URLConnection
 import java.util.function.BiConsumer
 import org.junit.After
@@ -50,7 +52,7 @@ class PacDownloaderTest {
         mHandlerThread.start()
         val mHandler = Handler(mHandlerThread.getLooper())
         `when`(mDeps.createDefaultHandler()).thenReturn(mHandler)
-        `when`(mDeps.openConnection(ArgumentMatchers.any()))
+        `when`(mDeps.openConnection(ArgumentMatchers.any(), ArgumentMatchers.any()))
             .thenReturn(mMockConnection)
         mPacDownloader = PacDownloader(mDeps)
     }
@@ -109,7 +111,7 @@ class PacDownloaderTest {
     @Throws(Exception::class)
     fun testDownloadPacScript_OpenConnectionFailure() {
         val pacKey = PacKey(TEST_URL.toUri(), null)
-        `when`(mDeps.openConnection(ArgumentMatchers.any()))
+        `when`(mDeps.openConnection(ArgumentMatchers.any(), ArgumentMatchers.any()))
             .thenThrow(IOException("Connection failed"))
 
         mPacDownloader.downloadPacScript(pacKey, mCallback)
@@ -128,6 +130,37 @@ class PacDownloaderTest {
         mPacDownloader.downloadPacScript(pacKey, mCallback)
 
         verify(mCallback, timeout(HANDLER_TIMEOUT_MS)).accept(pacKey, null)
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testDownloadPacScript_onSpecificNetwork() {
+        val mockNetwork = mock(Network::class.java)
+        val pacKey = PacKey(TEST_URL.toUri(), mockNetwork)
+        `when`(mMockConnection.getInputStream())
+            .thenReturn(ByteArrayInputStream(TEST_SCRIPT.toByteArray()))
+
+        mPacDownloader.downloadPacScript(pacKey, mCallback)
+
+        verify(
+            mDeps,
+            timeout(HANDLER_TIMEOUT_MS)
+        ).openConnection(ArgumentMatchers.eq(URL(TEST_URL)), ArgumentMatchers.eq(mockNetwork))
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testDownloadPacScript_onDefaultNetwork() {
+        val pacKey = PacKey(TEST_URL.toUri(), null)
+        `when`(mMockConnection.getInputStream())
+            .thenReturn(ByteArrayInputStream(TEST_SCRIPT.toByteArray()))
+
+        mPacDownloader.downloadPacScript(pacKey, mCallback)
+
+        verify(
+            mDeps,
+            timeout(HANDLER_TIMEOUT_MS)
+        ).openConnection(ArgumentMatchers.eq(URL(TEST_URL)), ArgumentMatchers.eq(null))
     }
 
     companion object {

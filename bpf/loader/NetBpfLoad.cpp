@@ -1729,7 +1729,7 @@ static int doLoad(char** argv, char * const envp[]) {
             int yy = y;
             int qq = q + 1;
             if (qq == 5) { qq = 1; yy++; };
-            ALOGI("parsed %d of 5: %dQ%d -> %dQ%d api:%d.%d.%d=%d -> %d",
+            ALOGI("parsed %d of 5: %dQ%d -> %dQ%d+ api:%d.%d.%d=%d -> %d",
                   v, y, q, yy, qq, a, b, c, abc, api_level_full & ~1);
         }
         if (v != 5) return 16;

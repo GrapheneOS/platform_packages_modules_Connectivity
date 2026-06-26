@@ -2903,7 +2903,7 @@ public class ConnectivityManagerTest {
                         lost -> tnt.getNetwork().equals(lost.getNetwork()));
                 waitForAvailable(defaultCallback);
             }, /* cleanup */ () -> {
-                setWifiMeteredStatusAndWait(ssid, oldMeteredValue, false /* waitForValidation */);
+                setWifiMeteredStatusAndWait(ssid, oldMeteredValue, true /* waitForValidation */);
             }, /* cleanup */ () -> {
                 // Cleanup any prior test state from setOemNetworkPreference
                 clearOemNetworkPreference();
@@ -3982,7 +3982,7 @@ public class ConnectivityManagerTest {
                 cb.eventuallyExpectBlockedStatusCallback(wifiNetwork, BLOCKED_REASON_NONE);
             }
         }, /* cleanup */ () -> {
-            setWifiMeteredStatusAndWait(ssid, oldMeteredValue, false /* waitForValidation */);
+            setWifiMeteredStatusAndWait(ssid, oldMeteredValue, true /* waitForValidation */);
         }, /* cleanup */ () -> {
             mCm.unregisterNetworkCallback(cb);
         }, /* cleanup */ () -> {
