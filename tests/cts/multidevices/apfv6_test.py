@@ -12,6 +12,7 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 
+from datetime import date, datetime, timezone
 import inspect
 import time
 from android.platform.test.annotations import CddTest, VsrTest
@@ -207,6 +208,26 @@ class ApfV6Test(apf_test_base.ApfTestBase):
 
   @apf_utils.at_least_B()
   def test_igmpv3_general_query_offload(self):
+    # TODO(b/521390217): Remove this skip after 2026-08-01.
+    skip_until_date = date(2026, 8, 1)
+
+    build_date_utc = int(
+        self.clientDevice.adb.getprop('ro.build.date.utc') or 0
+    )
+    # Convert all checks to UTC to avoid host machine timezone discrepancies.
+    build_date = datetime.fromtimestamp(build_date_utc, timezone.utc).date()
+    today_utc = datetime.now(timezone.utc).date()
+
+    if (
+        today_utc < skip_until_date
+        and today_utc >= date(2026, 6, 25)
+        and today_utc >= build_date
+    ):
+      asserts.skip(
+          f'Skipped until {skip_until_date} to give OEMs more time to take '
+          'fix from Qualcomm (b/521390217).'
+      )
+
     self.get_and_expect_ipv4_addresses_exist()
 
     mcast_addrs = ['239.0.0.1']
