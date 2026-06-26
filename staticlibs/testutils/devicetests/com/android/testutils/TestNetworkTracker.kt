@@ -20,16 +20,15 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.net.LinkAddress
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.LinkProperties
 import android.net.TestNetworkInterface
 import android.net.TestNetworkManager
 import android.os.Binder
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
-import kotlin.test.assertTrue
 
 /**
  * Create a test network based on a TUN interface with a LinkAddress.
@@ -88,8 +87,12 @@ private fun initTestNetwork(
 ): TestNetworkTracker {
     val tnm = context.getSystemService(TestNetworkManager::class.java)!!
     val iface = tnm.createTunInterface(linkAddrs)
-    val lpWithIface = if (lp == null) null else LinkProperties(lp).apply {
-        interfaceName = iface.interfaceName
+    val lpWithIface = if (lp == null) {
+        null
+    } else {
+        LinkProperties(lp).apply {
+            interfaceName = iface.interfaceName
+        }
     }
     return TestNetworkTracker(context, iface, tnm, lpWithIface, setupTimeoutMs)
 }
@@ -129,23 +132,32 @@ class TestNetworkTracker internal constructor(
         }
         cm.requestNetwork(networkRequest, networkCallback)
 
-        network = try {
+        network = tryTest {
             if (lp != null) {
-                tnm.setupTestNetwork(lp, true /* isMetered */, binder)
+                tnm.setupTestNetwork(lp, true, binder)
             } else {
                 tnm.setupTestNetwork(iface.interfaceName, binder)
             }
             networkFuture.get(setupTimeoutMs, TimeUnit.MILLISECONDS)
-        } catch (e: Throwable) {
-            cm.unregisterNetworkCallback(networkCallback)
+        }.catch<Throwable> { e ->
+            tryTest {
+                cm.unregisterNetworkCallback(networkCallback)
+            } cleanup {
+                iface.fileDescriptor.close()
+            }
             throw e
-        }
+        }.result.getOrThrow()
 
         testIface = iface
     }
 
     fun teardown() {
-        cm.unregisterNetworkCallback(networkCallback)
-        tnm.teardownTestNetwork(network)
+        tryTest {
+            cm.unregisterNetworkCallback(networkCallback)
+        } cleanupStep {
+            tnm.teardownTestNetwork(network)
+        } cleanup {
+            iface.fileDescriptor.close()
+        }
     }
 }
