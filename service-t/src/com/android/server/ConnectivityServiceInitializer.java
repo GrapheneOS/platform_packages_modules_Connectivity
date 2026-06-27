@@ -26,6 +26,8 @@ import android.net.thread.ThreadNetworkManager;
 import android.os.Process;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.ModuleFlagProvider;
 import com.android.net.module.util.SharedLog;
@@ -139,12 +141,18 @@ public final class ConnectivityServiceInitializer extends SystemService {
             mThreadNetworkService.onBootPhase(phase);
         }
 
-        if (SdkLevel.isAtLeastV() && mCertificateTransparencyService != null) {
-            mCertificateTransparencyService.onBootPhase(phase);
-        }
-
         if (mConnectivityServiceInitializerB != null) {
             mConnectivityServiceInitializerB.onBootPhase(phase);
+        }
+    }
+
+    @Override
+    public void onUserUnlocked(@NonNull TargetUser user) {
+        if (user.getUserHandle().isSystem()) {
+            if (SdkLevel.isAtLeastV() && mCertificateTransparencyService != null) {
+                // CertificateTransparencyService needs DownloadProvider, which isn't available BFU
+                mCertificateTransparencyService.onSystemUserUnlocked();
+            }
         }
     }
 
