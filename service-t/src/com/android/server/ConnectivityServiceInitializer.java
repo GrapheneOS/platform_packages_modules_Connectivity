@@ -31,6 +31,7 @@ import com.android.net.module.util.ModuleFlagProvider;
 import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.ConnectivityModuleFlagProvider;
 import com.android.server.connectivity.ConnectivityNativeService;
+import com.android.server.ethernet.EthernetServiceImpl;
 import com.android.server.nearby.NearbyService;
 import com.android.server.net.ct.CertificateTransparencyService;
 import com.android.server.thread.ThreadNetworkService;
@@ -51,7 +52,7 @@ public final class ConnectivityServiceInitializer extends SystemService {
     private final IpSecService mIpSecService;
     private final NsdService mNsdService;
     private final NearbyService mNearbyService;
-    private final BaseEthernetServiceImpl mEthernetServiceImpl;
+    private final EthernetServiceImpl mEthernetServiceImpl;
     private final ThreadNetworkService mThreadNetworkService;
     private final CertificateTransparencyService mCertificateTransparencyService;
     private final SystemService mConnectivityServiceInitializerB;
@@ -193,7 +194,7 @@ public final class ConnectivityServiceInitializer extends SystemService {
      * Return BaseEthernetServiceImpl instance or null if current SDK is lower than T or Ethernet
      * service isn't necessary.
      */
-    private BaseEthernetServiceImpl createEthernetService(final Context context) {
+    private EthernetServiceImpl createEthernetService(final Context context) {
         if (!SdkLevel.isAtLeastT() || !mConnectivity.deviceSupportsEthernet(context)) {
             return null;
         }
