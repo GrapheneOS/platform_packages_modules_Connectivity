@@ -44,6 +44,8 @@ apex {
             native_shared_libs: [
                 "libnetd_resolv",
                 "libnetd_updatable",
+                "libresolvrs_doh_ffi",
+                "libresolvrs_doh_ffi_q24",
             ],
         },
         both: {

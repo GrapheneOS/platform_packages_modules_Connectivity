@@ -102,6 +102,7 @@ import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
 import com.android.tethering.flags.Flags.FLAG_MULTI_PRIVATE_DNS_CONFIG
+import com.android.tethering.flags.Flags.FLAG_USE_QUICHE_0_24
 import com.android.tethering.mainline.beta.Flags.FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -197,6 +198,7 @@ open class CSTest {
         it[FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT] = false
         it[FLAG_ENABLE_MULTI_PROXY_SYSTEM] = false
         it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
+        it[FLAG_USE_QUICHE_0_24] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -375,6 +377,9 @@ open class CSTest {
     inner class CSDeps : ConnectivityService.Dependencies() {
         var capturedMultiProxyEnabled: Boolean? = null
         override fun getResources(ctx: Context) = connResources
+        override fun isQuiche024Enabled() =
+            enabledFeatures[FLAG_USE_QUICHE_0_24]
+                ?: fail("Unmocked FLAG_USE_QUICHE_0_24, see CSTest.enabledFeatures")
         override fun isMultiProxyEnabled() =
             enabledFeatures[FLAG_ENABLE_MULTI_PROXY_SYSTEM]
                 ?: fail("Unmocked FLAG_ENABLE_MULTI_PROXY_SYSTEM, " +
