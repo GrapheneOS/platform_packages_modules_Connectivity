@@ -211,7 +211,7 @@ package android.net {
 
 package android.net.nsd {
 
-  @FlaggedApi("com.android.net.flags.ipv6_over_ble") public final class AdvertisingRequest implements android.os.Parcelable {
+  public final class AdvertisingRequest implements android.os.Parcelable {
     method public int describeContents();
     method public long getFlags();
     method public int getProtocolType();
@@ -221,7 +221,7 @@ package android.net.nsd {
     field public static final long FLAG_SKIP_PROBING = 2L; // 0x2L
   }
 
-  @FlaggedApi("com.android.net.flags.ipv6_over_ble") public static final class AdvertisingRequest.Builder {
+  public static final class AdvertisingRequest.Builder {
     ctor public AdvertisingRequest.Builder(@NonNull android.net.nsd.NsdServiceInfo);
     method @NonNull public android.net.nsd.AdvertisingRequest build();
     method @NonNull public android.net.nsd.AdvertisingRequest.Builder setFlags(long);
@@ -326,7 +326,7 @@ package android.net.nsd {
     method public java.util.Map<String, byte[]> getAttributes();
     method @Deprecated public java.net.InetAddress getHost();
     method @NonNull public java.util.List<java.net.InetAddress> getHostAddresses();
-    method @FlaggedApi("com.android.net.flags.ipv6_over_ble") @Nullable public String getHostname();
+    method @Nullable public String getHostname();
     method @Nullable public android.net.Network getNetwork();
     method public int getPort();
     method public String getServiceName();
