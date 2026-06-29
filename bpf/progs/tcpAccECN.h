@@ -109,10 +109,14 @@ procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset
         .result = -1,
     };
 
+#ifdef BPF_USE_FUNCS
+    bpf_loop(40, find_accecn_opt, &ctx, 0);
+#else
     // in theory could have up to 40 NOPs, so really 8 should be 40
     for (uint64_t i = 0; i < 8; i++) {
         if (find_accecn_opt(i, &ctx)) break;
     }
+#endif
 
     return ctx.result;
 }
