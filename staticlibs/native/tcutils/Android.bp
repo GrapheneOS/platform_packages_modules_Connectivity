@@ -33,6 +33,7 @@ cc_library_static {
         "-Wall",
         "-Werror",
         "-Wno-unused-parameter",
+        "-DANDROID_BASE_UNIQUE_FD_DISABLE_IMPLICIT_CONVERSION",
     ],
     sdk_version: "current",
     min_sdk_version: "apex_inherit",
@@ -55,6 +56,7 @@ cc_test {
         "-Wall",
         "-Werror",
         "-Wno-error=unused-variable",
+        "-DANDROID_BASE_UNIQUE_FD_DISABLE_IMPLICIT_CONVERSION",
     ],
     header_libs: ["bpf_headers"],
     static_libs: [
