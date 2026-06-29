@@ -208,7 +208,6 @@ public final class NsdServiceInfo implements Parcelable {
      * is omitted. For example, this returns "MyHost" when the service's hostname is
      * "MyHost.local.".
      */
-    @FlaggedApi(Flags.FLAG_IPV6_OVER_BLE)
     @Nullable
     public String getHostname() {
         return mHostname;

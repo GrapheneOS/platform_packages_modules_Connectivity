@@ -472,6 +472,9 @@ static long (*bpf_get_stackid)(void* ctx, void* map, uint64_t flags) = (void*) B
 static long (*bpf_get_current_comm)(void* buf, uint32_t buf_size) = (void*) BPF_FUNC_get_current_comm;
 // bpf_sk_fullsock requires 5.1+ kernel
 static struct bpf_sock* (*bpf_sk_fullsock)(struct bpf_sock* sk) = (void*) BPF_FUNC_sk_fullsock;
+// bpf_loop requires 5.17+ kernel
+typedef long (*loop_callback)(uint64_t index, void *ctx);
+static long (*bpf_loop)(uint32_t nr_loops, loop_callback callback_fn, void *ctx, uint64_t flags) = (void*) BPF_FUNC_loop;
 
 // GPL only:
 static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BPF_FUNC_trace_printk;

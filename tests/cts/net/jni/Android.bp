@@ -36,7 +36,7 @@ cc_defaults {
     ],
     stl: "libc++_static",
     sdk_version: "current",
-    min_sdk_version: "31",  // must be compatible with S devices
+    min_sdk_version: "31", // must be compatible with S devices
 }
 
 cc_library_shared {

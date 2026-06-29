@@ -614,7 +614,7 @@ Java_android_net_cts_NetworkNdkTest_nativeTestGetBlockedReason(
         jniThrowErrnoException(env, "socket", errno);
         return;
     }
-    if (android_setsocknetwork(netHandle, sock) < 0) {
+    if (android_setsocknetwork(netHandle, sock.get()) < 0) {
         jniThrowErrnoException(env, "android_setsocknetwork", errno);
         return;
     }
@@ -628,22 +628,22 @@ Java_android_net_cts_NetworkNdkTest_nativeTestGetBlockedReason(
         // But having this check to avoid build error.
         getBlockedReason = android_getnetworkblockedreason;
     }
-    EXPECT_EQ(env, ANDROID_NETWORK_BLOCKED_REASON_NONE, getBlockedReason(sock),
+    EXPECT_EQ(env, ANDROID_NETWORK_BLOCKED_REASON_NONE, getBlockedReason(sock.get()),
               "unexpected blocked reason before sending packet");
 
     if (socketType == TCP) {
-        int ret = connect(sock, (const struct sockaddr *)&dst, sizeof(dst));
+        int ret = connect(sock.get(), (const struct sockaddr *)&dst, sizeof(dst));
         int savedErrno = errno;
         EXPECT_EQ(env, -1, ret, "connect returned unexpected value");
         EXPECT_EQ(env, EINPROGRESS, savedErrno, "connect set unexpected errno");
     } else {
         int ret;
         if (socketType == UDP_CONNECTED) {
-            ret = connect(sock, (const struct sockaddr *)&dst, sizeof(dst));
+            ret = connect(sock.get(), (const struct sockaddr *)&dst, sizeof(dst));
             EXPECT_EQ(env, 0, ret, "connect returned unexpected value");
-            ret = send(sock, nullptr, 0, 0);
+            ret = send(sock.get(), nullptr, 0, 0);
         } else {
-            ret = sendto(sock, nullptr, 0, 0, (const struct sockaddr *)&dst, sizeof(dst));
+            ret = sendto(sock.get(), nullptr, 0, 0, (const struct sockaddr *)&dst, sizeof(dst));
         }
         if (expectBlocked) {
             int savedErrno = errno;
@@ -654,6 +654,6 @@ Java_android_net_cts_NetworkNdkTest_nativeTestGetBlockedReason(
 
     int expectedBlockedReason = expectBlocked ? ANDROID_NETWORK_BLOCKED_REASON_LNP
                                               : ANDROID_NETWORK_BLOCKED_REASON_NONE;
-    EXPECT_EQ(env, expectedBlockedReason, getBlockedReason(sock),
+    EXPECT_EQ(env, expectedBlockedReason, getBlockedReason(sock.get()),
               "unexpected blocked reason after sending packet");
 }
