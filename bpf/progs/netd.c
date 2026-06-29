@@ -520,9 +520,23 @@ function void add_loopback_access_event(const uint32_t src_uid,
     bpf_loopback_access_ringbuf_submit(event);
 }
 
-function bool can_force_loopback(const uint32_t permissions) {
-    return (permissions & PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE)
-        && (permissions & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL);
+function bool can_force_loopback(const uint32_t permissions, bool is_cross_profile) {
+    if (is_cross_profile) {
+        return (permissions & PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE) &&
+               (permissions & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL);
+    }
+    return (permissions & PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE);
+}
+
+function bool is_cross_profile_allowed(const uint32_t sender_uid, const uint32_t receiver_uid,
+                                       const uint32_t sender_perms) {
+    bool same_app_id = sender_uid % AID_USER_OFFSET == receiver_uid % AID_USER_OFFSET;
+    if (same_app_id) {
+        return (sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES) ||
+               (sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL);
+    } else {
+        return sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
+    }
 }
 
 function bool uids_have_loopback_permissions(const uint32_t sender_uid,
@@ -530,25 +544,20 @@ function bool uids_have_loopback_permissions(const uint32_t sender_uid,
     // TODO: be more specific about which system uids we should exempt
     if (is_system_uid(sender_uid) || is_system_uid(receiver_uid)) return true;
 
-    bool same_profile =
-        sender_uid / AID_USER_OFFSET == receiver_uid / AID_USER_OFFSET;
-    if (same_profile) return true;
-
     uint32_t sender_perms = get_chunk_permissions(sender_uid);
     uint32_t receiver_perms = get_chunk_permissions(receiver_uid);
-    if (can_force_loopback(sender_perms)
-        || can_force_loopback(receiver_perms)) return true;
+
+    bool is_cross_profile = sender_uid / AID_USER_OFFSET != receiver_uid / AID_USER_OFFSET;
+    if (can_force_loopback(sender_perms, is_cross_profile) ||
+        can_force_loopback(receiver_perms, is_cross_profile)) {
+        return true;
+    }
 
     // TODO: check loopback interface permissions for both sender and receiver
-    bool same_app_id =
-        sender_uid % AID_USER_OFFSET == receiver_uid % AID_USER_OFFSET;
-    if (same_app_id) {
-        return
-            (sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES) ||
-            (sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL);
-    } else {
-        return sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_FULL;
+    if (is_cross_profile) {
+        return is_cross_profile_allowed(sender_uid, receiver_uid, sender_perms);
     }
+    return true;
 }
 
 function bool parse_skb(SkbIpPacketData *const packet,
