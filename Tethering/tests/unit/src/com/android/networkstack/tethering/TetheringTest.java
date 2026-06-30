@@ -89,7 +89,6 @@ import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_F
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_USB_NCM_FUNCTION;
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_USB_RNDIS_FUNCTION;
 import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHERING_AND_P2P_GO_LOCAL_AGENT;
-import static com.android.networkstack.tethering.TetheringFeatureFlags.USE_NEW_DNS_PROXY;
 import static com.android.networkstack.tethering.TetheringNotificationUpdater.DOWNSTREAM_NONE;
 import static com.android.networkstack.tethering.UpstreamNetworkMonitor.EVENT_ON_CAPABILITIES;
 import static com.android.testutils.TestPermissionUtil.runAsShell;
@@ -597,11 +596,6 @@ public class TetheringTest {
                 int subId) {
             mConfig = spy(new FakeTetheringConfiguration(ctx, log, subId));
             return mConfig;
-        }
-
-        @Override
-        public boolean useNewDnsProxy() {
-            return mFeatureFlags.getOrDefault(USE_NEW_DNS_PROXY, true);
         }
 
         @Override
@@ -4631,24 +4625,5 @@ public class TetheringTest {
         assertContains(Arrays.asList(mTethering.getTetheredIfaces()), TEST_VIRT_IFNAME);
         mTethering.stopTethering(TETHERING_VIRTUAL);
         mLooper.dispatchAll();
-    }
-
-    @FeatureFlag(name = USE_NEW_DNS_PROXY, enabled = false)
-    @Test
-    public void testUnbindDnsProxyCalledWhenFlagDisabled() throws Exception {
-        initTetheringOnTestThread();
-        runUsbTethering(buildMobileIPv4UpstreamState());
-
-        verify(mDnsResolverUnstable).forceUnbindProxy();
-    }
-
-    @FeatureFlag(name = USE_NEW_DNS_PROXY, enabled = true)
-    @Test
-    public void testUnbindDnsProxyNotCalledWhenFlagEnabled() throws Exception {
-        when(mDnsResolverUnstable.canBindProxy()).thenReturn(true);
-        initTetheringOnTestThread();
-        runUsbTethering(buildMobileIPv4UpstreamState());
-
-        verify(mDnsResolverUnstable, never()).forceUnbindProxy();
     }
 }

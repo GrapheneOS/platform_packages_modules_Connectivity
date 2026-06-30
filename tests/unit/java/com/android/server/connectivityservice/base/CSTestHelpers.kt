@@ -212,10 +212,12 @@ internal fun initMockedResources(res: Resources) {
     res.mock(R.bool.config_cellular_radio_timesharing_capable, true)
 }
 
-internal fun initDnsResolver(dnsResolver: IDnsResolver) {
+internal fun initDnsResolver(dnsResolver: IDnsResolver): IDnsResolverUnstable {
     val resUnstable = mock<IBinder>()
+    val dnsResolverUnstable = mock<IDnsResolverUnstable>()
     doReturn(resUnstable).`when`(dnsResolver).getUnstableInterface()
-    doReturn(mock<IDnsResolverUnstable>()).`when`(resUnstable).queryLocalInterface(anyString())
+    doReturn(dnsResolverUnstable).`when`(resUnstable).queryLocalInterface(anyString())
+    return dnsResolverUnstable
 }
 
 private val TEST_LINGER_DELAY_MS = 400

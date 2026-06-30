@@ -55,7 +55,7 @@ public abstract class BaseDnsConfigService {
 
     /** Initialize the state of the IDnsResolverUnstable service. */
     public void initializeDnsResolverUnstable(@NonNull final IDnsResolver dnsResolver,
-            @NonNull final String dohLibName) {
+            @NonNull final String dohLibName, boolean useNewDnsProxy) {
         final IDnsResolverUnstableCallback callback = new IDnsResolverUnstableCallback.Stub() {
             @Override
             @RequiresNoPermission
@@ -67,7 +67,7 @@ public abstract class BaseDnsConfigService {
         try {
             mUnstableService =
                     IDnsResolverUnstable.Stub.asInterface(dnsResolver.getUnstableInterface());
-            mUnstableService.initialize(callback, dohLibName);
+            mUnstableService.initialize(callback, dohLibName, useNewDnsProxy);
         } catch (RemoteException e) {
             throw new IllegalStateException("Failed to initialize IDnsResolverUnstable", e);
         }

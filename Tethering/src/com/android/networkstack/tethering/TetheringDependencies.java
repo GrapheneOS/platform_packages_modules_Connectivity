@@ -44,7 +44,6 @@ import com.android.net.module.util.RoutingCoordinatorManager;
 import com.android.net.module.util.SharedLog;
 import com.android.networkstack.tethering.metrics.TetheringMetrics;
 import com.android.networkstack.tethering.wear.WearableConnectionManager;
-import com.android.tethering.flags.Flags;
 
 import java.util.ArrayList;
 
@@ -213,12 +212,5 @@ public abstract class TetheringDependencies {
         } catch (RemoteException e) {
             throw new IllegalStateException("Failed to retrieve IDnsResolverUnstable", e);
         }
-    }
-
-    /**
-     * Returns true if the new DNS proxy is enabled.
-     */
-    public boolean useNewDnsProxy() {
-        return Flags.useNewDnsProxy();
     }
 }
