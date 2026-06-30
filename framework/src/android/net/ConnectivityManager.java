@@ -4694,7 +4694,13 @@ public class ConnectivityManager {
         }
 
 
-        int declaredMethodsFlag = tryGetDeclaredMethodsFlag(callback);
+        final int declaredMethodsFlag;
+        if (isProxyCallback) {
+            declaredMethodsFlag = (1 << CALLBACK_PROXY_CHANGED) | (1 << CALLBACK_LOST);
+        } else {
+            declaredMethodsFlag = tryGetDeclaredMethodsFlag(callback)
+                    & ~(1 << CALLBACK_PROXY_CHANGED);
+        }
         final NetworkRequest request;
         final String callingPackageName = mContext.getOpPackageName();
         try {
@@ -4716,7 +4722,7 @@ public class ConnectivityManager {
                     request = mService.requestNetwork(
                             asUid, need, reqType.ordinal(), messenger, timeoutMs, binder,
                             legacyType, callbackFlags, callingPackageName,
-                            mContext.getAttributionTag(), declaredMethodsFlag, isProxyCallback);
+                            mContext.getAttributionTag(), declaredMethodsFlag);
                 }
                 if (request != null) {
                     sCallbacks.put(request, callback);
