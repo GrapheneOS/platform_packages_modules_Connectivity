@@ -30,11 +30,9 @@ import static android.net.resolv.aidl.IDnsResolverUnsolicitedEventListener.VALID
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.RequiresNoPermission;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.IDnsResolver;
 import android.net.InetAddresses;
@@ -44,11 +42,8 @@ import android.net.NetworkCapabilities;
 import android.net.ResolverParamsParcel;
 import android.net.Uri;
 import android.net.resolv.aidl.DohParamsParcel;
-import android.net.resolv.unstable.IDnsResolverUnstable;
-import android.net.resolv.unstable.IDnsResolverUnstableCallback;
 import android.net.shared.PrivateDnsConfig;
 import android.os.Binder;
-import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.os.UserHandle;
@@ -276,29 +271,8 @@ public class DnsManager extends BaseDnsConfigService {
         mPrivateDnsValidationMap = new HashMap<>();
         mLastParamsParcelMap = new SparseArray<>();
         mDeps = deps;
-        setPermissionCallback();
         // TODO: Create and register ContentObservers to track every setting
         // used herein, posting messages to respond to changes.
-    }
-
-    private void setPermissionCallback() {
-        try {
-            // TODO: make IBinder#allowBlocking a module-lib API, and call it here.
-            IBinder b = mDnsResolver.getUnstableInterface();
-            if (b == null) {
-                throw new IllegalStateException("mDnsResolver.getUnstableInterface() returns null");
-            }
-            IDnsResolverUnstable unstableService = IDnsResolverUnstable.Stub.asInterface(b);
-            unstableService.setDnsResolverUnstableCallback(new IDnsResolverUnstableCallback.Stub() {
-                @Override
-                @RequiresNoPermission
-                public boolean checkPermission(String permission, int pid, int uid) {
-                    return mContext.checkPermission(permission, pid, uid)
-                            == PackageManager.PERMISSION_GRANTED;
-                }});
-        } catch (RemoteException e) {
-            throw new IllegalStateException("Could not set setDnsResolverUnstableCallback:", e);
-        }
     }
 
     public PrivateDnsConfig getPrivateDnsConfig() {
