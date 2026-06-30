@@ -55,11 +55,11 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * EthernetServiceImpl handles remote Ethernet operation requests by implementing
+ * EthernetService handles remote Ethernet operation requests by implementing
  * the IEthernetManager interface.
  */
-public class EthernetServiceImpl extends IEthernetManager.Stub {
-    private static final String TAG = "EthernetServiceImpl";
+public class EthernetService extends IEthernetManager.Stub {
+    private static final String TAG = "EthernetService";
 
     @VisibleForTesting
     final AtomicBoolean mStarted = new AtomicBoolean(false);
@@ -67,7 +67,7 @@ public class EthernetServiceImpl extends IEthernetManager.Stub {
     private final Handler mHandler;
     private final EthernetTracker mTracker;
 
-    EthernetServiceImpl(@NonNull final Context context, @NonNull final Handler handler,
+    EthernetService(@NonNull final Context context, @NonNull final Handler handler,
             @NonNull final EthernetTracker tracker) {
         mContext = context;
         mHandler = handler;
@@ -82,14 +82,14 @@ public class EthernetServiceImpl extends IEthernetManager.Stub {
     }
 
     /**
-     * Create an EthernetServiceImpl instance.
+     * Create an EthernetService instance.
      */
-    public static EthernetServiceImpl create(Context context) {
+    public static EthernetService create(Context context) {
         final HandlerThread handlerThread = new HandlerThread("EthernetServiceThread");
         handlerThread.start();
         final Handler handler = new Handler(handlerThread.getLooper());
         final EthernetNetworkFactory factory = new EthernetNetworkFactory(handler, context);
-        return new EthernetServiceImpl(context, handler,
+        return new EthernetService(context, handler,
                 new EthernetTracker(context, handler, factory, getNetd(context)));
     }
 
@@ -286,20 +286,20 @@ public class EthernetServiceImpl extends IEthernetManager.Stub {
 
         pw.println("Handler:");
         pw.increaseIndent();
-        mHandler.dump(new PrintWriterPrinter(pw), "EthernetServiceImpl");
+        mHandler.dump(new PrintWriterPrinter(pw), "EthernetService");
         pw.decreaseIndent();
     }
 
     private void enforceNetworkManagementPermission() {
         mContext.enforceCallingOrSelfPermission(
                 android.Manifest.permission.MANAGE_ETHERNET_NETWORKS,
-                "EthernetServiceImpl");
+                "EthernetService");
     }
 
     private void enforceManageTestNetworksPermission() {
         mContext.enforceCallingOrSelfPermission(
                 android.Manifest.permission.MANAGE_TEST_NETWORKS,
-                "EthernetServiceImpl");
+                "EthernetService");
     }
 
     private void validateOrSetNetworkSpecifier(String iface, NetworkCapabilities nc) {

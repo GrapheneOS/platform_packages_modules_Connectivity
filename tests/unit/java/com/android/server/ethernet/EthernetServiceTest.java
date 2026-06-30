@@ -58,7 +58,7 @@ import org.junit.runner.RunWith;
 @SmallTest
 @RunWith(DevSdkIgnoreRunner.class)
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.S_V2)
-public class EthernetServiceImplTest {
+public class EthernetServiceTest {
     private static final String TEST_IFACE = "test123";
     private static final NetworkCapabilities DEFAULT_CAPS = new NetworkCapabilities.Builder()
             .addTransportType(TRANSPORT_ETHERNET)
@@ -78,7 +78,7 @@ public class EthernetServiceImplTest {
                     .setNetworkCapabilities(DEFAULT_CAPS)
                     .build();
     private static final INetworkInterfaceOutcomeReceiver NULL_LISTENER = null;
-    private EthernetServiceImpl mEthernetServiceImpl;
+    private EthernetService mEthernetService;
     private Context mContext;
     private Handler mHandler;
     private EthernetTracker mEthernetTracker;
@@ -91,8 +91,8 @@ public class EthernetServiceImplTest {
         mEthernetTracker = mock(EthernetTracker.class);
         mPackageManager = mock(PackageManager.class);
         doReturn(mPackageManager).when(mContext).getPackageManager();
-        mEthernetServiceImpl = new EthernetServiceImpl(mContext, mHandler, mEthernetTracker);
-        mEthernetServiceImpl.mStarted.set(true);
+        mEthernetService = new EthernetService(mContext, mHandler, mEthernetTracker);
+        mEthernetService.mStarted.set(true);
         toggleAutomotiveFeature(true);
         shouldTrackIface(TEST_IFACE, true);
     }
@@ -108,55 +108,55 @@ public class EthernetServiceImplTest {
 
     @Test
     public void testSetConfigurationRejectsWhenEthNotStarted() {
-        mEthernetServiceImpl.mStarted.set(false);
+        mEthernetService.mStarted.set(false);
         assertThrows(IllegalStateException.class, () -> {
-            mEthernetServiceImpl.setConfiguration("" /* iface */, new IpConfiguration());
+            mEthernetService.setConfiguration("" /* iface */, new IpConfiguration());
         });
     }
 
     @Test
     public void testUpdateConfigurationRejectsWhenEthNotStarted() {
-        mEthernetServiceImpl.mStarted.set(false);
+        mEthernetService.mStarted.set(false);
         assertThrows(IllegalStateException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(
+            mEthernetService.updateConfiguration(
                     "" /* iface */, UPDATE_REQUEST, null /* listener */);
         });
     }
 
     @Test
     public void testEnableInterfaceRejectsWhenEthNotStarted() {
-        mEthernetServiceImpl.mStarted.set(false);
+        mEthernetService.mStarted.set(false);
         assertThrows(IllegalStateException.class, () -> {
-            mEthernetServiceImpl.enableInterface("" /* iface */, null /* listener */);
+            mEthernetService.enableInterface("" /* iface */, null /* listener */);
         });
     }
 
     @Test
     public void testDisableInterfaceRejectsWhenEthNotStarted() {
-        mEthernetServiceImpl.mStarted.set(false);
+        mEthernetService.mStarted.set(false);
         assertThrows(IllegalStateException.class, () -> {
-            mEthernetServiceImpl.disableInterface("" /* iface */, null /* listener */);
+            mEthernetService.disableInterface("" /* iface */, null /* listener */);
         });
     }
 
     @Test
     public void testUpdateConfigurationRejectsNullIface() {
         assertThrows(NullPointerException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(null, UPDATE_REQUEST, NULL_LISTENER);
+            mEthernetService.updateConfiguration(null, UPDATE_REQUEST, NULL_LISTENER);
         });
     }
 
     @Test
     public void testEnableInterfaceRejectsNullIface() {
         assertThrows(NullPointerException.class, () -> {
-            mEthernetServiceImpl.enableInterface(null /* iface */, NULL_LISTENER);
+            mEthernetService.enableInterface(null /* iface */, NULL_LISTENER);
         });
     }
 
     @Test
     public void testDisableInterfaceRejectsNullIface() {
         assertThrows(NullPointerException.class, () -> {
-            mEthernetServiceImpl.disableInterface(null /* iface */, NULL_LISTENER);
+            mEthernetService.disableInterface(null /* iface */, NULL_LISTENER);
         });
     }
 
@@ -164,7 +164,7 @@ public class EthernetServiceImplTest {
     public void testUpdateConfigurationWithCapabilitiesRejectsWithoutAutomotiveFeature() {
         toggleAutomotiveFeature(false);
         assertThrows(UnsupportedOperationException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
+            mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
         });
     }
 
@@ -180,7 +180,7 @@ public class EthernetServiceImplTest {
                                         .build()
                         ).build();
         assertThrows(IllegalArgumentException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(
+            mEthernetService.updateConfiguration(
                     "" /* iface */, request, null /* listener */);
         });
     }
@@ -199,14 +199,14 @@ public class EthernetServiceImplTest {
                                         .build()
                         ).build();
         assertThrows(IllegalArgumentException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(ifaceToUpdate, request, null /* listener */);
+            mEthernetService.updateConfiguration(ifaceToUpdate, request, null /* listener */);
         });
     }
 
     @Test
     public void testUpdateConfigurationWithCapabilitiesWithAutomotiveFeature() {
         toggleAutomotiveFeature(false);
-        mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST_WITHOUT_CAPABILITIES,
+        mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST_WITHOUT_CAPABILITIES,
                 NULL_LISTENER);
         verify(mEthernetTracker).updateConfiguration(eq(TEST_IFACE),
                 eq(UPDATE_REQUEST_WITHOUT_CAPABILITIES.getIpConfiguration()),
@@ -230,7 +230,7 @@ public class EthernetServiceImplTest {
     public void testUpdateConfigurationRejectsWithoutManageEthPermission() {
         denyManageEthPermission();
         assertThrows(SecurityException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
+            mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
         });
     }
 
@@ -238,7 +238,7 @@ public class EthernetServiceImplTest {
     public void testEnableInterfaceRejectsWithoutManageEthPermission() {
         denyManageEthPermission();
         assertThrows(SecurityException.class, () -> {
-            mEthernetServiceImpl.enableInterface(TEST_IFACE, NULL_LISTENER);
+            mEthernetService.enableInterface(TEST_IFACE, NULL_LISTENER);
         });
     }
 
@@ -246,7 +246,7 @@ public class EthernetServiceImplTest {
     public void testDisableInterfaceRejectsWithoutManageEthPermission() {
         denyManageEthPermission();
         assertThrows(SecurityException.class, () -> {
-            mEthernetServiceImpl.disableInterface(TEST_IFACE, NULL_LISTENER);
+            mEthernetService.disableInterface(TEST_IFACE, NULL_LISTENER);
         });
     }
 
@@ -259,7 +259,7 @@ public class EthernetServiceImplTest {
         enableTestInterface();
         denyManageTestNetworksPermission();
         assertThrows(SecurityException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
+            mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
         });
     }
 
@@ -268,7 +268,7 @@ public class EthernetServiceImplTest {
         enableTestInterface();
         denyManageTestNetworksPermission();
         assertThrows(SecurityException.class, () -> {
-            mEthernetServiceImpl.enableInterface(TEST_IFACE, NULL_LISTENER);
+            mEthernetService.enableInterface(TEST_IFACE, NULL_LISTENER);
         });
     }
 
@@ -277,13 +277,13 @@ public class EthernetServiceImplTest {
         enableTestInterface();
         denyManageTestNetworksPermission();
         assertThrows(SecurityException.class, () -> {
-            mEthernetServiceImpl.disableInterface(TEST_IFACE, NULL_LISTENER);
+            mEthernetService.disableInterface(TEST_IFACE, NULL_LISTENER);
         });
     }
 
     @Test
     public void testUpdateConfiguration() {
-        mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
+        mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
         verify(mEthernetTracker).updateConfiguration(
                 eq(TEST_IFACE),
                 eq(UPDATE_REQUEST.getIpConfiguration()),
@@ -302,7 +302,7 @@ public class EthernetServiceImplTest {
         final NetworkCapabilities ncWithSpecifier = new NetworkCapabilities(nc)
                 .setNetworkSpecifier(new EthernetNetworkSpecifier(TEST_IFACE));
 
-        mEthernetServiceImpl.updateConfiguration(TEST_IFACE, requestSansSpecifier, NULL_LISTENER);
+        mEthernetService.updateConfiguration(TEST_IFACE, requestSansSpecifier, NULL_LISTENER);
         verify(mEthernetTracker).updateConfiguration(
                 eq(TEST_IFACE),
                 isNull(),
@@ -311,14 +311,14 @@ public class EthernetServiceImplTest {
 
     @Test
     public void testEnableInterface() {
-        mEthernetServiceImpl.enableInterface(TEST_IFACE, NULL_LISTENER);
+        mEthernetService.enableInterface(TEST_IFACE, NULL_LISTENER);
         verify(mEthernetTracker).setInterfaceEnabled(eq(TEST_IFACE), eq(true),
                 any(EthernetCallback.class));
     }
 
     @Test
     public void testDisableInterface() {
-        mEthernetServiceImpl.disableInterface(TEST_IFACE, NULL_LISTENER);
+        mEthernetService.disableInterface(TEST_IFACE, NULL_LISTENER);
         verify(mEthernetTracker).setInterfaceEnabled(eq(TEST_IFACE), eq(false),
                 any(EthernetCallback.class));
     }
@@ -330,7 +330,7 @@ public class EthernetServiceImplTest {
                 new EthernetNetworkUpdateRequest
                         .Builder()
                         .setIpConfiguration(new IpConfiguration()).build();
-        mEthernetServiceImpl.updateConfiguration(TEST_IFACE, request, NULL_LISTENER);
+        mEthernetService.updateConfiguration(TEST_IFACE, request, NULL_LISTENER);
         verify(mEthernetTracker).updateConfiguration(eq(TEST_IFACE),
                 eq(request.getIpConfiguration()),
                 eq(request.getNetworkCapabilities()), any(EthernetCallback.class));
@@ -338,7 +338,7 @@ public class EthernetServiceImplTest {
 
     @Test
     public void testUpdateConfigurationAcceptsRequestWithNullIpConfiguration() {
-        mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST_WITHOUT_IP_CONFIG,
+        mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST_WITHOUT_IP_CONFIG,
                 NULL_LISTENER);
         verify(mEthernetTracker).updateConfiguration(eq(TEST_IFACE),
                 eq(UPDATE_REQUEST_WITHOUT_IP_CONFIG.getIpConfiguration()),
@@ -350,7 +350,7 @@ public class EthernetServiceImplTest {
     public void testUpdateConfigurationRejectsInvalidTestRequest() {
         enableTestInterface();
         assertThrows(IllegalArgumentException.class, () -> {
-            mEthernetServiceImpl.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
+            mEthernetService.updateConfiguration(TEST_IFACE, UPDATE_REQUEST, NULL_LISTENER);
         });
     }
 
@@ -371,7 +371,7 @@ public class EthernetServiceImplTest {
         denyManageEthPermission();
         final EthernetNetworkUpdateRequest request = createTestNetworkUpdateRequest();
 
-        mEthernetServiceImpl.updateConfiguration(TEST_IFACE, request, NULL_LISTENER);
+        mEthernetService.updateConfiguration(TEST_IFACE, request, NULL_LISTENER);
         verify(mEthernetTracker).updateConfiguration(
                 eq(TEST_IFACE),
                 eq(request.getIpConfiguration()),
@@ -384,7 +384,7 @@ public class EthernetServiceImplTest {
         toggleAutomotiveFeature(false);
         denyManageEthPermission();
 
-        mEthernetServiceImpl.enableInterface(TEST_IFACE, NULL_LISTENER);
+        mEthernetService.enableInterface(TEST_IFACE, NULL_LISTENER);
         verify(mEthernetTracker).setInterfaceEnabled(eq(TEST_IFACE), eq(true),
                 any(EthernetCallback.class));
     }
@@ -395,7 +395,7 @@ public class EthernetServiceImplTest {
         toggleAutomotiveFeature(false);
         denyManageEthPermission();
 
-        mEthernetServiceImpl.disableInterface(TEST_IFACE, NULL_LISTENER);
+        mEthernetService.disableInterface(TEST_IFACE, NULL_LISTENER);
         verify(mEthernetTracker).setInterfaceEnabled(eq(TEST_IFACE), eq(false),
                 any(EthernetCallback.class));
     }
@@ -410,18 +410,18 @@ public class EthernetServiceImplTest {
     @Test
     public void testSetEthernetEnabled() {
         denyPermissions(android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK);
-        mEthernetServiceImpl.setEthernetEnabled(true);
+        mEthernetService.setEthernetEnabled(true);
         verify(mEthernetTracker).setEthernetEnabled(true);
         reset(mEthernetTracker);
 
         denyPermissions(Manifest.permission.NETWORK_STACK);
-        mEthernetServiceImpl.setEthernetEnabled(false);
+        mEthernetService.setEthernetEnabled(false);
         verify(mEthernetTracker).setEthernetEnabled(false);
         reset(mEthernetTracker);
 
         denyPermissions(Manifest.permission.NETWORK_SETTINGS);
         try {
-            mEthernetServiceImpl.setEthernetEnabled(true);
+            mEthernetService.setEthernetEnabled(true);
             fail("Should get SecurityException");
         } catch (SecurityException e) { }
         verify(mEthernetTracker, never()).setEthernetEnabled(false);
