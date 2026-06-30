@@ -30,6 +30,7 @@ import android.net.EthernetNetworkSpecifier;
 import android.net.EthernetNetworkUpdateRequest;
 import android.net.IEthernetManager;
 import android.net.IEthernetServiceListener;
+import android.net.INetd;
 import android.net.INetworkInterfaceOutcomeReceiver;
 import android.net.ITetheredInterfaceCallback;
 import android.net.IpConfiguration;
@@ -37,6 +38,8 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkSpecifier;
 import android.os.Binder;
 import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
 import android.util.PrintWriterPrinter;
@@ -71,6 +74,25 @@ public class EthernetServiceImpl extends IEthernetManager.Stub {
         mTracker = tracker;
     }
 
+    private static INetd getNetd(Context context) {
+        final INetd netd =
+                INetd.Stub.asInterface((IBinder) context.getSystemService(Context.NETD_SERVICE));
+        Objects.requireNonNull(netd, "could not get netd instance");
+        return netd;
+    }
+
+    /**
+     * Create an EthernetServiceImpl instance.
+     */
+    public static EthernetServiceImpl create(Context context) {
+        final HandlerThread handlerThread = new HandlerThread("EthernetServiceThread");
+        handlerThread.start();
+        final Handler handler = new Handler(handlerThread.getLooper());
+        final EthernetNetworkFactory factory = new EthernetNetworkFactory(handler, context);
+        return new EthernetServiceImpl(context, handler,
+                new EthernetTracker(context, handler, factory, getNetd(context)));
+    }
+
     private void enforceAutomotiveDevice() {
         PermissionUtils.enforceSystemFeature(mContext, PackageManager.FEATURE_AUTOMOTIVE,
                 "Only available on automotive devices.");
@@ -82,6 +104,9 @@ public class EthernetServiceImpl extends IEthernetManager.Stub {
                 android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS);
     }
 
+    /**
+     * Start the Ethernet service.
+     */
     public void start() {
         Log.i(TAG, "Starting Ethernet service");
         mTracker.start();

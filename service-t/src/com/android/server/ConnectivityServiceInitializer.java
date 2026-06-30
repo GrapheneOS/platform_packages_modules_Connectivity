@@ -198,7 +198,7 @@ public final class ConnectivityServiceInitializer extends SystemService {
         if (!SdkLevel.isAtLeastT() || !mConnectivity.deviceSupportsEthernet(context)) {
             return null;
         }
-        return com.android.server.ethernet.EthernetService.create(context);
+        return com.android.server.ethernet.EthernetServiceImpl.create(context);
     }
 
     /**
