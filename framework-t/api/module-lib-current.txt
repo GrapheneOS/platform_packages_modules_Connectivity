@@ -167,7 +167,7 @@ package android.net {
     method public int getRatType();
     method public int getRoaming();
     method @NonNull public java.util.Set<String> getSubscriberIds();
-    method @FlaggedApi("com.android.net.flags.netstats_transport_type") public int getTransportType();
+    method public int getTransportType();
     method @NonNull public java.util.Set<String> getWifiNetworkKeys();
     method public boolean matches(@NonNull android.net.NetworkIdentity);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -187,7 +187,7 @@ package android.net {
   }
 
   public static final class NetworkTemplate.Builder {
-    ctor @FlaggedApi("com.android.net.flags.netstats_transport_type") public NetworkTemplate.Builder();
+    ctor public NetworkTemplate.Builder();
     ctor public NetworkTemplate.Builder(int);
     method @NonNull public android.net.NetworkTemplate build();
     method @NonNull public android.net.NetworkTemplate.Builder setDefaultNetworkStatus(int);
@@ -196,7 +196,7 @@ package android.net {
     method @NonNull public android.net.NetworkTemplate.Builder setRatType(int);
     method @NonNull public android.net.NetworkTemplate.Builder setRoaming(int);
     method @NonNull public android.net.NetworkTemplate.Builder setSubscriberIds(@NonNull java.util.Set<String>);
-    method @FlaggedApi("com.android.net.flags.netstats_transport_type") @NonNull public android.net.NetworkTemplate.Builder setTransportType(int);
+    method @NonNull public android.net.NetworkTemplate.Builder setTransportType(int);
     method @NonNull public android.net.NetworkTemplate.Builder setWifiNetworkKeys(@NonNull java.util.Set<String>);
   }
 
