@@ -52,7 +52,6 @@ import static com.android.net.module.util.NetworkCapabilitiesUtils.TYPE_TEST;
 
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -70,7 +69,6 @@ import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.modules.utils.build.SdkLevel;
-import com.android.net.flags.Flags;
 import com.android.net.module.util.BitUtils;
 import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.NetworkIdentityUtils;
@@ -778,7 +776,6 @@ public final class NetworkTemplate implements Parcelable {
      * @return The transport type filter.
      * @throws IllegalStateException if the transport type was not set during template construction.
      */
-    @FlaggedApi(Flags.FLAG_NETSTATS_TRANSPORT_TYPE)
     public @Transport int getTransportType() {
         if (mTransportTypesBits == TRANSPORT_TYPES_ALL) {
             throw new IllegalStateException("Transport was not set");
@@ -1163,7 +1160,6 @@ public final class NetworkTemplate implements Parcelable {
          * Note that {@link #setTransportType} MUST be called to specify
          * the transport type filter.
          */
-        @FlaggedApi(Flags.FLAG_NETSTATS_TRANSPORT_TYPE)
         public Builder() {
             this(MATCH_ALL);
         }
@@ -1271,7 +1267,6 @@ public final class NetworkTemplate implements Parcelable {
          * @throws IllegalArgumentException if the builder was not constructed with the default
          *                                  constructor {@link Builder#Builder()}.
          */
-        @FlaggedApi(Flags.FLAG_NETSTATS_TRANSPORT_TYPE)
         @NonNull
         public Builder setTransportType(@Transport int transportType) {
             if (mMatchRule != MATCH_ALL) {
