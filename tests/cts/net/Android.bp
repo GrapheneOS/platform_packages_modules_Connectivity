@@ -175,6 +175,22 @@ java_defaults {
 }
 
 android_test {
+    name: "CtsNetTestCasesMaxTargetSdk37", // Must match CtsNetTestCasesMaxTargetSdk37 annotation.
+    defaults: ["CtsNetTestCasesMaxTargetSdkDefaults"],
+    target_sdk_version: "37",
+    package_name: "android.net.cts.maxtargetsdk37",
+    instrumentation_target_package: "android.net.cts.maxtargetsdk37",
+    test_options: {
+        test_runner_options: [
+            {
+                name: "include-annotation",
+                value: "com.android.testutils.filters.CtsNetTestCasesMaxTargetSdk37",
+            },
+        ],
+    },
+}
+
+android_test {
     name: "CtsNetTestCasesMaxTargetSdk33", // Must match CtsNetTestCasesMaxTargetSdk33 annotation.
     defaults: ["CtsNetTestCasesMaxTargetSdkDefaults"],
     target_sdk_version: "33",
