@@ -190,6 +190,14 @@ class ConnectUtil(private val context: Context) {
         }
         // No need to add a configuration: there is already one.
         if (configs.size > 1) {
+            if (configs.all { it.SSID == configs[0].SSID }) {
+                Log.i(
+                    TAG,
+                    "Multiple wifi configurations found for the same SSID, " +
+                        "returning first one: ${configs[0].SSID}"
+                )
+                return configs[0]
+            }
             // For convenience in case of local testing on devices with multiple saved configs,
             // prefer the first configuration that is in range.
             // In actual tests, there should only be one configuration, and it should be usable as
