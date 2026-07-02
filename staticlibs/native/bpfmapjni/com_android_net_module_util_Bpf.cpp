@@ -30,6 +30,7 @@
 #include "bpf/KernelUtils.h"
 
 namespace android {
+namespace bpf {
 
 using ::android::base::unique_fd;
 
@@ -40,16 +41,16 @@ static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclas
     unique_fd fd;
     switch (mode) {
       case 0:
-        fd.reset(bpf::mapRetrieveRW(pathname.c_str()));
+        fd.reset(mapRetrieveRW(pathname.c_str()));
         break;
       case BPF_F_RDONLY:
-        fd.reset(bpf::mapRetrieveRO(pathname.c_str()));
+        fd.reset(mapRetrieveRO(pathname.c_str()));
         break;
       case BPF_F_WRONLY:
-        fd.reset(bpf::mapRetrieveWO(pathname.c_str()));
+        fd.reset(mapRetrieveWO(pathname.c_str()));
         break;
       case BPF_F_RDONLY|BPF_F_WRONLY:
-        fd.reset(bpf::mapRetrieveExclusiveRW(pathname.c_str()));
+        fd.reset(mapRetrieveExclusiveRW(pathname.c_str()));
         break;
       default:
         errno = EINVAL;
@@ -61,13 +62,13 @@ static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclas
         return -1;
     }
 
-    if (bpf::isAtLeastKernelVersion(4, 14)) {
+    if (isAtLeastKernelVersion(4, 14)) {
         // These likely fail with -1 and set errno to EINVAL on <4.14
-        if (bpf::bpfGetFdKeySize(fd) != keySize) {
+        if (bpfGetFdKeySize(fd) != keySize) {
             jniThrowErrnoException(env, "nativeBpfFdGet KeySize", EBADFD);
             return -1;
         }
-        if (bpf::bpfGetFdValueSize(fd) != valueSize) {
+        if (bpfGetFdValueSize(fd) != valueSize) {
             jniThrowErrnoException(env, "nativeBpfFdGet ValueSize", EBADFD);
             return -1;
         }
@@ -81,7 +82,7 @@ static void com_android_net_module_util_BpfMap_nativeWriteToMapEntry(JNIEnv *env
     ScopedByteArrayRO keyRO(env, key);
     ScopedByteArrayRO valueRO(env, value);
 
-    int ret = bpf::writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(),
+    int ret = writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(),
             static_cast<int>(flags));
 
     if (ret) jniThrowErrnoException(env, "nativeWriteToMapEntry", errno);
@@ -100,7 +101,7 @@ static jboolean com_android_net_module_util_BpfMap_nativeDeleteMapEntry(JNIEnv *
 
     // On success, zero is returned.  If the element is not found, -1 is returned and errno is set
     // to ENOENT.
-    int ret = bpf::deleteMapEntry(static_cast<int>(fd), keyRO.get());
+    int ret = deleteMapEntry(static_cast<int>(fd), keyRO.get());
 
     return throwIfNotEnoent(env, "nativeDeleteMapEntry", ret, errno);
 }
@@ -115,10 +116,10 @@ static jboolean com_android_net_module_util_BpfMap_nativeGetNextMapKey(JNIEnv *e
     int ret;
     if (key == nullptr) {
         // Called by getFirstKey. Find the first key in the map.
-        ret = bpf::getNextMapKey(static_cast<int>(fd), nullptr, nextKeyRW.get());
+        ret = getNextMapKey(static_cast<int>(fd), nullptr, nextKeyRW.get());
     } else {
         ScopedByteArrayRO keyRO(env, key);
-        ret = bpf::getNextMapKey(static_cast<int>(fd), keyRO.get(), nextKeyRW.get());
+        ret = getNextMapKey(static_cast<int>(fd), keyRO.get(), nextKeyRW.get());
     }
 
     return throwIfNotEnoent(env, "nativeGetNextMapKey", ret, errno);
@@ -131,7 +132,7 @@ static jboolean com_android_net_module_util_BpfMap_nativeFindMapEntry(JNIEnv *en
 
     // If an element is found, the operation returns zero and stores the element's value into
     // "value".  If no element is found, the operation returns -1 and sets errno to ENOENT.
-    int ret = bpf::findMapEntry(static_cast<int>(fd), keyRO.get(), valueRW.get());
+    int ret = findMapEntry(static_cast<int>(fd), keyRO.get(), valueRW.get());
 
     return throwIfNotEnoent(env, "nativeFindMapEntry", ret, errno);
 }
@@ -154,7 +155,7 @@ static jint com_android_net_module_util_BpfBitmap_nativeGet(jint fd, jint index)
 
     // findMapEntry returns 0 on success, -1 on error.
     // If the entry does not exist, it's not an error, the value is just 0.
-    if (bpf::findMapEntry(fd, &key, &value) && errno != ENOENT) return -errno;
+    if (findMapEntry(fd, &key, &value) && errno != ENOENT) return -errno;
 
     return (value >> subkey) & 1;
 }
@@ -167,7 +168,7 @@ static jint com_android_net_module_util_BpfBitmap_nativeSet(jint fd, jint index,
     uint64_t value = 0;
 
     // Read the existing value. It's okay if it doesn't exist, value will be 0.
-    if (bpf::findMapEntry(fd, &key, &value) && errno != ENOENT) return -errno;
+    if (findMapEntry(fd, &key, &value) && errno != ENOENT) return -errno;
 
     const uint64_t mask = 1uLL << subkey;
     if (set) {
@@ -177,7 +178,7 @@ static jint com_android_net_module_util_BpfBitmap_nativeSet(jint fd, jint index,
     }
 
     // Write the updated value back. BPF_ANY will create or update as needed.
-    if (bpf::writeToMapEntry(fd, &key, &value, BPF_ANY)) return -errno;
+    if (writeToMapEntry(fd, &key, &value, BPF_ANY)) return -errno;
 
     return 0;
 }
@@ -218,4 +219,5 @@ int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* clas
     return jniRegisterNativeMethods(env, class_name, gBpfBitmapMethods, NELEM(gBpfBitmapMethods));
 }
 
+}; // namespace bpf
 }; // namespace android
