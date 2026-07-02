@@ -187,6 +187,18 @@ public final class ConnectivityCompatChanges {
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
     public static final long ENFORCE_LOOPBACK_RESTRICTIONS = 514327662L;
 
+    /**
+     * Enforces that ProxyInfo#equals(Object) is symmetric.
+     *
+     * <p>When enabled, ProxyInfo objects are compared using all significant fields and ensure
+     * {@code a.equals(b)} always returns the same result as {@code b.equals(a)}.
+     *
+     * <p>See {@link android.net.ProxyInfo#equals(Object)}.
+     */
+    @ChangeId
+    @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    public static final long ENFORCE_SYMMETRIC_PROXY_INFO_EQUALITY = 491716510L;
+
     private ConnectivityCompatChanges() {
     }
 }

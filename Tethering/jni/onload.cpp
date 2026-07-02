@@ -22,11 +22,16 @@
 
 namespace android {
 
-int register_com_android_net_module_util_BpfMap(JNIEnv* env, char const* class_name);
-int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* class_name);
 int register_com_android_net_module_util_TcUtils(JNIEnv* env, char const* class_name);
 int register_com_android_networkstack_tethering_BpfCoordinator(JNIEnv* env);
 int register_com_android_networkstack_tethering_util_TetheringUtils(JNIEnv* env);
+
+namespace bpf {
+
+int register_com_android_net_module_util_BpfMap(JNIEnv* env, char const* class_name);
+int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* class_name);
+
+}; // namespace bpf
 
 extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
     JNIEnv *env;
@@ -37,12 +42,12 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
 
     if (register_com_android_networkstack_tethering_util_TetheringUtils(env) < 0) return JNI_ERR;
 
-    if (register_com_android_net_module_util_BpfMap(
+    if (bpf::register_com_android_net_module_util_BpfMap(
             env, "android/net/tethering/com/android/net/module/util/BpfMap") <
         0) {
         return JNI_ERR;
     }
-    if (register_com_android_net_module_util_BpfBitmap(
+    if (bpf::register_com_android_net_module_util_BpfBitmap(
             env,
             "android/net/tethering/com/android/net/module/util/BpfBitmap") <
         0) {

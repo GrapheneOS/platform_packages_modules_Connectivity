@@ -318,10 +318,7 @@ public class ProxyTracker implements IProxyTracker {
     @Override
     public void setGlobalProxy(@Nullable ProxyInfo proxyInfo) {
         synchronized (mProxyLock) {
-            // ProxyInfo#equals is not commutative :( and is public API, so it can't be fixed.
-            if (proxyInfo == mGlobalProxy) return;
-            if (proxyInfo != null && proxyInfo.equals(mGlobalProxy)) return;
-            if (mGlobalProxy != null && mGlobalProxy.equals(proxyInfo)) return;
+            if (Objects.equals(proxyInfo, mGlobalProxy)) return;
 
             final String host;
             final int port;

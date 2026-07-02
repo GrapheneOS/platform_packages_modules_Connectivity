@@ -19,6 +19,7 @@ package android.net.cts;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -27,16 +28,25 @@ import android.net.Uri;
 import android.os.Build;
 
 import androidx.test.runner.AndroidJUnit4;
+import com.android.testutils.DevSdkIgnoreRule;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.Rule;
+import org.junit.rules.TestRule;
+import com.android.testutils.filters.CtsNetTestCasesMaxTargetSdk37;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 @RunWith(AndroidJUnit4.class)
 public final class ProxyInfoTest {
+
+    @Rule
+    public final DevSdkIgnoreRule devSdkIgnoreRule = new DevSdkIgnoreRule();
+
     private static final String TEST_HOST = "test.example.com";
     private static final int TEST_PORT = 5566;
     private static final Uri TEST_URI = Uri.parse("https://test.example.com");
@@ -92,6 +102,132 @@ public final class ProxyInfoTest {
         assertArrayEquals(LOCAL_EXCL_LIST.toLowerCase(Locale.ROOT).split(","),
                 proxy2.getExclusionList());
         assertEquals(TEST_URI, proxy2.getPacFileUrl());
+    }
+
+    @Test
+    @CtsNetTestCasesMaxTargetSdk37(reason = "Verifies legacy equals behavior on API 37 or lower")
+    public void testEquals_Legacy() {
+        // Legacy equals behavior has the following particularities:
+        // * If there is a PAC file URL, only the PAC URL and the port are compared.
+        //   (Two ProxyInfo objects could be equal even with different hosts, but not
+        //   with different ports).
+        // * For p1.equals(p2), if the exclusion list of p1 is null, then the exclusion list
+        //   of p2 is not compared.
+        final List<String> exclList = Arrays.asList("localhost", "*.exclusion.com");
+        final ProxyInfo p1 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        final ProxyInfo p2 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT); // exclList is null
+
+        assertFalse(p1.equals(p2));
+        // p2's exclList is null, so it ignores p1's exclList
+        assertTrue(p2.equals(p1));
+
+        // Legacy behavior: If there is a PAC URL, port must match.
+        final ProxyInfo p_pac1 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT);
+        final ProxyInfo p_pac2 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT + 1);
+        assertFalse(p_pac1.equals(p_pac2));
+
+        // Identity
+        assertTrue(p1.equals(p1));
+
+        // Null and different type
+        assertFalse(p1.equals(null));
+        assertFalse(p1.equals(new Object()));
+
+        // Port mismatch
+        final ProxyInfo p3 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT + 1, exclList);
+        assertFalse(p1.equals(p3));
+
+        // Host mismatch
+        final ProxyInfo p4 = ProxyInfo.buildDirectProxy(TEST_HOST + "-other", TEST_PORT, exclList);
+        assertFalse(p1.equals(p4));
+
+        // PacFileUrl
+        final ProxyInfo p5 = ProxyInfo.buildPacProxy(TEST_URI);
+        final ProxyInfo p6 = ProxyInfo.buildPacProxy(TEST_URI);
+        assertTrue(p5.equals(p6));
+
+        final ProxyInfo p7 = ProxyInfo.buildPacProxy(Uri.parse("https://other.example.com"));
+        assertFalse(p5.equals(p7));
+        assertFalse(p5.equals(p1));
+
+        // Exact match
+        final ProxyInfo p8 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        assertTrue(p1.equals(p8));
+    }
+
+    @Test
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.CINNAMON_BUN)
+    public void testEquals() {
+        final List<String> exclList = Arrays.asList("localhost", "*.exclusion.com");
+        final ProxyInfo p1 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        final ProxyInfo p2 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT); // exclList is null
+
+        assertFalse(p1.equals(p2));
+        // Fixed behavior: p2's exclList is null, which does not match p1's exclList
+        assertFalse(p2.equals(p1));
+
+        // If there is a PAC URL, port must match (unchanged from legacy behavior).
+        final ProxyInfo p_pac1 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT);
+        final ProxyInfo p_pac2 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT + 1);
+        assertFalse(p_pac1.equals(p_pac2));
+
+        // Identity
+        assertTrue(p1.equals(p1));
+
+        // Null and different type
+        assertFalse(p1.equals(null));
+        assertFalse(p1.equals(new Object()));
+
+        // Port mismatch
+        final ProxyInfo p3 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT + 1, exclList);
+        assertFalse(p1.equals(p3));
+
+        // Host mismatch
+        final ProxyInfo p4 = ProxyInfo.buildDirectProxy(TEST_HOST + "-other", TEST_PORT, exclList);
+        assertFalse(p1.equals(p4));
+
+        // PacFileUrl
+        final ProxyInfo p5 = ProxyInfo.buildPacProxy(TEST_URI);
+        final ProxyInfo p6 = ProxyInfo.buildPacProxy(TEST_URI);
+        assertTrue(p5.equals(p6));
+
+        final ProxyInfo p7 = ProxyInfo.buildPacProxy(Uri.parse("https://other.example.com"));
+        assertFalse(p5.equals(p7));
+        assertFalse(p5.equals(p1));
+
+        // Exact match
+        final ProxyInfo p8 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        assertTrue(p1.equals(p8));
+    }
+
+    @Test
+    @CtsNetTestCasesMaxTargetSdk37(reason = "Verifies legacy hashCode behavior on API 37 or lower")
+    public void testHashCode_Legacy() {
+        final ProxyInfo p1 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT);
+        final ProxyInfo p2 = ProxyInfo.buildPacProxy(Uri.parse("https://other.example.com"), TEST_PORT);
+        // Legacy hashCode ignores PAC URLs
+        assertEquals(p1.hashCode(), p2.hashCode());
+
+        final List<String> exclList = Arrays.asList("localhost", "*.exclusion.com");
+        final ProxyInfo p3 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        final ProxyInfo p4 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        assertEquals(p3.hashCode(), p4.hashCode());
+
+    }
+
+    @Test
+    @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.CINNAMON_BUN)
+    public void testHashCode() {
+        final ProxyInfo p1 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT);
+
+        final List<String> exclList = Arrays.asList("localhost", "*.exclusion.com");
+        final ProxyInfo p3 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        final ProxyInfo p4 = ProxyInfo.buildDirectProxy(TEST_HOST, TEST_PORT, exclList);
+        assertEquals(p3.hashCode(), p4.hashCode());
+
+        // Matches exactly across identical PAC constructions
+        final ProxyInfo p8 = ProxyInfo.buildPacProxy(TEST_URI, TEST_PORT);
+        assertEquals(p1.hashCode(), p8.hashCode());
     }
 
     @Test

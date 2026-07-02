@@ -27,6 +27,7 @@
 #include "BpfSyscallWrappers.h"
 
 namespace android {
+namespace bpf {
 
 using base::unique_fd;
 
@@ -42,7 +43,7 @@ static jint com_android_net_module_util_BpfUtil_getProgramIdFromCgroup(JNIEnv *e
         return -1;
     }
 
-    int id = bpf::queryProgram(cg_fd, (bpf_attach_type) type);
+    int id = queryProgram(cg_fd, (bpf_attach_type) type);
     if (id < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException",
                              "Failed to query bpf program %d at %s: %s",
@@ -68,4 +69,5 @@ int register_com_android_net_module_util_BpfUtils(JNIEnv* env, char const* class
             gMethods, NELEM(gMethods));
 }
 
+}; // namespace bpf
 }; // namespace android

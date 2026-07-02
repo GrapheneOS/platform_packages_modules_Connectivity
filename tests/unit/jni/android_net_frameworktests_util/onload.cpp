@@ -21,9 +21,13 @@
 #include <android/log.h>
 
 namespace android {
+namespace bpf {
 
 int register_com_android_net_module_util_BpfMap(JNIEnv* env, char const* class_name);
 int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* class_name);
+
+}; // namespace bpf
+
 int register_com_android_net_module_util_TcUtils(JNIEnv* env, char const* class_name);
 int register_com_android_net_module_util_ServiceConnectivityJni(JNIEnv *env,
                                                       char const *class_name);
@@ -35,10 +39,10 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
         return JNI_ERR;
     }
 
-    if (register_com_android_net_module_util_BpfMap(env,
+    if (bpf::register_com_android_net_module_util_BpfMap(env,
             "android/net/frameworktests/util/BpfMap") < 0) return JNI_ERR;
 
-    if (register_com_android_net_module_util_BpfBitmap(env,
+    if (bpf::register_com_android_net_module_util_BpfBitmap(env,
             "android/net/frameworktests/util/BpfBitmap") < 0) return JNI_ERR;
 
     if (register_com_android_net_module_util_TcUtils(env,

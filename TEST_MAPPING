@@ -57,6 +57,20 @@
       ]
     },
     {
+      "name": "CtsNetTestCasesMaxTargetSdk37",
+      "options": [
+        {
+          "exclude-annotation": "com.android.testutils.SkipPresubmit"
+        },
+        {
+          "exclude-annotation": "com.android.testutils.SkipMainlinePresubmit"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.RequiresDevice"
+        }
+      ]
+    },
+    {
       "name": "CtsNetTestCasesLocalNetNoPermissions",
       "options": [
         {
@@ -196,6 +210,17 @@
     },
     {
       "name": "CtsNetTestCasesMaxTargetSdk33",
+      "options": [
+        {
+          "exclude-annotation": "com.android.testutils.SkipPresubmit"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.RequiresDevice"
+        }
+      ]
+    },
+    {
+      "name": "CtsNetTestCasesMaxTargetSdk37",
       "options": [
         {
           "exclude-annotation": "com.android.testutils.SkipPresubmit"
