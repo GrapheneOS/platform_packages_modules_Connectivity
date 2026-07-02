@@ -15,6 +15,7 @@
  */
 package com.android.server.net.ct;
 
+import static com.android.server.net.ct.Config.INSTALL_COMPLETE;
 import static com.android.server.net.ct.Config.TAG;
 
 import android.annotation.RequiresApi;
@@ -121,11 +122,15 @@ public class CertificateTransparencyJob extends BroadcastReceiver {
             Log.w(TAG, "Received unexpected broadcast with action " + intent);
             return;
         }
-        Future<?> unused =
-                mExecutorService.submit(
-                        intent.getBooleanExtra("delete", false)
-                                ? this::deleteLogListDirectory
-                                : this::startJob);
+
+        Future<?> unused;
+        if (intent.getBooleanExtra("delete", false)) {
+            unused = mExecutorService.submit(this::deleteLogListDirectory);
+        } else if (intent.getBooleanExtra("mock", false)) {
+            unused = mExecutorService.submit(this::mockLogList);
+        } else {
+            unused = mExecutorService.submit(this::startJob);
+        }
     }
 
     private void startJob() {
@@ -147,6 +152,24 @@ public class CertificateTransparencyJob extends BroadcastReceiver {
     private void deleteLogListDirectory() {
         Log.i(TAG, "Deleting log list directory.");
         DirectoryUtils.removeDir(new File(Config.CT_ROOT_DIRECTORY_PATH));
+    }
+
+    private void mockLogList() {
+        if (!Build.isDebuggable()) {
+            Log.w(TAG, "Mock log list is only supported on debuggable builds.");
+            return;
+        }
+
+        Log.i(TAG, "Mocking the log list.");
+        long timestamp = System.currentTimeMillis();
+        for (CompatibilityVersion compatVersion : mCompatVersions) {
+            try {
+                compatVersion.installMock(timestamp);
+            } catch (Exception e) {
+                Log.e(TAG, "Error installing the mock log list", e);
+            }
+        }
+        mContext.sendBroadcast(INSTALL_COMPLETE);
     }
 
     private void startDependencies() {

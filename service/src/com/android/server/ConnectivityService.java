@@ -14310,8 +14310,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
                         Intent updateIntent =
                                 new Intent(ConfigUpdate.ACTION_UPDATE_CT_LOGS)
                                         .setPackage(mContext.getPackageName());
-                        if ("delete".equals(getNextArg())) {
+                        final String nextArg = getNextArg();
+                        if ("delete".equals(nextArg)) {
                             updateIntent.putExtra("delete", true);
+                        } else if ("mock".equals(nextArg)) {
+                            updateIntent.putExtra("mock", true);
                         }
                         mContext.sendBroadcast(updateIntent);
                         return 0;
@@ -14397,7 +14400,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             pw.println("    Set the allow bit in FIREWALL_CHAIN_BACKGROUND for the given uid.");
             pw.println("  get-background-networking-enabled-for-uid [uid]");
             pw.println("    Get the allow bit in FIREWALL_CHAIN_BACKGROUND for the given uid.");
-            pw.println("  log-list-update");
+            pw.println("  log-list-update [update|mock]");
             pw.println("    Triggers an update of the CT log list.");
             if (Build.isDebuggable()) {
                 pw.println("  set-debug-fallback-network-for-uid [uid] [transport]");

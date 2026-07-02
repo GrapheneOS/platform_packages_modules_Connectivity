@@ -15,6 +15,8 @@
  */
 package com.android.server.net.ct;
 
+import android.content.Intent;
+
 /** Class holding the constants used by the CT feature. */
 final class Config {
 
@@ -22,6 +24,7 @@ final class Config {
     static final boolean DEBUG = false;
 
     public static final String INSTALL_COMPLETE_ACTION = "android.intent.action.INSTALL_COMPLETE";
+    public static final Intent INSTALL_COMPLETE = new Intent(Config.INSTALL_COMPLETE_ACTION);
 
     // CT paths
     static final String CT_ROOT_DIRECTORY_PATH = "/data/misc/keychain/ct/";
