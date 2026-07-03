@@ -56,9 +56,6 @@ public final class ConnectivityFlags {
 
     public static final String CLOSE_QUIC_CONNECTION = "close_quic_connection";
 
-    public static final String SATISFIED_BY_LOCAL_NETWORK_METRICS =
-            "satisfied_by_local_network_metrics";
-
     private boolean mNoRematchAllRequestsOnRegister;
 
     /**

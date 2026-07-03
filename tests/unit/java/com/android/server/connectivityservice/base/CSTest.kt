@@ -76,7 +76,6 @@ import com.android.internal.util.test.BroadcastInterceptingContext
 import com.android.internal.util.test.FakeSettingsProvider
 import com.android.metrics.DefaultNetworkRematchMetrics
 import com.android.metrics.SatelliteCoarseUsageMetricsCollector
-import com.android.metrics.SatisfiedByLocalNetworkMetrics
 import com.android.modules.utils.build.SdkLevel
 import com.android.net.module.util.ArrayTrackRecord
 import com.android.net.module.util.SharedLog
@@ -195,7 +194,6 @@ open class CSTest {
         it[ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B] = true
         it[FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER] = true
         it[ConnectivityFlags.CLOSE_QUIC_CONNECTION] = true
-        it[ConnectivityFlags.SATISFIED_BY_LOCAL_NETWORK_METRICS] = true
         it[FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT] = false
         it[FLAG_ENABLE_MULTI_PROXY_SYSTEM] = false
         it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
@@ -256,7 +254,6 @@ open class CSTest {
     val appOptInDefaultNetworkController = mock<AppOptInDefaultNetworkController>()
     val satelliteCoarseUsageMetricsCollector = mock<SatelliteCoarseUsageMetricsCollector>()
     val defaultNetworkRematchMetrics = mock<DefaultNetworkRematchMetrics>()
-    val satisfiedByLocalNetworkMetrics = mock<SatisfiedByLocalNetworkMetrics>()
     val quicConnectionCloser = mock<QuicConnectionCloser>()
     val destroySocketsWrapper = mock<DestroySocketsWrapper>()
     val dnsResolver = mock<IDnsResolver>()
@@ -466,11 +463,6 @@ open class CSTest {
 
         override fun makeDefaultNetworkRematchMetrics(): DefaultNetworkRematchMetrics? {
             return defaultNetworkRematchMetrics
-        }
-
-        override fun makeSatisfiedByLocalNetworkMetrics(context: Context, handler: Handler):
-                SatisfiedByLocalNetworkMetrics {
-            return satisfiedByLocalNetworkMetrics
         }
 
         private inner class AOOKTDeps(c: Context) : AutomaticOnOffKeepaliveTracker.Dependencies(c) {

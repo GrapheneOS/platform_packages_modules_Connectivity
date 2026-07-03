@@ -70,7 +70,7 @@ import java.util.Set;
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
 public final class ThreadNetworkRequestTest {
     private static final int JOIN_TIMEOUT_MILLIS = 30_000;
-    private static final Duration STOP_TIMEOUT = Duration.ofSeconds(2_000);
+    private static final Duration STOP_TIMEOUT = Duration.ofSeconds(2);
 
     // A valid Thread Active Operational Dataset generated from OpenThread CLI "dataset new":
     // Active Timestamp: 1
