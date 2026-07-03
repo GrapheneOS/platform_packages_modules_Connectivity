@@ -18,6 +18,7 @@ package com.android.net.module.util.bpf;
 
 import com.android.net.module.util.Struct;
 
+import java.net.Inet4Address;
 import java.net.InetAddress;
 
 public class LocalNetAccessKey extends Struct {
@@ -57,16 +58,11 @@ public class LocalNetAccessKey extends Struct {
         // u128 remoteAddress
         if (bits <= 0 && !remoteAddress.isAnyLocalAddress()) s += " ??";
         if (bits > 0 || !remoteAddress.isAnyLocalAddress()) {
-            s += " remoteAddress=";
-            String ip = remoteAddress.toString();
-            if (ip.startsWith("/::ffff:")) { // technically wrong IPv4-mapped IPv6 address detection
-              s += ip.substring(8);
-              if (bits >= 96 && bits < 128) s += "/" + (bits - 96);
-            } else if (ip.startsWith("/")) {
-              s += ip.substring(1);
-              if (bits >= 0 && bits < 128) s += "/" + bits;
-            } else { // WTF, includes a hostname or what?
-              s += ip;
+            s += " remoteAddress=" + remoteAddress.getHostAddress();
+            if (remoteAddress instanceof Inet4Address) {
+                if (bits >= 96 && bits < 128) s += "/" + (bits - 96);
+            } else {
+                if (bits >= 0 && bits < 128) s += "/" + bits;
             }
         }
         bits -= 128;
