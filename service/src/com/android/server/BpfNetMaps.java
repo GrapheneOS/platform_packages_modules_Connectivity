@@ -135,7 +135,6 @@ import com.android.net.module.util.Struct.U32;
 import com.android.net.module.util.Struct.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;
 import com.android.net.module.util.bpf.IngressDiscardKey;
-import com.android.net.module.util.bpf.IngressDiscardValue;
 import com.android.net.module.util.bpf.LocalNetAccessKey;
 import com.android.net.module.util.bpf.LocalNetUidHostAllowlistKey;
 import com.android.net.module.util.bpf.UidPermissionChunk;
@@ -199,7 +198,7 @@ public class BpfNetMaps {
     private static IBpfMap<S64, CookieTagMapValue> sCookieTagMap = null;
     // TODO: Add BOOL class and replace U8?
     private static IBpfMap<S32, U8> sDataSaverEnabledMap = null;
-    private static IBpfMap<IngressDiscardKey, IngressDiscardValue> sIngressDiscardMap = null;
+    private static IBpfMap<IngressDiscardKey, S32> sIngressDiscardMap = null;
 
     @GuardedBy("sLocalNetAccessLock")
     private static IBpfMap<LocalNetAccessKey, Bool> sLocalNetAccessMap = null;
@@ -325,7 +324,7 @@ public class BpfNetMaps {
      */
     @VisibleForTesting
     public static void setIngressDiscardMapForTest(
-            IBpfMap<IngressDiscardKey, IngressDiscardValue> ingressDiscardMap) {
+            IBpfMap<IngressDiscardKey, S32> ingressDiscardMap) {
         sIngressDiscardMap = ingressDiscardMap;
     }
 
@@ -431,10 +430,10 @@ public class BpfNetMaps {
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private static IBpfMap<IngressDiscardKey, IngressDiscardValue> getIngressDiscardMap() {
+    private static IBpfMap<IngressDiscardKey, S32> getIngressDiscardMap() {
         try {
             return SingleWriterBpfMap.getSingleton(INGRESS_DISCARD_MAP_PATH,
-                    IngressDiscardKey.class, IngressDiscardValue.class);
+                    IngressDiscardKey.class, S32.class);
         } catch (ErrnoException e) {
             throw new IllegalStateException("Cannot open ingress discard map", e);
         }
@@ -1811,7 +1810,7 @@ public class BpfNetMaps {
         }
         try {
             sIngressDiscardMap.updateEntry(new IngressDiscardKey(address),
-                    new IngressDiscardValue(ifIndex, ifIndex));
+                    new S32(ifIndex));
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to set ingress discard rule for " + address + "("
                     + iface + ")", e);
@@ -2156,8 +2155,7 @@ public class BpfNetMaps {
 
             BpfDump.dumpMap(sIngressDiscardMap, pw, "sIngressDiscardMap",
                     (key, value) -> "[" + key.dstAddr + "]: "
-                            + value.iif1 + "(" + mDeps.getIfName(value.iif1) + "), "
-                            + value.iif2 + "(" + mDeps.getIfName(value.iif2) + ")");
+                            + value.val + "(" + mDeps.getIfName(value.val) + ")");
             synchronized (sLocalNetAccessLock) {
                 if (sLocalNetAccessMap != null) {
                     BpfDump.dumpMap(sLocalNetAccessMap, pw,

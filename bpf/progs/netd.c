@@ -91,7 +91,7 @@ DEFINE_BPF_MAP_RO_NETD(uid_owner_map, HASH, uint32_t, UidOwnerValue, 20000)
 // Support up to 1152 * 900 = 1,036,800 UIDs
 DEFINE_BPF_MAP_RO_NETD(uid_permission_chunk_map, HASH, uint32_t,
                        UidPermissionChunk, -900)
-DEFINE_BPF_MAP_NO_NETD(ingress_discard_map, HASH, IngressDiscardKey, IngressDiscardValue, 100)
+DEFINE_BPF_MAP_NO_NETD(ingress_discard_map, HASH, IngressDiscardKey, uint32_t, 100)
 
 DEFINE_BPF_MAP_RW_NETD(netd_pid_map, ARRAY, uint32_t, uint32_t, 1)
 DEFINE_BPF_MAP_RW_NETD(lock_array_test_map, ARRAY, uint32_t, bool, 1)
@@ -794,11 +794,10 @@ function bool ingress_should_discard(const SkbIpPacketData* const packet,
     // bpf_skb_load_bytes_net() fails, instead we rely on daddr of '::' and '::ffff:0.0.0.0'
     // never being present in the map itself
 
-    IngressDiscardValue* v = bpf_ingress_discard_map_lookup_elem(&k);
+    uint32_t* v = bpf_ingress_discard_map_lookup_elem(&k);
     if (!v) return false;  // lookup failure -> no protection in place -> allow
     // if (skb->ifindex == 1) return false;  // allow 'lo', but can't happen - see callsite
-    if (skb->ifindex == v->iif[0]) return false;  // allowed interface
-    if (skb->ifindex == v->iif[1]) return false;  // allowed interface
+    if (skb->ifindex == *v) return false;  // allowed interface
     return true;  // disallowed interface
 }
 

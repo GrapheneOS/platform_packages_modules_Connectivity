@@ -320,12 +320,6 @@ typedef struct {
 STRUCT_SIZE(IngressDiscardKey, 16);  // 16
 
 typedef struct {
-    // Allowed interface indexes.  Use same value multiple times if you just want to match 1 value.
-    uint32_t iif[2];
-} IngressDiscardValue;
-STRUCT_SIZE(IngressDiscardValue, 2 * 4);  // 8
-
-typedef struct {
     // Longest prefix match length in bits (value from 0 to 192).
     uint32_t lpm_bitlen;
     uint32_t uid;
