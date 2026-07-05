@@ -859,13 +859,11 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void getMaxEphemeralKeyLifetime_isLargerThanZero() {
         assertThat(mController.getMaxEphemeralKeyLifetime()).isGreaterThan(Duration.ZERO);
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void activateEphemeralKeyMode_withPrivilegedPermission_succeeds() throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
         joinRandomizedDatasetAndWait(mController);
@@ -883,7 +881,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void activateEphemeralKeyMode_withoutPrivilegedPermission_throwsSecurityException()
             throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
@@ -897,7 +894,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void activateEphemeralKeyMode_withZeroLifetime_throwsIllegalArgumentException()
             throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
@@ -909,7 +905,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void activateEphemeralKeyMode_withInvalidLargeLifetime_throwsIllegalArgumentException()
             throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
@@ -922,7 +917,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void activateEphemeralKeyMode_concurrentRequests_secondOneFailsWithBusyError()
             throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
@@ -950,7 +944,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void activateEphemeralKeyMode_notBorderRouter_failsWithFailedPrecondition()
             throws Exception {
         setConfigurationAndWait(
@@ -971,7 +964,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void deactivateEphemeralKeyMode_withoutPrivilegedPermission_throwsSecurityException()
             throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
@@ -983,7 +975,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void deactivateEphemeralKeyMode_notBorderRouter_failsWithFailedPrecondition()
             throws Exception {
         assumeFalse(mDefaultConfig.isBorderRouterEnabled());
@@ -1001,7 +992,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void subscribeEpskcState_permissionsGranted_returnsCurrentState() throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
         CompletableFuture<Integer> stateFuture = new CompletableFuture<>();
@@ -1037,7 +1027,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void subscribeEpskcState_withoutThreadPriviledgedPermission_returnsNullEphemeralKey()
             throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
@@ -1078,7 +1067,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void subscribeEpskcState_ephemralKeyStateChanged_returnsUpdatedState() throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
         EphemeralKeyStateListener listener = new EphemeralKeyStateListener(mController);
@@ -1097,7 +1085,6 @@ public class ThreadNetworkControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_EPSKC_ENABLED})
     public void subscribeEpskcState_epskcEnabled_returnsSameExpiry() throws Exception {
         assumeTrue(mDefaultConfig.isBorderRouterEnabled());
         EphemeralKeyStateListener listener1 = new EphemeralKeyStateListener(mController);
