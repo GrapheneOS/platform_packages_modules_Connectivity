@@ -31,8 +31,8 @@ import android.net.shared.PrivateDnsConfig;
 import android.provider.Settings;
 
 /**
- * Base interface for DNS configuration service.
- * Allows swapping between legacy DnsManager and new DnsConfigService.
+ * Base interface for DNS configuration service. Allows swapping between legacy DnsManager and new
+ * DnsConfigService.
  *
  * @hide
  */
@@ -43,19 +43,13 @@ public abstract class BaseDnsConfigService {
         mContext = context;
     }
 
-    /**
-     * Called when a network is removed from the system.
-     */
+    /** Called when a network is removed from the system. */
     public abstract void removeNetwork(@NonNull Network network);
 
-    /**
-     * Called when capabilities of a network change.
-     */
+    /** Called when capabilities of a network change. */
     public abstract void onCapabilitiesChanged(int netId, @NonNull NetworkCapabilities nc);
 
-    /**
-     * Called when LinkProperties of a network change.
-     */
+    /** Called when LinkProperties of a network change. */
     public abstract void onLinkPropertiesChanged(int netId, @NonNull LinkProperties lp);
 
     /**
@@ -63,42 +57,33 @@ public abstract class BaseDnsConfigService {
      */
     public abstract void updatePrivateDnsStatus(int netId, @NonNull LinkProperties lp, int uid);
 
-    /**
-     * Forces a restart of the private DNS validation for the given network.
-     */
+    /** Forces a restart of the private DNS validation for the given network. */
     public abstract void forceRestartPrivateDnsValidation(int netId);
 
-    /**
-     * Get the active device-wide PrivateDnsConfig on the given network.
-     */
+    /** Get the active device-wide PrivateDnsConfig on the given network. */
     @NonNull
     public abstract PrivateDnsConfig getPrivateDnsConfig(@NonNull Network network);
 
-    /**
-     * Read the device-wide PrivateDnsConfig from settings.
-     */
+    /** Read the device-wide PrivateDnsConfig from settings. */
     @NonNull
     public PrivateDnsConfig getPrivateDnsConfig() {
         return getPrivateDnsConfig(mContext);
     }
 
-    /**
-     * Read the device-wide PrivateDnsConfig from settings.
-     */
+    /** Read the device-wide PrivateDnsConfig from settings. */
     public static PrivateDnsConfig getPrivateDnsConfig(Context context) {
         final int mode = ConnectivitySettingsManager.getPrivateDnsMode(context);
 
         final boolean useTls = mode != PRIVATE_DNS_MODE_OFF;
 
         if (PRIVATE_DNS_MODE_PROVIDER_HOSTNAME == mode) {
-            final String specifier = getStringSetting(context.getContentResolver(),
-                    PRIVATE_DNS_SPECIFIER);
+            final String specifier =
+                    getStringSetting(context.getContentResolver(), PRIVATE_DNS_SPECIFIER);
             return new PrivateDnsConfig(specifier, null);
         }
 
         return new PrivateDnsConfig(useTls);
     }
-
 
     private static String getStringSetting(ContentResolver cr, String which) {
         return Settings.Global.getString(cr, which);
