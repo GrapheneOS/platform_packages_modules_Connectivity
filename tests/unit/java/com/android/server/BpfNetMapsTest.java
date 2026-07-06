@@ -142,7 +142,6 @@ import com.android.net.module.util.Struct.U32;
 import com.android.net.module.util.Struct.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;
 import com.android.net.module.util.bpf.IngressDiscardKey;
-import com.android.net.module.util.bpf.IngressDiscardValue;
 import com.android.net.module.util.bpf.LocalNetAccessKey;
 import com.android.net.module.util.bpf.LocalNetUidHostAllowlistKey;
 import com.android.net.module.util.bpf.UidPermissionChunk;
@@ -245,8 +244,8 @@ public final class BpfNetMapsTest {
     private final IBpfMap<S64, CookieTagMapValue> mCookieTagMap =
             spy(new TestBpfMap<>(S64.class, CookieTagMapValue.class));
     private final IBpfMap<S32, U8> mDataSaverEnabledMap = new TestBpfMap<>(S32.class, U8.class);
-    private final IBpfMap<IngressDiscardKey, IngressDiscardValue> mIngressDiscardMap =
-            new TestBpfMap<>(IngressDiscardKey.class, IngressDiscardValue.class);
+    private final IBpfMap<IngressDiscardKey, S32> mIngressDiscardMap =
+            new TestBpfMap<>(IngressDiscardKey.class, S32.class);
     private final IBpfMap<S32, UidPermissionChunk> mUidPermissionChunkMap =
             new TestBpfMap<>(S32.class, UidPermissionChunk.class);
     private final BpfBoolean mLocalNetNoteOpsEnabledBpfBoolean =
@@ -1458,20 +1457,18 @@ public final class BpfNetMapsTest {
     @IgnoreUpTo(Build.VERSION_CODES.S_V2)
     public void testSetIngressDiscardRule_V4address() throws Exception {
         mBpfNetMaps.setIngressDiscardRule(TEST_V4_ADDRESS, TEST_IF_NAME);
-        final IngressDiscardValue val = mIngressDiscardMap.getValue(new IngressDiscardKey(
+        final S32 val = mIngressDiscardMap.getValue(new IngressDiscardKey(
                 TEST_V4_ADDRESS));
-        assertEquals(TEST_IF_INDEX, val.iif1);
-        assertEquals(TEST_IF_INDEX, val.iif2);
+        assertEquals(TEST_IF_INDEX, val.val);
     }
 
     @Test
     @IgnoreUpTo(Build.VERSION_CODES.S_V2)
     public void testSetIngressDiscardRule_V6address() throws Exception {
         mBpfNetMaps.setIngressDiscardRule(TEST_V6_ADDRESS, TEST_IF_NAME);
-        final IngressDiscardValue val =
+        final S32 val =
                 mIngressDiscardMap.getValue(new IngressDiscardKey(TEST_V6_ADDRESS));
-        assertEquals(TEST_IF_INDEX, val.iif1);
-        assertEquals(TEST_IF_INDEX, val.iif2);
+        assertEquals(TEST_IF_INDEX, val.val);
     }
 
     @Test

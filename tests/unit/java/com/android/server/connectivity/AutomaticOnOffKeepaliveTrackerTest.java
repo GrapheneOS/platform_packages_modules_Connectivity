@@ -16,13 +16,10 @@
 
 package com.android.server.connectivity;
 
-import static android.Manifest.permission.SCHEDULE_PRIORITIZED_ALARM;
-import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.net.ConnectivityManager.TYPE_MOBILE;
 import static android.net.NetworkAgent.CMD_STOP_SOCKET_KEEPALIVE;
 import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
-import static android.net.SocketKeepalive.ERROR_INSUFFICIENT_RESOURCES;
 
 import static com.android.server.connectivity.AutomaticOnOffKeepaliveTracker.METRICS_COLLECTION_DURATION_MS;
 import static com.android.testutils.HandlerUtils.visibleOnHandlerThread;
@@ -46,7 +43,6 @@ import static org.mockito.Mockito.ignoreStubs;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
@@ -82,7 +78,6 @@ import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.util.IndentingPrintWriter;
-import com.android.net.module.util.SdkUtil;
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker.AutomaticOnOffKeepalive;
 import com.android.server.connectivity.KeepaliveTracker.KeepaliveInfo;
 import com.android.testutils.DevSdkIgnoreRule;
@@ -291,10 +286,11 @@ public class AutomaticOnOffKeepaliveTrackerTest {
         @NonNull
         @Override
         public KeepaliveInfo makeNattKeepaliveInfo(@Nullable final NetworkAgentInfo nai,
-                @Nullable final FileDescriptor fd, final int intervalSeconds,
+                final int intervalSeconds,
                 @NonNull final ISocketKeepaliveCallback cb, @NonNull final String srcAddrString,
                 final int srcPort,
-                @NonNull final String dstAddrString, final int dstPort) {
+                @NonNull final String dstAddrString, final int dstPort,
+                int pid, int uid, boolean privileged) {
             if (null == mKi) {
                 throw new IllegalStateException("Must call setReturnedKeepaliveInfo");
             }
@@ -304,8 +300,9 @@ public class AutomaticOnOffKeepaliveTrackerTest {
         @NonNull
         @Override
         public KeepaliveInfo makeTcpKeepaliveInfo(@Nullable final NetworkAgentInfo nai,
-                @Nullable final FileDescriptor fd, final int intervalSeconds,
-                @NonNull final ISocketKeepaliveCallback cb) {
+                @NonNull final FileDescriptor fd, final int intervalSeconds,
+                @NonNull final ISocketKeepaliveCallback cb,
+                int pid, int uid, boolean privileged) {
             if (null == mKi) {
                 throw new IllegalStateException("Please call `setReturnedKeepaliveInfo`"
                         + " before makeTcpKeepaliveInfo is called");
@@ -466,14 +463,16 @@ public class AutomaticOnOffKeepaliveTrackerTest {
         final TestKeepaliveInfo testInfo = new TestKeepaliveInfo(kpd);
 
         final KeepaliveInfo ki = mKeepaliveTracker.new KeepaliveInfo(
-                testInfo.socketKeepaliveCallback, mNai, kpd, intervalSeconds,
-                KeepaliveInfo.TYPE_NATT, testInfo.fd);
+                testInfo.socketKeepaliveCallback, mNai, kpd,
+                1000 /* pid */, 1000 /* uid */, intervalSeconds, KeepaliveInfo.TYPE_NATT,
+                SocketKeepalive.NO_KEEPALIVE, true /* privileged */, false /* resumed */);
         mKeepaliveTracker.setReturnedKeepaliveInfo(ki);
 
         mAOOKeepaliveTracker.startNattKeepalive(mNai, testInfo.fd, intervalSeconds,
                 testInfo.socketKeepaliveCallback, srcAddress.toString(), srcPort,
                 dstAddress.toString(), dstPort, true /* automaticOnOffKeepalives */,
-                testInfo.underpinnedNetwork);
+                testInfo.underpinnedNetwork,
+                1000 /* pid */, 1000 /* uid */, true /* privileged */);
         HandlerUtils.waitForIdle(mTestHandler, TIMEOUT_MS);
 
         return testInfo;
@@ -654,12 +653,14 @@ public class AutomaticOnOffKeepaliveTrackerTest {
 
         final KeepaliveInfo ki = mKeepaliveTracker.new KeepaliveInfo(
                 testInfo.socketKeepaliveCallback, mNai, kpd,
-                TEST_KEEPALIVE_INTERVAL_SEC, KeepaliveInfo.TYPE_TCP, testInfo.fd);
+                1000 /* pid */, 1000 /* uid */, TEST_KEEPALIVE_INTERVAL_SEC, KeepaliveInfo.TYPE_TCP,
+                SocketKeepalive.NO_KEEPALIVE, true /* privileged */, false /* resumed */);
         mKeepaliveTracker.setReturnedKeepaliveInfo(ki);
 
         // Setup TCP keepalive.
         mAOOKeepaliveTracker.startTcpKeepalive(mNai, testInfo.fd, TEST_KEEPALIVE_INTERVAL_SEC,
-                testInfo.socketKeepaliveCallback);
+                testInfo.socketKeepaliveCallback,
+                1000 /* pid */, 1000 /* uid */, true /* privileged */);
         HandlerUtils.waitForIdle(mTestHandler, TIMEOUT_MS);
         return testInfo;
     }
@@ -1006,36 +1007,5 @@ public class AutomaticOnOffKeepaliveTrackerTest {
         assertFalse(stringWriter.toString().isEmpty());
     }
 
-    @Test
-    public void testStartNattKeepalive_withSchedulePrioritizedAlarmPermission()
-            throws Exception {
-        doReturn(PERMISSION_DENIED).when(mCtx)
-                .checkPermission(eq(KeepaliveTracker.PERMISSION), anyInt(), anyInt());
-        doReturn(PERMISSION_GRANTED).when(mCtx)
-                .checkPermission(eq(SCHEDULE_PRIORITIZED_ALARM),
-                        anyInt(), anyInt());
 
-        TestKeepaliveInfo testInfo = doStartNattKeepalive();
-        verify(mCtx).checkPermission(eq(KeepaliveTracker.PERMISSION), anyInt(), anyInt());
-        if (SdkUtil.isAtLeast26Q2()) {
-            // on 26Q2+, SCHEDULE_PRIORITIZED_ALARM permission will not allow start the keepalive
-            // offload
-            verify(mCtx, never()).checkPermission(eq(SCHEDULE_PRIORITIZED_ALARM), anyInt(),
-                    anyInt());
-            verify(testInfo.socketKeepaliveCallback, timeout(TIMEOUT_MS)).onError(
-                    ERROR_INSUFFICIENT_RESOURCES);
-        } else {
-            verify(mCtx).checkPermission(eq(SCHEDULE_PRIORITIZED_ALARM), anyInt(), anyInt());
-
-            checkAndProcessKeepaliveStart(testInfo.kpd);
-
-            final AutomaticOnOffKeepalive autoKi = getAutoKiForBinder(testInfo.binder);
-            assertNotNull(autoKi);
-            assertEquals(testInfo.socketKeepaliveCallback, autoKi.getCallback());
-
-            verify(testInfo.socketKeepaliveCallback).onStarted();
-            verifyNoMoreInteractions(ignoreStubs(testInfo.socketKeepaliveCallback));
-
-        }
-    }
 }

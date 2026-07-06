@@ -83,14 +83,12 @@ public final class ThreadNetworkController {
     public static final int STATE_DISABLING = 2;
 
     /** The ephemeral key mode is disabled. */
-    @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     public static final int EPHEMERAL_KEY_DISABLED = 0;
 
     /**
      * The ephemeral key mode is enabled, an external commissioner candidate can use the ephemeral
      * key to connect to this device and get Thread credential shared.
      */
-    @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     public static final int EPHEMERAL_KEY_ENABLED = 1;
 
     /**
@@ -98,7 +96,6 @@ public final class ThreadNetworkController {
      * connected to this device with the ephemeral key, it's not possible to use the ephemeral key
      * for new connections in this state.
      */
-    @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     public static final int EPHEMERAL_KEY_IN_USE = 2;
 
     @Hide
@@ -207,7 +204,6 @@ public final class ThreadNetworkController {
     }
 
     /** Returns the maximum lifetime allowed when activating ephemeral key mode. */
-    @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     @NonNull
     public Duration getMaxEphemeralKeyLifetime() {
         return EPHEMERAL_KEY_LIFETIME_MAX;
@@ -242,7 +238,6 @@ public final class ThreadNetworkController {
      * @param receiver the receiver to receive the result of this operation
      * @throws IllegalArgumentException if the {@code lifetime} exceeds the allowed range
      */
-    @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     @RequiresPermission("android.permission.THREAD_NETWORK_PRIVILEGED")
     public void activateEphemeralKeyMode(
             @NonNull Duration lifetime,
@@ -275,7 +270,6 @@ public final class ThreadNetworkController {
      * @param executor the executor to execute {@code receiver}
      * @param receiver the receiver to receive the result of this operation
      */
-    @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
     @RequiresPermission("android.permission.THREAD_NETWORK_PRIVILEGED")
     public void deactivateEphemeralKeyMode(
             @NonNull @CallbackExecutor Executor executor,
@@ -374,7 +368,6 @@ public final class ThreadNetworkController {
          * @param expiry a timestamp of when the ephemeral key will expire or {@code null} if {@code
          *     ephemeralKeyState} is {@link #EPHEMERAL_KEY_DISABLED}
          */
-        @FlaggedApi(Flags.FLAG_EPSKC_ENABLED)
         @RequiresPermission("android.permission.THREAD_NETWORK_PRIVILEGED")
         default void onEphemeralKeyStateChanged(
                 @EphemeralKeyState int ephemeralKeyState,
