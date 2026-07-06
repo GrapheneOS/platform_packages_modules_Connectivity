@@ -497,6 +497,7 @@ public class AutomaticOnOffKeepaliveTracker {
         if (error != SUCCESS) {
             mEventLog.log("Failed to start keepalive " + target.mCallback + " on "
                     + target.getNetwork() + " with error " + error);
+            target.close();
             return;
         }
         // Generate a new auto ki with the started keepalive info.
