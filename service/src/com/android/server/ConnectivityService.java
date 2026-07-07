@@ -273,6 +273,7 @@ import android.net.NetworkWatchlistManager;
 import android.net.OemNetworkPreferences;
 import android.net.PrivateDnsConfigParcel;
 import android.net.ProfileNetworkPreference;
+import android.net.ProfileProxyConfig;
 import android.net.ProxyInfo;
 import android.net.QosCallbackException;
 import android.net.QosFilter;
@@ -15690,6 +15691,52 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         mHandler.sendMessage(mHandler.obtainMessage(EVENT_SET_PROFILE_NETWORK_PREFERENCE,
                 new Pair<>(preferenceList, listener)));
+    }
+
+    @Override
+    public void setProfileProxyConfig(@NonNull UserHandle profile,
+            @Nullable ProfileProxyConfig proxyConfig,
+            @Nullable final IOnCompleteListener listener) {
+        enforceNetworkStackPermission(mContext);
+        if (!mMultiProxyEnabled) {
+            throw new UnsupportedOperationException("Multi-proxy feature is disabled");
+        }
+        Objects.requireNonNull(profile, "profile must not be null");
+        if (DBG) {
+            log("setProfileProxyConfig " + profile + " to " + proxyConfig);
+        }
+        if (profile.getIdentifier() < 0) {
+            throw new IllegalArgumentException(
+                    "Must explicitly specify a user handle (UserHandle.CURRENT/ALL not supported)");
+        }
+        if (!mUserManager.isManagedProfile(profile.getIdentifier())) {
+            throw new IllegalArgumentException("Profile must be a managed profile: " + profile);
+        }
+
+        if (proxyConfig != null) {
+            for (int uid : proxyConfig.getAppProxies().keySet()) {
+                if (!UserHandle.getUserHandleForUid(uid).equals(profile)) {
+                    throw new IllegalArgumentException(
+                            "UID " + uid + " does not belong to profile " + profile);
+                }
+            }
+            for (int uid : proxyConfig.getExcludedUids()) {
+                if (!UserHandle.getUserHandleForUid(uid).equals(profile)) {
+                    throw new IllegalArgumentException(
+                            "UID " + uid + " does not belong to profile " + profile);
+                }
+            }
+        }
+
+        // TODO: configure and enforce this policy
+
+        if (null != listener) {
+            try {
+                listener.onComplete();
+            } catch (RemoteException e) {
+                loge("Listener for setProfileProxyConfig has died");
+            }
+        }
     }
 
     private Set<UidRange> getUidListToBeAppliedForNetworkPreference(
