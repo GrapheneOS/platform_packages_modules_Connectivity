@@ -44,7 +44,6 @@ import kotlin.test.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doAnswer
@@ -76,8 +75,7 @@ class CSDeclaredMethodsForCallbacksTest : CSTest() {
                 inv.getArgument(7),
                 inv.getArgument(8),
                 inv.getArgument(9),
-                mockedCallbackFlags.get(),
-                inv.getArgument(11))
+                mockedCallbackFlags.get())
         }.`when`(wrappedService).requestNetwork(
             anyInt(),
             any(),
@@ -89,8 +87,7 @@ class CSDeclaredMethodsForCallbacksTest : CSTest() {
             anyInt(),
             any(),
             any(),
-            anyInt(),
-            anyBoolean()
+            anyInt()
         )
         doAnswer { inv ->
             service.listenForNetwork(

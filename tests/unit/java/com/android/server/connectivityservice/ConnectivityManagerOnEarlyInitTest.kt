@@ -18,6 +18,8 @@ package com.android.server
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.ConnectivityManager.CALLBACK_LOST
+import android.net.ConnectivityManager.CALLBACK_PROXY_CHANGED
 import android.net.ConnectivityManager.FEATURE_MULTI_PROXY
 import android.net.IConnectivityManager
 import android.net.NetworkRequest
@@ -31,9 +33,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.any
 import org.mockito.Mockito.atLeastOnce
-import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -91,7 +93,7 @@ class ConnectivityManagerOnEarlyInitTest {
         whenever(
             mockService.requestNetwork(
                 anyInt(), any(), anyInt(), any(), anyInt(), any(), anyInt(),
-                anyInt(), any(), any(), anyInt(), eq(true)
+                anyInt(), any(), any(), anyInt()
             )
         ).thenReturn(mock(NetworkRequest::class.java))
 
@@ -100,10 +102,10 @@ class ConnectivityManagerOnEarlyInitTest {
         // Should NOT call getProxyForNetwork synchronously
         verify(mockService, never()).getProxyForNetwork(any())
 
-        // Should call requestNetwork synchronously with isProxyCallback = true
+        // Should call requestNetwork synchronously
         verify(mockService).requestNetwork(
             anyInt(), any(), anyInt(), any(), anyInt(), any(), anyInt(),
-            anyInt(), any(), any(), anyInt(), eq(true)
+            anyInt(), any(), any(), eq((1 shl CALLBACK_PROXY_CHANGED) or (1 shl CALLBACK_LOST))
         )
     }
 
