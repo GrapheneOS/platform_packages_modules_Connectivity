@@ -9438,27 +9438,22 @@ public class ConnectivityService extends IConnectivityManager.Stub
     public NetworkRequest requestNetwork(int asUid, NetworkCapabilities networkCapabilities,
             int reqTypeInt, Messenger messenger, int timeoutMs, final IBinder binder,
             int legacyType, int callbackFlags, @NonNull String callingPackageName,
-            @Nullable String callingAttributionTag, int declaredMethodsFlag,
-            boolean isProxyCallback) {
-        if (isProxyCallback) {
-            // For proxy callbacks, both onProxyChanged and onLost should be invoked.
-            declaredMethodsFlag = (1 << CALLBACK_PROXY_CHANGED) | (1 << CALLBACK_LOST);
-        } else {
-            declaredMethodsFlag = clearProxyChangedFlag(declaredMethodsFlag);
-            if (declaredMethodsFlag == 0) {
-                // This could happen if raw binder calls are used to call the previous overload of
-                // requestNetwork, as missing int arguments in a binder call end up as 0
-                // (Parcel.readInt returns 0 at the end of a parcel). Such raw calls this would be
-                // really unexpected bad behavior from the caller though.
-                // TODO: remove after verifying this does not happen. This could allow enabling the
-                // optimization for callbacks that do not override any method (right now they use
-                // DECLARED_METHODS_ALL), if it is OK to break NetworkCallbacks created using
-                // dexmaker-mockito-inline and either spy() or MockSettings.useConstructor (see
-                // comment in ConnectivityManager which sets the flag to DECLARED_METHODS_ALL).
-                Log.wtf(TAG, "requestNetwork called without declaredMethodsFlag from "
-                        + callingPackageName);
-                declaredMethodsFlag =  clearProxyChangedFlag(DECLARED_METHODS_ALL);
-            }
+            @Nullable String callingAttributionTag, int declaredMethodsFlag) {
+        final boolean isProxyCallback =
+                declaredMethodsFlag == ((1 << CALLBACK_PROXY_CHANGED) | (1 << CALLBACK_LOST));
+        if (declaredMethodsFlag == 0) {
+            // This could happen if raw binder calls are used to call the previous overload of
+            // requestNetwork, as missing int arguments in a binder call end up as 0
+            // (Parcel.readInt returns 0 at the end of a parcel). Such raw calls this would be
+            // really unexpected bad behavior from the caller though.
+            // TODO: remove after verifying this does not happen. This could allow enabling the
+            // optimization for callbacks that do not override any method (right now they use
+            // DECLARED_METHODS_ALL), if it is OK to break NetworkCallbacks created using
+            // dexmaker-mockito-inline and either spy() or MockSettings.useConstructor (see
+            // comment in ConnectivityManager which sets the flag to DECLARED_METHODS_ALL).
+            Log.wtf(TAG, "requestNetwork called without declaredMethodsFlag from "
+                    + callingPackageName);
+            declaredMethodsFlag = clearProxyChangedFlag(DECLARED_METHODS_ALL);
         }
         if (legacyType != TYPE_NONE && !hasNetworkStackPermission()) {
             if (isTargetSdkAtleast(Build.VERSION_CODES.M, mDeps.getCallingUid(),
@@ -9897,7 +9892,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (declaredMethodsFlag == 0) {
             Log.wtf(TAG, "listenForNetwork called without declaredMethodsFlag from "
                     + callingPackageName);
-            declaredMethodsFlag  = clearProxyChangedFlag(DECLARED_METHODS_ALL);
+            declaredMethodsFlag = clearProxyChangedFlag(DECLARED_METHODS_ALL);
         }
         final int callingUid = mDeps.getCallingUid();
         if (!hasWifiNetworkListenPermission(networkCapabilities)) {
