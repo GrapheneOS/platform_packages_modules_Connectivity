@@ -22,7 +22,6 @@ import static android.os.MessageQueue.OnFileDescriptorEventListener.EVENT_INPUT;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED;
 import static com.android.server.ConnectivityStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_LOCAL_NETWORK_ACCESS;
 
-import android.annotation.ChecksSdkIntAtLeast;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresApi;
@@ -45,6 +44,7 @@ import java.io.FileDescriptor;
  * for events in the ebpf local net note op ring buffer and then calls into native code to consume
  * the ring buffer.
  */
+@RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
 @Hide
 public class LocalNetEventListener {
     private static final String TAG = LocalNetEventListener.class.getSimpleName();
@@ -56,27 +56,21 @@ public class LocalNetEventListener {
     private final Dependencies mDeps;
     private final FileDescriptor mRingbufFd;
     private final Looper mLooper;
-    private final boolean mMetricsEnabled;
-    private final boolean mNoteOpsEnabled;
     private boolean mStarted;
 
     public LocalNetEventListener(@NonNull PackageManager packageManager,
-            @NonNull AppOpsManager appOpsManager, @NonNull Looper looper, boolean metricsEnabled,
-            boolean noteOpsEnabled) {
-        this(new Dependencies(), packageManager, appOpsManager, looper, metricsEnabled,
-                noteOpsEnabled);
+            @NonNull AppOpsManager appOpsManager, @NonNull Looper looper) {
+        this(new Dependencies(), packageManager, appOpsManager, looper);
     }
 
     @VisibleForTesting
     public LocalNetEventListener(@NonNull final Dependencies deps,
             @NonNull PackageManager packageManager, @NonNull AppOpsManager appOpsManager,
-            @NonNull Looper looper, boolean metricsEnabled, boolean noteOpsEnabled) {
+            @NonNull Looper looper) {
         mPackageManager = packageManager;
         mAppOpsManager = appOpsManager;
         mDeps = deps;
         mLooper = looper;
-        mMetricsEnabled = metricsEnabled;
-        mNoteOpsEnabled = noteOpsEnabled;
         mRingbufFd = mDeps.getFileDescriptor();
     }
 
@@ -104,7 +98,6 @@ public class LocalNetEventListener {
                     eventCount);
         }
 
-        @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
         public String[] getPackageNamesForPid(final int pid, final int uid) {
             return mActivityManagerLocal.getPackageNamesForPid(pid, uid);
         }
@@ -114,10 +107,8 @@ public class LocalNetEventListener {
         if (mStarted) {
             return;
         }
-        if (mMetricsEnabled || isNoteOpsEnabled()) {
-            mLooper.getQueue().addOnFileDescriptorEventListener(mRingbufFd,
-                    EVENT_INPUT | EVENT_ERROR, this::consumeEvents);
-        }
+        mLooper.getQueue().addOnFileDescriptorEventListener(mRingbufFd,
+                EVENT_INPUT | EVENT_ERROR, this::consumeEvents);
         mStarted = true;
     }
 
@@ -143,12 +134,8 @@ public class LocalNetEventListener {
                     Log.e(TAG, "Received malformed UID/PID list from native layer");
                     return 0;
                 }
-                if (mMetricsEnabled) {
-                    writeStats(uidsPids);
-                }
-                if (isNoteOpsEnabled()) {
-                    reportNoteOps(uidsPids);
-                }
+                writeStats(uidsPids);
+                reportNoteOps(uidsPids);
             } catch (Exception e) {
                 Log.e(TAG, "Error consuming local net access ring buffer data", e);
             }
@@ -172,7 +159,6 @@ public class LocalNetEventListener {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
     private void reportNoteOps(int[] uidsPids) {
         for (int i = 0; i < uidsPids.length - 1; i += 2) {
             int uid = uidsPids[i];
@@ -190,7 +176,6 @@ public class LocalNetEventListener {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
     private String resolvePackageName(int uid, int pid) {
         String[] packages = mDeps.getPackageNamesForPid(pid, uid);
         if (packages != null && packages.length > 0) {
@@ -199,12 +184,6 @@ public class LocalNetEventListener {
 
         packages = mPackageManager.getPackagesForUid(uid);
         return (packages != null && packages.length > 0) ? packages[0] : null;
-    }
-
-    // Note ops are only enabled on 26Q2+, when local net protections are introduced
-    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
-    private boolean isNoteOpsEnabled() {
-        return mNoteOpsEnabled;
     }
 
     public static native FileDescriptor nativeGetLocalNetAccessRingbufFd();

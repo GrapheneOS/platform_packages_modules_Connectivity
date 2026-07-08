@@ -282,9 +282,7 @@ class ConnectivityServiceIntegrationTest {
         override fun getLocalNetEventListener(
             packageManager: PackageManager?,
             appOpsManager: AppOpsManager?,
-            looper: Looper?,
-            metricsEnabled: Boolean,
-            noteOpsEnabled: Boolean
+            looper: Looper?
         ) = mock(LocalNetEventListener::class.java)
         override fun isChangeEnabled(changeId: Long, uid: Int) = true
         override fun initLoopbackEventConsumer() {}
