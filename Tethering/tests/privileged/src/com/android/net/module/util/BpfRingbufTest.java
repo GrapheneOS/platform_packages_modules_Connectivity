@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -140,6 +141,10 @@ public final class BpfRingbufTest {
         } finally {
             Os.close(fd);
         }
+    }
+
+    private void setTestSocketOption(FileDescriptor fd, int testVal) throws Exception {
+        Os.setsockoptInt(fd, SOL_SOCKET, SO_ANDROID_TEST, testVal);
     }
 
     private <T extends Struct> void doTestBpfRingbufEvent(
@@ -256,6 +261,107 @@ public final class BpfRingbufTest {
 
         assertEquals(1, receivedEvents.size());
         assertEquals(Integer.valueOf(val2), receivedEvents.get(0));
+    }
+
+    @Test
+    public void testBenchmark() throws Exception {
+        // This timeout is intentionally large enough that the test will never fail. Lower it to
+        // benchmark.
+        doTestBenchmark(3000);
+    }
+
+    private void doTestBenchmark(int targetMs) throws Exception {
+        final int numEvents = 10000;
+        final CountDownLatch latch = new CountDownLatch(numEvents);
+        final AtomicLong startTime = new AtomicLong(0);
+        final AtomicLong endTime = new AtomicLong(0);
+
+        final BpfRingbuf<MutableS32> ringBuf = makeTestRingbuf(
+                MutableS32.class, new MutableS32(),
+                event -> {
+                    startTime.compareAndSet(0, System.nanoTime());
+                    if (latch.getCount() == 1) {
+                        endTime.set(System.nanoTime());
+                    }
+                    latch.countDown();
+                },
+                true /* start */);
+
+        int yieldCount = 0;
+        final FileDescriptor fd = Os.socket(AF_INET6, SOCK_DGRAM, 0);
+        try {
+            for (int i = 0; i < numEvents; i++) {
+                while (true) {
+                    try {
+                        setTestSocketOption(fd, i);
+                        break;
+                    } catch (ErrnoException e) {
+                        if (e.errno == ENOSPC) {
+                            yieldCount++;
+                            Thread.yield();
+                            continue;
+                        }
+                        throw e;
+                    }
+                }
+            }
+        } finally {
+            Os.close(fd);
+        }
+
+        final boolean success = latch.await(targetMs * 2L, TimeUnit.MILLISECONDS);
+        final long end = endTime.get();
+        final long start = startTime.get();
+        final long durationMs = (end - start) / 1_000_000;
+
+        assertTrue("Timed out waiting for events. Processed: " + (numEvents - latch.getCount()),
+                success);
+        assertTrue("Benchmark took too long: " + durationMs + "ms (limit: "
+                + targetMs + "ms), yields: " + yieldCount, durationMs < targetMs);
+    }
+
+    @Test
+    public void testSetSocketOptionBenchmark() throws Exception {
+        // This timeout is intentionally large enough that the test will never fail. Lower it to
+        // benchmark.
+        doTestSetSocketOptionBenchmark(3000);
+    }
+
+    private void doTestSetSocketOptionBenchmark(int targetMs) throws Exception {
+        final int iterations = 10000;
+        final AtomicLong startTime = new AtomicLong(0);
+        final AtomicLong endTime = new AtomicLong(0);
+
+        // Start a reader in background to drain events and avoid ENOSPC
+        final BpfRingbuf<MutableS32> ringBuf = makeTestRingbuf(
+                MutableS32.class, new MutableS32(), event -> {}, true /* start */);
+
+        final FileDescriptor fd = Os.socket(AF_INET6, SOCK_DGRAM, 0);
+        try {
+            startTime.compareAndSet(0, System.nanoTime());
+            for (int i = 0; i < iterations; i++) {
+                while (true) {
+                    try {
+                        setTestSocketOption(fd, i);
+                        break;
+                    } catch (ErrnoException e) {
+                        if (e.errno == ENOSPC) {
+                            Thread.yield();
+                            continue;
+                        }
+                        throw e;
+                    }
+                }
+            }
+            endTime.set(System.nanoTime());
+        } finally {
+            Os.close(fd);
+        }
+        final long end = endTime.get();
+        final long start = startTime.get();
+        final long durationMs = (end - start) / 1_000_000;
+        assertTrue("Setting socket option " + iterations + " times took " + durationMs
+                + "ms, expected < " + targetMs + "ms", durationMs < targetMs);
     }
 
     @Test
