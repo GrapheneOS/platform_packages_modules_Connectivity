@@ -49,7 +49,8 @@
     ERR(CHANGE_HEAD_FAILED)   \
     ERR(TOO_SHORT)            \
     ERR(HAS_IP_OPTIONS)       \
-    ERR(IS_IP_FRAG)           \
+    ERR(IS_IPV4_FRAG)         \
+    ERR(IS_IPV6_FRAG)         \
     ERR(CHECKSUM)             \
     ERR(NON_TCP_UDP)          \
     ERR(NON_TCP)              \
