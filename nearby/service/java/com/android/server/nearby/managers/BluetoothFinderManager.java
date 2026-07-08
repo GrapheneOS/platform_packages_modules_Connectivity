@@ -108,7 +108,7 @@ public class BluetoothFinderManager {
         Eid[] eidArray = eids.stream().map(
                 ephmeralId -> {
                     Eid eid = new Eid();
-                    eid.bytes = ephmeralId.bytes;
+                    eid.bytes = ephmeralId.getBytes();
                     return eid;
                 }).toArray(Eid[]::new);
         try {

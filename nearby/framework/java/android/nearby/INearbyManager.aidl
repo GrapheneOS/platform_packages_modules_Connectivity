@@ -21,6 +21,7 @@ import android.nearby.IScanListener;
 import android.nearby.BroadcastRequestParcelable;
 import android.nearby.ScanRequest;
 import android.nearby.PoweredOffFindingEphemeralId;
+import android.nearby.IPoweredOffFindingCallback;
 import android.nearby.aidl.IOffloadCallback;
 
 /**
@@ -47,4 +48,8 @@ interface INearbyManager {
     void setPoweredOffModeEnabled(boolean enabled);
 
     boolean getPoweredOffModeEnabled();
+
+    void enablePoweredOffFinding(in IPoweredOffFindingCallback callback);
+
+    void disablePoweredOffFinding();
 }

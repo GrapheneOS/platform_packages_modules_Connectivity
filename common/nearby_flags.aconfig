@@ -11,6 +11,7 @@ flag {
 
 flag {
     name: "powered_off_finding_callbacks"
+    is_exported: true
     namespace: "nearby"
     description: "Gate the Powered Off Finding Callback APIs"
     bug: "518927340"
