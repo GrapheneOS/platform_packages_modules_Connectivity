@@ -156,6 +156,7 @@ java_defaults {
     defaults: ["TetheringExternalLibs"],
     libs: [
         "framework-tethering.impl",
+        "framework-connectivity.impl",
     ],
     jarjar_rules: ":TetheringJarJarRules",
     optimize: {
