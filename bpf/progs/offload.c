@@ -103,7 +103,13 @@ function long do_forward6(struct __sk_buff* skb,
     int gso_hdr_size = sizeof(struct ipv6hdr);
     // If hardware offload is running and programming flows based on conntrack entries,
     // try not to interfere with it.
-    if (ip6->nexthdr == IPPROTO_TCP) {
+    if (ip6->nexthdr == IPPROTO_FRAGMENT) {
+        // We cannot bpf forward >pmtu packets, thus we'd punt large fragments,
+        // but the final fragment might be small enough to get bpf forwarded...
+        // This would result in ipv6 defrag (for conntrack) failure in our local kernel...
+        // We thus need to simply punt all ipv6 fragments...
+        TC_PUNT(IS_IPV6_FRAG);
+    } else if (ip6->nexthdr == IPPROTO_TCP) {
         // don't need to check return code, as it's effectively checked in the next 'if' below
         bpf_skb_pull_data(skb, l2_header_size + IP6_HLEN + TCP_HLEN);
 
@@ -590,7 +596,7 @@ function long do_forward4(struct __sk_buff* skb,
     if (ntohs(ip->tot_len) < sizeof(*ip)) TC_PUNT(TRUNCATED_IPV4);
 
     // We are incapable of dealing with IPv4 fragments
-    if (ip->frag_off & ~htons(IP_DF)) TC_PUNT(IS_IP_FRAG);
+    if (ip->frag_off & ~htons(IP_DF)) TC_PUNT(IS_IPV4_FRAG);
 
     // Cannot decrement during forward if already zero or would be zero,
     // Let the kernel's stack handle these cases and generate appropriate ICMP errors.
