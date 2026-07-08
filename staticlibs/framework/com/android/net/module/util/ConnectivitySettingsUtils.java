@@ -54,16 +54,12 @@ public class ConnectivitySettingsUtils {
      * @return A string of private DNS mode.
      */
     public static String getPrivateDnsModeAsString(int mode) {
-        switch (mode) {
-            case PRIVATE_DNS_MODE_OFF:
-                return PRIVATE_DNS_MODE_OFF_STRING;
-            case PRIVATE_DNS_MODE_OPPORTUNISTIC:
-                return PRIVATE_DNS_MODE_OPPORTUNISTIC_STRING;
-            case PRIVATE_DNS_MODE_PROVIDER_HOSTNAME:
-                return PRIVATE_DNS_MODE_PROVIDER_HOSTNAME_STRING;
-            default:
-                throw new IllegalArgumentException("Invalid private dns mode: " + mode);
-        }
+        return switch (mode) {
+            case PRIVATE_DNS_MODE_OFF -> PRIVATE_DNS_MODE_OFF_STRING;
+            case PRIVATE_DNS_MODE_OPPORTUNISTIC -> PRIVATE_DNS_MODE_OPPORTUNISTIC_STRING;
+            case PRIVATE_DNS_MODE_PROVIDER_HOSTNAME -> PRIVATE_DNS_MODE_PROVIDER_HOSTNAME_STRING;
+            default -> throw new IllegalArgumentException("Invalid private dns mode: " + mode);
+        };
     }
 
     private static int getPrivateDnsModeAsInt(String mode) {
@@ -71,19 +67,17 @@ public class ConnectivitySettingsUtils {
         // PRIVATE_DNS_MODE_OPPORTUNISTIC as default mode.
         if (TextUtils.isEmpty(mode))
             return PRIVATE_DNS_MODE_OPPORTUNISTIC;
-        switch (mode) {
-            case "off":
-                return PRIVATE_DNS_MODE_OFF;
-            case "hostname":
-                return PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
-            case "opportunistic":
-                return PRIVATE_DNS_MODE_OPPORTUNISTIC;
-            default:
+        return switch (mode) {
+            case "off" -> PRIVATE_DNS_MODE_OFF;
+            case "hostname" -> PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
+            case "opportunistic" -> PRIVATE_DNS_MODE_OPPORTUNISTIC;
+            default -> {
                 // b/260211513: adb shell settings put global private_dns_mode foo
                 // can result in arbitrary strings - treat any unknown value as empty string.
                 // throw new IllegalArgumentException("Invalid private dns mode: " + mode);
-                return PRIVATE_DNS_MODE_OPPORTUNISTIC;
-        }
+                yield PRIVATE_DNS_MODE_OPPORTUNISTIC;
+            }
+        };
     }
 
     /**
@@ -278,20 +272,12 @@ public class ConnectivitySettingsUtils {
      * - {@code null}: Determined by the default.
      */
     public static void setL4sDeveloperOptionSetting(@NonNull Context context, int setting) {
-        final String config;
-        switch (setting) {
-            case ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_ENABLED:
-                config = "1";
-                break;
-            case ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_DISABLED:
-                config = "0";
-                break;
-            case ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_AUTOMATIC:
-                config = null;
-                break;
-            default:
-                throw new IllegalArgumentException("Invalid L4S status: " + setting);
-        }
+        final String config = switch (setting) {
+            case ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_ENABLED -> "1";
+            case ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_DISABLED -> "0";
+            case ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_AUTOMATIC -> null;
+            default -> throw new IllegalArgumentException("Invalid L4S status: " + setting);
+        };
 
         // TODO: Enable key-value pair removal by implementing the delete()
         // method in MockContentProvider.
