@@ -2462,6 +2462,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else {
             mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
         }
+        mDnsManager.initializeDnsResolverUnstable(mDnsResolver);
         registerPrivateDnsSettingsCallbacks();
 
         // This NAI is a sentinel used to offer no service to apps that are on a multi-layer

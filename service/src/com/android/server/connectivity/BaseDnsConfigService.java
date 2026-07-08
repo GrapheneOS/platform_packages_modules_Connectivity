@@ -21,13 +21,19 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 
 import android.annotation.NonNull;
+import android.annotation.RequiresNoPermission;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.ConnectivitySettingsManager;
+import android.net.IDnsResolver;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.resolv.unstable.IDnsResolverUnstable;
+import android.net.resolv.unstable.IDnsResolverUnstableCallback;
 import android.net.shared.PrivateDnsConfig;
+import android.os.RemoteException;
 import android.provider.Settings;
 
 /**
@@ -41,6 +47,25 @@ public abstract class BaseDnsConfigService {
 
     protected BaseDnsConfigService(Context context) {
         mContext = context;
+    }
+
+    /** Initialize the state of the IDnsResolverUnstable service. */
+    public void initializeDnsResolverUnstable(@NonNull final IDnsResolver dnsResolver) {
+        final IDnsResolverUnstableCallback callback = new IDnsResolverUnstableCallback.Stub() {
+            @Override
+            @RequiresNoPermission
+            public boolean checkPermission(String permission, int pid, int uid) {
+                return mContext.checkPermission(permission, pid, uid)
+                        == PackageManager.PERMISSION_GRANTED;
+            }
+        };
+        try {
+            final IDnsResolverUnstable dnsResolverUnstable =
+                    IDnsResolverUnstable.Stub.asInterface(dnsResolver.getUnstableInterface());
+            dnsResolverUnstable.initialize(callback);
+        } catch (RemoteException e) {
+            throw new IllegalStateException("Failed to initialize IDnsResolverUnstable", e);
+        }
     }
 
     /** Called when a network is removed from the system. */

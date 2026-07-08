@@ -346,7 +346,6 @@ import android.net.networkstack.NetworkStackClientBase;
 import android.net.resolv.aidl.Nat64PrefixEventParcel;
 import android.net.resolv.aidl.PrivateDnsValidationEventParcel;
 import android.net.resolv.unstable.IDnsResolverUnstable;
-import android.net.resolv.unstable.IDnsResolverUnstableCallback;
 import android.net.shared.PrivateDnsConfig;
 import android.net.wifi.WifiInfo;
 import android.os.BadParcelableException;
@@ -1992,8 +1991,7 @@ public class ConnectivityServiceTest {
 
         verify(mMockDnsResolver).getUnstableInterface();
         verify(mMockDnsResolver).registerUnsolicitedEventListener(any());
-        verify(mMockDnsResolverUnstable).setDnsResolverUnstableCallback(
-                any(IDnsResolverUnstableCallback.class));
+        verify(mMockDnsResolverUnstable).initialize(any());
 
         mMockVpn = new MockVpn();
         mCm.bindProcessToNetwork(null);
