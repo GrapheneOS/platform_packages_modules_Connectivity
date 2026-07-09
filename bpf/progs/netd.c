@@ -436,19 +436,14 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
                                                  struct __sk_buff *skb,
                                                  const uint32_t uid,
                                                  const uint32_t if_index,
-                                                 const struct egress_bool egress,
-                                                 const struct kver_uint kver) {
-    bool reportLocalAccess = false;
+                                                 const struct egress_bool egress) {
     SkStorageValue *sks = NULL;
-    if (KVER_IS_AT_LEAST(kver, 5, 10)) {
-        uint32_t key = 0;
-        bool *noteOpEnabled = bpf_local_net_note_op_enabled_map_lookup_elem(&key);
-        reportLocalAccess = noteOpEnabled && *noteOpEnabled;
+    uint32_t key = 0;
+    bool *noteOpEnabled = bpf_local_net_note_op_enabled_map_lookup_elem(&key);
+    bool reportLocalAccess = noteOpEnabled && *noteOpEnabled;
 
-        // BPF socket storage is enabled on kernel 5.10 and later
-        struct bpf_sock *sk = skb->sk;
-        if (sk) sks = bpf_sk_storage_get(sk, 0, 0);
-    }
+    struct bpf_sock *sk = skb->sk;
+    if (sk) sks = bpf_sk_storage_get(sk, 0, 0);
     // Needs to be initialized to address a verifier quirk in kernels based on android16-6.12.
     // The default value should always be overwritten.
     bool isAllowed = true;
@@ -928,8 +923,8 @@ function long bpf_traffic_account(struct __sk_buff* skb,
 
     if (API_IS_AT_LEAST(lvl, 26Q2) && parsed && (match != DROP) && !dns) {
         if (should_block_local_network_packets(&packet_data, skb, sock_uid,
-                                               skb->ifindex, egress, kver)) {
-            if (KVER_IS_AT_LEAST(kver, 5, 10) && skb->sk && egress.egress) {
+                                               skb->ifindex, egress)) {
+            if (skb->sk && egress.egress) {
                 SkStorageValue *sks = bpf_sk_storage_get(skb->sk, 0, 0);
                 if (sks) sks->dropReasons |= DROP_REASON_LNP;
             }
