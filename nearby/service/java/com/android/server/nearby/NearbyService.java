@@ -84,6 +84,7 @@ public class NearbyService extends INearbyManager.Stub {
     private final DiscoveryManager mDiscoveryProviderManager;
     private final BroadcastProviderManager mBroadcastProviderManager;
     private final BluetoothFinderManager mBluetoothFinderManager;
+    private android.nearby.IPoweredOffFindingCallback mPoweredOffFindingCallback;
 
     public NearbyService(Context context) {
         mContext = context;
@@ -160,6 +161,25 @@ public class NearbyService extends INearbyManager.Stub {
         enforceBluetoothPrivilegedPermission(mContext);
 
         mBluetoothFinderManager.sendEids(eids);
+    }
+
+    @Override
+    public void enablePoweredOffFinding(
+            android.nearby.IPoweredOffFindingCallback callback) {
+        enforceBluetoothPrivilegedPermission(mContext);
+
+        mPoweredOffFindingCallback = callback;
+
+        mBluetoothFinderManager.setPoweredOffFinderMode(true);
+    }
+
+    @Override
+    public void disablePoweredOffFinding() {
+        enforceBluetoothPrivilegedPermission(mContext);
+
+        mPoweredOffFindingCallback = null;
+
+        mBluetoothFinderManager.setPoweredOffFinderMode(false);
     }
 
     @Override

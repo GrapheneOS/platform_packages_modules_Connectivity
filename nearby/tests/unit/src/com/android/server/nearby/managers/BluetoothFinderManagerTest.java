@@ -90,10 +90,8 @@ public class BluetoothFinderManagerTest {
             (byte) 0xf2, (byte) 0xef, (byte) 0x2e, (byte) 0xf2, (byte) 0xef, (byte) 0x2e,
             (byte) 0xf2, (byte) 0xef
         };
-        PoweredOffFindingEphemeralId ephemeralId1 = new PoweredOffFindingEphemeralId();
-        PoweredOffFindingEphemeralId ephemeralId2 = new PoweredOffFindingEphemeralId();
-        ephemeralId1.bytes = eidBytes1;
-        ephemeralId2.bytes = eidBytes2;
+        PoweredOffFindingEphemeralId ephemeralId1 = new PoweredOffFindingEphemeralId(eidBytes1);
+        PoweredOffFindingEphemeralId ephemeralId2 = new PoweredOffFindingEphemeralId(eidBytes2);
 
         mBluetoothFinderManager.sendEids(List.of(ephemeralId1, ephemeralId2));
 
