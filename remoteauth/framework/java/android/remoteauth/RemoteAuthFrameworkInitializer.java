@@ -24,7 +24,8 @@ import android.content.Context;
  * Class for initializing RemoteAuth service.
  */
 @Hide
-// TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
+// The plan to expose this class as a SystemApi was abandoned, so it remains hidden.
+// See b/290092977 for context.
 public final class RemoteAuthFrameworkInitializer {
     private RemoteAuthFrameworkInitializer() {}
 
@@ -36,8 +37,9 @@ public final class RemoteAuthFrameworkInitializer {
      *     SystemServiceRegistry}
      */
     public static void registerServiceWrappers() {
-        // TODO(b/290092977): Change to Context.REMOTE_AUTH_SERVICE after aosp/2681375
-        // is automerges from aosp-main to udc-mainline-prod
+        // This continues to use RemoteAuthManager.REMOTE_AUTH_SERVICE instead of
+        // Context.REMOTE_AUTH_SERVICE as the plan to expose these APIs was abandoned.
+        // See b/290092977 for context.
         SystemServiceRegistry.registerContextAwareService(
                 RemoteAuthManager.REMOTE_AUTH_SERVICE,
                 RemoteAuthManager.class,
