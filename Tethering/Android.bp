@@ -123,8 +123,6 @@ cc_library {
         "liblog",
         "libnativehelper",
         "libnativehelper_compat_libc++",
-    ],
-    static_libs: [
         "libnet_utils_device_common_bpfjni",
     ],
 

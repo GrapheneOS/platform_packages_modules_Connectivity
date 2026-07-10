@@ -86,12 +86,12 @@ cc_library_shared {
         "jni/com_android_net_module_util/onload.cpp",
     ],
     static_libs: [
-        "libnet_utils_device_common_bpfjni",
         "libnet_utils_device_common_bpfutils",
     ],
     shared_libs: [
         "liblog",
         "libnativehelper",
+        "libnet_utils_device_common_bpfjni",
     ],
     apex_available: [
         "com.android.tethering",
@@ -148,7 +148,6 @@ cc_library_shared {
         "libstatslog_connectivity_sdk30",
         "libip_checksum",
         "libmodules-utils-build",
-        "libnet_utils_device_common_bpfjni",
         "libserviceconnectivityjni",
         "netd_aidl_interface-lateststable-ndk",
         "libcommonconnectivityjni",
@@ -159,6 +158,7 @@ cc_library_shared {
         "libnetdutils",
         "liblog",
         "libnativehelper",
+        "libnet_utils_device_common_bpfjni",
         "libnetworkstats",
         "libstatssocket", // needed by libstatslog_connectivity_sdk30
     ],
