@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <android/file_descriptor_jni.h>
 #include <errno.h>
 #include <error.h>
 #include <jni.h>
@@ -21,7 +22,6 @@
 #include <linux/ipv6.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/ScopedUtfChars.h>
-#include <netjniutils/netjniutils.h>
 #include <net/if.h>
 #include <netinet/ether.h>
 #include <netinet/icmp6.h>
@@ -55,7 +55,7 @@ static void com_android_networkstack_tethering_util_setupIcmpFilter(JNIEnv *env,
         filter_code,
     };
 
-    int fd = netjniutils::GetNativeFileDescriptor(env, javaFd);
+    int fd = AFileDescriptor_getFd(env, javaFd);
     if (setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &filter, sizeof(filter)) != 0) {
         throwSocketException(env, "setsockopt(SO_ATTACH_FILTER)", errno);
     }
@@ -75,7 +75,7 @@ static void com_android_networkstack_tethering_util_setupRaSocket(JNIEnv *env, j
         jobject javaFd, jint ifIndex) {
     static const int kLinkLocalHopLimit = 255;
 
-    int fd = netjniutils::GetNativeFileDescriptor(env, javaFd);
+    int fd = AFileDescriptor_getFd(env, javaFd);
 
     // Set an ICMPv6 filter that only passes Router Solicitations.
     struct icmp6_filter rs_only;
