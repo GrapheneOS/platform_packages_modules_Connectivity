@@ -121,11 +121,11 @@ cc_library {
     ],
     shared_libs: [
         "liblog",
+        "libnativehelper",
         "libnativehelper_compat_libc++",
     ],
     static_libs: [
         "libnet_utils_device_common_bpfjni",
-        "libnetjniutils",
     ],
 
     stl: "c++_shared",

@@ -34,9 +34,9 @@
 #include <unistd.h>
 
 #include <android-modules-utils/sdk_level.h>
+#include <android/file_descriptor_jni.h>
 #include <bpf/BpfMap.h>
 #include <bpf/BpfUtils.h>
-#include <netjniutils/netjniutils.h>
 #include <private/android_filesystem_config.h>
 
 #include "libclat/clatutils.h"
@@ -309,7 +309,7 @@ static jint com_android_server_connectivity_ClatCoordinator_openRawSocket6(JNIEn
 
 static void com_android_server_connectivity_ClatCoordinator_addAnycastSetsockopt(
         JNIEnv* env, jclass clazz, jobject javaFd, jstring addr6, jint ifindex) {
-    int sock = netjniutils::GetNativeFileDescriptor(env, javaFd);
+    int sock = AFileDescriptor_getFd(env, javaFd);
     if (sock < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException", "Invalid file descriptor");
         return;
@@ -337,7 +337,7 @@ static void com_android_server_connectivity_ClatCoordinator_configurePacketSocke
         JNIEnv* env, jclass clazz, jobject javaFd, jstring addr6, jint ifindex) {
     ScopedUtfChars addrStr(env, addr6);
 
-    int sock = netjniutils::GetNativeFileDescriptor(env, javaFd);
+    int sock = AFileDescriptor_getFd(env, javaFd);
     if (sock < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException", "Invalid file descriptor");
         return;
@@ -365,19 +365,19 @@ static jint com_android_server_connectivity_ClatCoordinator_startClatd(
     ScopedUtfChars v4Str(env, v4);
     ScopedUtfChars v6Str(env, v6);
 
-    int tunFd = netjniutils::GetNativeFileDescriptor(env, tunJavaFd);
+    int tunFd = AFileDescriptor_getFd(env, tunJavaFd);
     if (tunFd < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException", "Invalid tun file descriptor");
         return -1;
     }
 
-    int readSock = netjniutils::GetNativeFileDescriptor(env, readSockJavaFd);
+    int readSock = AFileDescriptor_getFd(env, readSockJavaFd);
     if (readSock < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException", "Invalid read socket");
         return -1;
     }
 
-    int writeSock = netjniutils::GetNativeFileDescriptor(env, writeSockJavaFd);
+    int writeSock = AFileDescriptor_getFd(env, writeSockJavaFd);
     if (writeSock < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException", "Invalid write socket");
         return -1;
@@ -513,7 +513,7 @@ static void com_android_server_connectivity_ClatCoordinator_stopClatd(JNIEnv* en
 
 static jlong com_android_server_connectivity_ClatCoordinator_getSocketCookie(
         JNIEnv* env, jclass clazz, jobject sockJavaFd) {
-    int sockFd = netjniutils::GetNativeFileDescriptor(env, sockJavaFd);
+    int sockFd = AFileDescriptor_getFd(env, sockJavaFd);
     if (sockFd < 0) {
         jniThrowExceptionFmt(env, "java/io/IOException", "Invalid socket file descriptor");
         return -1;

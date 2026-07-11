@@ -148,7 +148,6 @@ cc_library_shared {
         "libstatslog_connectivity_sdk30",
         "libip_checksum",
         "libmodules-utils-build",
-        "libnetjniutils",
         "libnet_utils_device_common_bpfjni",
         "libserviceconnectivityjni",
         "netd_aidl_interface-lateststable-ndk",
