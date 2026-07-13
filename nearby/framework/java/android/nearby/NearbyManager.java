@@ -592,6 +592,30 @@ public class NearbyManager {
                 }
             });
         }
+
+        @RequiresNoPermission
+        @Override
+        public void onOffloadStarted() {
+            mExecutor.execute(() -> {
+                try {
+                    mCallback.onOffloadStarted();
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to call onOffloadStarted", e);
+                }
+            });
+        }
+
+        @RequiresNoPermission
+        @Override
+        public void onOffloadStopped() {
+            mExecutor.execute(() -> {
+                try {
+                    mCallback.onOffloadStopped();
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to call onOffloadStopped", e);
+                }
+            });
+        }
     }
 
     /**

@@ -24,8 +24,8 @@ import android.annotation.SystemApi;
 import com.android.nearby.flags.Flags;
 
 /**
- * Callback to request the Finder client to generate ephemeral IDs for
- * Powered Off Finding.
+ * Callbacks to request the Finder client to generate ephemeral IDs for
+ * Powered Off Finding and notify the offload status.
  */
 @SystemApi
 @SuppressLint("SingularCallback")
@@ -40,4 +40,16 @@ public interface PoweredOffFindingCallback {
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     EidList onGenerateEids(@NonNull EidPreGenParams params);
+
+    /**
+     * Called when Powered Off Finding offload has started.
+     */
+    @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    default void onOffloadStarted() {}
+
+    /**
+     * Called when Powered Off Finding offload has stopped.
+     */
+    @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    default void onOffloadStopped() {}
 }
