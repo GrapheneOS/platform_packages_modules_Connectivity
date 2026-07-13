@@ -515,6 +515,12 @@ function void add_loopback_access_event(const uint32_t src_uid,
     bpf_loopback_access_ringbuf_submit(event);
 }
 
+function bool is_loopback_permission_enabled() {
+    const uint32_t zero = 0;
+    bool *enabled = bpf_loopback_permission_enabled_map_lookup_elem(&zero);
+    return enabled && *enabled;
+}
+
 function bool can_force_loopback(const uint32_t permissions, bool is_cross_profile) {
     if (is_cross_profile) {
         return (permissions & PERMISSION_BIT_FORCE_USE_LOOPBACK_INTERFACE) &&
@@ -525,6 +531,8 @@ function bool can_force_loopback(const uint32_t permissions, bool is_cross_profi
 
 function bool is_cross_profile_allowed(const uint32_t sender_uid, const uint32_t receiver_uid,
                                        const uint32_t sender_perms) {
+    // Cross-profile checks are only performed on the sender to keep parity with how these
+    // permissions are enforced in the rest of the platform.
     bool same_app_id = sender_uid % AID_USER_OFFSET == receiver_uid % AID_USER_OFFSET;
     if (same_app_id) {
         return (sender_perms & PERMISSION_BIT_INTERACT_ACROSS_USERS_OR_PROFILES) ||
@@ -534,11 +542,13 @@ function bool is_cross_profile_allowed(const uint32_t sender_uid, const uint32_t
     }
 }
 
+function bool has_loopback_permission(const uint32_t uid, const uint32_t perms) {
+    // Root and system UIDs are exempted from permission checks
+    return is_system_or_root(uid) || (perms & PERMISSION_BIT_USE_LOOPBACK_INTERFACE);
+}
+
 function bool uids_have_loopback_permissions(const uint32_t sender_uid,
                                              const uint32_t receiver_uid) {
-    // TODO: be more specific about which system uids we should exempt
-    if (is_system_uid(sender_uid) || is_system_uid(receiver_uid)) return true;
-
     uint32_t sender_perms = get_chunk_permissions(sender_uid);
     uint32_t receiver_perms = get_chunk_permissions(receiver_uid);
 
@@ -548,8 +558,23 @@ function bool uids_have_loopback_permissions(const uint32_t sender_uid,
         return true;
     }
 
-    // TODO: check loopback interface permissions for both sender and receiver
+    // Permission checks for USE_LOOPBACK_INTERFACE are enabled in 27Q2.
+    if (is_loopback_permission_enabled()) {
+        if (!has_loopback_permission(sender_uid, sender_perms) ||
+            !has_loopback_permission(receiver_uid, receiver_perms)) {
+            return false;
+        }
+        if (is_cross_profile) {
+            if (is_system_or_root(sender_uid)) return true;
+            return is_cross_profile_allowed(sender_uid, receiver_uid, sender_perms);
+        }
+        return true;
+    }
+
+    // Cross profile checks were enabled in 26Q2. Prior to the loopback permission
+    // introduced in 27Q2, all system UIDs were exempted from loopback checks.
     if (is_cross_profile) {
+        if (is_system_uid(sender_uid) || is_system_uid(receiver_uid)) return true;
         return is_cross_profile_allowed(sender_uid, receiver_uid, sender_perms);
     }
     return true;
@@ -638,9 +663,8 @@ function bool parse_skb(SkbIpPacketData *const packet,
     return true;
 }
 
-procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_data,
-                                            struct __sk_buff *const skb,
-                                            const uint32_t sender_uid) {
+function struct bpf_sock *lookup_local_socket(struct __sk_buff *const skb,
+                                           const SkbIpPacketData *const packet_data) {
     struct bpf_sock_tuple sock_tuple = {};
     uint32_t tuple_size;
 
@@ -660,19 +684,21 @@ procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_
         sock_tuple.ipv6.dport = packet_data->dport;
         tuple_size = sizeof(sock_tuple.ipv6);
     } else {
-        return false;
+        return NULL;
     }
 
-    struct bpf_sock *local_sk;
     if (packet_data->ip_proto == IPPROTO_TCP) {
-        local_sk = bpf_sk_lookup_tcp(skb, &sock_tuple, tuple_size,
-                                     BPF_F_CURRENT_NETNS, 0);
+        return bpf_sk_lookup_tcp(skb, &sock_tuple, tuple_size, BPF_F_CURRENT_NETNS, 0);
     } else if (packet_data->ip_proto == IPPROTO_UDP) {
-        local_sk = bpf_sk_lookup_udp(skb, &sock_tuple, tuple_size,
-                                     BPF_F_CURRENT_NETNS, 0);
-    } else {
-        return false;
+        return bpf_sk_lookup_udp(skb, &sock_tuple, tuple_size, BPF_F_CURRENT_NETNS, 0);
     }
+    return NULL;
+}
+
+procedure bool should_block_loopback_access(const SkbIpPacketData *const packet_data,
+                                            struct __sk_buff *const skb,
+                                            const uint32_t sender_uid) {
+    struct bpf_sock *local_sk = lookup_local_socket(skb, packet_data);
     if (!local_sk) return false;
 
     SkStorageValue *sks = bpf_sk_storage_get(local_sk, 0, 0);
@@ -701,8 +727,7 @@ procedure bool should_block_loopback_access_cached(const SkbIpPacketData *const 
     // Remaining TCP will only trigger on SYN to avoid redundant lookups for established connections
 
     struct bpf_sock* sk = skb->sk;
-    if (!sk) return should_block_loopback_access(packet_data, skb, sender_uid);
-    SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
+    SkStorageValue *sks = sk ? bpf_sk_storage_get(sk, 0, 0) : NULL;
     if (!sks) return should_block_loopback_access(packet_data, skb, sender_uid);
 
     LoopbackCache *lc = &sks->loopback_cache;
