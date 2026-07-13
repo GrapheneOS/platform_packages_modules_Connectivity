@@ -16,7 +16,6 @@
 
 package android.net.thread.cts;
 
-import static com.android.net.thread.flags.Flags.FLAG_THREAD_MOBILE_ENABLED;
 import static com.android.testutils.ParcelUtils.assertParcelingIsLossless;
 
 import static com.google.common.io.BaseEncoding.base16;
@@ -24,7 +23,6 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.net.thread.ActiveOperationalDataset;
 import android.net.thread.ThreadNetworkSpecifier;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
@@ -37,7 +35,6 @@ import org.junit.Test;
 
 /** Tests for {@link ThreadNetworkSpecifier}. */
 @SmallTest
-@RequiresFlagsEnabled(FLAG_THREAD_MOBILE_ENABLED)
 public final class ThreadNetworkSpecifierTest {
     // A valid Thread Active Operational Dataset generated from OpenThread CLI "dataset new":
     // Active Timestamp: 1
