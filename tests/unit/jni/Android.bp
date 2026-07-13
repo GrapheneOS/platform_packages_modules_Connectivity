@@ -43,13 +43,13 @@ cc_library_shared {
         "android_net_frameworktests_util/onload.cpp",
     ],
     static_libs: [
-        "libnet_utils_device_common_bpfjni",
         "libserviceconnectivityjni",
         "libtcutils",
     ],
     shared_libs: [
         "liblog",
         "libnativehelper",
+        "libnet_utils_device_common_bpfjni",
     ],
     min_sdk_version: "33",
 }

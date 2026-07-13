@@ -22,9 +22,6 @@ import static android.net.thread.ActiveOperationalDataset.LENGTH_EXTENDED_PAN_ID
 import static android.net.thread.ActiveOperationalDataset.LENGTH_NETWORK_KEY;
 import static android.net.thread.ActiveOperationalDataset.LENGTH_PSKC;
 
-import static com.android.net.thread.flags.Flags.FLAG_THREAD_MOBILE_ENABLED;
-
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,7 +41,6 @@ import java.util.Objects;
  * <p>Using this class with {@link NetworkRequest} requires the app holding {@link
  * THREAD_NETWORK_PRIVILEGED} permission.
  */
-@FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
 @SystemApi
 public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Parcelable {
     // TODO: b/427955643 - use NetworkCapabilities#REDACT_FOR_THREAD_NETWORK_PRIVILEGED
