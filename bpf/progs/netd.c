@@ -438,36 +438,27 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
                                                  const uint32_t if_index,
                                                  const struct egress_bool egress) {
     SkStorageValue *sks = NULL;
-    uint32_t key = 0;
-    bool *noteOpEnabled = bpf_local_net_note_op_enabled_map_lookup_elem(&key);
-    bool reportLocalAccess = noteOpEnabled && *noteOpEnabled;
-
     struct bpf_sock *sk = skb->sk;
     if (sk) sks = bpf_sk_storage_get(sk, 0, 0);
-    // Needs to be initialized to address a verifier quirk in kernels based on android16-6.12.
-    // The default value should always be overwritten.
-    bool isAllowed = true;
     const struct in6_addr *remote_ip6 =
         egress.egress ? &packet->daddr : &packet->saddr;
     const __be16 remote_port = egress.egress ? packet->dport : packet->sport;
-    if (reportLocalAccess) {
-        isAllowed = is_local_net_access_allowed_cached(sks, uid, if_index, remote_ip6,
-                                                       packet->ip_proto, remote_port);
-        // Currently, generate events for all local network access, regardless of the UID's
-        // permission status.
-        // This is to identify all UIDs that are accessing the local network.
-        if (!isAllowed) {
-            // Cache to report only once per minute per UID.
-            uint32_t* lastReportMinutes = bpf_local_net_note_op_cache_map_lookup_elem(&uid);
-            uint32_t bootMinutes = (uint32_t) (bpf_ktime_get_boot_ns() / NS_PER_MINUTE);
-            if (!lastReportMinutes || *lastReportMinutes < bootMinutes) {
-                LocalNetNoteOp *noteOp = bpf_local_net_note_op_ringbuf_reserve();
-                if (noteOp != NULL) {
-                    noteOp->uid = uid;
-                    if (sks) noteOp->pid = sks->tgid;
-                    bpf_local_net_note_op_ringbuf_submit(noteOp);
-                    bpf_local_net_note_op_cache_map_update_elem(&uid, &bootMinutes, BPF_ANY);
-                }
+    bool isAllowed = is_local_net_access_allowed_cached(sks, uid, if_index, remote_ip6,
+                                                        packet->ip_proto, remote_port);
+
+    // Currently, generate events for all local network access, regardless of the UID's
+    // permission status. This is to identify all UIDs that are accessing the local network.
+    if (!isAllowed) {
+        // Cache to report only once per minute per UID.
+        uint32_t* lastReportMinutes = bpf_local_net_note_op_cache_map_lookup_elem(&uid);
+        uint32_t bootMinutes = (uint32_t) (bpf_ktime_get_boot_ns() / NS_PER_MINUTE);
+        if (!lastReportMinutes || *lastReportMinutes < bootMinutes) {
+            LocalNetNoteOp *noteOp = bpf_local_net_note_op_ringbuf_reserve();
+            if (noteOp != NULL) {
+                noteOp->uid = uid;
+                if (sks) noteOp->pid = sks->tgid;
+                bpf_local_net_note_op_ringbuf_submit(noteOp);
+                bpf_local_net_note_op_cache_map_update_elem(&uid, &bootMinutes, BPF_ANY);
             }
         }
     }
@@ -477,10 +468,6 @@ function bool should_block_local_network_packets(const SkbIpPacketData *const pa
         return false; // allow
     }
 
-    if (!reportLocalAccess) {
-        isAllowed = is_local_net_access_allowed_cached(
-            sks, uid, if_index, remote_ip6, packet->ip_proto, remote_port);
-    }
     return !isAllowed;
 }
 
