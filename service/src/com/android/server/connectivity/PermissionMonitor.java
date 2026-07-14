@@ -236,6 +236,11 @@ public class PermissionMonitor {
 
         if (mBpfNetMaps.isLoopbackPermissionEnabled()) {
             boolean hasUseLoopbackPermission = false;
+            // The USE_LOOPBACK_INTERFACE permission is target SDK gated with a compat change.
+            // If the compat change is disabled, send the loopback permission bit if the app
+            // has the INTERNET permission so it retains loopback access.
+            // If the compat change is enabled, only send the loopback permission bit to ebpf if
+            // the app has been granted the USE_LOOPBACK_INTERFACE permission.
             if (mDeps.isChangeEnabled(ENFORCE_LOOPBACK_RESTRICTIONS, uid)) {
                 hasUseLoopbackPermission = (permissionBits
                         & PERMISSION_BPF_MAP_BIT_USE_LOOPBACK_INTERFACE) != 0;
