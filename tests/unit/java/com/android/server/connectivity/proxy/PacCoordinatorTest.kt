@@ -114,6 +114,7 @@ class PacCoordinatorTest {
     private fun setupMockMultiPacService() {
         val pacResolveInfo = ResolveInfo()
         pacResolveInfo.serviceInfo = ServiceInfo()
+        pacResolveInfo.serviceInfo.name = "com.android.multipacprocessor.MultiPacService"
         pacResolveInfo.serviceInfo.packageName = PAC_PROCESSOR_PACKAGE_NAME
         pacResolveInfo.serviceInfo.applicationInfo = ApplicationInfo()
         pacResolveInfo.serviceInfo.applicationInfo.sourceDir =

@@ -19,9 +19,11 @@ import com.android.commercial.PacKey;
 
 /**
  * Callback interface used when a PAC processor is started in MultiPacService.
+ * Set the descriptor for this interface explicitly so it is not modified by jarjar.
  *
  * @hide
  */
+@Descriptor(value="com.android.multipacprocessor.descriptor.IPacProcessorStartedCallback")
 oneway interface IPacProcessorStartedCallback {
     void onPacProcessorStarted() = 1;
 }
