@@ -33,17 +33,26 @@ import android.content.Context;
 import android.location.LocationManager;
 import android.nearby.BroadcastCallback;
 import android.nearby.BroadcastRequest;
+import android.nearby.EidList;
+import android.nearby.EidPreGenParams;
 import android.nearby.NearbyDevice;
 import android.nearby.NearbyManager;
 import android.nearby.OffloadCapability;
+import android.nearby.PoweredOffFindingCallback;
+import android.nearby.PoweredOffFindingEphemeralId;
 import android.nearby.PresenceBroadcastRequest;
 import android.nearby.PresenceDevice;
 import android.nearby.PrivateCredential;
 import android.nearby.ScanCallback;
 import android.nearby.ScanRequest;
 import android.os.Build;
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.os.Process;
 import android.os.UserHandle;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DeviceConfig;
 
 import androidx.annotation.NonNull;
@@ -54,12 +63,15 @@ import androidx.test.filters.SdkSuppress;
 
 import com.android.compatibility.common.util.SystemUtil;
 import com.android.modules.utils.build.SdkLevel;
+import com.android.nearby.flags.Flags;
 
 import org.junit.Before;
 import org.junit.ClassRule;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -77,6 +89,9 @@ import java.util.function.Consumer;
 public class NearbyManagerTest {
 
     @ClassRule public static final EnableBluetoothRule sEnableBluetooth = new EnableBluetoothRule();
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final byte[] SALT = new byte[] {1, 2};
     private static final byte[] SECRET_ID = new byte[] {1, 2, 3, 4};
@@ -293,5 +308,118 @@ public class NearbyManagerTest {
         public void accept(OffloadCapability aBoolean) {
             // no-op for now
         }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    public void testEnableAndDisablePoweredOffFinding() {
+        if (mNearbyManager.getPoweredOffFindingMode()
+                == NearbyManager.POWERED_OFF_FINDING_MODE_UNSUPPORTED) return;
+
+        enableLocation();
+        // enableLocation() has dropped shell permission identity.
+        mUiAutomation.adoptShellPermissionIdentity(BLUETOOTH_PRIVILEGED);
+
+        TestPoweredOffFindingCallback callback = new TestPoweredOffFindingCallback();
+        mNearbyManager.enablePoweredOffFinding(EXECUTOR, callback);
+
+        // Attempting to register another callback should fail
+        TestPoweredOffFindingCallback callback2 = new TestPoweredOffFindingCallback();
+        assertThrows(IllegalStateException.class,
+                () -> mNearbyManager.enablePoweredOffFinding(EXECUTOR, callback2));
+
+        mNearbyManager.disablePoweredOffFinding();
+    }
+
+    private static class TestPoweredOffFindingCallback implements PoweredOffFindingCallback {
+        @Override
+        public EidList onGenerateEids(EidPreGenParams params) {
+            return new EidList.Builder(0L, 0, Collections.emptyList()).build();
+        }
+
+        @Override
+        public void onOffloadStarted() {}
+
+        @Override
+        public void onOffloadStopped() {}
+    }
+
+    private <T extends Parcelable> T parcelAndUnparcel(
+            T parcelable, Parcelable.Creator<T> creator) {
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcelable.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            return creator.createFromParcel(parcel);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    public void testEidPreGenParams() {
+        EidPreGenParams params = new EidPreGenParams(20, 10);
+        assertThat(params.getEidSize()).isEqualTo(20);
+        assertThat(params.getNumKeys()).isEqualTo(10);
+
+        EidPreGenParams unparceled = parcelAndUnparcel(params, EidPreGenParams.CREATOR);
+        assertThat(unparceled.getEidSize()).isEqualTo(20);
+        assertThat(unparceled.getNumKeys()).isEqualTo(10);
+        assertThat(unparceled).isEqualTo(params);
+        assertThat(unparceled.hashCode()).isEqualTo(params.hashCode());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    public void testPoweredOffFindingEphemeralId() {
+        byte[] bytes20 = new byte[20];
+        Arrays.fill(bytes20, (byte) 1);
+        PoweredOffFindingEphemeralId eid20 = new PoweredOffFindingEphemeralId(bytes20);
+        assertThat(eid20.getBytes()).isEqualTo(bytes20);
+
+        PoweredOffFindingEphemeralId unparceled20 =
+                parcelAndUnparcel(eid20, PoweredOffFindingEphemeralId.CREATOR);
+        assertThat(unparceled20.getBytes()).isEqualTo(bytes20);
+        assertThat(unparceled20).isEqualTo(eid20);
+        assertThat(unparceled20.hashCode()).isEqualTo(eid20.hashCode());
+
+        byte[] bytes32 = new byte[32];
+        Arrays.fill(bytes32, (byte) 2);
+        PoweredOffFindingEphemeralId eid32 = new PoweredOffFindingEphemeralId(bytes32);
+        assertThat(eid32.getBytes()).isEqualTo(bytes32);
+
+        // Test invalid sizes
+        assertThrows(IllegalArgumentException.class,
+                () -> new PoweredOffFindingEphemeralId(new byte[19]));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PoweredOffFindingEphemeralId(new byte[21]));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PoweredOffFindingEphemeralId(new byte[31]));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PoweredOffFindingEphemeralId(new byte[33]));
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    public void testEidList() {
+        byte[] bytes = new byte[20];
+        Arrays.fill(bytes, (byte) 1);
+        PoweredOffFindingEphemeralId eid = new PoweredOffFindingEphemeralId(bytes);
+        List<PoweredOffFindingEphemeralId> eids = List.of(eid);
+
+        EidList list = new EidList.Builder(1000L, 10, eids).build();
+        assertThat(list.getFirstEidTimestamp()).isEqualTo(1000L);
+        assertThat(list.getRotationExponent()).isEqualTo(10);
+        assertThat(list.getEids()).containsExactly(eid);
+
+        EidList unparceled = parcelAndUnparcel(list, EidList.CREATOR);
+        assertThat(unparceled.getFirstEidTimestamp()).isEqualTo(1000L);
+        assertThat(unparceled.getRotationExponent()).isEqualTo(10);
+        assertThat(unparceled.getEids()).containsExactly(eid);
     }
 }
