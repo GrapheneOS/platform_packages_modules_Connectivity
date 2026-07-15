@@ -8126,6 +8126,16 @@ public class ConnectivityService extends IConnectivityManager.Stub
         return mProxyTracker.getGlobalProxy();
     }
 
+    @Override
+    @Nullable
+    // Network stack permissions (or any other permissions that are not granted to 3P apps) can't
+    // be enforced here as this is called by app processes via ContextualPacProxySelector.
+    // MultiPacService enforces caller permissions on restricted IPC methods internally.
+    public IBinder getMultiPacServiceBinder() {
+        // TODO(b/524182541): figure out if we need to enforce any 3P apps permissions here.
+        return mProxyTracker.getMultiPacServiceBinder();
+    }
+
     private void handlePacProxyServiceStarted(@Nullable Network net, @Nullable ProxyInfo proxy) {
         mProxyTracker.updateDefaultNetworkState(net, proxy);
         final NetworkAgentInfo nai = getDefaultNetwork();

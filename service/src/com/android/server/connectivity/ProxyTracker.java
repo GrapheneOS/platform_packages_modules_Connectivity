@@ -35,6 +35,7 @@ import android.net.ProxyInfo;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -454,5 +455,12 @@ public class ProxyTracker implements IProxyTracker {
             // about it yet, then it will be patched in when it learns about it.
             lp.setHttpProxy(defaultProxy);
         }
+    }
+
+    @Override
+    @Nullable
+    public IBinder getMultiPacServiceBinder() {
+        throw new UnsupportedOperationException(
+                "getMultiPacServiceBinder is not supported in the legacy ProxyTracker");
     }
 }
