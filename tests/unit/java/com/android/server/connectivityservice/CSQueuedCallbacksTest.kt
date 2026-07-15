@@ -594,6 +594,46 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
         cm.unregisterNetworkCallback(proxyCallback)
     }
 
+    private fun doTestTransientNetworkDuringFreeze(isRequest: Boolean) {
+        val cb = TestableNetworkCallback(logTag = TAG)
+        withCallingUid(TEST_UID) {
+            val req = NetworkRequest.Builder().build()
+            if (isRequest) {
+                cm.requestNetwork(req, cb)
+            } else {
+                cm.registerNetworkCallback(req, cb)
+            }
+        }
+        val cellAgent = Agent(TRANSPORT_CELLULAR).apply { connect() }
+        cb.expectAvailableCallbacks(cellAgent.network, validated = false)
+
+        maybeSetUidsFrozen(true, TEST_UID)
+        cellAgent.disconnect()
+        val wifiAgent = Agent(TRANSPORT_WIFI).apply { connect() }
+        wifiAgent.disconnect()
+        maybeSetUidsFrozen(false, TEST_UID)
+
+        if (expectAllCallbacks) {
+            cb.expect<Lost>(cellAgent)
+            cb.expectAvailableCallbacks(wifiAgent.network, validated = false)
+            cb.expect<Lost>(wifiAgent)
+        } else if (!isRequest) {
+            // BUG: requestNetwork misses the callback
+            cb.expect<Lost>(cellAgent)
+        }
+        cb.assertNoCallback(timeoutMs = 0L)
+    }
+
+    @Test
+    fun testNetworkRequest_TransientNetworkDuringFreeze_GetsOnLostForOriginal() {
+        doTestTransientNetworkDuringFreeze(isRequest = true)
+    }
+
+    @Test
+    fun testNetworkCallback_TransientNetworkDuringFreeze_GetsOnLostForOriginal() {
+        doTestTransientNetworkDuringFreeze(isRequest = false)
+    }
+
     private fun setUidsBlockedForDataSaver(blocked: Boolean, vararg uid: Int) {
         val reason = if (blocked) {
             BLOCKED_METERED_REASON_DATA_SAVER
