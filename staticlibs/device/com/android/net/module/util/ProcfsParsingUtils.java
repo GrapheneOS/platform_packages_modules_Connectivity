@@ -18,6 +18,7 @@ package com.android.net.module.util;
 import android.annotation.NonNull;
 import android.net.InetAddresses;
 import android.net.MacAddress;
+import android.util.ArrayMap;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -35,6 +36,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class ProcfsParsingUtils {
@@ -56,8 +58,52 @@ public final class ProcfsParsingUtils {
     private static final String IPV6_MCAST_PATH = "/proc/net/igmp6";
     private static final String IPV4_DEFAULT_TTL_PATH = "/proc/sys/net/ipv4/ip_default_ttl";
     private static final String SYS_CLASS_NET_PATH = "/sys/class/net/";
+    private static final String ARP_PATH = "/proc/net/arp";
+
+    // ARP table flags from <linux/if_arp.h>
+    private static final int ATF_COM = 0x02;
+    private static final int ATF_PERM = 0x04;
 
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+
+    /**
+     * Loads the existing ARP table entries for the specific interface from `/proc/net/arp`.
+     */
+    public static Map<Inet4Address, MacAddress> getArpTable(@NonNull String ifname) {
+        return parseArpTable(readFile(ARP_PATH), ifname);
+    }
+
+    /**
+     * Parses the ARP table from a list of strings for the specific interface.
+     */
+    @VisibleForTesting
+    public static Map<Inet4Address, MacAddress> parseArpTable(
+            @NonNull List<String> lines, @NonNull String ifname) {
+        final Map<Inet4Address, MacAddress> entries = new ArrayMap<>();
+        if (lines.isEmpty()) return entries;
+        // Skip header
+        for (int i = 1; i < lines.size(); i++) {
+            final String line = lines.get(i).trim();
+            if (line.isEmpty()) continue;
+            final String[] fields = WHITESPACE_PATTERN.split(line);
+            if (fields.length < 6) continue;
+            if (!fields[5].equals(ifname)) continue;
+            try {
+                final int flags = Integer.decode(fields[2]);
+                // ATF_COM (0x02) indicates a completed entry. ATF_PERM (0x04) indicates a permanent
+                // entry. We are interested in entries that have a valid hardware address, which
+                // means at least one of these flags should be set. Entries without either flag
+                // are incomplete (e.g., NUD_INCOMPLETE/NUD_FAILED) or proxy entries.
+                if ((flags & (ATF_COM | ATF_PERM)) == 0) continue;
+                final Inet4Address ip = (Inet4Address) InetAddresses.parseNumericAddress(fields[0]);
+                final MacAddress mac = MacAddress.fromString(fields[3]);
+                entries.put(ip, mac);
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to parse ARP line: " + line, e);
+            }
+        }
+        return entries;
+    }
 
     private ProcfsParsingUtils() {
     }

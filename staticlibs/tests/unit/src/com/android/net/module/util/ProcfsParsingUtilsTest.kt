@@ -15,10 +15,9 @@
  */
 package com.android.net.module.util
 
+import android.net.InetAddresses
 import android.net.MacAddress
 import androidx.test.filters.SmallTest
-import com.android.net.module.util.HexDump
-import com.android.net.module.util.ProcfsParsingUtils
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -70,10 +69,10 @@ class ProcfsParsingUtilsTest {
     @Test
     fun testParseAnycast6Address() {
         val inputString = listOf(
-            "41 eth0  2a0034e2abc1334591a733387s2e322e 2",
+            "41 eth0  2a0034e2abc1334591a733387a2e322e 2",
             "42 wlan0 2a0012e2abcddee459123738456e134a 4",
             "47 wlan0 2a0079e10abc15391ba735397a2e311f 1",
-            "48 wlan1 2a004591a733387s2e334e2abc13322e 3"
+            "48 wlan1 2a004591a733387a2e334e2abc13322e 3"
         )
 
         val expectedResult = listOf(
@@ -348,6 +347,34 @@ class ProcfsParsingUtilsTest {
         assertEquals(
             ProcfsParsingUtils.DEFAULT_MTU,
             ProcfsParsingUtils.parseInterfaceMtu(emptyList<String>())
+        )
+    }
+
+    @Test
+    fun testParseArpTable() {
+        val inputString = listOf(
+            "IP address       HW type     Flags       HW address            Mask     Device",
+            "192.168.1.1      0x1         0x2         00:11:22:33:44:55     *        wlan0",
+            "192.168.1.2      0x1         0x0         00:00:00:00:00:00     *        wlan0",
+            "192.168.1.3      0x1         0x6         00:aa:bb:cc:dd:ee     *        wlan0",
+            "192.168.1.4      0x1         0x4         00:bb:cc:dd:ee:ff     *        wlan0",
+            "192.168.2.1      0x1         0x2         00:11:22:33:44:66     *        eth0"
+        )
+
+        val entries = ProcfsParsingUtils.parseArpTable(inputString, "wlan0")
+        assertEquals(3, entries.size)
+
+        assertEquals(
+            MacAddress.fromString("00:11:22:33:44:55"),
+            entries[InetAddresses.parseNumericAddress("192.168.1.1") as Inet4Address]
+        )
+        assertEquals(
+            MacAddress.fromString("00:aa:bb:cc:dd:ee"),
+            entries[InetAddresses.parseNumericAddress("192.168.1.3") as Inet4Address]
+        )
+        assertEquals(
+            MacAddress.fromString("00:bb:cc:dd:ee:ff"),
+            entries[InetAddresses.parseNumericAddress("192.168.1.4") as Inet4Address]
         )
     }
 }
