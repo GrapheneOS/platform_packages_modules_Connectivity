@@ -24,16 +24,19 @@ import static android.Manifest.permission.WRITE_ALLOWLISTED_DEVICE_CONFIG;
 import static com.android.server.nearby.NearbyConfiguration.NEARBY_SUPPORT_TEST_APP;
 
 import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.initMocks;
 
 import android.app.AppOpsManager;
 import android.app.UiAutomation;
 import android.content.Context;
+import android.nearby.IPoweredOffFindingCallback;
 import android.nearby.IScanListener;
 import android.nearby.ScanRequest;
 import android.os.IBinder;
@@ -65,11 +68,16 @@ public final class NearbyServiceTest {
     private AppOpsManager mMockAppOpsManager;
     @Mock
     private IBinder mIBinder;
+    @Mock
+    private IPoweredOffFindingCallback mPoweredOffFindingCallback;
+    @Mock
+    private IBinder mPoweredOffFindingBinder;
 
     @Before
     public void setUp()  {
         initMocks(this);
         when(mScanListener.asBinder()).thenReturn(mIBinder);
+        when(mPoweredOffFindingCallback.asBinder()).thenReturn(mPoweredOffFindingBinder);
 
         mUiAutomation.adoptShellPermissionIdentity(
                 READ_DEVICE_CONFIG, WRITE_DEVICE_CONFIG, WRITE_ALLOWLISTED_DEVICE_CONFIG,
@@ -117,6 +125,40 @@ public final class NearbyServiceTest {
         mService.registerScanListener(mScanRequest, mScanListener, PACKAGE_NAME,
                 /* attributionTag= */ null);
         mService.unregisterScanListener(mScanListener,  PACKAGE_NAME, /* attributionTag= */ null);
+    }
+
+    @Test
+    public void test_enablePoweredOffFinding_linksToDeath() throws Exception {
+        mService.enablePoweredOffFinding(mPoweredOffFindingCallback);
+        verify(mPoweredOffFindingBinder).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
+    }
+
+    @Test
+    public void test_disablePoweredOffFinding_unlinksFromDeath() throws Exception {
+        mService.enablePoweredOffFinding(mPoweredOffFindingCallback);
+        mService.disablePoweredOffFinding();
+        verify(mPoweredOffFindingBinder).unlinkToDeath(any(IBinder.DeathRecipient.class), eq(0));
+    }
+
+    @Test
+    public void test_poweredOffFinding_binderDeathClearsState() throws Exception {
+        org.mockito.ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                org.mockito.ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+
+        mService.enablePoweredOffFinding(mPoweredOffFindingCallback);
+        verify(mPoweredOffFindingBinder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        // Trigger binder death
+        deathRecipientCaptor.getValue().binderDied();
+
+        // Enable again with another callback to verify that the state is cleared and we
+        // can register a new callback
+        IPoweredOffFindingCallback anotherCallback = mock(IPoweredOffFindingCallback.class);
+        IBinder anotherBinder = mock(IBinder.class);
+        when(anotherCallback.asBinder()).thenReturn(anotherBinder);
+
+        mService.enablePoweredOffFinding(anotherCallback);
+        verify(anotherBinder).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
     }
 
     private ScanRequest createScanRequest() {

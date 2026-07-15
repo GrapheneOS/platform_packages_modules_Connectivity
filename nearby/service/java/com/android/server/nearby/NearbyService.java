@@ -21,6 +21,7 @@ import static com.android.server.SystemService.PHASE_SYSTEM_SERVICES_READY;
 
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.app.AlarmManager;
 import android.app.AppOpsManager;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
@@ -33,30 +34,44 @@ import android.hardware.location.ContextHubManager;
 import android.nearby.BroadcastRequestParcelable;
 import android.nearby.IBroadcastListener;
 import android.nearby.INearbyManager;
+import android.nearby.IPoweredOffFindingCallback;
 import android.nearby.IScanListener;
 import android.nearby.NearbyManager;
 import android.nearby.PoweredOffFindingEphemeralId;
 import android.nearby.ScanRequest;
 import android.nearby.aidl.IOffloadCallback;
+import android.os.IBinder;
+import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.nearby.flags.Flags;
 import com.android.server.nearby.injector.Injector;
 import com.android.server.nearby.managers.BluetoothFinderManager;
 import com.android.server.nearby.managers.BroadcastProviderManager;
+import com.android.server.nearby.managers.CachedEidManager;
 import com.android.server.nearby.managers.DiscoveryManager;
 import com.android.server.nearby.managers.DiscoveryProviderManager;
 import com.android.server.nearby.managers.DiscoveryProviderManagerLegacy;
+import com.android.server.nearby.managers.PowerStateManager;
 import com.android.server.nearby.presence.PresenceManager;
 import com.android.server.nearby.util.identity.CallerIdentity;
 import com.android.server.nearby.util.permissions.BroadcastPermissions;
 import com.android.server.nearby.util.permissions.DiscoveryPermissions;
 
 import java.util.List;
+import java.util.Optional;
 
 /** Service implementing nearby functionality. */
 public class NearbyService extends INearbyManager.Stub {
     public static final String TAG = "NearbyService";
+    private static final String PROPERTY_OFFLOAD_CALLBACK_ENABLED =
+            "bluetooth.finder.offload_callback.enabled";
+    private static final String PROPERTY_OFFLOAD_SHUTDOWN_ENABLED =
+            "bluetooth.finder.offload_shutdown.enabled";
+    private static final String PROPERTY_OFFLOAD_SUSPEND_ENABLED =
+            "bluetooth.finder.offload_suspend.enabled";
     // Sets to true to start BLE scan from PresenceManager for manual testing.
     public static final Boolean MANUAL_TEST = false;
 
@@ -78,13 +93,31 @@ public class NearbyService extends INearbyManager.Stub {
                             Log.v(TAG, "Initiating BluetoothAdapter when Bluetooth is turned on.");
                             ((SystemInjector) mInjector).initializeBluetoothAdapter();
                         }
+                        synchronized (mLock) {
+                            if (mPoweredOffFindingCallback != null) {
+                                mPowerStateManager.ifPresent(
+                                        manager -> {
+                                            if (SystemProperties.getBoolean(
+                                                    PROPERTY_OFFLOAD_SUSPEND_ENABLED, false)) {
+                                                manager.registerAdapterSuspendCallback();
+                                            }
+                                        });
+                            }
+                        }
+                    } else if (state == BluetoothAdapter.STATE_OFF) {
+                        mPowerStateManager.ifPresent(
+                                PowerStateManager::clearAdapterSuspendCallbackState);
                     }
                 }
             };
     private final DiscoveryManager mDiscoveryProviderManager;
     private final BroadcastProviderManager mBroadcastProviderManager;
     private final BluetoothFinderManager mBluetoothFinderManager;
-    private android.nearby.IPoweredOffFindingCallback mPoweredOffFindingCallback;
+    private final Object mLock = new Object();
+    private IPoweredOffFindingCallback mPoweredOffFindingCallback;
+    @Nullable private IBinder.DeathRecipient mPoweredOffFindingDeathRecipient;
+    private final Optional<CachedEidManager> mCachedEidManager;
+    private final Optional<PowerStateManager> mPowerStateManager;
 
     public NearbyService(Context context) {
         mContext = context;
@@ -97,6 +130,17 @@ public class NearbyService extends INearbyManager.Stub {
                         ? new DiscoveryProviderManager(context, mInjector)
                         : new DiscoveryProviderManagerLegacy(context, mInjector);
         mBluetoothFinderManager = new BluetoothFinderManager();
+
+        if (Flags.poweredOffFindingCallbacks()
+                && SystemProperties.getBoolean(PROPERTY_OFFLOAD_CALLBACK_ENABLED, false)) {
+            mCachedEidManager = Optional.of(new CachedEidManager(context,
+                            context.getSystemService(AlarmManager.class)));
+            mPowerStateManager = Optional.of(new PowerStateManager(
+                    context, mInjector, mBluetoothFinderManager, mCachedEidManager.get()));
+        } else {
+            mCachedEidManager = Optional.empty();
+            mPowerStateManager = Optional.empty();
+        }
     }
 
     @VisibleForTesting
@@ -167,19 +211,87 @@ public class NearbyService extends INearbyManager.Stub {
     public void enablePoweredOffFinding(
             android.nearby.IPoweredOffFindingCallback callback) {
         enforceBluetoothPrivilegedPermission(mContext);
+        synchronized (mLock) {
+            if (mPoweredOffFindingCallback != null) {
+                throw new IllegalStateException("Powered Off Finding callback already exists");
+            }
 
-        mPoweredOffFindingCallback = callback;
+            mPoweredOffFindingCallback = callback;
+            mPoweredOffFindingDeathRecipient = new PoweredOffFindingDeathRecipient(callback);
+            try {
+                mPoweredOffFindingCallback.asBinder().linkToDeath(
+                        mPoweredOffFindingDeathRecipient, 0);
+            } catch (RemoteException e) {
+                cleanupPoweredOffFindingState();
+                throw new IllegalStateException("Failed to link to death recipient", e);
+            }
 
-        mBluetoothFinderManager.setPoweredOffFinderMode(true);
+            mBluetoothFinderManager.setPoweredOffFinderMode(true);
+            mPowerStateManager.ifPresent(
+                    manager -> {
+                        if (SystemProperties.getBoolean(PROPERTY_OFFLOAD_SUSPEND_ENABLED, false)) {
+                            manager.registerAdapterSuspendCallback();
+                        }
+                        if (SystemProperties.getBoolean(PROPERTY_OFFLOAD_SHUTDOWN_ENABLED, false)) {
+                            manager.registerShutdownReceiver();
+                        }
+                    });
+            mCachedEidManager.ifPresent(
+                    manager -> {
+                        manager.setPoweredOffFindingCallback(mPoweredOffFindingCallback);
+                        manager.refreshEidsFromApp();
+                    });
+        }
     }
 
     @Override
     public void disablePoweredOffFinding() {
         enforceBluetoothPrivilegedPermission(mContext);
+        synchronized (mLock) {
+            if (mPoweredOffFindingCallback != null && mPoweredOffFindingDeathRecipient != null) {
+                mPoweredOffFindingCallback.asBinder().unlinkToDeath(
+                        mPoweredOffFindingDeathRecipient, 0);
+            }
+            cleanupPoweredOffFindingState();
+        }
+    }
 
+    private void cleanupPoweredOffFindingState() {
         mPoweredOffFindingCallback = null;
+        mPoweredOffFindingDeathRecipient = null;
+        mCachedEidManager.ifPresent(
+                manager -> manager.setPoweredOffFindingCallback(null));
 
         mBluetoothFinderManager.setPoweredOffFinderMode(false);
+        mPowerStateManager.ifPresent(
+                manager -> {
+                    manager.unregisterAdapterSuspendCallback();
+                    manager.unregisterShutdownReceiver();
+                });
+        mCachedEidManager.ifPresent(
+                manager -> {
+                    manager.cancelEidRefresh();
+                    manager.clear();
+                });
+    }
+
+    private class PoweredOffFindingDeathRecipient implements IBinder.DeathRecipient {
+        private final IPoweredOffFindingCallback mCallback;
+
+        PoweredOffFindingDeathRecipient(IPoweredOffFindingCallback callback) {
+            mCallback = callback;
+        }
+
+        @Override
+        public void binderDied() {
+            Log.d(TAG, "Binder is dead - disable Powered Off Finding");
+            synchronized (mLock) {
+                if (mPoweredOffFindingCallback != mCallback) {
+                    return;
+                }
+                cleanupPoweredOffFindingState();
+            }
+        }
     }
 
     @Override

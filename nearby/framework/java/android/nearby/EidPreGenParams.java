@@ -29,6 +29,9 @@ import java.util.Objects;
 
 /**
  * Ephemeral ID key parameters for powered off finding.
+ *
+ * <p>Specifies the requirements (EID byte size and quantity) for the framework when requesting the
+ * client to pre-generate Ephemeral IDs.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
@@ -39,6 +42,9 @@ public final class EidPreGenParams implements Parcelable {
 
     /**
      * Creates a new EidPreGenParams with the given parameters.
+     *
+     * @param eidSize the size of each ephemeral ID in bytes.
+     * @param numKeys the requested number of EID keys to generate.
      */
     @Hide
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
@@ -53,7 +59,9 @@ public final class EidPreGenParams implements Parcelable {
     }
 
     /**
-     * Returns the size of the ephemeral ID.
+     * Returns the size of the ephemeral ID in bytes.
+     *
+     * @return the EID size. 20 or 32 bytes for Find My Device Network.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public int getEidSize() {
@@ -62,6 +70,11 @@ public final class EidPreGenParams implements Parcelable {
 
     /**
      * Returns the number of keys to generate.
+     *
+     * <p>This dictates how many sequential rotating EIDs the client should generate
+     * to cover the requested offload duration.
+     *
+     * @return the requested number of keys.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public int getNumKeys() {

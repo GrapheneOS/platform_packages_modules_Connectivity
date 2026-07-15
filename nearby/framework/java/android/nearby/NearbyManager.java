@@ -43,7 +43,6 @@ import com.android.nearby.flags.Flags;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.WeakHashMap;
@@ -134,9 +133,10 @@ public class NearbyManager {
     @GuardedBy("sBroadcastListeners")
     private static final WeakHashMap<BroadcastCallback, WeakReference<BroadcastListenerTransport>>
             sBroadcastListeners = new WeakHashMap<>();
-    @GuardedBy("mPoweredOffFindingCallback")
-    private final HashMap<PoweredOffFindingCallback, IPoweredOffFindingCallback>
-            mPoweredOffFindingCallback = new HashMap<>();
+    @GuardedBy("sPoweredOffFindingCallbacks")
+    private static final WeakHashMap<
+            PoweredOffFindingCallback, WeakReference<PoweredOffFindingCallbackTransport>>
+            sPoweredOffFindingCallbacks = new WeakHashMap<>();
 
     private final Context mContext;
     private final INearbyManager mService;
@@ -592,6 +592,30 @@ public class NearbyManager {
                 }
             });
         }
+
+        @RequiresNoPermission
+        @Override
+        public void onOffloadStarted() {
+            mExecutor.execute(() -> {
+                try {
+                    mCallback.onOffloadStarted();
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to call onOffloadStarted", e);
+                }
+            });
+        }
+
+        @RequiresNoPermission
+        @Override
+        public void onOffloadStopped() {
+            mExecutor.execute(() -> {
+                try {
+                    mCallback.onOffloadStopped();
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to call onOffloadStopped", e);
+                }
+            });
+        }
     }
 
     /**
@@ -601,7 +625,8 @@ public class NearbyManager {
      * callback must be unregistered by calling {@link #disablePoweredOffFinding()}
      * before registering a different callback.
      *
-     * @throws IllegalStateException if a different callback is already registered
+     * @throws IllegalStateException if a different callback is already registered or called
+     * when Bluetooth or location services are disabled
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED)
@@ -616,9 +641,9 @@ public class NearbyManager {
         }
         Preconditions.checkState(areLocationAndBluetoothEnabled(),
                 "Location services and Bluetooth must be on");
-        synchronized (mPoweredOffFindingCallback) {
-            if (!mPoweredOffFindingCallback.isEmpty()
-                    && !mPoweredOffFindingCallback.containsKey(callback)) {
+        synchronized (sPoweredOffFindingCallbacks) {
+            if (!sPoweredOffFindingCallbacks.isEmpty()
+                    && !sPoweredOffFindingCallbacks.containsKey(callback)) {
                 throw new IllegalStateException("A different callback is already registered. "
                         + "You must disable powered off finding before registering a new one.");
             }
@@ -626,7 +651,7 @@ public class NearbyManager {
                     new PoweredOffFindingCallbackTransport(executor, callback);
             try {
                 mService.enablePoweredOffFinding(transport);
-                mPoweredOffFindingCallback.put(callback, transport);
+                sPoweredOffFindingCallbacks.put(callback, new WeakReference<>(transport));
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
@@ -643,10 +668,10 @@ public class NearbyManager {
             throw new UnsupportedOperationException(
                     "Powered off finding is not supported on this device");
         }
-        synchronized (mPoweredOffFindingCallback) {
+        synchronized (sPoweredOffFindingCallbacks) {
             try {
                 mService.disablePoweredOffFinding();
-                mPoweredOffFindingCallback.clear();
+                sPoweredOffFindingCallbacks.clear();
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }

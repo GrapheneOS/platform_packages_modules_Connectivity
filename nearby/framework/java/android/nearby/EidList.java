@@ -31,6 +31,9 @@ import java.util.Objects;
 
 /**
  * Ephemeral ID list for powered off finding.
+ *
+ * <p>Contains the metadata and the list of pre-generated Ephemeral IDs (EIDs)
+ * to be programmed into the Bluetooth Controller for offloaded beaconing.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
@@ -42,6 +45,11 @@ public final class EidList implements Parcelable {
 
     /**
      * Creates a new EidList with the given parameters.
+     *
+     * @param firstEidTimestamp the timestamp (Unix epoch seconds) of the first ephemeral ID.
+     * @param rotationExponent the exponent determining the EID rotation interval
+     *                         (2^rotationExponent seconds).
+     * @param eids the list of pre-generated ephemeral IDs.
      */
     @Hide
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
@@ -61,6 +69,9 @@ public final class EidList implements Parcelable {
 
     /**
      * Returns the timestamp of the first ephemeral ID.
+     *
+     * @return the timestamp (Unix epoch seconds) corresponding to when the first EID in the list
+     *         becomes active.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public long getFirstEidTimestamp() {
@@ -69,6 +80,13 @@ public final class EidList implements Parcelable {
 
     /**
      * Returns the rotation exponent.
+     *
+     * <p>The rotation exponent (K) determines the duration for which each ephemeral ID is active
+     * before rotating. The rotation interval is computed as 2^K seconds.
+     * For example, a rotation exponent of 10 means EIDs rotate every 1024 seconds
+     * (approx 17 minutes).
+     *
+     * @return the rotation exponent value.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public int getRotationExponent() {
@@ -76,7 +94,10 @@ public final class EidList implements Parcelable {
     }
 
     /**
-     * Returns the list of ephemeral IDs.
+     * Returns the list of pre-generated ephemeral IDs.
+     *
+     * @return a list of {@link PoweredOffFindingEphemeralId} instances representing the sequential
+     *         rotating EIDs to be broadcasted.
      */
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
@@ -123,6 +144,11 @@ public final class EidList implements Parcelable {
 
         /**
          * Creates a new Builder with the required fields.
+         *
+         * @param firstEidTimestamp the timestamp (Unix epoch seconds) of the first ephemeral ID.
+         * @param rotationExponent the exponent determining the EID rotation interval
+         *                         (2^rotationExponent seconds).
+         * @param eids the list of pre-generated ephemeral IDs.
          */
         @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
         public Builder(long firstEidTimestamp, int rotationExponent,

@@ -28,6 +28,10 @@ import java.util.Arrays;
 
 /**
  * Ephemeral ID for powered off finding.
+ *
+ * <p>Represents a single rotating, secure, end-to-end encrypted identifier (EID)
+ * broadcasted over Bluetooth Low Energy (BLE) when the device is offline (e.g., no network
+ * connectivity), powered off, or in a suspended low-power mode.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
@@ -37,19 +41,22 @@ public final class PoweredOffFindingEphemeralId implements Parcelable {
 
     /**
      * Creates a new PoweredOffFindingEphemeralId with the given bytes.
+     *
+     * @param bytes the raw ephemeral ID array. Must be either 20 or 32 bytes.
+     * @throws IllegalArgumentException if the byte array length is neither 20 nor 32 bytes.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public PoweredOffFindingEphemeralId(@NonNull byte[] bytes) {
         java.util.Objects.requireNonNull(bytes);
-        if (bytes.length != 20) {
-            throw new IllegalArgumentException("Bytes length must be exactly 20 bytes");
+        if (bytes.length != 20 && bytes.length != 32) {
+            throw new IllegalArgumentException("Bytes length must be either 20 or 32 bytes");
         }
         mBytes = Arrays.copyOf(bytes, bytes.length);
     }
 
     private PoweredOffFindingEphemeralId(Parcel in) {
         int length = in.readInt();
-        if (length != 20) {
+        if (length != 20 && length != 32) {
             throw new IllegalArgumentException("Invalid ephemeral ID length: " + length);
         }
         mBytes = new byte[length];
@@ -58,6 +65,8 @@ public final class PoweredOffFindingEphemeralId implements Parcelable {
 
     /**
      * Returns the raw bytes of the ephemeral ID.
+     *
+     * @return a copy of the raw ephemeral ID byte array.
      */
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
