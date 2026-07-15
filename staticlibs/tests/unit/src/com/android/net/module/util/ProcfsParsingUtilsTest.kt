@@ -69,10 +69,10 @@ class ProcfsParsingUtilsTest {
     @Test
     fun testParseAnycast6Address() {
         val inputString = listOf(
-            "41 eth0  2a0034e2abc1334591a733387s2e322e 2",
+            "41 eth0  2a0034e2abc1334591a733387a2e322e 2",
             "42 wlan0 2a0012e2abcddee459123738456e134a 4",
             "47 wlan0 2a0079e10abc15391ba735397a2e311f 1",
-            "48 wlan1 2a004591a733387s2e334e2abc13322e 3"
+            "48 wlan1 2a004591a733387a2e334e2abc13322e 3"
         )
 
         val expectedResult = listOf(
