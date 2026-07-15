@@ -318,7 +318,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             "trafficstats_cache_expiry_duration_ms";
     static final String TRAFFIC_STATS_CACHE_MAX_ENTRIES_NAME =
             "trafficstats_cache_max_entries";
-    static final int DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS = 1000;
+    static final int DEFAULT_TRAFFIC_STATS_CACHE_EXPIRY_DURATION_MS = 950;
     static final int DEFAULT_TRAFFIC_STATS_CACHE_MAX_ENTRIES = 400;
     /**
      * The delay time between to network stats update intents.
