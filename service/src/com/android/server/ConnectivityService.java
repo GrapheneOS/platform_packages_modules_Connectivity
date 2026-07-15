@@ -1948,12 +1948,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         /**
          * Creates a LocalNetEventListener.
          */
-        @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+        @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
         public LocalNetEventListener getLocalNetEventListener(
-                PackageManager packageManager, AppOpsManager appOpsManager, Looper looper,
-                boolean metricsEnabled, boolean noteOpsEnabled) {
+                PackageManager packageManager, AppOpsManager appOpsManager, Looper looper) {
             return new LocalNetEventListener(
-                    packageManager, appOpsManager, looper, metricsEnabled, noteOpsEnabled);
+                    packageManager, appOpsManager, looper);
         }
 
         /**
@@ -2320,9 +2319,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mLocalNetEventListener = mDeps.getLocalNetEventListener(
                     mContext.getPackageManager(),
                     mContext.getSystemService(AppOpsManager.class),
-                    mHandler.getLooper(),
-                    mBpfNetMaps.isLocalNetMetricsEnabled(),
-                    mBpfNetMaps.isAccessLocalNetworkPermissionEnabled());
+                    mHandler.getLooper());
         } else {
             mLocalNetEventListener = null;
         }
@@ -4714,7 +4711,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mDeps.initLoopbackEventConsumer();
         }
 
-        if (mLocalNetEventListener != null) {
+        if (mDeps.isAtLeast26Q2() && mLocalNetEventListener != null) {
             mLocalNetEventListener.start();
         }
 

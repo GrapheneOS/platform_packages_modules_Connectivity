@@ -395,9 +395,7 @@ open class CSTest {
         override fun getLocalNetEventListener(
             packageManager: PackageManager?,
             appOpsManager: AppOpsManager?,
-            looper: Looper?,
-            metricsEnabled: Boolean,
-            noteOpsEnabled: Boolean
+            looper: Looper?
         ) = this@CSTest.localNetEventListener
         override fun initLoopbackEventConsumer() {}
 
