@@ -29,7 +29,6 @@ import static android.net.BpfNetMapsConstants.L4S_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.L4S_SOCKOPS_PROGRAM_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_ACCESS_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_CACHE_GENERATION_ID_MAP_PATH;
-import static android.net.BpfNetMapsConstants.LOCAL_NET_NOTE_OP_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_UID_HOST_ALLOWLIST_MAP_PATH;
 import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
 import static android.net.BpfNetMapsConstants.LOOPBACK_PERMISSION_ENABLED_MAP_PATH;
@@ -209,7 +208,6 @@ public class BpfNetMaps {
     private static IBpfMap<U32, S64> sLocalNetCacheGenerationIdMap = null;
     private static BpfBoolean sL4sEnabledMap = null;
     private static BpfBoolean sLoopbackPermissionEnabledBpfBoolean = null;
-    private static BpfBoolean sLocalNetNoteOpsEnabledBpfBoolean = null;
 
     private static final List<Pair<Integer, String>> PERMISSION_LIST = Arrays.asList(
             Pair.create(TRAFFIC_PERMISSION_INTERNET, "PERMISSION_INTERNET"),
@@ -218,7 +216,6 @@ public class BpfNetMaps {
     );
     private final InterfaceTracker mInterfaceTracker;
     private static boolean sLoopbackPermissionEnabled = false;
-    private static boolean sBetaMetricsEnabled = false;
     private static boolean sL4sSupported = false;
 
     @GuardedBy("sLocalNetAccessLock")
@@ -232,14 +229,6 @@ public class BpfNetMaps {
      */
     public boolean isLoopbackPermissionEnabled() {
         return sLoopbackPermissionEnabled;
-    }
-
-    /**
-     * Get the cached com.android.tethering.flags.Flags#collectBetaMetrics() so the flag
-     * value is process stable.
-     */
-    public boolean isLocalNetMetricsEnabled() {
-        return sBetaMetricsEnabled;
     }
 
     /**
@@ -308,15 +297,6 @@ public class BpfNetMaps {
     public static void setLoopbackPermissionEnabledBpfBooleanForTest(
             BpfBoolean loopbackPermissionEnabledBpfBoolean) {
         sLoopbackPermissionEnabledBpfBoolean = loopbackPermissionEnabledBpfBoolean;
-    }
-
-    /**
-     * Set localNetNoteOpsEnabledBpfBoolean for test.
-     */
-    @VisibleForTesting
-    public static void setLocalNetNoteOpsEnabledBpfBooleanForTest(
-            BpfBoolean localNetNoteOpsEnabledBpfBoolean) {
-        sLocalNetNoteOpsEnabledBpfBoolean = localNetNoteOpsEnabledBpfBoolean;
     }
 
     /**
@@ -469,15 +449,6 @@ public class BpfNetMaps {
     }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private static BpfBoolean getLocalNetNoteOpsEnabledBpfBoolean() {
-        try {
-            return new BpfBoolean(LOCAL_NET_NOTE_OP_ENABLED_MAP_PATH, true);
-        } catch (ErrnoException e) {
-            throw new IllegalStateException("Cannot open LNP note op enabled map", e);
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private static IBpfMap<LocalNetAccessKey, Bool> getLocalNetAccessMap() {
         try {
             return SingleWriterBpfMap.getSingleton(LOCAL_NET_ACCESS_MAP_PATH,
@@ -602,22 +573,6 @@ public class BpfNetMaps {
             }
         }
 
-        // Local network permission will be supported from Android C+, update this when
-        // isAtLeastC() is available.
-        if (SdkLevel.isAtLeastB()) {
-            if (sLocalNetNoteOpsEnabledBpfBoolean == null) {
-                sLocalNetNoteOpsEnabledBpfBoolean = getLocalNetNoteOpsEnabledBpfBoolean();
-            }
-            try {
-                // We collect access events if we are enforcing local network permissions or if we
-                // are collecting beta metrics
-                sLocalNetNoteOpsEnabledBpfBoolean.set(
-                        deps.isAccessLocalNetworkPermissionEnabled() || sBetaMetricsEnabled);
-            } catch (ErrnoException e) {
-                throw new IllegalStateException("Failed to set LNP note ops enabled map", e);
-            }
-        }
-
         if (sUidPermissionChunkMap == null) {
             sUidPermissionChunkMap = getUidPermissionChunkMap();
         }
@@ -649,7 +604,6 @@ public class BpfNetMaps {
             final Dependencies deps) {
         if (sInitialized) return;
         sLoopbackPermissionEnabled = deps.isLoopbackPermissionEnabled();
-        sBetaMetricsEnabled = deps.isBetaMetricsEnabled();
         if (SdkLevel.isAtLeastT()) {
             sL4sSupported = deps.isL4sProgramLoaded();
             initBpfMaps(deps);
@@ -721,17 +675,6 @@ public class BpfNetMaps {
             // Local network permission will be supported from Android C+, update this when
             // isAtLeastC() is available.
             return SdkLevel.isAtLeastB() && accessLocalNetworkPermissionEnabled();
-        }
-
-        /**
-         * WARNING: DO NOT CALL THIS METHOD DIRECTLY FROM ANY CODE PATH other than lnp
-         * permission propagation. Wrapper around collectBetaMetrics() so that it can be mocked in
-         * unit tests.
-         *
-         * @see com.android.tethering.flags.Flags#collectBetaMetrics()
-         */
-        public boolean isBetaMetricsEnabled() {
-            return SdkLevel.isAtLeastB() && com.android.tethering.flags.Flags.collectBetaMetrics();
         }
 
         public boolean isL4sProgramLoaded() {
@@ -2063,16 +2006,6 @@ public class BpfNetMaps {
         mDeps.writeStats(eventType, 1);
     }
 
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private void dumpLocalNetNoteOpsConfig(final IndentingPrintWriter pw) {
-        try {
-            final boolean enabled = sLocalNetNoteOpsEnabledBpfBoolean.get();
-            pw.println("sLocalNetNoteOpsEnabledBpfBoolean: " + enabled);
-        } catch (ErrnoException e) {
-            pw.println("Failed to read LNP note ops enabled map: " + e);
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
     private void dumpLoopbackPermissionEnabledConfig(final IndentingPrintWriter pw) {
         try {
@@ -2174,9 +2107,6 @@ public class BpfNetMaps {
                 dumpLoopbackPermissionEnabledConfig(pw);
             }
             dumpDataSaverConfig(pw);
-            if (SdkLevel.isAtLeastB()) {
-                dumpLocalNetNoteOpsConfig(pw);
-            }
             if (isL4sSupported()) {
                 dumpL4sEnabledConfig(pw);
             }
