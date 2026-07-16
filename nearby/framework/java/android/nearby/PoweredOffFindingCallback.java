@@ -24,20 +24,49 @@ import android.annotation.SystemApi;
 import com.android.nearby.flags.Flags;
 
 /**
- * Callback to request the Finder client to generate ephemeral IDs for
- * Powered Off Finding.
+ * Callbacks to request the Finder client to generate ephemeral IDs for
+ * Powered Off Finding and notify the offload status.
+ *
+ * <p>Powered Off Finding (also known as Find My Device Network or Find Hub Network)
+ * allows a device to broadcast secure, rotating Bluetooth Low Energy (BLE) beacon signals
+ * (Ephemeral IDs) when the device is offline (no network connectivity), powered off, or
+ * suspended (low-power mode). The framework requests the client to generate these Ephemeral IDs,
+ * which are then offloaded to the Bluetooth Controller.
  */
 @SystemApi
 @SuppressLint("SingularCallback")
 @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
 public interface PoweredOffFindingCallback {
     /**
-     * Generate some number of keys for Powered Off finding offload.
+     * Requests the client to generate a list of Ephemeral IDs (EIDs) for Powered Off Finding.
      *
-     * @param params parameters for generating ephemeral IDs
-     * @return a list of generated ephemeral IDs
+     * <p>These pre-generated EIDs are sent to the Bluetooth Controller to be broadcasted
+     * sequentially when the main CPU suspends or the device is powered off.
+     *
+     * @param params parameters specifying the size and number of keys to generate
+     * @return an {@link EidList} containing the timestamp, rotation period, and the list of
+     *         generated ephemeral IDs
      */
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     EidList onGenerateEids(@NonNull EidPreGenParams params);
+
+    /**
+     * Called when Powered Off Finding offload has started.
+     *
+     * <p>This indicates that the Bluetooth Controller has started broadcasting the pre-programmed
+     * Ephemeral IDs (e.g., when the host CPU enters a suspended state or the system
+     * is shutting down).
+     */
+    @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    default void onOffloadStarted() {}
+
+    /**
+     * Called when Powered Off Finding offload has stopped.
+     *
+     * <p>This indicates that offloaded beaconing has ceased (e.g., when the host CPU
+     * resumes active state and normal Bluetooth advertising is restarted).
+     */
+    @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    default void onOffloadStopped() {}
 }

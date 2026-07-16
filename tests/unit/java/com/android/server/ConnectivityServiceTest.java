@@ -2358,8 +2358,7 @@ public class ConnectivityServiceTest {
 
         @Override
         public LocalNetEventListener getLocalNetEventListener(
-                PackageManager packageManager, AppOpsManager appOpsManager, Looper looper,
-                boolean metricsEnabled, boolean noteOpsEnabled) {
+                PackageManager packageManager, AppOpsManager appOpsManager, Looper looper) {
             return mLocalNetEventListener;
         }
 

@@ -29,4 +29,6 @@ import android.nearby.IGenerateEidsCallback;
  */
 oneway interface IPoweredOffFindingCallback {
     void generateEids(in EidPreGenParams params, in IGenerateEidsCallback callback);
+    void onOffloadStarted();
+    void onOffloadStopped();
 }

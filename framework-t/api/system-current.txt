@@ -116,6 +116,8 @@ package android.nearby {
 
   @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public interface PoweredOffFindingCallback {
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public android.nearby.EidList onGenerateEids(@NonNull android.nearby.EidPreGenParams);
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public default void onOffloadStarted();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public default void onOffloadStopped();
   }
 
   @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public final class PoweredOffFindingEphemeralId implements android.os.Parcelable {

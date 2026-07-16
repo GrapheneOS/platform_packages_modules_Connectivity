@@ -95,7 +95,6 @@ import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISS
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_INTERNET;
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_UNINSTALLED;
 import static com.android.server.connectivity.NetworkPermissions.TRAFFIC_PERMISSION_UPDATE_DEVICE_STATS;
-import static com.android.tethering.flags.Flags.FLAG_COLLECT_BETA_METRICS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -248,8 +247,6 @@ public final class BpfNetMapsTest {
             new TestBpfMap<>(IngressDiscardKey.class, S32.class);
     private final IBpfMap<S32, UidPermissionChunk> mUidPermissionChunkMap =
             new TestBpfMap<>(S32.class, UidPermissionChunk.class);
-    private final BpfBoolean mLocalNetNoteOpsEnabledBpfBoolean =
-            new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mL4sEnabledMap =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
     private final BpfBoolean mLoopbackPermissionEnabledBpfBoolean =
@@ -268,9 +265,6 @@ public final class BpfNetMapsTest {
         doAnswer(invocation -> mFeatureFlags.getOrDefault(
                         FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED, false))
                 .when(mDeps).isLoopbackPermissionEnabled();
-        doAnswer(invocation -> mFeatureFlags.getOrDefault(
-                FLAG_COLLECT_BETA_METRICS, false))
-                .when(mDeps).isBetaMetricsEnabled();
         doReturn(SdkUtil.isAtLeast26Q2()).when(mDeps).isL4sProgramLoaded();
         BpfNetMaps.setConfigurationMapForTest(mConfigurationMap);
         mConfigurationMap.updateEntry(UID_RULES_CONFIGURATION_KEY, new U32(0));
@@ -286,7 +280,6 @@ public final class BpfNetMapsTest {
         BpfNetMaps.setL4sEnabledMapForTest(mL4sEnabledMap);
         mDataSaverEnabledMap.updateEntry(DATA_SAVER_ENABLED_KEY, new U8(DATA_SAVER_DISABLED));
         BpfNetMaps.setIngressDiscardMapForTest(mIngressDiscardMap);
-        BpfNetMaps.setLocalNetNoteOpsEnabledBpfBooleanForTest(mLocalNetNoteOpsEnabledBpfBoolean);
         BpfNetMaps.setUidPermissionChunkMapForTest(mUidPermissionChunkMap);
         BpfNetMaps.setLoopbackPermissionEnabledBpfBooleanForTest(
                 mLoopbackPermissionEnabledBpfBoolean);
@@ -1775,74 +1768,6 @@ public final class BpfNetMapsTest {
                 CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_NETD_SET_PERMISSION_UPDATE_DEVICE_STATS,
                 1 /* count */
         );
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetLocalNetNoteOpsDisabled() throws Exception {
-        assertFalse(mLocalNetNoteOpsEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetLocalNetNoteOpsEnabled_accessLocalNetEnabled() throws Exception {
-        assertTrue(mLocalNetNoteOpsEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetLocalNetNoteOpsEnabled_collectBetaMetricsEnabled() throws Exception {
-        assertTrue(mLocalNetNoteOpsEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testSetLocalNetNoteOpsEnabled() throws Exception {
-        assertTrue(mLocalNetNoteOpsEnabledBpfBoolean.get());
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpLocalNetOpsConfigEnabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sLocalNetNoteOpsEnabledBpfBoolean: true");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = true)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpLocalNetOpsConfig_localNetPermissionEnabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sLocalNetNoteOpsEnabledBpfBoolean: true");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = true)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpLocalNetOpsConfig_collectBetaMetricsEnabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sLocalNetNoteOpsEnabledBpfBoolean: true");
-    }
-
-    @Test
-    @FeatureFlag(name = FLAG_ACCESS_LOCAL_NETWORK_PERMISSION_ENABLED, enabled = false)
-    @FeatureFlag(name = FLAG_COLLECT_BETA_METRICS, enabled = false)
-    @IgnoreUpTo(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    public void testDumpLocalNetOpsConfigDisabled() throws Exception {
-        assertDumpContains(getDump(),
-                "sLocalNetNoteOpsEnabledBpfBoolean: false");
     }
 
     @Test
