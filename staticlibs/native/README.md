@@ -8,14 +8,16 @@ post-jarjared package, so for each module.
 
 This is the guideline to provide JNI library shared with modules:
 
-* provide a common java library in frameworks/libs/net with the Java class (e.g. BpfMap.java).
+* provide a common java library in packages/modules/Connectivity/staticlibs with the Java
+  class (e.g. BpfMap.java).
 
-* provide a common native library in frameworks/libs/net with the JNI and provide the native
-  register function with class_name parameter. See register_com_android_net_module_util_BpfMap
-  function in frameworks/libs/net/common/native/bpfmapjni/com_android_net_module_util_BpfMap.cpp
+* provide a common native library in packages/modules/Connectivity/staticlibs with the JNI
+  and provide the native register function with class_name parameter. See
+  register_com_android_net_module_util_BpfMap function in
+  packages/modules/Connectivity/staticlibs/native/bpfmapjni/com_android_net_module_util_Bpf.cpp
   as an example.
 
-When you want to use JNI library from frameworks/lib/net:
+When you want to use JNI library from packages/modules/Connectivity/staticlibs:
 
 * Each module includes the java library (e.g. net-utils-device-common-struct) and applies its jarjar
   rules after build.
