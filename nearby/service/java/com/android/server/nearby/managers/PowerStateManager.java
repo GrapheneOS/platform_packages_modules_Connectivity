@@ -28,6 +28,7 @@ import android.util.Log;
 
 import com.android.server.nearby.injector.Injector;
 
+import java.io.PrintWriter;
 import java.util.List;
 
 /**
@@ -175,5 +176,14 @@ public class PowerStateManager {
         mBluetoothFinderManager.sendEids(validEids);
         mCachedEidManager.notifyOffloadStarted();
         mCachedEidManager.cancelEidRefresh();
+    }
+
+    /**
+     * Dumps the state of PowerStateManager.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("  PowerStateManager:");
+        pw.println("    mAdapterSuspendCallbackRegistered: " + mAdapterSuspendCallbackRegistered);
+        pw.println("    mShutdownReceiverRegistered: " + mShutdownReceiverRegistered);
     }
 }

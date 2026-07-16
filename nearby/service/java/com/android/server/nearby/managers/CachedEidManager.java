@@ -35,8 +35,12 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.util.Log;
 
+import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -339,5 +343,32 @@ public class CachedEidManager {
 
     public int getPowerOffEidCount() {
         return mPowerOffEidCount;
+    }
+
+    /**
+     * Dumps the state of CachedEidManager.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("  CachedEidManager:");
+        pw.println("    mEidSize: " + mEidSize);
+        pw.println("    mEidGenerationTimeout[ms]: " + mEidGenerationTimeout);
+        pw.println("    mAdapterSuspendEidCount: " + mAdapterSuspendEidCount);
+        pw.println("    mPowerOffEidCount: " + mPowerOffEidCount);
+        synchronized (mLock) {
+            pw.println("    mCachedEidList is null: " + (mCachedEidList == null));
+            if (mCachedEidList != null) {
+                String readableTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+                        .withZone(ZoneId.systemDefault())
+                        .format(Instant.ofEpochMilli(mCachedEidList.getFirstEidTimestamp()));
+                pw.println("      mCachedEidList timestamp: " + readableTime
+                        + " (" + mCachedEidList.getFirstEidTimestamp() + ")");
+                pw.println("      mCachedEidList rotation exponent: "
+                        + mCachedEidList.getRotationExponent());
+                pw.println("      mCachedEidList size: " + mCachedEidList.getEids().size());
+            }
+            pw.println("    mEidRefreshIntervalMs: " + mEidRefreshIntervalMs);
+        }
+        pw.println("    mPoweredOffFindingCallback is null: "
+                + (mPoweredOffFindingCallback == null));
     }
 }
