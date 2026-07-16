@@ -60,19 +60,20 @@ public class CachedEidManager {
 
     private static final String TAG = "CachedEidManager";
 
-    private static final int EID_GENERATION_TIMEOUT_MS = 500;
+    private static final int EID_GENERATION_TIMEOUT_MS = 2000;
     private static final String ACTION_EID_REFRESH =
             "com.android.server.nearby.ACTION_EID_REFRESH"; // Action to refresh EID
 
     // Default values and sysprops
     public static final int EID_SIZE_SECP160R1_BYTE = 20;
     public static final int EID_SIZE_SECP256R1_BYTE = 32;
-    private static final int DEFAULT_NUM_EID_KEYS = 85; // For 1 day, rotate every 17 min.
-    // 0.25 days based on rotation exponent 10
+    private static final int DEFAULT_NUM_EID_KEYS = 190; // 2D 6H with 17 min rotation
     private static final long DEFAULT_EID_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L;
     private static final int MAX_NUM_EID_KEYS = 425; // For 5 days
 
     private static final String PROPERTY_EID_SIZE = "bluetooth.finder.eid_size";
+    private static final String PROPERTY_EID_GENERATION_TIMEOUT =
+            "bluetooth.finder.eid_generation_timeout";
     private static final String PROPERTY_ADAPTER_SUSPEND_EID_COUNT =
             "bluetooth.finder.adapter_suspend_eid_count";
     private static final String PROPERTY_POWER_OFF_EID_COUNT =
@@ -84,6 +85,7 @@ public class CachedEidManager {
     private final int mEidSize;
     private final int mAdapterSuspendEidCount;
     private final int mPowerOffEidCount;
+    private final int mEidGenerationTimeout;
 
     private EidList mCachedEidList = null;
     private long mEidRefreshIntervalMs = DEFAULT_EID_REFRESH_INTERVAL_MS;
@@ -112,6 +114,9 @@ public class CachedEidManager {
             eidSize = EID_SIZE_SECP160R1_BYTE;
         }
         mEidSize = eidSize;
+
+        mEidGenerationTimeout = SystemProperties.getInt(PROPERTY_EID_GENERATION_TIMEOUT,
+                EID_GENERATION_TIMEOUT_MS);
 
         // Read and validate suspend EID count
         int suspendCount = SystemProperties.getInt(PROPERTY_ADAPTER_SUSPEND_EID_COUNT,
@@ -242,7 +247,7 @@ public class CachedEidManager {
             future.complete(null);
         }
 
-        future.orTimeout(EID_GENERATION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        future.orTimeout(mEidGenerationTimeout, TimeUnit.MILLISECONDS)
                 .thenAcceptAsync(eidList -> {
                     if (eidList != null && eidList.getEids() != null
                             && !eidList.getEids().isEmpty()) {
