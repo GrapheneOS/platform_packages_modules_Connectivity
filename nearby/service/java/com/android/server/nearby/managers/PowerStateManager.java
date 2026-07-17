@@ -56,6 +56,7 @@ public class PowerStateManager {
                 @Override
                 public void onResumed() {
                     Log.i(TAG, "adapterResumed callback received");
+                    mCachedEidManager.setSuspendMode(false);
                     mCachedEidManager.notifyOffloadStopped();
                     mCachedEidManager.refreshEidsFromApp();
                 }
@@ -79,6 +80,10 @@ public class PowerStateManager {
         mInjector = injector;
         mBluetoothFinderManager = bluetoothFinderManager;
         mCachedEidManager = cachedEidManager;
+        mCachedEidManager.setSuspendAlarmCallback(eids -> {
+            Log.i(TAG, "Suspend alarm: programming " + eids.size() + " EIDs to HAL");
+            mBluetoothFinderManager.sendEids(eids);
+        });
     }
 
     /**
@@ -167,6 +172,9 @@ public class PowerStateManager {
     }
 
     private void triggerFindingOffload(@CachedEidManager.EidReason int reason) {
+        if (reason == CachedEidManager.EID_REASON_ADAPTER_SUSPEND) {
+            mCachedEidManager.setSuspendMode(true);
+        }
         List<PoweredOffFindingEphemeralId> validEids = mCachedEidManager.getValidEids(reason);
         if (validEids == null || validEids.isEmpty()) {
             Log.w(TAG, "No valid EIDs to send to HAL.");
@@ -176,6 +184,9 @@ public class PowerStateManager {
         mBluetoothFinderManager.sendEids(validEids);
         mCachedEidManager.notifyOffloadStarted();
         mCachedEidManager.cancelEidRefresh();
+        if (reason == CachedEidManager.EID_REASON_ADAPTER_SUSPEND) {
+            mCachedEidManager.scheduleSuspendAlarm(validEids.size());
+        }
     }
 
     /**
