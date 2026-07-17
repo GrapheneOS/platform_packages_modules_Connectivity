@@ -21,6 +21,7 @@ import static com.android.server.net.ct.CertificateTransparencyLogger.CTLogListU
 import static com.android.server.net.ct.CertificateTransparencyLogger.CTLogListUpdateState.VERSION_ALREADY_EXISTS;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -290,6 +291,42 @@ public class CompatibilityVersionTest {
 
         // Ensure the current logs file is still the second one
         assertThat(readAsBytes(mCompatVersion.getLogsFile())).isEqualTo(secondLogList);
+    }
+
+    @Test
+    public void testCompatibilityVersion_installMock_success() throws Exception {
+        long timestamp = 123456789L;
+
+        // Verifies that installMock successfully installs a mock log list.
+        mCompatVersion.installMock(timestamp);
+
+        File logListFile = mCompatVersion.getLogsFile();
+        assertThat(logListFile.exists()).isTrue();
+        // installMock hardcodes versionMajor=1 and versionMinor=1, so the directory should be
+        // logs-1.1
+        assertThat(logListFile.getCanonicalPath())
+                .isEqualTo(
+                        new File(
+                                        new File(
+                                                mCompatVersion.getVersionDir(),
+                                                CompatibilityVersion.LOGS_DIR_PREFIX + "1.1"),
+                                        mLogListFileName)
+                                .getCanonicalPath());
+    }
+
+    @Test
+    public void testCompatibilityVersion_installMock_failsWhenOlderTimestamp() throws Exception {
+        long existingTimestamp = 2000L;
+        mCompatVersion.installMock(existingTimestamp);
+
+        // Verifies that installMock throws an exception if the installation fails
+        // (e.g., older timestamp).
+        long olderTimestamp = 1000L;
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> mCompatVersion.installMock(olderTimestamp));
+
+        assertThat(exception).hasMessageThat().contains("Install of mock log list failed.");
     }
 
     private static byte[] makeLogList(int majorVersion, int minorVersion) {
