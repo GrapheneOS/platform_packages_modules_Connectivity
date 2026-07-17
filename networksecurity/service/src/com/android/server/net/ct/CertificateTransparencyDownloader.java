@@ -17,6 +17,7 @@
 package com.android.server.net.ct;
 
 import static com.android.server.net.ct.CertificateTransparencyLogger.CTLogListUpdateState.UNABLE_TO_READ_FILE;
+import static com.android.server.net.ct.Config.INSTALL_COMPLETE;
 import static com.android.server.net.ct.Config.TAG;
 
 import android.annotation.RequiresApi;
@@ -43,8 +44,6 @@ import java.util.Optional;
 /** Helper class to download certificate transparency log files. */
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
 class CertificateTransparencyDownloader extends BroadcastReceiver {
-
-    private static final Intent INSTALL_COMPLETE = new Intent(Config.INSTALL_COMPLETE_ACTION);
 
     private final DownloadHelper mDownloadHelper;
     private final SignatureVerifier mSignatureVerifier;
