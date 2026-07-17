@@ -9023,10 +9023,17 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     // is also unnecessary if onAvailable was previously queued for this netId: the
                     // Network just appeared and disappeared while the app was frozen.
                     ignoreThisCallback = queue.hasCallback(netId, CALLBACK_AVAILABLE);
-                    // TODO (b/521285721): Ensure apps get onLost for their original network if it
-                    // was replaced by a transient network that appeared and disappeared while
-                    // frozen.
                     queue.removeCallbacksForNetId(netId);
+                    // For requests satisfied by individual networks (not LISTEN), if the request
+                    // was satisfied when frozen and suppressing this transient network leaves the
+                    // queue empty, ensure CALLBACK_LOST for the pre-freeze network
+                    // (mMatchedNetIdWhenFrozen) is queued so the app receives onLost when unfrozen.
+                    final boolean shouldRestorePreFreezeLost = ignoreThisCallback
+                            && queue.length() == 0
+                            && mMatchedNetIdWhenFrozen != NETID_UNSET;
+                    if (shouldRestorePreFreezeLost) {
+                        queue.addCallback(mMatchedNetIdWhenFrozen, CALLBACK_LOST);
+                    }
                     break;
                 case CALLBACK_AVAILABLE:
                     if (mSatisfier != null) {
@@ -14307,8 +14314,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
                         Intent updateIntent =
                                 new Intent(ConfigUpdate.ACTION_UPDATE_CT_LOGS)
                                         .setPackage(mContext.getPackageName());
-                        if ("delete".equals(getNextArg())) {
+                        final String nextArg = getNextArg();
+                        if ("delete".equals(nextArg)) {
                             updateIntent.putExtra("delete", true);
+                        } else if ("mock".equals(nextArg)) {
+                            updateIntent.putExtra("mock", true);
                         }
                         mContext.sendBroadcast(updateIntent);
                         return 0;
@@ -14394,7 +14404,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             pw.println("    Set the allow bit in FIREWALL_CHAIN_BACKGROUND for the given uid.");
             pw.println("  get-background-networking-enabled-for-uid [uid]");
             pw.println("    Get the allow bit in FIREWALL_CHAIN_BACKGROUND for the given uid.");
-            pw.println("  log-list-update");
+            pw.println("  log-list-update [update|mock]");
             pw.println("    Triggers an update of the CT log list.");
             if (Build.isDebuggable()) {
                 pw.println("  set-debug-fallback-network-for-uid [uid] [transport]");

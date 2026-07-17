@@ -43,8 +43,10 @@ fun <T> runAsShell(vararg permissions: String, task: () -> T): T {
     //
     // This would allow tests (and utility classes, such as the TestCarrierConfigReceiver attempted
     // in aosp/2106007) to call runAsShell even within a test that has already adopted permissions.
-    if (!autom.getAdoptedShellPermissions().isNullOrEmpty()) {
-        throw IllegalStateException("adoptShellPermissionIdentity calls must not be nested")
+    val alreadyAdoptedPermissions = autom.getAdoptedShellPermissions()
+    if (!alreadyAdoptedPermissions.isNullOrEmpty()) {
+        throw IllegalStateException("adoptShellPermissionIdentity calls must not be nested. This " +
+            "process already adopts permissions ${alreadyAdoptedPermissions.joinToString(", ")}")
     }
 
     autom.adoptShellPermissionIdentity(*permissions)

@@ -617,8 +617,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
             cb.expect<Lost>(cellAgent)
             cb.expectAvailableCallbacks(wifiAgent.network, validated = false)
             cb.expect<Lost>(wifiAgent)
-        } else if (!isRequest) {
-            // BUG: requestNetwork misses the callback
+        } else {
             cb.expect<Lost>(cellAgent)
         }
         cb.assertNoCallback(timeoutMs = 0L)

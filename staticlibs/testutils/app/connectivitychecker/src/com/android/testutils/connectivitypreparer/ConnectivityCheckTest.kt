@@ -19,6 +19,7 @@ package com.android.testutils.connectivitypreparer
 import android.Manifest.permission.NETWORK_SETTINGS
 import android.content.pm.PackageManager.FEATURE_TELEPHONY
 import android.content.pm.PackageManager.FEATURE_WIFI
+import android.net.ConnectivityManager
 import android.net.InetAddresses.parseNumericAddress
 import android.net.Network
 import android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
@@ -44,6 +45,8 @@ import com.android.testutils.tryTest
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
+import java.net.Inet6Address
 import java.util.Random
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -167,8 +170,18 @@ class ConnectivityCheckTest {
                 0x00,
             ) + ByteArray(1185) // Ensure the packet is 1200 bytes long
             val targetAddr = targetAddrs.firstOrNull { it.javaClass == bindAddr.javaClass }
-                ?: fail("No ${bindAddr.javaClass} found for $hostname " +
-                        "(got ${targetAddrs.joinToString()})")
+            if (null == targetAddr) {
+                val lp = context.getSystemService(ConnectivityManager::class.java)
+                    .getLinkProperties(network)
+                val addrDescription = when (bindAddr) {
+                    is Inet4Address -> "v4 family address"
+                    is Inet6Address -> "v6 family address"
+                    else -> bindAddr.javaClass.toString()
+                }
+                fail("On resolving hostname \"$hostname\" : could not find a $addrDescription" +
+                        " on network $network with LinkProperties $lp." +
+                        " Got [${targetAddrs.joinToString()}]")
+            }
             repeat(QUIC_RETRY_COUNT) { i ->
                 socket.send(DatagramPacket(quicData, quicData.size, targetAddr, 443))
 
