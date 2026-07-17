@@ -9023,10 +9023,17 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     // is also unnecessary if onAvailable was previously queued for this netId: the
                     // Network just appeared and disappeared while the app was frozen.
                     ignoreThisCallback = queue.hasCallback(netId, CALLBACK_AVAILABLE);
-                    // TODO (b/521285721): Ensure apps get onLost for their original network if it
-                    // was replaced by a transient network that appeared and disappeared while
-                    // frozen.
                     queue.removeCallbacksForNetId(netId);
+                    // For requests satisfied by individual networks (not LISTEN), if the request
+                    // was satisfied when frozen and suppressing this transient network leaves the
+                    // queue empty, ensure CALLBACK_LOST for the pre-freeze network
+                    // (mMatchedNetIdWhenFrozen) is queued so the app receives onLost when unfrozen.
+                    final boolean shouldRestorePreFreezeLost = ignoreThisCallback
+                            && queue.length() == 0
+                            && mMatchedNetIdWhenFrozen != NETID_UNSET;
+                    if (shouldRestorePreFreezeLost) {
+                        queue.addCallback(mMatchedNetIdWhenFrozen, CALLBACK_LOST);
+                    }
                     break;
                 case CALLBACK_AVAILABLE:
                     if (mSatisfier != null) {
