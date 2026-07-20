@@ -57,6 +57,10 @@ class ConnectivityCallListenerServiceTest {
             "Device does not support FEATURE_TELEPHONY",
                 packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
         )
+        Assume.assumeTrue(
+            "Device does not support FEATURE_TELECOM",
+                packageManager.hasSystemFeature(PackageManager.FEATURE_TELECOM)
+        )
         // Set up a self-managed PhoneAccount to simulate an OTT calling app.
         phoneAccountHandle = PhoneAccountHandle(
             ComponentName(context, TestConnectionService::class.java),
