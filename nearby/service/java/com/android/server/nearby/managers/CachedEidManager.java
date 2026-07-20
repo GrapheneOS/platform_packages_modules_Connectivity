@@ -86,6 +86,8 @@ public class CachedEidManager {
     private static final String PROPERTY_EID_SIZE = "bluetooth.finder.eid_size";
     private static final String PROPERTY_EID_GENERATION_TIMEOUT =
             "bluetooth.finder.eid_generation_timeout";
+    private static final String PROPERTY_CACHED_EID_COUNT =
+            "bluetooth.finder.cached_eid_count";
     private static final String PROPERTY_ADAPTER_SUSPEND_EID_COUNT =
             "bluetooth.finder.adapter_suspend_eid_count";
     private static final String PROPERTY_POWER_OFF_EID_COUNT =
@@ -105,6 +107,7 @@ public class CachedEidManager {
     private final AlarmManager mAlarmManager;
     private final Object mLock = new Object();
     private final int mEidSize;
+    private final int mCachedEidCount;
     private final int mAdapterSuspendEidCount;
     private final int mPowerOffEidCount;
     private final int mEidGenerationTimeout;
@@ -167,6 +170,17 @@ public class CachedEidManager {
             powerOffCount = DEFAULT_NUM_EID_KEYS;
         }
         mPowerOffEidCount = powerOffCount;
+
+        // Read and validate cached EID count
+        int cachedCount = SystemProperties.getInt(PROPERTY_CACHED_EID_COUNT,
+                DEFAULT_NUM_EID_KEYS);
+        if (cachedCount <= 0 || cachedCount > MAX_NUM_EID_KEYS) {
+            Log.w(TAG, "Invalid cached EID count: " + cachedCount
+                    + ", using default: " + DEFAULT_NUM_EID_KEYS);
+            cachedCount = DEFAULT_NUM_EID_KEYS;
+        }
+        mCachedEidCount = Math.max(cachedCount, Math.max(mAdapterSuspendEidCount,
+                                                         mPowerOffEidCount));
 
         PowerManager pm = mContext.getSystemService(PowerManager.class);
         if (pm != null) {
@@ -267,7 +281,7 @@ public class CachedEidManager {
             Log.w(TAG, "No powered off finding callbacks registered");
             return;
         }
-        int numKeys = Math.max(mAdapterSuspendEidCount, mPowerOffEidCount);
+        int numKeys = mCachedEidCount;
         EidPreGenParams params = new EidPreGenParams(mEidSize, numKeys);
 
         synchronized (mLock) {
@@ -612,6 +626,7 @@ public class CachedEidManager {
         pw.println("  CachedEidManager:");
         pw.println("    mEidSize: " + mEidSize);
         pw.println("    mEidGenerationTimeout[ms]: " + mEidGenerationTimeout);
+        pw.println("    mCachedEidCount: " + mCachedEidCount);
         pw.println("    mAdapterSuspendEidCount: " + mAdapterSuspendEidCount);
         pw.println("    mPowerOffEidCount: " + mPowerOffEidCount);
         synchronized (mLock) {
