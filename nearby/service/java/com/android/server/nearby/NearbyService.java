@@ -40,6 +40,7 @@ import android.nearby.NearbyManager;
 import android.nearby.PoweredOffFindingEphemeralId;
 import android.nearby.ScanRequest;
 import android.nearby.aidl.IOffloadCallback;
+import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.SystemProperties;
@@ -60,6 +61,8 @@ import com.android.server.nearby.util.identity.CallerIdentity;
 import com.android.server.nearby.util.permissions.BroadcastPermissions;
 import com.android.server.nearby.util.permissions.DiscoveryPermissions;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.List;
 import java.util.Optional;
 
@@ -413,5 +416,29 @@ public class NearbyService extends INearbyManager.Stub {
             }
             mAppOpsManager = mContext.getSystemService(AppOpsManager.class);
         }
+    }
+
+    @Override
+    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!Flags.poweredOffFindingCallbacks()) {
+            return;
+        }
+        if (mContext.checkCallingOrSelfPermission(android.Manifest.permission.DUMP)
+                != PackageManager.PERMISSION_GRANTED) {
+            pw.println("Permission Denial: can't dump " + TAG + " from from pid="
+                    + Binder.getCallingPid() + ", uid=" + Binder.getCallingUid()
+                    + " due to missing android.permission.DUMP permission");
+            return;
+        }
+
+        pw.println("Nearby Service State:");
+        pw.println("  PROPERTY_OFFLOAD_CALLBACK_ENABLED: "
+                + SystemProperties.getBoolean(PROPERTY_OFFLOAD_CALLBACK_ENABLED, false));
+        pw.println("  PROPERTY_OFFLOAD_SHUTDOWN_ENABLED: "
+                + SystemProperties.getBoolean(PROPERTY_OFFLOAD_SHUTDOWN_ENABLED, false));
+        pw.println("  PROPERTY_OFFLOAD_SUSPEND_ENABLED: "
+                + SystemProperties.getBoolean(PROPERTY_OFFLOAD_SUSPEND_ENABLED, false));
+        mCachedEidManager.ifPresent(manager -> manager.dump(pw));
+        mPowerStateManager.ifPresent(manager -> manager.dump(pw));
     }
 }

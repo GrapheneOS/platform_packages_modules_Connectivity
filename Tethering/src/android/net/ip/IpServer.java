@@ -1166,6 +1166,8 @@ public class IpServer extends SyncStateMachine {
     private void resetLinkProperties() {
         mLinkProperties.clear();
         mLinkProperties.setInterfaceName(mIfaceName);
+        mLinkProperties.addRoute(new RouteInfo(new IpPrefix("fe80::/64"), null, mIfaceName,
+                RTN_UNICAST));
     }
 
     private void maybeConfigureStaticIp(@NonNull final TetheringRequest request) {
