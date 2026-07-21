@@ -316,20 +316,20 @@ public class PrivateAddressCoordinator {
 
             // Avoid selecting x.x.x.[0, 1, 255] addresses.
             switch (randomAddress & 0xFF) {
-                case 0:
-                case 1:
-                case 255:
+                case 0, 1, 255 -> {
                     // Try selecting a different address
                     continue;
+                }
             }
 
             // Avoid selecting commonly used subnets.
             switch (randomAddress & 0xFFFFFF00) {
-                case 0xC0A80000: // 192.168.0.0/24
-                case 0xC0A80100: // 192.168.1.0/24
-                case 0xC0A85800: // 192.168.88.0/24
-                case 0xC0A86400: // 192.168.100.0/24
+                case 0xC0A80000, // 192.168.0.0/24
+                     0xC0A80100, // 192.168.1.0/24
+                     0xC0A85800, // 192.168.88.0/24
+                     0xC0A86400 -> { // 192.168.100.0/24
                     continue;
+                }
             }
 
             // Avoid 10.0.0.0 - 10.10.255.255
