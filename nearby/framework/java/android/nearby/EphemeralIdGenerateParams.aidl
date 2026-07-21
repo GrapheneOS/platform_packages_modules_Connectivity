@@ -16,4 +16,4 @@
 
 package android.nearby;
 
-parcelable EidPreGenParams;
+parcelable EphemeralIdGenerateParams;

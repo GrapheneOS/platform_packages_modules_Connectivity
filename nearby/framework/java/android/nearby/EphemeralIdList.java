@@ -32,50 +32,52 @@ import java.util.Objects;
 /**
  * Ephemeral ID list for powered off finding.
  *
- * <p>Contains the metadata and the list of pre-generated Ephemeral IDs (EIDs)
+ * <p>Contains the metadata and the list of pre-generated Ephemeral IDs
  * to be programmed into the Bluetooth Controller for offloaded beaconing.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-public final class EidList implements Parcelable {
+public final class EphemeralIdList implements Parcelable {
 
-    private final long mFirstEidTimestamp;
+    private final long mFirstEphemeralIdTimestamp;
     private final int mRotationExponent;
-    private final List<PoweredOffFindingEphemeralId> mEids;
+    private final List<PoweredOffFindingEphemeralId> mEphemeralIds;
 
     /**
-     * Creates a new EidList with the given parameters.
+     * Creates a new EphemeralIdList with the given parameters.
      *
-     * @param firstEidTimestamp the timestamp (Unix epoch seconds) of the first ephemeral ID.
-     * @param rotationExponent the exponent determining the EID rotation interval
+     * @param firstEphemeralIdTimestamp the timestamp (Unix epoch seconds) of the first
+     *                                  ephemeral ID.
+     * @param rotationExponent the exponent determining the ephemeral ID rotation interval
      *                         (2^rotationExponent seconds).
-     * @param eids the list of pre-generated ephemeral IDs.
+     * @param ephemeralIds the list of pre-generated ephemeral IDs.
      */
     @Hide
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public EidList(long firstEidTimestamp, int rotationExponent,
-            @NonNull List<PoweredOffFindingEphemeralId> eids) {
-        mFirstEidTimestamp = firstEidTimestamp;
+    public EphemeralIdList(long firstEphemeralIdTimestamp, int rotationExponent,
+            @NonNull List<PoweredOffFindingEphemeralId> ephemeralIds) {
+        mFirstEphemeralIdTimestamp = firstEphemeralIdTimestamp;
         mRotationExponent = rotationExponent;
-        mEids = new ArrayList<>(Objects.requireNonNull(eids));
+        mEphemeralIds = new ArrayList<>(Objects.requireNonNull(ephemeralIds));
     }
 
-    private EidList(Parcel in) {
-        mFirstEidTimestamp = in.readLong();
+    private EphemeralIdList(Parcel in) {
+        mFirstEphemeralIdTimestamp = in.readLong();
         mRotationExponent = in.readInt();
-        mEids = new ArrayList<>();
-        in.readTypedList(mEids, PoweredOffFindingEphemeralId.CREATOR);
+        mEphemeralIds = new ArrayList<>();
+        in.readTypedList(mEphemeralIds, PoweredOffFindingEphemeralId.CREATOR);
     }
 
     /**
      * Returns the timestamp of the first ephemeral ID.
      *
-     * @return the timestamp (Unix epoch seconds) corresponding to when the first EID in the list
+     * @return the timestamp (Unix epoch seconds) corresponding to when the first ephemeral ID in
+     *         the list
      *         becomes active.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public long getFirstEidTimestamp() {
-        return mFirstEidTimestamp;
+    public long getFirstEphemeralIdTimestamp() {
+        return mFirstEphemeralIdTimestamp;
     }
 
     /**
@@ -83,7 +85,7 @@ public final class EidList implements Parcelable {
      *
      * <p>The rotation exponent (K) determines the duration for which each ephemeral ID is active
      * before rotating. The rotation interval is computed as 2^K seconds.
-     * For example, a rotation exponent of 10 means EIDs rotate every 1024 seconds
+     * For example, a rotation exponent of 10 means ephemeral IDs rotate every 1024 seconds
      * (approx 17 minutes).
      *
      * @return the rotation exponent value.
@@ -97,12 +99,12 @@ public final class EidList implements Parcelable {
      * Returns the list of pre-generated ephemeral IDs.
      *
      * @return a list of {@link PoweredOffFindingEphemeralId} instances representing the sequential
-     *         rotating EIDs to be broadcasted.
+     *         rotating ephemeral IDs to be broadcasted.
      */
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public List<PoweredOffFindingEphemeralId> getEids() {
-        return new ArrayList<>(mEids);
+    public List<PoweredOffFindingEphemeralId> getEphemeralIds() {
+        return new ArrayList<>(mEphemeralIds);
     }
 
     @Override
@@ -114,57 +116,59 @@ public final class EidList implements Parcelable {
     @Override
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeLong(mFirstEidTimestamp);
+        dest.writeLong(mFirstEphemeralIdTimestamp);
         dest.writeInt(mRotationExponent);
-        dest.writeTypedList(mEids);
+        dest.writeTypedList(mEphemeralIds);
     }
 
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public static final Creator<EidList> CREATOR = new Creator<EidList>() {
+    public static final Creator<EphemeralIdList> CREATOR = new Creator<EphemeralIdList>() {
         @Override
-        public EidList createFromParcel(Parcel in) {
-            return new EidList(in);
+        public EphemeralIdList createFromParcel(Parcel in) {
+            return new EphemeralIdList(in);
         }
 
         @Override
-        public EidList[] newArray(int size) {
-            return new EidList[size];
+        public EphemeralIdList[] newArray(int size) {
+            return new EphemeralIdList[size];
         }
     };
 
     /**
-     * Builder class for {@link EidList}.
+     * Builder class for {@link EphemeralIdList}.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public static final class Builder {
-        private final long mFirstEidTimestamp;
+        private final long mFirstEphemeralIdTimestamp;
         private final int mRotationExponent;
-        private final List<PoweredOffFindingEphemeralId> mEids;
+        private final List<PoweredOffFindingEphemeralId> mEphemeralIds;
 
         /**
          * Creates a new Builder with the required fields.
          *
-         * @param firstEidTimestamp the timestamp (Unix epoch seconds) of the first ephemeral ID.
-         * @param rotationExponent the exponent determining the EID rotation interval
+         * @param firstEphemeralIdTimestamp the timestamp (Unix epoch seconds) of the first
+         *                                  ephemeral ID.
+         * @param rotationExponent the exponent determining the ephemeral ID rotation interval
          *                         (2^rotationExponent seconds).
-         * @param eids the list of pre-generated ephemeral IDs.
+         * @param ephemeralIds the list of pre-generated ephemeral IDs.
          */
         @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-        public Builder(long firstEidTimestamp, int rotationExponent,
-                @NonNull List<PoweredOffFindingEphemeralId> eids) {
-            mFirstEidTimestamp = firstEidTimestamp;
+        public Builder(long firstEphemeralIdTimestamp, int rotationExponent,
+                @NonNull List<PoweredOffFindingEphemeralId> ephemeralIds) {
+            mFirstEphemeralIdTimestamp = firstEphemeralIdTimestamp;
             mRotationExponent = rotationExponent;
-            mEids = new ArrayList<>(Objects.requireNonNull(eids));
+            mEphemeralIds = new ArrayList<>(Objects.requireNonNull(ephemeralIds));
         }
 
         /**
-         * Builds a new {@link EidList} instance.
+         * Builds a new {@link EphemeralIdList} instance.
          */
         @NonNull
         @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-        public EidList build() {
-            return new EidList(mFirstEidTimestamp, mRotationExponent, mEids);
+        public EphemeralIdList build() {
+            return new EphemeralIdList(
+                    mFirstEphemeralIdTimestamp, mRotationExponent, mEphemeralIds);
         }
     }
 }

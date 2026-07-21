@@ -52,26 +52,26 @@ package android.nearby {
     field @NonNull public static final android.os.Parcelable.Creator<android.nearby.DataElement> CREATOR;
   }
 
-  @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public final class EidList implements android.os.Parcelable {
+  @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public final class EphemeralIdGenerateParams implements android.os.Parcelable {
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int describeContents();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public java.util.List<android.nearby.PoweredOffFindingEphemeralId> getEids();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public long getFirstEidTimestamp();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int getRotationExponent();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public static final android.os.Parcelable.Creator<android.nearby.EidList> CREATOR;
-  }
-
-  @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public static final class EidList.Builder {
-    ctor @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public EidList.Builder(long, int, @NonNull java.util.List<android.nearby.PoweredOffFindingEphemeralId>);
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public android.nearby.EidList build();
-  }
-
-  @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public final class EidPreGenParams implements android.os.Parcelable {
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int describeContents();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int getEidSize();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int getEphemeralIdSize();
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int getNumKeys();
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public static final android.os.Parcelable.Creator<android.nearby.EidPreGenParams> CREATOR;
+    field @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public static final android.os.Parcelable.Creator<android.nearby.EphemeralIdGenerateParams> CREATOR;
+  }
+
+  @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public final class EphemeralIdList implements android.os.Parcelable {
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int describeContents();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public java.util.List<android.nearby.PoweredOffFindingEphemeralId> getEphemeralIds();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public long getFirstEphemeralIdTimestamp();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public int getRotationExponent();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public static final android.os.Parcelable.Creator<android.nearby.EphemeralIdList> CREATOR;
+  }
+
+  @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public static final class EphemeralIdList.Builder {
+    ctor @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public EphemeralIdList.Builder(long, int, @NonNull java.util.List<android.nearby.PoweredOffFindingEphemeralId>);
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public android.nearby.EphemeralIdList build();
   }
 
   public abstract class NearbyDevice {
@@ -82,10 +82,10 @@ package android.nearby {
   }
 
   public class NearbyManager {
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void disablePoweredOffFinding();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void enablePoweredOffFinding(@NonNull java.util.concurrent.Executor, @NonNull android.nearby.PoweredOffFindingCallback);
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void clearPoweredOffFinding();
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public int getPoweredOffFindingMode();
     method public void queryOffloadCapability(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.nearby.OffloadCapability>);
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void setPoweredOffFinding(@NonNull java.util.concurrent.Executor, @NonNull android.nearby.PoweredOffFindingCallback);
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void setPoweredOffFindingEphemeralIds(@NonNull java.util.List<byte[]>);
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void setPoweredOffFindingMode(int);
     method @RequiresPermission(allOf={android.Manifest.permission.BLUETOOTH_ADVERTISE, android.Manifest.permission.BLUETOOTH_PRIVILEGED}) public void startBroadcast(@NonNull android.nearby.BroadcastRequest, @NonNull java.util.concurrent.Executor, @NonNull android.nearby.BroadcastCallback);
@@ -115,9 +115,9 @@ package android.nearby {
   }
 
   @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public interface PoweredOffFindingCallback {
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public android.nearby.EidList onGenerateEids(@NonNull android.nearby.EidPreGenParams);
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public default void onOffloadStarted();
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public default void onOffloadStopped();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @NonNull public android.nearby.EphemeralIdList onGenerateEphemeralIds(@NonNull android.nearby.EphemeralIdGenerateParams);
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public default void onPoweredOffFindingStarted();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public default void onPoweredOffFindingStopped();
   }
 
   @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") public final class PoweredOffFindingEphemeralId implements android.os.Parcelable {

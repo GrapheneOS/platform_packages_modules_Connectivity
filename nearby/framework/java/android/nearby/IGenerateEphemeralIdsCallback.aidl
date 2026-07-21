@@ -16,13 +16,13 @@
 
 package android.nearby;
 
-import android.nearby.EidList;
+import android.nearby.EphemeralIdList;
 
 /**
  * Callback to receive the generated EIDs.
  * @hide
  */
-oneway interface IGenerateEidsCallback {
-    void onSuccess(in EidList eidList);
+oneway interface IGenerateEphemeralIdsCallback {
+    void onSuccess(in EphemeralIdList ephemeralIdList);
     void onError(String message);
 }

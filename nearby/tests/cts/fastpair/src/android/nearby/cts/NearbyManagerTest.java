@@ -33,8 +33,8 @@ import android.content.Context;
 import android.location.LocationManager;
 import android.nearby.BroadcastCallback;
 import android.nearby.BroadcastRequest;
-import android.nearby.EidList;
-import android.nearby.EidPreGenParams;
+import android.nearby.EphemeralIdGenerateParams;
+import android.nearby.EphemeralIdList;
 import android.nearby.NearbyDevice;
 import android.nearby.NearbyManager;
 import android.nearby.OffloadCapability;
@@ -322,27 +322,27 @@ public class NearbyManagerTest {
         mUiAutomation.adoptShellPermissionIdentity(BLUETOOTH_PRIVILEGED);
 
         TestPoweredOffFindingCallback callback = new TestPoweredOffFindingCallback();
-        mNearbyManager.enablePoweredOffFinding(EXECUTOR, callback);
+        mNearbyManager.setPoweredOffFinding(EXECUTOR, callback);
 
         // Attempting to register another callback should fail
         TestPoweredOffFindingCallback callback2 = new TestPoweredOffFindingCallback();
         assertThrows(IllegalStateException.class,
-                () -> mNearbyManager.enablePoweredOffFinding(EXECUTOR, callback2));
+                () -> mNearbyManager.setPoweredOffFinding(EXECUTOR, callback2));
 
-        mNearbyManager.disablePoweredOffFinding();
+        mNearbyManager.clearPoweredOffFinding();
     }
 
     private static class TestPoweredOffFindingCallback implements PoweredOffFindingCallback {
         @Override
-        public EidList onGenerateEids(EidPreGenParams params) {
-            return new EidList.Builder(0L, 0, Collections.emptyList()).build();
+        public EphemeralIdList onGenerateEphemeralIds(EphemeralIdGenerateParams params) {
+            return new EphemeralIdList.Builder(0L, 0, Collections.emptyList()).build();
         }
 
         @Override
-        public void onOffloadStarted() {}
+        public void onPoweredOffFindingStarted() {}
 
         @Override
-        public void onOffloadStopped() {}
+        public void onPoweredOffFindingStopped() {}
     }
 
     private <T extends Parcelable> T parcelAndUnparcel(
@@ -360,13 +360,14 @@ public class NearbyManagerTest {
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public void testEidPreGenParams() {
-        EidPreGenParams params = new EidPreGenParams(20, 10);
-        assertThat(params.getEidSize()).isEqualTo(20);
+    public void testEphemeralIdGenerateParams() {
+        EphemeralIdGenerateParams params = new EphemeralIdGenerateParams(20, 10);
+        assertThat(params.getEphemeralIdSize()).isEqualTo(20);
         assertThat(params.getNumKeys()).isEqualTo(10);
 
-        EidPreGenParams unparceled = parcelAndUnparcel(params, EidPreGenParams.CREATOR);
-        assertThat(unparceled.getEidSize()).isEqualTo(20);
+        EphemeralIdGenerateParams unparceled =
+                parcelAndUnparcel(params, EphemeralIdGenerateParams.CREATOR);
+        assertThat(unparceled.getEphemeralIdSize()).isEqualTo(20);
         assertThat(unparceled.getNumKeys()).isEqualTo(10);
         assertThat(unparceled).isEqualTo(params);
         assertThat(unparceled.hashCode()).isEqualTo(params.hashCode());
@@ -406,20 +407,20 @@ public class NearbyManagerTest {
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public void testEidList() {
+    public void testEphemeralIdList() {
         byte[] bytes = new byte[20];
         Arrays.fill(bytes, (byte) 1);
         PoweredOffFindingEphemeralId eid = new PoweredOffFindingEphemeralId(bytes);
         List<PoweredOffFindingEphemeralId> eids = List.of(eid);
 
-        EidList list = new EidList.Builder(1000L, 10, eids).build();
-        assertThat(list.getFirstEidTimestamp()).isEqualTo(1000L);
+        EphemeralIdList list = new EphemeralIdList.Builder(1000L, 10, eids).build();
+        assertThat(list.getFirstEphemeralIdTimestamp()).isEqualTo(1000L);
         assertThat(list.getRotationExponent()).isEqualTo(10);
-        assertThat(list.getEids()).containsExactly(eid);
+        assertThat(list.getEphemeralIds()).containsExactly(eid);
 
-        EidList unparceled = parcelAndUnparcel(list, EidList.CREATOR);
-        assertThat(unparceled.getFirstEidTimestamp()).isEqualTo(1000L);
+        EphemeralIdList unparceled = parcelAndUnparcel(list, EphemeralIdList.CREATOR);
+        assertThat(unparceled.getFirstEphemeralIdTimestamp()).isEqualTo(1000L);
         assertThat(unparceled.getRotationExponent()).isEqualTo(10);
-        assertThat(unparceled.getEids()).containsExactly(eid);
+        assertThat(unparceled.getEphemeralIds()).containsExactly(eid);
     }
 }
