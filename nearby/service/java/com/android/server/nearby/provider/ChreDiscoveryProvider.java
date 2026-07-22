@@ -398,21 +398,20 @@ public class ChreDiscoveryProvider extends AbstractDiscoveryProvider {
                     element.getValue().size();
             int key = element.getKey();
             switch (key) {
-                case DataElement.DataType.ACCOUNT_KEY_DATA:
-                case DataElement.DataType.CONNECTION_STATUS:
-                case DataElement.DataType.BATTERY:
+                case DataElement.DataType.ACCOUNT_KEY_DATA,
+                        DataElement.DataType.CONNECTION_STATUS,
+                        DataElement.DataType.BATTERY ->
                     presenceDeviceBuilder.addExtendedProperty(
                             new DataElement(key,
                                     element.getValue().substring(0, endIndex).toByteArray()));
-                    break;
-                default:
+                default -> {
                     if (mNearbyConfiguration.isTestAppSupported()
                             && DataElement.isTestDeType(key)) {
                         presenceDeviceBuilder.addExtendedProperty(
                                 new DataElement(key,
                                         element.getValue().substring(0, endIndex).toByteArray()));
                     }
-                    break;
+                }
             }
         }
     }
