@@ -44,12 +44,12 @@ public interface PoweredOffFindingCallback {
      * sequentially when the main CPU suspends or the device is powered off.
      *
      * @param params parameters specifying the size and number of keys to generate
-     * @return an {@link EidList} containing the timestamp, rotation period, and the list of
+     * @return an {@link EphemeralIdList} containing the timestamp, rotation period, and the list of
      *         generated ephemeral IDs
      */
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    EidList onGenerateEids(@NonNull EidPreGenParams params);
+    EphemeralIdList onGenerateEphemeralIds(@NonNull EphemeralIdGenerateParams params);
 
     /**
      * Called when Powered Off Finding offload has started.
@@ -59,14 +59,15 @@ public interface PoweredOffFindingCallback {
      * is shutting down).
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    default void onOffloadStarted() {}
+    default void onPoweredOffFindingStarted() {}
 
     /**
      * Called when Powered Off Finding offload has stopped.
      *
      * <p>This indicates that offloaded beaconing has ceased (e.g., when the host CPU
-     * resumes active state and normal Bluetooth advertising is restarted).
+     * resumes active state and normal Bluetooth advertising is restarted). This is not called
+     * after device is rebooted. The controller will stop beaconing without sending a notice.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    default void onOffloadStopped() {}
+    default void onPoweredOffFindingStopped() {}
 }

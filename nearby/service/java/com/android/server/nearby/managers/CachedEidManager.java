@@ -25,9 +25,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.nearby.EidList;
-import android.nearby.EidPreGenParams;
-import android.nearby.IGenerateEidsCallback;
+import android.nearby.EphemeralIdGenerateParams;
+import android.nearby.EphemeralIdList;
+import android.nearby.IGenerateEphemeralIdsCallback;
 import android.nearby.IPoweredOffFindingCallback;
 import android.nearby.PoweredOffFindingEphemeralId;
 import android.os.PowerManager;
@@ -112,7 +112,7 @@ public class CachedEidManager {
     private final int mPowerOffEidCount;
     private final int mEidGenerationTimeout;
 
-    private EidList mCachedEidList = null;
+    private EphemeralIdList mCachedEphemeralIdList = null;
     private long mEidRefreshIntervalMs = DEFAULT_EID_REFRESH_INTERVAL_MS;
     private volatile IPoweredOffFindingCallback mPoweredOffFindingCallback;
     private final PendingIntent mEidRefreshPendingIntent;
@@ -209,32 +209,32 @@ public class CachedEidManager {
     }
 
     /**
-     * Notifies the callback that offload is starting.
+     * Notifies the callback that powered off finding is starting.
      */
-    public void notifyOffloadStarted() {
+    public void notifyPoweredOffFindingStarted() {
         IPoweredOffFindingCallback callback = mPoweredOffFindingCallback;
         if (callback == null) {
             return;
         }
         try {
-            callback.onOffloadStarted();
+            callback.onPoweredOffFindingStarted();
         } catch (RemoteException e) {
-            Log.e(TAG, "Failed to call onOffloadStarted", e);
+            Log.e(TAG, "Failed to call onPoweredOffFindingStarted", e);
         }
     }
 
     /**
-     * Notifies the callback that offload has stopped.
+     * Notifies the callback that powered off finding has stopped.
      */
-    public void notifyOffloadStopped() {
+    public void notifyPoweredOffFindingStopped() {
         IPoweredOffFindingCallback callback = mPoweredOffFindingCallback;
         if (callback == null) {
             return;
         }
         try {
-            callback.onOffloadStopped();
+            callback.onPoweredOffFindingStopped();
         } catch (RemoteException e) {
-            Log.e(TAG, "Failed to call onOffloadStopped", e);
+            Log.e(TAG, "Failed to call onPoweredOffFindingStopped", e);
         }
     }
 
@@ -243,7 +243,7 @@ public class CachedEidManager {
      */
     public void clear() {
         synchronized (mLock) {
-            mCachedEidList = null;
+            mCachedEphemeralIdList = null;
         }
     }
 
@@ -282,7 +282,7 @@ public class CachedEidManager {
             return;
         }
         int numKeys = mCachedEidCount;
-        EidPreGenParams params = new EidPreGenParams(mEidSize, numKeys);
+        EphemeralIdGenerateParams params = new EphemeralIdGenerateParams(mEidSize, numKeys);
 
         synchronized (mLock) {
             if (mIsSuspendMode && mWakeLock != null) {
@@ -291,13 +291,13 @@ public class CachedEidManager {
             }
         }
         Log.i(TAG, "Requesting EIDs from client callbacks...");
-        CompletableFuture<EidList> future = new CompletableFuture<>();
+        CompletableFuture<EphemeralIdList> future = new CompletableFuture<>();
         try {
-            callback.generateEids(params, new IGenerateEidsCallback.Stub() {
+            callback.generateEphemeralIds(params, new IGenerateEphemeralIdsCallback.Stub() {
                 @RequiresNoPermission
                 @Override
-                public void onSuccess(EidList eidList) {
-                    future.complete(eidList);
+                public void onSuccess(EphemeralIdList ephemeralIdList) {
+                    future.complete(ephemeralIdList);
                 }
 
                 @RequiresNoPermission
@@ -307,19 +307,20 @@ public class CachedEidManager {
                 }
             });
         } catch (RemoteException e) {
-            Log.e(TAG, "RemoteException calling generateEids", e);
+            Log.e(TAG, "RemoteException calling generateEphemeralIds", e);
             future.complete(null);
         }
 
         future.orTimeout(mEidGenerationTimeout, TimeUnit.MILLISECONDS)
-                .thenAcceptAsync(eidList -> {
+                .thenAcceptAsync(ephemeralIdList -> {
                     boolean refreshSucceeded = false;
-                    if (eidList != null && eidList.getEids() != null
-                            && !eidList.getEids().isEmpty()) {
-                        int rotationExponent = eidList.getRotationExponent();
+                    if (ephemeralIdList != null && ephemeralIdList.getEphemeralIds() != null
+                            && !ephemeralIdList.getEphemeralIds().isEmpty()) {
+                        int rotationExponent = ephemeralIdList.getRotationExponent();
                         if (rotationExponent >= 0 && rotationExponent <= 30) {
                             List<PoweredOffFindingEphemeralId> validEids = new ArrayList<>();
-                            for (PoweredOffFindingEphemeralId eid : eidList.getEids()) {
+                            for (PoweredOffFindingEphemeralId eid :
+                                    ephemeralIdList.getEphemeralIds()) {
                                 if (eid == null) {
                                     Log.w(TAG, "Ignore invalid EID: null");
                                     continue;
@@ -337,9 +338,10 @@ public class CachedEidManager {
                                                        + " EIDs. Caching them.");
                                 long durationMs = (1L << rotationExponent) * 1000L;
                                 synchronized (mLock) {
-                                    mCachedEidList = new EidList(eidList.getFirstEidTimestamp(),
-                                                                 rotationExponent,
-                                                                 validEids);
+                                    mCachedEphemeralIdList = new EphemeralIdList(
+                                            ephemeralIdList.getFirstEphemeralIdTimestamp(),
+                                            rotationExponent,
+                                            validEids);
                                     mEidRefreshIntervalMs =
                                             Math.max(1, validEids.size() / 4) * durationMs;
                                 }
@@ -400,13 +402,13 @@ public class CachedEidManager {
      *         expired. Returns 0 if no EIDs have expired yet.
      */
     private int getExpiredEidCountLocked() {
-        if (mCachedEidList == null || mCachedEidList.getEids().isEmpty()) {
+        if (mCachedEphemeralIdList == null || mCachedEphemeralIdList.getEphemeralIds().isEmpty()) {
             return -1;
         }
 
         long currentTimeMs = System.currentTimeMillis();
-        long durationMs = (1L << mCachedEidList.getRotationExponent()) * 1000L;
-        long elapsedMs = currentTimeMs - mCachedEidList.getFirstEidTimestamp();
+        long durationMs = (1L << mCachedEphemeralIdList.getRotationExponent()) * 1000L;
+        long elapsedMs = currentTimeMs - mCachedEphemeralIdList.getFirstEphemeralIdTimestamp();
 
         if (elapsedMs <= 0 || durationMs <= 0) {
             // No time has elapsed or duration is invalid, so no EIDs have expired.
@@ -414,7 +416,7 @@ public class CachedEidManager {
         }
 
         long expiredCountLong = elapsedMs / durationMs;
-        if (expiredCountLong >= mCachedEidList.getEids().size()) {
+        if (expiredCountLong >= mCachedEphemeralIdList.getEphemeralIds().size()) {
             // All EIDs have expired.
             return -1;
         }
@@ -441,7 +443,7 @@ public class CachedEidManager {
         if (expiredCount == -1) {
             return null;
         }
-        List<PoweredOffFindingEphemeralId> eids = mCachedEidList.getEids();
+        List<PoweredOffFindingEphemeralId> eids = mCachedEphemeralIdList.getEphemeralIds();
         int toIndex = Math.min(eids.size(), expiredCount + maxCount);
         return new ArrayList<>(eids.subList(expiredCount, toIndex));
     }
@@ -491,8 +493,8 @@ public class CachedEidManager {
     private void scheduleSuspendAlarmLocked(int numKeysSent) {
         if (mAlarmManager == null
                 || mEidSuspendAlarmPendingIntent == null
-                || mCachedEidList == null
-                || mCachedEidList.getEids().isEmpty()) {
+                || mCachedEphemeralIdList == null
+                || mCachedEphemeralIdList.getEphemeralIds().isEmpty()) {
             return;
         }
 
@@ -502,9 +504,10 @@ public class CachedEidManager {
             return;
         }
         long currentTimeMs = System.currentTimeMillis();
-        long durationMs = (1L << mCachedEidList.getRotationExponent()) * 1000L;
+        long durationMs = (1L << mCachedEphemeralIdList.getRotationExponent()) * 1000L;
         int toIndex = expiredCount + numKeysSent;
-        long expireTimeMs = mCachedEidList.getFirstEidTimestamp() + toIndex * durationMs;
+        long expireTimeMs =
+                mCachedEphemeralIdList.getFirstEphemeralIdTimestamp() + toIndex * durationMs;
         long remainingTimeMs = expireTimeMs - currentTimeMs;
         if (remainingTimeMs <= 0) {
             Log.w(TAG, "Remaining time for suspend EIDs is non-positive: " + remainingTimeMs);
@@ -546,7 +549,7 @@ public class CachedEidManager {
             return false;
         }
 
-        List<PoweredOffFindingEphemeralId> eids = mCachedEidList.getEids();
+        List<PoweredOffFindingEphemeralId> eids = mCachedEphemeralIdList.getEphemeralIds();
         int remainingCount = eids.size() - expiredCount;
         return remainingCount >= mAdapterSuspendEidCount;
     }
@@ -630,16 +633,18 @@ public class CachedEidManager {
         pw.println("    mAdapterSuspendEidCount: " + mAdapterSuspendEidCount);
         pw.println("    mPowerOffEidCount: " + mPowerOffEidCount);
         synchronized (mLock) {
-            pw.println("    mCachedEidList is null: " + (mCachedEidList == null));
-            if (mCachedEidList != null) {
+            pw.println("    mCachedEphemeralIdList is null: " + (mCachedEphemeralIdList == null));
+            if (mCachedEphemeralIdList != null) {
                 String readableTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
                         .withZone(ZoneId.systemDefault())
-                        .format(Instant.ofEpochMilli(mCachedEidList.getFirstEidTimestamp()));
-                pw.println("      mCachedEidList timestamp: " + readableTime
-                        + " (" + mCachedEidList.getFirstEidTimestamp() + ")");
-                pw.println("      mCachedEidList rotation exponent: "
-                        + mCachedEidList.getRotationExponent());
-                pw.println("      mCachedEidList size: " + mCachedEidList.getEids().size());
+                        .format(Instant.ofEpochMilli(
+                                mCachedEphemeralIdList.getFirstEphemeralIdTimestamp()));
+                pw.println("      mCachedEphemeralIdList timestamp: " + readableTime
+                        + " (" + mCachedEphemeralIdList.getFirstEphemeralIdTimestamp() + ")");
+                pw.println("      mCachedEphemeralIdList rotation exponent: "
+                        + mCachedEphemeralIdList.getRotationExponent());
+                pw.println("      mCachedEphemeralIdList size: "
+                        + mCachedEphemeralIdList.getEphemeralIds().size());
             }
             pw.println("    mEidRefreshIntervalMs: " + mEidRefreshIntervalMs);
         }

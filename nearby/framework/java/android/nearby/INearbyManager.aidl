@@ -49,7 +49,7 @@ interface INearbyManager {
 
     boolean getPoweredOffModeEnabled();
 
-    void enablePoweredOffFinding(in IPoweredOffFindingCallback callback);
+    void setPoweredOffFinding(in IPoweredOffFindingCallback callback);
 
-    void disablePoweredOffFinding();
+    void clearPoweredOffFinding();
 }

@@ -17,10 +17,10 @@
 package android.nearby;
 
 import android.nearby.PoweredOffFindingEphemeralId;
-import android.nearby.EidPreGenParams;
-import android.nearby.EidList;
+import android.nearby.EphemeralIdGenerateParams;
+import android.nearby.EphemeralIdList;
 
-import android.nearby.IGenerateEidsCallback;
+import android.nearby.IGenerateEphemeralIdsCallback;
 
 /**
  * Callback to request the Finder client to generate ephemeral IDs for
@@ -28,7 +28,7 @@ import android.nearby.IGenerateEidsCallback;
  * @hide
  */
 oneway interface IPoweredOffFindingCallback {
-    void generateEids(in EidPreGenParams params, in IGenerateEidsCallback callback);
-    void onOffloadStarted();
-    void onOffloadStopped();
+    void generateEphemeralIds(in EphemeralIdGenerateParams params, in IGenerateEphemeralIdsCallback callback);
+    void onPoweredOffFindingStarted();
+    void onPoweredOffFindingStopped();
 }

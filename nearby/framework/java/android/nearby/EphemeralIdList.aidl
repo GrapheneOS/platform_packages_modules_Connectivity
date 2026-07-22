@@ -16,4 +16,4 @@
 
 package android.nearby;
 
-parcelable EidList;
+parcelable EphemeralIdList;
