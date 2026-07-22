@@ -19,30 +19,39 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// TODO(b/525411708): run these tests in presubmit.
-android_test {
-    name: "MultiPacProcessorTests",
+android_app {
+    name: "MultiPacProcessor",
+    certificate: ":com.android.multipacprocessor.certificate",
+    sdk_version: "module_current",
+    min_sdk_version: "31",
+    updatable: true,
+    apex_available: [
+        "com.android.tethering",
+    ],
+    manifest: "AndroidManifest.xml",
+    package_name: "com.android.multipacprocessor",
+    static_libs: [
+        "MultiPacProcessor-impl",
+    ],
+}
+
+android_library {
+    name: "MultiPacProcessor-impl",
     min_sdk_version: "31",
     sdk_version: "module_current",
-    srcs: ["src/com/android/multipacprocessor/MultiPacServiceTest.kt"],
-    manifest: "AndroidManifest.xml",
-    static_libs: [
-        "androidx.test.core",
-        "androidx.test.rules",
-        "androidx.test.ext.junit",
-        "mockito-target-inline-minus-junit4",
-        "MultiPacProcessor-impl",
-        "MultiPacProcessor-aidl",
-        "guava",
+    srcs: [
+        "src/com/android/multipacprocessor/MultiPacService.java",
     ],
     libs: [
-        "framework-connectivity.stubs.module_lib",
+        "framework-annotations-lib",
+        "framework-connectivity-pre-jarjar",
     ],
-    jni_libs: [
-        // There are some classloader limitations that disallow overriding package-private members
-        // (even if they are in the same package). This can be bypassed by using an inline mocking
-        // library.
-        "libdexmakerjvmtiagent",
-    ],
-    test_suites: ["device-tests"],
+    jarjar_rules: ":connectivity-jarjar-rules",
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+    apex_available: ["com.android.tethering"],
+}
+
+android_app_certificate {
+    name: "com.android.multipacprocessor.certificate",
+    certificate: "certs/com.android.multipacprocessor",
 }

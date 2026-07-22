@@ -17,8 +17,7 @@
 package com.android.server.connectivity.proxy;
 
 import android.annotation.Hide;
-
-import com.android.commercial.PacKey;
+import android.net.commercial.PacKey;
 
 /**
  * This class is used to notify listeners when the PAC script is downloaded and ready to be used for

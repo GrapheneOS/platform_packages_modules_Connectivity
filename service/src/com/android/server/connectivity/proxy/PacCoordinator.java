@@ -30,16 +30,16 @@ import android.content.ServiceConnection;
 import android.content.pm.ResolveInfo;
 import android.net.Network;
 import android.net.ProxyInfo;
+import android.net.commercial.IMultiPacService;
+import android.net.commercial.IPacProcessorStartedCallback;
+import android.net.commercial.PacKey;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.Log;
 
-import com.android.commercial.PacKey;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.multipacprocessor.IMultiPacService;
-import com.android.multipacprocessor.IPacProcessorStartedCallback;
 import com.android.net.module.util.HandlerUtils;
 
 import java.util.ArrayList;

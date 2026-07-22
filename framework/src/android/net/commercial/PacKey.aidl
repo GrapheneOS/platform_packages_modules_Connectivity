@@ -14,6 +14,6 @@
  * limitations under the License.
  */
 
-package com.android.commercial;
+package android.net.commercial;
 
 parcelable PacKey;

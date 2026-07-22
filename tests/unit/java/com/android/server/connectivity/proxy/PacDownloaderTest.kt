@@ -16,10 +16,10 @@
 package com.android.server.connectivity.proxy
 
 import android.net.Network
+import android.net.commercial.PacKey
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.core.net.toUri
-import com.android.commercial.PacKey
 import com.android.server.HANDLER_TIMEOUT_MS
 import java.io.ByteArrayInputStream
 import java.io.IOException
