@@ -57,7 +57,7 @@ public class PowerStateManager {
                 public void onResumed() {
                     Log.i(TAG, "adapterResumed callback received");
                     mCachedEidManager.setSuspendMode(false);
-                    mCachedEidManager.notifyOffloadStopped();
+                    mCachedEidManager.notifyPoweredOffFindingStopped();
                     mCachedEidManager.refreshEidsFromApp();
                 }
             };
@@ -182,7 +182,7 @@ public class PowerStateManager {
         }
         Log.i(TAG, "Programming " + validEids.size() + " valid EIDs to HAL");
         mBluetoothFinderManager.sendEids(validEids);
-        mCachedEidManager.notifyOffloadStarted();
+        mCachedEidManager.notifyPoweredOffFindingStarted();
         mCachedEidManager.cancelEidRefresh();
         if (reason == CachedEidManager.EID_REASON_ADAPTER_SUSPEND) {
             mCachedEidManager.scheduleSuspendAlarm(validEids.size());

@@ -30,42 +30,42 @@ import java.util.Objects;
 /**
  * Ephemeral ID key parameters for powered off finding.
  *
- * <p>Specifies the requirements (EID byte size and quantity) for the framework when requesting the
- * client to pre-generate Ephemeral IDs.
+ * <p>Specifies the requirements (ephemeral ID byte size and quantity) for the framework
+ * when requesting the client to pre-generate Ephemeral IDs.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-public final class EidPreGenParams implements Parcelable {
+public final class EphemeralIdGenerateParams implements Parcelable {
 
-    private final int mEidSize;
+    private final int mEphemeralIdSize;
     private final int mNumKeys;
 
     /**
-     * Creates a new EidPreGenParams with the given parameters.
+     * Creates a new EphemeralIdGenerateParams with the given parameters.
      *
-     * @param eidSize the size of each ephemeral ID in bytes.
-     * @param numKeys the requested number of EID keys to generate.
+     * @param ephemeralIdSize the size of each ephemeral ID in bytes.
+     * @param numKeys the requested number of ephemeral ID keys to generate.
      */
     @Hide
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public EidPreGenParams(int eidSize, int numKeys) {
-        mEidSize = eidSize;
+    public EphemeralIdGenerateParams(int ephemeralIdSize, int numKeys) {
+        mEphemeralIdSize = ephemeralIdSize;
         mNumKeys = numKeys;
     }
 
-    private EidPreGenParams(Parcel in) {
-        mEidSize = in.readInt();
+    private EphemeralIdGenerateParams(Parcel in) {
+        mEphemeralIdSize = in.readInt();
         mNumKeys = in.readInt();
     }
 
     /**
      * Returns the size of the ephemeral ID in bytes.
      *
-     * @return the EID size. 20 or 32 bytes for Find My Device Network.
+     * @return the ephemeral ID size. 20 or 32 bytes for Find My Device Network.
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public int getEidSize() {
-        return mEidSize;
+    public int getEphemeralIdSize() {
+        return mEphemeralIdSize;
     }
 
     /**
@@ -90,41 +90,42 @@ public final class EidPreGenParams implements Parcelable {
     @Override
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeInt(mEidSize);
+        dest.writeInt(mEphemeralIdSize);
         dest.writeInt(mNumKeys);
     }
 
     @NonNull
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
-    public static final Creator<EidPreGenParams> CREATOR = new Creator<EidPreGenParams>() {
-        @Override
-        public EidPreGenParams createFromParcel(Parcel in) {
-            return new EidPreGenParams(in);
-        }
+    public static final Creator<EphemeralIdGenerateParams> CREATOR =
+            new Creator<EphemeralIdGenerateParams>() {
+                @Override
+                public EphemeralIdGenerateParams createFromParcel(Parcel in) {
+                    return new EphemeralIdGenerateParams(in);
+                }
 
-        @Override
-        public EidPreGenParams[] newArray(int size) {
-            return new EidPreGenParams[size];
-        }
-    };
+                @Override
+                public EphemeralIdGenerateParams[] newArray(int size) {
+                    return new EphemeralIdGenerateParams[size];
+                }
+            };
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        EidPreGenParams that = (EidPreGenParams) o;
-        return mEidSize == that.mEidSize && mNumKeys == that.mNumKeys;
+        EphemeralIdGenerateParams that = (EphemeralIdGenerateParams) o;
+        return mEphemeralIdSize == that.mEphemeralIdSize && mNumKeys == that.mNumKeys;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mEidSize, mNumKeys);
+        return Objects.hash(mEphemeralIdSize, mNumKeys);
     }
 
     @Override
     public String toString() {
-        return "EidPreGenParams{"
-                + "mEidSize=" + mEidSize
+        return "EphemeralIdGenerateParams{"
+                + "mEphemeralIdSize=" + mEphemeralIdSize
                 + ", mNumKeys=" + mNumKeys
                 + '}';
     }
