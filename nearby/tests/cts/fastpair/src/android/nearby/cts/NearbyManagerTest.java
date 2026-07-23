@@ -322,12 +322,12 @@ public class NearbyManagerTest {
         mUiAutomation.adoptShellPermissionIdentity(BLUETOOTH_PRIVILEGED);
 
         TestPoweredOffFindingCallback callback = new TestPoweredOffFindingCallback();
-        mNearbyManager.setPoweredOffFinding(EXECUTOR, callback);
+        mNearbyManager.setPoweredOffFindingEnabled(EXECUTOR, callback);
 
         // Attempting to register another callback should fail
         TestPoweredOffFindingCallback callback2 = new TestPoweredOffFindingCallback();
         assertThrows(IllegalStateException.class,
-                () -> mNearbyManager.setPoweredOffFinding(EXECUTOR, callback2));
+                () -> mNearbyManager.setPoweredOffFindingEnabled(EXECUTOR, callback2));
 
         mNearbyManager.clearPoweredOffFinding();
     }
