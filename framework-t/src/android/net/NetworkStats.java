@@ -541,7 +541,6 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
             return builder.toString();
         }
 
-        @Hide
         @Override
         public boolean equals(@Nullable Object o) {
             if (o instanceof Entry) {
@@ -555,7 +554,6 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
             return false;
         }
 
-        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(uid, set, tag, metered, roaming, defaultNetwork, iface);
@@ -624,7 +622,6 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         dest.writeLongArray(operations);
     }
 
-    @Hide
     @Override
     public NetworkStats clone() {
         final NetworkStats clone = new NetworkStats(elapsedRealtime, size);
@@ -1600,7 +1597,6 @@ public final class NetworkStats implements Parcelable, Iterable<NetworkStats.Ent
         }
     }
 
-    @Hide
     @Override
     public String toString() {
         final CharArrayWriter writer = new CharArrayWriter();

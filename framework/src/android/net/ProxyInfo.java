@@ -305,7 +305,6 @@ public class ProxyInfo implements Parcelable {
     /**
      * Implement the Parcelable interface
      */
-    @Hide
     public int describeContents() {
         return 0;
     }
@@ -334,7 +333,6 @@ public class ProxyInfo implements Parcelable {
     /**
      * Implement the Parcelable interface.
      */
-    @Hide
     public void writeToParcel(Parcel dest, int flags) {
         if (!Uri.EMPTY.equals(mPacFileUrl)) {
             dest.writeByte((byte)1);
