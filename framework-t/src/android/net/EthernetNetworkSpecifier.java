@@ -16,6 +16,8 @@
 
 package android.net;
 
+import android.annotation.SystemApi;
+
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -94,7 +96,7 @@ public final class EthernetNetworkSpecifier extends NetworkSpecifier implements 
      * Note that because ethernet Networks always set an EthernetNetworkSpecifier that includes both
      * interface name and MAC address, the match is asymmetrical.
      */
-    @Hide
+    @SystemApi
     @Override
     public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
         if (!(other instanceof EthernetNetworkSpecifier)) return false;
