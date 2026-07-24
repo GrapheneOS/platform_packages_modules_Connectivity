@@ -51,5 +51,5 @@ interface INearbyManager {
 
     void setPoweredOffFindingEnabled(in IPoweredOffFindingCallback callback);
 
-    void clearPoweredOffFinding();
+    void clearPoweredOffFindingEnabled();
 }

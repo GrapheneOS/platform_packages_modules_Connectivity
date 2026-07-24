@@ -248,7 +248,7 @@ public class NearbyService extends INearbyManager.Stub {
     }
 
     @Override
-    public void clearPoweredOffFinding() {
+    public void clearPoweredOffFindingEnabled() {
         enforceBluetoothPrivilegedPermission(mContext);
         synchronized (mLock) {
             if (mPoweredOffFindingCallback != null && mPoweredOffFindingDeathRecipient != null) {
