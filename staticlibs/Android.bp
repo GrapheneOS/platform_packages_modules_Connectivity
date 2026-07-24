@@ -606,6 +606,7 @@ filegroup {
         "device/com/android/net/module/util/BpfBitmap.java",
         "device/com/android/net/module/util/BpfDump.java",
         "device/com/android/net/module/util/BpfMap.java",
+        "device/com/android/net/module/util/BpfRingbuf.java",
         "device/com/android/net/module/util/BpfUtils.java",
         "device/com/android/net/module/util/Bool.java",
         "device/com/android/net/module/util/IBlob.java",
