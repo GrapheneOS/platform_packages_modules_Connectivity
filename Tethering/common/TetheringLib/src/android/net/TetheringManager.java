@@ -1187,7 +1187,6 @@ public class TetheringManager {
         /**
          * String of TetheringRequest detail.
          */
-        @SystemApi
         public String toString() {
             StringJoiner sj = new StringJoiner(", ", "TetheringRequest[ ", " ]");
             sj.add(typeToString(mRequestParcel.tetheringType));
@@ -1264,7 +1263,6 @@ public class TetheringManager {
             return true;
         }
 
-        @SystemApi
         @Override
         public boolean equals(Object obj) {
             if (this == obj) return true;
@@ -1293,7 +1291,6 @@ public class TetheringManager {
                     && Objects.equals(parcel.interfaceName, otherParcel.interfaceName);
         }
 
-        @SystemApi
         @Override
         public int hashCode() {
             TetheringRequestParcel parcel = getParcel();
