@@ -86,7 +86,7 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
      * <p>The full Active Operational Dataset rather than only the Network Key is needed in this
      * specifier because creating a partition requires full dataset.
      */
-    @Hide
+    @SystemApi
     @Override
     public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
         if (!(other instanceof ThreadNetworkSpecifier)) {
@@ -103,7 +103,7 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
                 mActiveDataset.getNetworkKey(), otherSpecifier.mActiveDataset.getNetworkKey());
     }
 
-    @Hide
+    @SystemApi
     @Override
     public NetworkSpecifier redact(long redactions) {
         if (mActiveDataset == null) {
@@ -132,7 +132,7 @@ public final class ThreadNetworkSpecifier extends NetworkSpecifier implements Pa
                 .build();
     }
 
-    @Hide
+    @SystemApi
     @Override
     public long getApplicableRedactions() {
         return REDACT_FOR_ACCESS_FINE_LOCATION | REDACT_FOR_THREAD_NETWORK_PRIVILEGED;

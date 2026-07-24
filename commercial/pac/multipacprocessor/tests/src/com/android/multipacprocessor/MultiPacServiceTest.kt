@@ -32,6 +32,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
@@ -204,6 +206,20 @@ class MultiPacServiceTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             service.resolvePacFile(pacKey, "http://localhost;inject")
+        }
+    }
+
+    @Test
+    @Throws(RemoteException::class)
+    fun testStartPacProcessorWithoutPermission() {
+        doThrow(SecurityException("Permission denied")).`when`(mDeps)
+            .checkNetworkStackPermission(any())
+
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val script = "function FindProxyForURL(url, host) { return \"PROXY localhost:8080\"; }"
+
+        assertThrows(SecurityException::class.java) {
+            service.startPacProcessor(pacKey, script, callback1)
         }
     }
 

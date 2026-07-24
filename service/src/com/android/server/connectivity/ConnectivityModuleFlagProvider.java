@@ -26,7 +26,7 @@ public class ConnectivityModuleFlagProvider implements ModuleFlagProvider.FlagPr
     @Override
     public boolean isFeatureFlagEnabled(String featureName) {
         if (Objects.equals(featureName, ModuleFlagProvider.FLAG_NETLINK_NO_TIMEOUTS)) {
-            return com.android.tethering.flags.Flags.netlinkNoTimeout();
+            return true;
         }
         if (Objects.equals(featureName, ModuleFlagProvider.FLAG_PACKETREADER_NOTHROW)) {
             return com.android.tethering.flags.Flags.packetReaderNoThrow();

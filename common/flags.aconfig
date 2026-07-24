@@ -184,14 +184,6 @@ flag {
 #
 # staticlibs flags
 #
-
-flag {
-    name: "netlink_no_timeout"
-    namespace: "com_android_tethering"
-    description: "Disable timeout for netlink API calls."
-    bug: "455999579"
-}
-
 flag {
     name: "packet_reader_no_throw"
     namespace: "com_android_tethering"

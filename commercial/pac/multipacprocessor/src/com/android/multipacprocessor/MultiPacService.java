@@ -18,7 +18,9 @@ package com.android.multipacprocessor;
 
 import android.annotation.Hide;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
+import android.net.NetworkStack;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
@@ -54,6 +56,14 @@ public class MultiPacService extends Service {
         ExecutorService createExecutor() {
             return Executors.newSingleThreadExecutor(
                     r -> new Thread(r, "MultiPacServiceThread"));
+        }
+
+        @VisibleForTesting
+        void checkNetworkStackPermission(Context context) {
+            context.enforceCallingPermission(
+                    NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
+                    "Only callers with MAINLINE_NETWORK_STACK permission can call "
+                            + "startPacProcessor");
         }
     }
 
@@ -93,6 +103,8 @@ public class MultiPacService extends Service {
         @Override
         public void startPacProcessor(
                 PacKey pacKey, String pacScript, IPacProcessorStartedCallback callback) {
+            sDeps.checkNetworkStackPermission(MultiPacService.this);
+
             Log.d(TAG, "startPacProcessor: " + pacKey);
             verifyStartPacProcessorInputs(pacKey, pacScript, callback);
 
@@ -132,6 +144,9 @@ public class MultiPacService extends Service {
 
         @Override
         public String resolvePacFile(PacKey pacKey, String url) {
+            // Unlike other methods, resolvePacFile is intended to be called from application
+            // processes. Thus, no permissions should be checked to allow calling this method.
+
             verifyPacResolutionInputs(pacKey, url);
 
             // Loop is needed to handle concurrent replacement or removal of the PacProcessor.

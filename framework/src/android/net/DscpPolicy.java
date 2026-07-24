@@ -73,7 +73,6 @@ public final class DscpPolicy implements Parcelable {
     /**
      * Implement the Parcelable interface
      */
-    @Hide
     public int describeContents() {
         return 0;
     }
@@ -220,7 +219,6 @@ public final class DscpPolicy implements Parcelable {
                 mDstAddr.hashCode(), mSrcPort, mProtocol, mDstPortRange.hashCode());
     }
 
-    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mPolicyId);

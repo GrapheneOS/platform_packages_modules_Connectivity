@@ -139,7 +139,6 @@ public final class PresenceDevice extends NearbyDevice implements Parcelable {
      * This can only be hidden because this is the System API,
      * which cannot be changed in T timeline.
      */
-    @Hide
     @Override
     public boolean equals(Object other) {
         if (other instanceof PresenceDevice) {
@@ -164,7 +163,6 @@ public final class PresenceDevice extends NearbyDevice implements Parcelable {
      *
      * @return The unique hash value of the {@link PresenceDevice}
      */
-    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(
