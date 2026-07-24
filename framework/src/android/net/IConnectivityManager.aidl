@@ -39,6 +39,7 @@ import android.net.NetworkState;
 import android.net.NetworkStateSnapshot;
 import android.net.OemNetworkPreferences;
 import android.net.ProfileNetworkPreference;
+import android.net.ProfileProxyConfig;
 import android.net.ProxyInfo;
 import android.net.UidRange;
 import android.net.QosSocketInfo;
@@ -233,6 +234,10 @@ interface IConnectivityManager
 
     void setProfileNetworkPreferences(in UserHandle profile,
             in List<ProfileNetworkPreference>  preferences,
+            in IOnCompleteListener listener);
+
+    void setProfileProxyConfig(in UserHandle profile,
+            in ProfileProxyConfig proxyConfig,
             in IOnCompleteListener listener);
 
     int getRestrictBackgroundStatusByCaller();

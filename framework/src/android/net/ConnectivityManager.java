@@ -6432,6 +6432,57 @@ public class ConnectivityManager {
         }
     }
 
+    /**
+     * Sets a profile proxy configuration for a managed user profile.
+     *
+     * <p>This configuration is mutually exclusive with the legacy device-wide global proxy
+     * ({@link #setGlobalProxy(ProxyInfo)} /
+     * {@link android.app.admin.DevicePolicyManager#setRecommendedGlobalProxy}).
+     *
+     * <p>Calling this method with a {@code null} {@code proxyConfig} will clear the
+     * profile-specific proxy configuration.
+     *
+     * @param profile the user profile for which the proxy configuration is being set.
+     * @param proxyConfig the {@link ProfileProxyConfig} to apply to the profile, or {@code null} to
+     *                    clear.
+     * @param executor an executor to execute the listener on. Optional if listener is null.
+     * @param listener an optional listener to listen for completion of the operation.
+     * @throws IllegalArgumentException if {@code profile} is not a valid managed profile, or if any
+     *         UID in {@code proxyConfig} does not belong to {@code profile}.
+     * @throws SecurityException if missing the appropriate permissions.
+     * @throws UnsupportedOperationException if the multi-proxy feature is disabled.
+     */
+    @SuppressLint({"UserHandle"})
+    @Hide
+    @FlaggedApi(com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM)
+    @RequiresPermission(android.Manifest.permission.NETWORK_STACK)
+    public void setProfileProxyConfig(
+            @NonNull final UserHandle profile,
+            @Nullable final ProfileProxyConfig proxyConfig,
+            @Nullable @CallbackExecutor final Executor executor,
+            @Nullable final Runnable listener) {
+        Objects.requireNonNull(profile, "profile cannot be null");
+        if (null != listener) {
+            Objects.requireNonNull(executor, "Pass a non-null executor, or a null listener");
+        }
+        final IOnCompleteListener listenerWrapper;
+        if (null == listener) {
+            listenerWrapper = null;
+        } else {
+            listenerWrapper = new IOnCompleteListener.Stub() {
+                @Override
+                public void onComplete() {
+                    executor.execute(listener::run);
+                }
+            };
+        }
+        try {
+            mService.setProfileProxyConfig(profile, proxyConfig, listenerWrapper);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     // The first network ID of IPSec tunnel interface.
     private static final int TUN_INTF_NETID_START = 0xFC00; // 0xFC00 = 64512
     // The network ID range of IPSec tunnel interface.
