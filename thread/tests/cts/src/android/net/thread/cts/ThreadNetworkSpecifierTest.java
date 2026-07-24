@@ -21,6 +21,8 @@ import static com.android.testutils.ParcelUtils.assertParcelingIsLossless;
 import static com.google.common.io.BaseEncoding.base16;
 import static com.google.common.truth.Truth.assertThat;
 
+import android.net.NetworkCapabilities;
+import android.net.NetworkSpecifier;
 import android.net.thread.ActiveOperationalDataset;
 import android.net.thread.ThreadNetworkSpecifier;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -255,5 +257,89 @@ public final class ThreadNetworkSpecifierTest {
         assertThat(redactedDataset.getNetworkKey()).isEqualTo(new byte[16]);
         assertThat(redactedDataset.getPskc()).isEqualTo(new byte[16]);
         assertThat(redactedDataset.getUnknownTlvs().size()).isEqualTo(0);
+    }
+
+    @Test
+    public void canBeSatisfiedBy_nullOrDifferentType_returnsFalse() {
+        ThreadNetworkSpecifier specifier =
+                new ThreadNetworkSpecifier.Builder()
+                        .setActiveOperationalDataset(TEST_DATASET_1)
+                        .build();
+
+        // Verifies that null or a different NetworkSpecifier subclass is not satisfied
+        assertThat(specifier.canBeSatisfiedBy(null)).isFalse();
+        assertThat(specifier.canBeSatisfiedBy(new NetworkSpecifier() {})).isFalse();
+    }
+
+    @Test
+    public void canBeSatisfiedBy_nonNullDatasetAndOtherNullDataset_returnsFalse() {
+        ThreadNetworkSpecifier specifier =
+                new ThreadNetworkSpecifier.Builder()
+                        .setActiveOperationalDataset(TEST_DATASET_1)
+                        .build();
+        ThreadNetworkSpecifier otherSpecifier =
+                new ThreadNetworkSpecifier.Builder()
+                        .setActiveOperationalDataset(null)
+                        .build();
+
+        // Verifies that a specifier with a dataset is not satisfied by one without a dataset
+        assertThat(specifier.canBeSatisfiedBy(otherSpecifier)).isFalse();
+    }
+
+    @Test
+    public void redact_privilegedOnlyRedaction_removesOnlyPrivilegedInfo() {
+        ThreadNetworkSpecifier specifier =
+                new ThreadNetworkSpecifier.Builder()
+                        .setActiveOperationalDataset(TEST_DATASET_1)
+                        .build();
+
+        // Apply only the privileged redaction flag
+        long redactions = specifier.getApplicableRedactions()
+                & ~NetworkCapabilities.REDACT_FOR_ACCESS_FINE_LOCATION;
+        ThreadNetworkSpecifier redactedSpecifier =
+                (ThreadNetworkSpecifier) specifier.redact(redactions);
+        ActiveOperationalDataset redactedDataset = redactedSpecifier.getActiveOperationalDataset();
+
+        // Privileged info is redacted
+        assertThat(redactedDataset.getNetworkKey()).isEqualTo(new byte[16]);
+        assertThat(redactedDataset.getPskc()).isEqualTo(new byte[16]);
+        assertThat(redactedDataset.getUnknownTlvs().size()).isEqualTo(0);
+
+        // Location sensitive info is NOT redacted
+        assertThat(redactedDataset.getExtendedPanId()).isEqualTo(TEST_DATASET_1.getExtendedPanId());
+        assertThat(redactedDataset.getNetworkName()).isEqualTo(TEST_DATASET_1.getNetworkName());
+        assertThat(redactedDataset.getPanId()).isEqualTo(TEST_DATASET_1.getPanId());
+        assertThat(redactedDataset.getMeshLocalPrefix())
+                .isEqualTo(TEST_DATASET_1.getMeshLocalPrefix());
+    }
+
+    @Test
+    public void redact_noRedactions_returnsUnredacted() {
+        ThreadNetworkSpecifier specifier =
+                new ThreadNetworkSpecifier.Builder()
+                        .setActiveOperationalDataset(TEST_DATASET_1)
+                        .build();
+
+        // Verifies that passing 0 for redactions leaves the dataset unchanged
+        ThreadNetworkSpecifier redactedSpecifier =
+                (ThreadNetworkSpecifier) specifier.redact(0);
+
+        assertThat(redactedSpecifier.getActiveOperationalDataset()).isEqualTo(TEST_DATASET_1);
+    }
+
+    @Test
+    public void redact_nullDataset_returnsSpecifierWithNullDataset() {
+        ThreadNetworkSpecifier specifier =
+                new ThreadNetworkSpecifier.Builder()
+                        .setActiveOperationalDataset(null)
+                        .setShouldCreatePartitionIfNotFound(true)
+                        .build();
+
+        // Verifies that redacting a specifier with a null dataset works correctly
+        ThreadNetworkSpecifier redactedSpecifier =
+                (ThreadNetworkSpecifier) specifier.redact(specifier.getApplicableRedactions());
+
+        assertThat(redactedSpecifier.getActiveOperationalDataset()).isNull();
+        assertThat(redactedSpecifier.shouldCreatePartitionIfNotFound()).isTrue();
     }
 }
