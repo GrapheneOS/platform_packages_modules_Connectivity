@@ -16,6 +16,8 @@
 
 package android.net;
 
+import android.annotation.SystemApi;
+
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -289,7 +291,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
         }
     }
 
-    @Hide
+    @SystemApi
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         if (!(other instanceof L2capNetworkSpecifier)) return false;
@@ -317,7 +319,7 @@ public final class L2capNetworkSpecifier extends NetworkSpecifier implements Par
         return true;
     }
 
-    @Hide
+    @SystemApi
     @Override
     @Nullable
     public NetworkSpecifier redact() {
