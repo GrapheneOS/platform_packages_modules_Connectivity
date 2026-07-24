@@ -1461,9 +1461,11 @@ public class VcnManagementService extends IVcnManagementService.Stub {
                             && !lp.getInterfaceName().isEmpty()
                             && Objects.equals(
                                     lp.getInterfaceName(), lpEntry.getValue().getInterfaceName())) {
+                        // If the network changes from being unrestricted to restricted, then we
+                        // need to restart.
                         return mCaps.get(lpEntry.getKey())
                                         .hasCapability(NET_CAPABILITY_NOT_RESTRICTED)
-                                != caps.hasCapability(NET_CAPABILITY_NOT_RESTRICTED);
+                                && !caps.hasCapability(NET_CAPABILITY_NOT_RESTRICTED);
                     }
                 }
             }
