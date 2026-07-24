@@ -128,14 +128,14 @@ public final class NearbyServiceTest {
     }
 
     @Test
-    public void test_setPoweredOffFinding_linksToDeath() throws Exception {
-        mService.setPoweredOffFinding(mPoweredOffFindingCallback);
+    public void test_setPoweredOffFindingEnabled_linksToDeath() throws Exception {
+        mService.setPoweredOffFindingEnabled(mPoweredOffFindingCallback);
         verify(mPoweredOffFindingBinder).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
     }
 
     @Test
     public void test_clearPoweredOffFinding_unlinksFromDeath() throws Exception {
-        mService.setPoweredOffFinding(mPoweredOffFindingCallback);
+        mService.setPoweredOffFindingEnabled(mPoweredOffFindingCallback);
         mService.clearPoweredOffFinding();
         verify(mPoweredOffFindingBinder).unlinkToDeath(any(IBinder.DeathRecipient.class), eq(0));
     }
@@ -145,7 +145,7 @@ public final class NearbyServiceTest {
         org.mockito.ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
                 org.mockito.ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
 
-        mService.setPoweredOffFinding(mPoweredOffFindingCallback);
+        mService.setPoweredOffFindingEnabled(mPoweredOffFindingCallback);
         verify(mPoweredOffFindingBinder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
 
         // Trigger binder death
@@ -157,7 +157,7 @@ public final class NearbyServiceTest {
         IBinder anotherBinder = mock(IBinder.class);
         when(anotherCallback.asBinder()).thenReturn(anotherBinder);
 
-        mService.setPoweredOffFinding(anotherCallback);
+        mService.setPoweredOffFindingEnabled(anotherCallback);
         verify(anotherBinder).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
     }
 

@@ -631,7 +631,7 @@ public class NearbyManager {
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED)
-    public void setPoweredOffFinding(
+    public void setPoweredOffFindingEnabled(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull PoweredOffFindingCallback callback) {
         Objects.requireNonNull(executor, "executor must not be null");
@@ -651,7 +651,7 @@ public class NearbyManager {
             PoweredOffFindingCallbackTransport transport =
                     new PoweredOffFindingCallbackTransport(executor, callback);
             try {
-                mService.setPoweredOffFinding(transport);
+                mService.setPoweredOffFindingEnabled(transport);
                 sPoweredOffFindingCallbacks.put(callback, new WeakReference<>(transport));
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();

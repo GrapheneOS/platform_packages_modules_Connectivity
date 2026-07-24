@@ -211,7 +211,7 @@ public class NearbyService extends INearbyManager.Stub {
     }
 
     @Override
-    public void setPoweredOffFinding(
+    public void setPoweredOffFindingEnabled(
             android.nearby.IPoweredOffFindingCallback callback) {
         enforceBluetoothPrivilegedPermission(mContext);
         synchronized (mLock) {
