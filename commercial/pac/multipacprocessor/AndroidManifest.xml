@@ -7,6 +7,8 @@
         android:defaultToDeviceProtectedStorage="true"
         android:directBootAware="true">
 
+        <!-- Note that the permission specified here is only required when launching or binding to
+             the service. -->
         <service android:name="com.android.multipacprocessor.MultiPacService"
                  android:permission="android.permission.MAINLINE_NETWORK_STACK"
                  android:exported="true">
