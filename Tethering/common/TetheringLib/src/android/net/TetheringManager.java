@@ -402,7 +402,6 @@ public class TetheringManager {
         getConnector(c -> c.registerTetheringEventCallback(mCallback, pkgName));
     }
 
-    @Hide
     @Override
     protected void finalize() throws Throwable {
         final String pkgName = mContext.getOpPackageName();
