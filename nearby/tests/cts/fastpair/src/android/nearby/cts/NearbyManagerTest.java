@@ -329,7 +329,7 @@ public class NearbyManagerTest {
         assertThrows(IllegalStateException.class,
                 () -> mNearbyManager.setPoweredOffFindingEnabled(EXECUTOR, callback2));
 
-        mNearbyManager.clearPoweredOffFinding();
+        mNearbyManager.clearPoweredOffFindingEnabled();
     }
 
     private static class TestPoweredOffFindingCallback implements PoweredOffFindingCallback {

@@ -623,7 +623,7 @@ public class NearbyManager {
      * Enable powered off finding and register callbacks.
      *
      * <p>Only one {@link PoweredOffFindingCallback} can be registered at a time. A registered
-     * callback must be unregistered by calling {@link #clearPoweredOffFinding()}
+     * callback must be unregistered by calling {@link #clearPoweredOffFindingEnabled()}
      * before registering a different callback.
      *
      * @throws IllegalStateException if a different callback is already registered or called
@@ -664,14 +664,14 @@ public class NearbyManager {
      */
     @FlaggedApi(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
     @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED)
-    public void clearPoweredOffFinding() {
+    public void clearPoweredOffFindingEnabled() {
         if (!isPoweredOffFindingSupported()) {
             throw new UnsupportedOperationException(
                     "Powered off finding is not supported on this device");
         }
         synchronized (sPoweredOffFindingCallbacks) {
             try {
-                mService.clearPoweredOffFinding();
+                mService.clearPoweredOffFindingEnabled();
                 sPoweredOffFindingCallbacks.clear();
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
