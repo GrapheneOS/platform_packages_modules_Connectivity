@@ -122,34 +122,22 @@ public class BpfNetMapsUtils {
      * Get corresponding match from firewall chain.
      */
     public static long getMatchByFirewallChain(final int chain) {
-        switch (chain) {
-            case FIREWALL_CHAIN_DOZABLE:
-                return DOZABLE_MATCH;
-            case FIREWALL_CHAIN_STANDBY:
-                return STANDBY_MATCH;
-            case FIREWALL_CHAIN_POWERSAVE:
-                return POWERSAVE_MATCH;
-            case FIREWALL_CHAIN_RESTRICTED:
-                return RESTRICTED_MATCH;
-            case FIREWALL_CHAIN_BACKGROUND:
-                return BACKGROUND_MATCH;
-            case FIREWALL_CHAIN_LOW_POWER_STANDBY:
-                return LOW_POWER_STANDBY_MATCH;
-            case FIREWALL_CHAIN_OEM_DENY_1:
-                return OEM_DENY_1_MATCH;
-            case FIREWALL_CHAIN_OEM_DENY_2:
-                return OEM_DENY_2_MATCH;
-            case FIREWALL_CHAIN_OEM_DENY_3:
-                return OEM_DENY_3_MATCH;
-            case FIREWALL_CHAIN_METERED_ALLOW:
-                return HAPPY_BOX_MATCH;
-            case FIREWALL_CHAIN_METERED_DENY_USER:
-                return PENALTY_BOX_USER_MATCH;
-            case FIREWALL_CHAIN_METERED_DENY_ADMIN:
-                return PENALTY_BOX_ADMIN_MATCH;
-            default:
-                throw new ServiceSpecificException(EINVAL, "Invalid firewall chain: " + chain);
-        }
+        return switch (chain) {
+            case FIREWALL_CHAIN_DOZABLE -> DOZABLE_MATCH;
+            case FIREWALL_CHAIN_STANDBY -> STANDBY_MATCH;
+            case FIREWALL_CHAIN_POWERSAVE -> POWERSAVE_MATCH;
+            case FIREWALL_CHAIN_RESTRICTED -> RESTRICTED_MATCH;
+            case FIREWALL_CHAIN_BACKGROUND -> BACKGROUND_MATCH;
+            case FIREWALL_CHAIN_LOW_POWER_STANDBY -> LOW_POWER_STANDBY_MATCH;
+            case FIREWALL_CHAIN_OEM_DENY_1 -> OEM_DENY_1_MATCH;
+            case FIREWALL_CHAIN_OEM_DENY_2 -> OEM_DENY_2_MATCH;
+            case FIREWALL_CHAIN_OEM_DENY_3 -> OEM_DENY_3_MATCH;
+            case FIREWALL_CHAIN_METERED_ALLOW -> HAPPY_BOX_MATCH;
+            case FIREWALL_CHAIN_METERED_DENY_USER -> PENALTY_BOX_USER_MATCH;
+            case FIREWALL_CHAIN_METERED_DENY_ADMIN -> PENALTY_BOX_ADMIN_MATCH;
+            default -> throw new ServiceSpecificException(
+                    EINVAL, "Invalid firewall chain: " + chain);
+        };
     }
 
     /**
