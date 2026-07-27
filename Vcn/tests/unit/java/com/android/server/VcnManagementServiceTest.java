@@ -1328,7 +1328,7 @@ public class VcnManagementServiceTest {
     }
 
     @Test
-    public void testGetUnderlyingNetworkPolicyVcnWifi_unrestrictingExistingNetworkRequiresRestart()
+    public void testGetUnderlyingNetworkPolicyVcnWifi_unrestrictingExistingNetworkNoRestart()
             throws Exception {
         final NetworkCapabilities existingNetworkCaps =
                 getNetworkCapabilitiesBuilderForTransport(TEST_SUBSCRIPTION_ID, TRANSPORT_WIFI)
@@ -1336,15 +1336,15 @@ public class VcnManagementServiceTest {
                         .build();
         setupTrackedNetwork(existingNetworkCaps, TEST_LP_1);
 
-        // Trigger test without VCN instance alive; expect restart due to change of NOT_RESTRICTED
-        // immutable capability
+        // Trigger test without VCN instance alive; expect no restart due to change of
+        // NOT_RESTRICTED immutable capability
         final VcnUnderlyingNetworkPolicy policy =
                 mVcnMgmtSvc.getUnderlyingNetworkPolicy(
                         getNetworkCapabilitiesBuilderForTransport(
                                         TEST_SUBSCRIPTION_ID, TRANSPORT_WIFI)
                                 .build(),
                         TEST_LP_1);
-        assertTrue(policy.isTeardownRequested());
+        assertFalse(policy.isTeardownRequested());
     }
 
     @Test
