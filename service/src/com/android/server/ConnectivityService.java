@@ -6604,7 +6604,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
         handleRegisterNetworkRequest(nri);
     }
 
-    private void handleRegisterNetworkRequest(@NonNull final NetworkRequestInfo nri) {
+    @VisibleForTesting
+    void handleRegisterNetworkRequest(@NonNull final NetworkRequestInfo nri) {
         handleRegisterNetworkRequests(Collections.singleton(nri));
     }
 
@@ -6614,6 +6615,16 @@ public class ConnectivityService extends IConnectivityManager.Stub
             mNetworkRequestInfoLogs.log("REGISTER " + nri);
             checkNrisConsistency(nri);
             for (final NetworkRequest req : nri.mRequests) {
+                if (req.isRequest()) {
+                    // Any request coming from an app or another system component will have
+                    // gone through #requestNetwork and will already have been checked, so if
+                    // this throws it must mean the request has been created in this same
+                    // stack frame by ConnectivityService.
+                    // The intention of checking this is to make sure that ConnectivityService
+                    // never files a request with requestable capabilities directly, e.g. inside
+                    // a multi-layer request.
+                    ensureRequestableCapabilities(req.networkCapabilities);
+                }
                 mNetworkRequests.put(req, nri);
                 // TODO: Consider update signal strength for other types.
                 if (req.isListen()) {
