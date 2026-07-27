@@ -47,7 +47,7 @@ android_test {
         "service-connectivity-pre-jarjar",
         "service-connectivity-tiramisu-pre-jarjar",
         "services.net",
-        "testables",
+        "testable-framework-libs",
     ],
     test_suites: ["device-tests"],
     use_embedded_native_libs: true,

@@ -109,7 +109,7 @@ android_library {
         "platform-test-annotations",
         "service-connectivity-pre-jarjar",
         "service-connectivity-tiramisu-pre-jarjar",
-        "testables",
+        "testable-framework-libs",
         "cts-net-utils",
     ],
     libs: [

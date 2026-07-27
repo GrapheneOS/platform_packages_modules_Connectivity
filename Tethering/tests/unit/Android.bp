@@ -58,7 +58,7 @@ java_defaults {
         "TetheringCommonTests",
         "androidx.test.rules",
         "frameworks-base-testutils",
-        "testables",
+        "testable-framework-libs",
         "truth",
     ],
     // TODO(b/147200698) change sdk_version to module-current and

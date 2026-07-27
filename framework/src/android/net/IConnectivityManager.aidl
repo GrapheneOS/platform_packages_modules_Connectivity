@@ -276,4 +276,5 @@ interface IConnectivityManager
     oneway void unregisterQuicConnectionClosePayload(in ParcelFileDescriptor pfd);
     void onOttCallStateChanged(int uid, boolean isAdded);
     void allowLocalNetAccess(int uid, int ifIndex, in List<String> addresses);
+    IBinder getMultiPacServiceBinder();
 }
