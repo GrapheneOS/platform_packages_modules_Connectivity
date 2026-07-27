@@ -24,22 +24,31 @@ import android.net.LinkProperties;
 import android.net.Network;
 import android.net.ProxyInfo;
 import android.os.Handler;
+import android.os.IBinder;
 
+import com.android.commercial.PacKey;
 import com.android.server.connectivity.IProxyTracker;
 
 /**
  * A multi-proxy tracker that can track multiple proxies for different entities.
  */
 @Hide
-public class MultiProxyTracker implements IProxyTracker {
+public class MultiProxyTracker implements IProxyTracker, MultiPacProxyInstalledListener {
     private static final String TAG = "MultiProxyTracker";
 
     private final Context mContext;
     private final Handler mHandler;
+    private final PacCoordinator mPacCoordinator;
 
     public MultiProxyTracker(@NonNull Context context, @NonNull Handler handler) {
         mContext = context;
         mHandler = handler;
+        mPacCoordinator = new PacCoordinator(context, handler, this);
+    }
+
+    @Override
+    public void onPacProxyInstalled(PacKey pacKey, String pacScript) {
+        // TODO(b/524184029): Implement
     }
 
     @Override
@@ -81,5 +90,11 @@ public class MultiProxyTracker implements IProxyTracker {
     public void updateNetworkProxy(@NonNull Network network, @Nullable ProxyInfo newProxyInfo,
             @Nullable ProxyInfo oldProxyInfo) {
         // TODO: Implement
+    }
+
+    @Override
+    @Nullable
+    public IBinder getMultiPacServiceBinder() {
+        return mPacCoordinator.getMultiPacServiceBinder();
     }
 }

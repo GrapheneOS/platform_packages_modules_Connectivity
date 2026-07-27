@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.ProxyInfo;
+import android.os.IBinder;
 
 /**
  * Interface for tracking global and per-network proxies.
@@ -86,4 +87,13 @@ public interface IProxyTracker {
             @NonNull Network network,
             @Nullable ProxyInfo newProxyInfo,
             @Nullable ProxyInfo oldProxyInfo);
+
+    /**
+     * Get the binder for MultiPacService.
+     *
+     * This method is used in ConnectivityService to propagate MultiPacService binder to
+     * ContextualPacProxySelector.
+     */
+    @Nullable
+    IBinder getMultiPacServiceBinder();
 }

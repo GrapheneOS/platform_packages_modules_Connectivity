@@ -67,7 +67,10 @@ public class PacCoordinator {
     private final Handler mConnectivityServiceHandler;
     private final PacDownloader mPacDownloader;
 
-    private IMultiPacService mMultiPacService;
+    // mMultiPacService is only updated on the mConnectivityServiceHandler thread, but it's read
+    // from binder threads via getMultiPacServiceBinder(). volatile keyword is needed to establish
+    // the happens-before ordering of the events on mMultiPacService.
+    private volatile IMultiPacService mMultiPacService;
 
     private ServiceConnection mMultiPacServiceConnection;
 
@@ -173,8 +176,11 @@ public class PacCoordinator {
             @Override
             public void onServiceDisconnected(ComponentName component) {
                 ensureRunningOnHandlerThread();
+                mMultiPacService = null;
                 Log.d(TAG, "MultiPacService is disconnected");
             }
+
+            // TODO(b/538036956): implement onBindingDied method.
 
             @Override
             public void onServiceConnected(ComponentName component, IBinder binder) {
@@ -345,5 +351,14 @@ public class PacCoordinator {
 
     private void logUnexpectedState(PacData.State expectedState, PacData.State realState) {
         Log.e(TAG, "Unexpected state. Expected " + expectedState + " but got " + realState);
+    }
+
+    /**
+     * Get the binder for MultiPacService.
+     */
+    @Nullable
+    public IBinder getMultiPacServiceBinder() {
+        final IMultiPacService service = mMultiPacService;
+        return service != null ? service.asBinder() : null;
     }
 }
