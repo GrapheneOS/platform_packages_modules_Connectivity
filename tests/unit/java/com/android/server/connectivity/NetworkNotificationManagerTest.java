@@ -61,7 +61,6 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.UserHandle;
 import android.telephony.TelephonyManager;
-import android.testing.PollingCheck;
 import android.text.BidiFormatter;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -78,6 +77,7 @@ import androidx.test.uiautomator.UiObject;
 import androidx.test.uiautomator.UiSelector;
 import androidx.test.uiautomator.Until;
 
+import com.android.compatibility.common.util.PollingCheck;
 import com.android.connectivity.resources.R;
 import com.android.server.connectivity.NetworkNotificationManager.NotificationType;
 import com.android.testutils.DevSdkIgnoreRule;

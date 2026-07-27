@@ -30,7 +30,7 @@ java_defaults {
         "net-tests-utils",
         "net-utils-service-connectivity",
         "net-utils-device-common-struct-base",
-        "testables",
+        "testable-framework-libs",
         "ThreadNetworkTestUtils",
         "truth",
         "ot-daemon-aidl-java",
