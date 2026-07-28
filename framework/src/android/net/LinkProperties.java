@@ -1031,13 +1031,28 @@ public final class LinkProperties implements Parcelable {
     }
 
     /**
+     * Returns true if this link has a global preferred IPv6 address.
+     *
+     * @return {@code true} if there is a global preferred IPv6 address, {@code false} otherwise.
+     */
+    @SystemApi
+    public boolean hasGlobalIpv6Address() {
+        for (LinkAddress address : mLinkAddresses) {
+          if (address.getAddress() instanceof Inet6Address && address.isGlobalPreferred()) {
+            return true;
+          }
+        }
+        return false;
+    }
+
+    /**
      * Returns true if this link has a global IPv6 address, regardless of whether it's preferred or
      * not.
      *
      * @return {@code true} if there is a global IPv6 address, {@code false} otherwise.
      */
-    @SystemApi
-    public boolean hasGlobalIpv6Address() {
+    @Hide
+    public boolean hasAnyGlobalIpv6Address() {
         for (LinkAddress address : mLinkAddresses) {
             if (address.getAddress() instanceof Inet6Address && address.isGlobalValid()) {
                 return true;
@@ -1065,7 +1080,7 @@ public final class LinkProperties implements Parcelable {
      * For backward compatibility.
      * This was annotated with @UnsupportedAppUsage in P, so we can't remove the method completely
      * just yet.
-     * @return {@code true} if there is a global IPv6 address, {@code false} otherwise.
+     * @return {@code true} if there is a global preferred IPv6 address, {@code false} otherwise.
      */
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
@@ -1304,7 +1319,7 @@ public final class LinkProperties implements Parcelable {
                 return (((Inet6Address)ip).getScopeId() != 0);
             }  else {
                 // For non-link-local destinations check that either the best route
-                // is directly connected or that some global address exists.
+                // is directly connected or that some global preferred address exists.
                 // TODO: reconsider all cases (disconnected ULA networks, ...).
                 return (!bestRoute.hasGateway() || hasGlobalIpv6Address());
             }
