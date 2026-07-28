@@ -324,10 +324,7 @@ java_library {
     dex_preopt: {
         // The profile is updated monthly or before mainline releases if requested, with the
         // aggregated profiles collected from Droidfooders. go/boot-image-profiles.
-        profile: select(release_flag("RELEASE_ART_COMPILE_CONNECTIVITY_SERVICE_SPEED_PROFILE"), {
-            true: "art-profile",
-            false: "",
-        }),
+        profile: "art-profile",
     },
 }
 
