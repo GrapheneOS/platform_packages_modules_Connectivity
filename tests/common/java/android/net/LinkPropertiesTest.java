@@ -632,42 +632,36 @@ public class LinkPropertiesTest {
 
         // No addresses.
         assertFalse(lp.hasGlobalIpv6Address());
-        assertFalse(lp.hasAnyGlobalIpv6Address());
 
         // Global IPv6 address.
         LinkAddress global = new LinkAddress("2001:db8::1/64");
         lp.addLinkAddress(global);
         assertTrue(lp.hasGlobalIpv6Address());
-        assertTrue(lp.hasAnyGlobalIpv6Address());
 
         // Deprecated global IPv6 address.
         LinkAddress deprecated = new LinkAddress("2001:db8::2/64",
                 OsConstants.IFA_F_DEPRECATED, OsConstants.RT_SCOPE_UNIVERSE);
         lp.removeLinkAddress(global);
         lp.addLinkAddress(deprecated);
-        assertFalse(lp.hasGlobalIpv6Address());
-        assertTrue(lp.hasAnyGlobalIpv6Address());
+        assertTrue(lp.hasGlobalIpv6Address());
 
         // ULA is not global.
         LinkAddress ula = new LinkAddress("fc00::1/64");
         lp.removeLinkAddress(deprecated);
         lp.addLinkAddress(ula);
         assertFalse(lp.hasGlobalIpv6Address());
-        assertFalse(lp.hasAnyGlobalIpv6Address());
 
         // Link-local is not global.
         LinkAddress linkLocal = new LinkAddress("fe80::1/64");
         lp.removeLinkAddress(ula);
         lp.addLinkAddress(linkLocal);
         assertFalse(lp.hasGlobalIpv6Address());
-        assertFalse(lp.hasAnyGlobalIpv6Address());
 
         // IPv4 is not IPv6.
         LinkAddress ipv4 = new LinkAddress("192.0.2.1/24");
         lp.removeLinkAddress(linkLocal);
         lp.addLinkAddress(ipv4);
         assertFalse(lp.hasGlobalIpv6Address());
-        assertFalse(lp.hasAnyGlobalIpv6Address());
     }
 
     @Test
@@ -755,6 +749,15 @@ public class LinkPropertiesTest {
         assertFalse("v6only:global+dns+route", lp6.isIpv4Provisioned());
         assertTrue("v6only:global+dns+route", lp6.isIpv6Provisioned());
         assertTrue("v6only:global+dns+route", lp6.isProvisioned());
+
+        // Adding an address with the same IP updates the existing address instead of
+        // adding a second address.
+        LinkAddress deprecatedV6 = new LinkAddress(ADDRV6, 128,
+                OsConstants.IFA_F_DEPRECATED, OsConstants.RT_SCOPE_UNIVERSE);
+        lp6.addLinkAddress(deprecatedV6);
+        assertEquals(1, lp6.getLinkAddresses().size());
+        assertTrue("v6only:deprecated+dns+route", lp6.isIpv6Provisioned());
+        assertTrue("v6only:deprecated+dns+route", lp6.isProvisioned());
 
         LinkProperties lp46 = new LinkProperties();
         lp46.addLinkAddress(LINKADDRV4);
@@ -912,6 +915,18 @@ public class LinkPropertiesTest {
         assertTrue(v6lp.isReachable(kLinkLocalDnsWithScope));
         assertTrue(v6lp.isReachable(kOnLinkDns));
         assertTrue(v6lp.isReachable(DNS6));
+
+        // Deprecating the global IPv6 address leaves off-link DNS server reachable.
+        // Adding an address with the same IP updates the existing address instead of
+        // adding a new one.
+        LinkAddress deprecatedGua = new LinkAddress(ADDRV6, 64,
+                OsConstants.IFA_F_DEPRECATED, OsConstants.RT_SCOPE_UNIVERSE);
+        assertTrue(v6lp.addLinkAddress(deprecatedGua));
+        assertEquals(2, v6lp.getLinkAddresses().size());
+        assertTrue(v6lp.isReachable(DNS6));
+        // isIpv6Provisioned is false because v6lp has no DNS server added,
+        // even though hasGlobalIpv6Address() is true.
+        assertFalse(v6lp.isIpv6Provisioned());
 
         // Check isReachable on stacked links. This requires that the source IP address be assigned
         // on the interface returned by the route lookup.

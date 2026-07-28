@@ -82,7 +82,7 @@ package android.nearby {
   }
 
   public class NearbyManager {
-    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void clearPoweredOffFinding();
+    method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void clearPoweredOffFindingEnabled();
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public int getPoweredOffFindingMode();
     method public void queryOffloadCapability(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.nearby.OffloadCapability>);
     method @FlaggedApi("com.android.nearby.flags.powered_off_finding_callbacks") @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public void setPoweredOffFindingEnabled(@NonNull java.util.concurrent.Executor, @NonNull android.nearby.PoweredOffFindingCallback);

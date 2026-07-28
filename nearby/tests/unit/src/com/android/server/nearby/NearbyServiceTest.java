@@ -134,9 +134,9 @@ public final class NearbyServiceTest {
     }
 
     @Test
-    public void test_clearPoweredOffFinding_unlinksFromDeath() throws Exception {
+    public void test_clearPoweredOffFindingEnabled_unlinksFromDeath() throws Exception {
         mService.setPoweredOffFindingEnabled(mPoweredOffFindingCallback);
-        mService.clearPoweredOffFinding();
+        mService.clearPoweredOffFindingEnabled();
         verify(mPoweredOffFindingBinder).unlinkToDeath(any(IBinder.DeathRecipient.class), eq(0));
     }
 

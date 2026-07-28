@@ -55,7 +55,6 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.platform.test.annotations.AppModeFull;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -943,11 +942,6 @@ public class DnsResolverTest {
             // wait for private DNS setting propagating
             mCtsNetUtils.awaitPrivateDnsSetting(msg + ": wait private DNS setting timeout",
                     network, INVALID_PRIVATE_DNS_SERVER, false);
-
-            // TODO: awaitPrivateDnsSetting sleeps for 1 second to ensure validation completes when
-            // requiresValidatedServer is true, but does not sleep when requiresValidatedServer
-            // is false. Fix that method to be more reliable instead of sleeping here.
-            SystemClock.sleep(200);
 
             final AtomicReference<DnsResolver.DnsException> callbackException =
                     new AtomicReference<>(null);
