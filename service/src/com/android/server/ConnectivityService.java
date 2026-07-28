@@ -5485,7 +5485,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     // Note that setLingerDuration(0) cannot be used to do this because the network
                     // could be nascent.
                     nai.clearInactivityState();
-                    if (unneeded(nai, UnneededFor.TEARDOWN)) {
+                    if (unneededAfterRematch(nai, UnneededFor.TEARDOWN)) {
                         Log.d(TAG, nai.toShortString()
                                 + " marked awaiting replacement is unneeded, tearing down instead");
                         teardownUnneededNetwork(nai);
@@ -6045,7 +6045,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             if (DBG) log("Unsetting inactive " + nai.toShortString());
             nai.unsetInactive();
             logNetworkEvent(nai, NetworkEvent.NETWORK_UNLINGER);
-        } else if (unneeded(nai, UnneededFor.LINGER) && nai.getInactivityExpiry() > 0) {
+        } else if (unneededAfterRematch(nai, UnneededFor.LINGER) && nai.getInactivityExpiry() > 0) {
             if (DBG) {
                 final int lingerTime = (int) (nai.getInactivityExpiry() - now);
                 log("Setting inactive " + nai.toShortString() + " for " + lingerTime + "ms");
@@ -6590,17 +6590,27 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
     }
 
-    // Determines whether the network is the best (or could become the best, if it validated), for
-    // none of a particular type of NetworkRequests. The type of NetworkRequests considered depends
-    // on the value of reason:
-    //
-    // - UnneededFor.TEARDOWN: non-listen NetworkRequests. If a network is unneeded for this reason,
-    //   then it should be torn down.
-    // - UnneededFor.LINGER: foreground NetworkRequests. If a network is unneeded for this reason,
-    //   then it should be lingered.
-    private boolean unneeded(NetworkAgentInfo nai, UnneededFor reason) {
+    /*
+     * Determines whether the network is the best (or could become the best, if it validated), for
+     * none of a particular type of NetworkRequests. The type of NetworkRequests considered depends
+     * on the value of reason:
+     *
+     * - UnneededFor.TEARDOWN: non-listen NetworkRequests. If a network is unneeded for this reason,
+     *   then it should be torn down.
+     * - UnneededFor.LINGER: foreground NetworkRequests. If a network is unneeded for this reason,
+     *   then it should be lingered.
+     *
+     * This must only be called in a clean rematched state.
+     */
+    private boolean unneededAfterRematch(NetworkAgentInfo nai, UnneededFor reason) {
         ensureRunningOnConnectivityServiceThread();
 
+        // Networks that never connected or inactive (lingered) are not eligible for being torn
+        // down or lingered.
+        // VPN are not request-driven and are not subject to this logic.
+        // Networks whose providers have a special reason to keep up even if not requested (e.g.
+        // handover, local networks) are never unneeded.
+        // Note that destroyed networks are eligible.
         if (!nai.everConnected() || nai.isVPN() || nai.isInactive()
                 || nai.getScore().getKeepConnectedReason() != NetworkScore.KEEP_CONNECTED_NONE) {
             return false;
@@ -6634,6 +6644,41 @@ public class ConnectivityService extends IConnectivityManager.Stub
             }
         }
         return true;
+    }
+
+    /**
+     * Returns whether a network should be kept in case it satisfies this NRI in the future
+     *
+     * Given a Network and an NRI, find out this network might become the best for this NRI if
+     * it validates. This catches two important cases:
+     *  1. Unvalidated cellular will not be reaped when unvalidated WiFi is currently satisfying
+     *     the request. This is desirable when cellular ends up validating but WiFi does not.
+     *  2. Unvalidated WiFi will not be reaped when validated cellular is currently satisfying
+     *     the request. This is desirable when WiFi ends up validating and out scoring cellular.
+     *
+     * Note that the decision to keep a network prospectively for an NRI depends on whether a
+     * better network already fulfills it. As such, the NRI must have been rematched for this
+     * method to return useful results.
+     */
+    private boolean shouldNetworkBeKeptProspectivelyForAlreadyRematchedNri(
+            @NonNull final NetworkAgentInfo candidate, @NonNull final NetworkRequestInfo nri) {
+        // - A validated network by definition can't beat the champion "when it validates",
+        //   and checking this here is a lot cheaper than calling mightBeat.
+        // - A destroyed network might satisfy requests (including newly filed requests) but
+        //   are never kept propsectively.
+        if (candidate.isValidated() || candidate.isDestroyed()) return false;
+
+        // If there is no active request, then the network can't satisfy this NRI (or it would
+        // already).
+        // If a non-request type is being satisfied e.g. a listen opportunistically satisfying
+        // this NRI, then don't keep the network prospectively : even if the network beat the
+        // champion for this listen when it validates, the listen would not keep it up.
+        final NetworkRequest active = nri.getActiveRequest();
+        if (null == active || !active.isRequest()) return false;
+
+        // This network could satisfy the active request. Can it beat the current champion ?
+        final NetworkAgentInfo champion = nri.getSatisfier();
+        return mNetworkRanker.mightBeat(active, champion, candidate.getValidatedScoreable());
     }
 
     private boolean isNetworkPotentialBest(
@@ -6878,7 +6923,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             if (updateInactivityState(nai, now)) {
                 notifyNetworkLosing(nai, now);
             }
-            if (unneeded(nai, UnneededFor.TEARDOWN)) {
+            if (unneededAfterRematch(nai, UnneededFor.TEARDOWN)) {
                 if (DBG) log("no live requests for " + nai.toShortString() + "; disconnecting");
                 teardownUnneededNetwork(nai);
             } else {
@@ -12727,7 +12772,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // must be no other active linger timers, and we must stop lingering.
         oldNetwork.clearInactivityState();
 
-        if (unneeded(oldNetwork, UnneededFor.TEARDOWN)) {
+        if (unneededAfterRematch(oldNetwork, UnneededFor.TEARDOWN)) {
             // Tear the network down.
             teardownUnneededNetwork(oldNetwork);
         } else {
@@ -13332,7 +13377,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         // Tear down all unneeded networks.
         forEachNetworkAgentInfo(nai -> {
-            if (unneeded(nai, UnneededFor.TEARDOWN)) {
+            if (unneededAfterRematch(nai, UnneededFor.TEARDOWN)) {
                 if (nai.getInactivityExpiry() > 0) {
                     // This network has active linger timers and no requests, but is not
                     // lingering. Linger it.
