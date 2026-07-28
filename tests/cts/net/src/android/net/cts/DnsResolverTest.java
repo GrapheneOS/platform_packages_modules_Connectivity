@@ -83,7 +83,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -119,7 +118,7 @@ public class DnsResolverTest {
     };
 
     static final String TEST_DOMAIN = "www.google.com";
-    static final String TEST_HTTPS_RECORD_DOMAIN = "tls-ech.dev";
+    static final String TEST_HTTPS_RECORD_DOMAIN = "httpsrecordcts.androidtesting.org";
     static final String TEST_NX_DOMAIN = "test1-nx.metric.gstatic.com";
     static final String INVALID_PRIVATE_DNS_SERVER = "invalid.google";
     static final String GOOGLE_PRIVATE_DNS_SERVER = "dns.google";
@@ -791,7 +790,7 @@ public class DnsResolverTest {
         }
     }
 
-    static class VerifyCancelHttpsEndpointInfoCallback
+    static class HttpsEndpointInfoCallback
             implements DnsResolver.Callback<HttpsEndpoint> {
         private final CountDownLatch mLatch = new CountDownLatch(1);
         private final String mMsg;
@@ -799,7 +798,7 @@ public class DnsResolverTest {
         private HttpsEndpoint mAnswer;
         private String mErrorMsg = null;
 
-        VerifyCancelHttpsEndpointInfoCallback(
+        HttpsEndpointInfoCallback(
                 @NonNull String msg, @Nullable CancellationSignal cancellationSignal) {
             this.mMsg = msg;
             this.mCancelSignal = cancellationSignal;
@@ -821,16 +820,6 @@ public class DnsResolverTest {
             assertNull(mErrorMsg);
         }
 
-        public void assertHasEchAnswer() throws Exception {
-            assertNotNull(mMsg + ": EchConfigList should not be null",
-                    mAnswer.getHttpsRecords().get(0).getEchConfigList());
-        }
-
-        public void assertHttpsRecordHasOwnerName(String ownerName) throws Exception {
-            assertEquals(mMsg + ": HTTPS record should have owner name", ownerName,
-                    mAnswer.getHttpsRecords().get(0).getOwnerName());
-        }
-
         public void assertHasHttpsAnswer() {
             assertFalse(mMsg + ": HTTPS records should not be empty",
                     mAnswer.getHttpsRecords().isEmpty());
@@ -839,6 +828,41 @@ public class DnsResolverTest {
         public void assertHasIpAddressAnswer() {
             assertFalse(mMsg + ": IP addresses should not be empty",
                     mAnswer.getIpAddresses().isEmpty());
+        }
+
+        public void assertHasOwnerName(String ownerName) throws Exception {
+            assertEquals(mMsg + ": HTTPS record should have owner name", ownerName,
+                    mAnswer.getHttpsRecords().get(0).getOwnerName());
+        }
+
+        public void assertHasTargetName(String targetName) throws Exception {
+            assertEquals(mMsg + ": HTTPS record should have target name", targetName,
+                    mAnswer.getHttpsRecords().get(0).getTargetName());
+        }
+
+        public void assertHasPriority(int priority) throws Exception {
+            assertEquals(mMsg + ": HTTPS record should have priority", priority,
+                    mAnswer.getHttpsRecords().get(0).getPriority());
+        }
+
+        public void assertHasPort(int port) throws Exception {
+            assertEquals(mMsg + ": HTTPS record should have port", port,
+                    mAnswer.getHttpsRecords().get(0).getPort());
+        }
+
+        public void assertHasAlpnIds(List<String> alpnIds) throws Exception {
+            assertEquals(mMsg + ": HTTPS record should have ALPN ids", alpnIds,
+                    mAnswer.getHttpsRecords().get(0).getAlpnIds());
+        }
+
+        public void assertHasIpHints(List<InetAddress> ipHints) throws Exception {
+            assertEquals(mMsg + ": HTTPS record should have IP hints", ipHints,
+                    mAnswer.getHttpsRecords().get(0).getIpAddressHints());
+        }
+
+        public void assertHasEchConfigList() throws Exception {
+            assertNotNull(mMsg + ": HTTPS record should have ECH config list",
+                    mAnswer.getHttpsRecords().get(0).getEchConfigList());
         }
 
         @Override
@@ -863,7 +887,6 @@ public class DnsResolverTest {
 
     @Test
     @ConnectivityModuleTest
-    @Ignore("b/524337678")
     public void testQueryForHttpsRecordWithCustomLooper() throws Exception {
         // Because this test is annotated with @ConnectivityModuleTest, it will use the latest
         // tethering code. There is no need for a flag read.
@@ -879,7 +902,6 @@ public class DnsResolverTest {
 
     @Test
     @ConnectivityModuleTest
-    @Ignore("b/524337678")
     public void testQueryForHttpsRecordWithMainLooper() throws Exception {
         // Because this test is annotated with @ConnectivityModuleTest, it will use the latest
         // tethering code. There is no need for a flag read.
@@ -889,8 +911,8 @@ public class DnsResolverTest {
     private void doTestQueryForHttpsRecord(DnsResolver dns, Executor executor) throws Exception {
         final String msg = "Test query for HTTPS record " + TEST_HTTPS_RECORD_DOMAIN;
         for (Network network : getTestableNetworksAndNull()) {
-            final VerifyCancelHttpsEndpointInfoCallback callback =
-                    new VerifyCancelHttpsEndpointInfoCallback(msg, /* cancellationSignal= */ null);
+            final HttpsEndpointInfoCallback callback =
+                    new HttpsEndpointInfoCallback(msg, /* cancellationSignal= */ null);
             dns.query(network, TEST_HTTPS_RECORD_DOMAIN, FLAG_NO_CACHE_LOOKUP,
                     executor, DnsResolver.HTTPS_QUERY_WAIT_UNTIL_TIMEOUT,
                     /* cancellationSignal= */ null, callback);
@@ -904,11 +926,19 @@ public class DnsResolverTest {
             assertFalse(msg + " returned 0 results", callback.isAnswerEmpty());
             callback.assertHasIpAddressAnswer();
             callback.assertHasHttpsAnswer();
-            callback.assertHttpsRecordHasOwnerName(TEST_HTTPS_RECORD_DOMAIN);
-            // Because of trunk stable flag weirdness, check for the SDK version instead of reading
-            // the Conscrypt platform flag.
+            callback.assertHasOwnerName(TEST_HTTPS_RECORD_DOMAIN);
+            callback.assertHasTargetName("");
+            callback.assertHasPort(443);
+            callback.assertHasAlpnIds(Arrays.asList("h3", "h2", "http/1.1"));
+            List<InetAddress> expectedIpHints =
+                    Arrays.asList(
+                            InetAddress.parseNumericAddress("192.0.2.123"),
+                            InetAddresses.parseNumericAddress("2001:db8::123"));
+            callback.assertHasIpHints(expectedIpHints);
+            // TODO: once flag cleanup for the DNS ECH flag is done, remove the conditional as the
+            // API will instead do an SDK extension check.
             if (SdkUtil.isAtLeast26Q2()) {
-                callback.assertHasEchAnswer();
+                callback.assertHasEchConfigList();
             }
         }
     }
