@@ -5582,6 +5582,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     final PrivateDnsConfig cfg = (PrivateDnsConfig) msg.obj;
                     final PrivateDnsConfig currentConfig =
                             mDnsManager.getPrivateDnsConfig(nai.network);
+                    // Don't overwrite DnsManager's Private DNS Config with the one that just
+                    // validated. The config should only be changed to a new mode and hostname when
+                    // the settings change or a network connects. Validation should only update the
+                    // ephemeral properties of the config (e.g., IP addresses).
                     if (currentConfig.areSettingsSameAs(cfg)) {
                         updatePrivateDns(nai, cfg);
                     } else {
