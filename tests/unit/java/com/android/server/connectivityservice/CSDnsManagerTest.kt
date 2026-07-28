@@ -63,6 +63,10 @@ class CSDnsManagerTest : CSTest() {
             context,
             ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME,
         )
+        ConnectivitySettingsManager.setPrivateDnsHostname(
+            context,
+            PRIVATE_DNS_HOSTNAME
+        )
         val nc =
             defaultNc().apply {
                 addTransportType(TRANSPORT_WIFI)
@@ -99,9 +103,9 @@ class CSDnsManagerTest : CSTest() {
             assertEquals(agent.network.netId, netId)
             assertEquals(DNS_ADDR, servers[0])
             assertTrue(tlsServers.isEmpty())
+            assertEquals(PRIVATE_DNS_HOSTNAME, tlsName)
         }
-        // Verify ACTION_CLEAR_DNS_CACHE broadcast.
-        assertNotNull(clearDnsCacheIntent2.get(HANDLER_TIMEOUT_MS, TimeUnit.MILLISECONDS))
+        clearDnsCacheIntent2.assertNotReceived(SHORT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
 
         // Update LinkProperties to add a route which makes the TLS server reachable.
         // The DNS servers remain exactly the same.
@@ -160,6 +164,112 @@ class CSDnsManagerTest : CSTest() {
         agent.nmCallbacks.notifyPrivateDnsConfigResolved(privateDnsConfig.toParcel())
         assertNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))
         clearDnsCacheIntent4.assertNotReceived(SHORT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    }
+    @ConnectivityModuleTest
+    @Test
+    fun testPrivateDnsConfigResolvedStale() {
+        val capturedResolverConfigs = ArrayTrackRecord<ResolverParamsParcel>().newReadHead()
+        doAnswer { inv ->
+                capturedResolverConfigs.add(inv.getArgument<ResolverParamsParcel>(0).copy())
+                null
+            }
+            .`when`(dnsResolver)
+            .setResolverConfiguration(any())
+
+        // The default on Android is opportunistic mode ("Automatic").
+        ConnectivitySettingsManager.setPrivateDnsMode(
+            context,
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC,
+        )
+        ConnectivitySettingsManager.setPrivateDnsHostname(
+            context,
+            "ignored.example.com"
+        )
+        waitForIdle()
+
+        val nc = defaultNc().apply {
+            addTransportType(TRANSPORT_WIFI)
+            addCapability(NET_CAPABILITY_TRUSTED)
+            addCapability(NET_CAPABILITY_INTERNET)
+            addCapability(NET_CAPABILITY_NOT_SUSPENDED)
+        }
+        val lp = LinkProperties().apply {
+            interfaceName = "wlan0"
+            addDnsServer(InetAddresses.parseNumericAddress(DNS_ADDR))
+            addLinkAddress(LinkAddress(InetAddresses.parseNumericAddress(IPV4_ADDR), 24))
+            addRoute(RouteInfo(IpPrefix(DEFAULT_ROUTE_PREFIX), null, "wlan0"))
+        }
+        val agent = Agent(nc = nc, lp = lp)
+        agent.connect()
+
+        // Capture initial configuration push (opportunistic mode, but TLS
+        // server list is empty since it hasn't resolved yet).
+        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
+            assertEquals(agent.network.netId, netId)
+            assertEquals(DNS_ADDR, servers[0])
+            assertTrue(tlsServers.isEmpty())
+        }
+
+        // In opportunistic mode, the resolver configuration is also updated with the opportunistic TLS servers.
+        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
+            assertEquals(agent.network.netId, netId)
+            assertEquals(DNS_ADDR, servers[0])
+            assertTrue(DNS_ADDR in tlsServers)
+        }
+
+        // Switch setting to strict mode.
+        ConnectivitySettingsManager.setPrivateDnsMode(
+            context,
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME,
+        )
+        ConnectivitySettingsManager.setPrivateDnsHostname(
+            context,
+            "strict.example.com"
+        )
+
+        // CS receives the setting change and pushes config to dnsResolver.
+        // It should still have empty tlsServers as strict mode server has not been resolved.
+        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
+            assertEquals(agent.network.netId, netId)
+            assertTrue(tlsServers.isEmpty())
+        }
+
+        // Simulate receiving a resolved private DNS config for opportunistic mode
+        // (which is now stale since setting is strict mode).
+        val tlsIp = InetAddresses.parseNumericAddress(TLS_IP_ADDR)
+        val staleConfig = PrivateDnsConfig(
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC,
+            "" /* hostname */,
+            arrayOf(tlsIp) /* ips */,
+            false /* ddrEnabled */,
+            "" /* dohName */,
+            arrayOf() /* dohIps */,
+            "" /* dohPath */,
+            -1 /* dohPort */
+        )
+        agent.nmCallbacks.notifyPrivateDnsConfigResolved(staleConfig.toParcel())
+
+        // The stale resolved config should be ignored, so no configuration push should occur.
+        assertNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))
+
+        // Send a resolved config matching the current strict mode settings.
+        val validConfig = PrivateDnsConfig(
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME,
+            "strict.example.com" /* hostname */,
+            arrayOf(tlsIp) /* ips */,
+            false /* ddrEnabled */,
+            "" /* dohName */,
+            arrayOf() /* dohIps */,
+            "" /* dohPath */,
+            -1 /* dohPort */
+        )
+        agent.nmCallbacks.notifyPrivateDnsConfigResolved(validConfig.toParcel())
+
+        // This one should be applied, triggering a resolver params push with the resolved TLS server.
+        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
+            assertEquals(agent.network.netId, netId)
+            assertEquals(TLS_IP_ADDR, tlsServers[0])
+        }
     }
 }
 
