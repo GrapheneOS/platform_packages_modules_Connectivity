@@ -6639,7 +6639,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 continue;
             }
 
-            if (isNetworkPotentialBest(nai, nri)) {
+            if (shouldNetworkBeKeptProspectivelyForAlreadyRematchedNri(nai, nri)) {
                 return false;
             }
         }
@@ -6679,72 +6679,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // This network could satisfy the active request. Can it beat the current champion ?
         final NetworkAgentInfo champion = nri.getSatisfier();
         return mNetworkRanker.mightBeat(active, champion, candidate.getValidatedScoreable());
-    }
-
-    private boolean isNetworkPotentialBest(
-            @NonNull final NetworkAgentInfo candidate, @NonNull final NetworkRequestInfo nri) {
-        // While destroyed network sometimes satisfy requests (including occasionally newly
-        // satisfying requests), *potential* satisfiers are networks that might beat a current
-        // champion if they validate. As such, a destroyed network is never a potential satisfier,
-        // because it's never a good idea to keep a destroyed network in case it validates.
-        // For example, declaring it a potential satisfier would keep an unvalidated destroyed
-        // candidate after it's been replaced by another unvalidated network.
-        if (candidate.isDestroyed()) return false;
-
-        for (final NetworkRequest req : nri.mRequests) {
-            // If the active request is of a type that does not cause the network to be kept up,
-            // the network cannot be a potential satisfier: even if there are requests after this
-            // request in the list, they cannot become the active request, and therefore, cannot
-            // cause this network to be kept up.
-            // Note that this determination can only be made after evaluating previous requests in
-            // the array, because those requests might make the network a potential satisfier even
-            // if they are not currently active (e.g., they might currently be satisfied by another
-            // network with a higher score than this one).
-            if (!req.isRequest() && nri.getActiveRequest() == req) {
-                return false;
-            }
-            // If the network does not satisfy the active request, then it can never become the
-            // satisfier for this multilayer request.
-            // - The network cannot have satisfied an earlier request in the list, because
-            //   otherwise that request would be the active request: the first request in
-            //   a multilayer request to be satisfied is always the active request.
-            // - Even if the network satisfies later requests in the list, they cannot become the
-            //   active request, and therefore, cannot cause this network to be kept up.
-            if (!candidate.satisfies(req) && nri.getActiveRequest() == req) {
-                return false;
-            }
-
-            // This request type does not cause the network to be kept up and therefore does not
-            // cause the network to be a potential satisfier. Later requests in the list might.
-            if (!req.isRequest()) continue;
-
-            // The network can never be a potential satisfier for the request because it does not
-            // satisfy it. Later requests in the list might.
-            if (!candidate.satisfies(req)) continue;
-
-            // This request could cause the network to be kept up if and only if it could become the
-            // best network for the request by validating.
-            // Note that this network can't already be the best for this request, or it would be the
-            // current satisfier. Because this code is only called if the candidate network is
-            // satisfying zero requests, there are only two cases here:
-            // - The request is not being satisfied by any network (i.e., getActiveRequest() is not
-            //   this request).
-            // - The request is satisfied by another network and this network might (or might not)
-            //   beat it by validating.
-            // Note that this catches two important cases:
-            // 1. Unvalidated cellular will not be reaped when unvalidated WiFi
-            //    is currently satisfying the request.  This is desirable when
-            //    cellular ends up validating but WiFi does not.
-            // 2. Unvalidated WiFi will not be reaped when validated cellular
-            //    is currently satisfying the request.  This is desirable when
-            //    WiFi ends up validating and out scoring cellular.
-            if (req != nri.getActiveRequest()) return true;
-
-            final NetworkAgentInfo champion = nri.getSatisfier();
-            return mNetworkRanker.mightBeat(req, champion, candidate.getValidatedScoreable());
-        }
-
-        return false;
     }
 
     private NetworkRequestInfo getNriForAppRequest(
