@@ -309,7 +309,7 @@ class ElfObject {
 };
 
 // Read a section by its index - for ex to get sec hdr strtab blob
-int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
+static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
     int entries = elfObj.SHsize();
     int ret = 0;
 
@@ -445,229 +445,6 @@ static bool mapMatchesExpectations(const unique_fd& fd,
     return false;
 }
 
-static int setBtfDatasecSize(const ElfObject &elfObj, struct btf *btf,
-                             struct btf_type *bt) {
-    const char *name = btf__name_by_offset(btf, bt->name_off);
-    if (!name) {
-        ALOGE("Couldn't resolve section name, errno: %d", errno);
-        return -errno;
-    }
-
-    span<const char> data;
-    int ret = elfObj.readSectionByName(name, data);
-    if (ret) {
-        ALOGE("Couldn't read section %s, ret: %d", name, ret);
-        return ret;
-    }
-    bt->size = data.size();
-    return 0;
-}
-
-static int setBtfVarOffset(const ElfObject &elfObj, struct btf *btf,
-                           struct btf_type *datasecBt) {
-    int i, vars = btf_vlen(datasecBt);
-    struct btf_var_secinfo *vsi;
-    const char *datasecName = btf__name_by_offset(btf, datasecBt->name_off);
-    if (!datasecName) {
-        ALOGE("Couldn't resolve section name, errno: %d", errno);
-        return -errno;
-    }
-
-    for (i = 0, vsi = btf_var_secinfos(datasecBt); i < vars; i++, vsi++) {
-        const struct btf_type *varBt = btf__type_by_id(btf, vsi->type);
-        if (!varBt || !btf_is_var(varBt)) {
-            ALOGE("Found non VAR kind btf_type, section: %s id: %u", datasecName,
-                  vsi->type);
-            return -1;
-        }
-
-        const struct btf_var *var = btf_var(varBt);
-        if (var->linkage == BTF_VAR_STATIC) continue;
-
-        const char *varName = btf__name_by_offset(btf, varBt->name_off);
-        if (!varName) {
-            ALOGE("Failed to resolve var name, section: %s", datasecName);
-            return -1;
-        }
-
-        vsi->offset = elfObj.getSymOffsetByName(varName);
-        if (!~vsi->offset) {
-            ALOGE("No offset found in symbol table, section: %s, var: %s",
-                  datasecName, varName);
-            return -1;
-        }
-    }
-    return 0;
-}
-
-#define BTF_INFO_ENC(kind, kind_flag, vlen)                                    \
-    ((!!(kind_flag) << 31) | ((kind) << 24) | ((vlen) & BTF_MAX_VLEN))
-#define BTF_INT_ENC(encoding, bits_offset, nr_bits)                            \
-    ((encoding) << 24 | (bits_offset) << 16 | (nr_bits))
-
-static int sanitizeBtf(struct btf *btf) {
-    for (unsigned int i = 1; i < btf__type_cnt(btf); ++i) {
-        struct btf_type *bt = (struct btf_type *)btf__type_by_id(btf, i);
-
-        // Replace BTF_KIND_VAR (5.2+) with BTF_KIND_INT (4.18+)
-        if (btf_is_var(bt)) {
-            bt->info = BTF_INFO_ENC(BTF_KIND_INT, 0, 0);
-            // using size = 1 is the safest choice, 4 will be too
-            // big and cause kernel BTF validation failure if
-            // original variable took less than 4 bytes
-            bt->size = 1;
-            *(int *)(bt + 1) = BTF_INT_ENC(0, 0, 8);
-            continue;
-        }
-
-        // Replace BTF_KIND_FUNC_PROTO (5.0+) with BTF_KIND_ENUM (4.18+)
-        if (btf_is_func_proto(bt)) {
-            int vlen = btf_vlen(bt);
-            bt->info = BTF_INFO_ENC(BTF_KIND_ENUM, 0, vlen);
-            bt->size = sizeof(__u32); // kernel enforced
-            continue;
-        }
-
-        // Replace BTF_KIND_FUNC (5.0+) with BTF_KIND_TYPEDEF (4.18+)
-        if (btf_is_func(bt)) {
-            bt->info = BTF_INFO_ENC(BTF_KIND_TYPEDEF, 0, 0);
-            continue;
-        }
-
-        // Replace BTF_KIND_DATASEC (5.2+) with BTF_KIND_STRUCT (4.18+)
-        if (btf_is_datasec(bt)) {
-            const struct btf_var_secinfo *v = btf_var_secinfos(bt);
-            struct btf_member *m = btf_members(bt);
-            char *name;
-
-            name = (char *)btf__name_by_offset(btf, bt->name_off);
-            while (*name) {
-                if (*name == '.' || *name == '?') *name = '_';
-                name++;
-            }
-
-            int vlen = btf_vlen(bt);
-            bt->info = BTF_INFO_ENC(BTF_KIND_STRUCT, 0, vlen);
-            for (int j = 0; j < vlen; j++, v++, m++) {
-                // order of field assignments is important
-                m->offset = v->offset * 8;
-                m->type = v->type;
-                // preserve variable name as member name
-                const struct btf_type *vt = btf__type_by_id(btf, v->type);
-                m->name_off = vt->name_off;
-            }
-        }
-    }
-    return 0;
-}
-
-static int loadBtf(const ElfObject &elfObj, struct btf *btf) {
-    int ret;
-    for (unsigned int i = 1; i < btf__type_cnt(btf); ++i) {
-        struct btf_type *bt = (struct btf_type *)btf__type_by_id(btf, i);
-        if (!btf_is_datasec(bt)) continue;
-        ret = setBtfDatasecSize(elfObj, btf, bt);
-        if (ret) return ret;
-        ret = setBtfVarOffset(elfObj, btf, bt);
-        if (ret) return ret;
-    }
-
-    if (!isAtLeastKernelVersion(5, 10)) {
-        // Likely unnecessary on kernel 5.4 but untested.
-        sanitizeBtf(btf);
-    }
-
-    ret = btf__load_into_kernel(btf);
-    if (ret) {
-        if (errno != EINVAL) {
-            ALOGE("btf__load_into_kernel failed, errno: %d", errno);
-            return ret;
-        };
-        // For BTF_KIND_FUNC, newer kernels can read the BTF_INFO_VLEN bits of
-        // struct btf_type to distinguish static vs. global vs. extern
-        // functions, but older kernels enforce that only the BTF_INFO_KIND bits
-        // can be set. Retry with non-BTF_INFO_KIND bits zeroed out to handle
-        // this case.
-        for (unsigned int i = 1; i < btf__type_cnt(btf); ++i) {
-            struct btf_type *bt = (struct btf_type *)btf__type_by_id(btf, i);
-            if (btf_is_func(bt)) {
-                bt->info = (BTF_INFO_KIND(bt->info)) << 24;
-            }
-        }
-        ret = btf__load_into_kernel(btf);
-        if (ret) {
-            ALOGE("btf__load_into_kernel retry failed, errno: %d", errno);
-            return ret;
-        };
-    }
-    return 0;
-}
-
-int getKeyValueTids(const struct btf *btf, const char *mapName,
-                    uint32_t expectedKeySize, uint32_t expectedValueSize,
-                    uint32_t *keyTypeId, uint32_t *valueTypeId) {
-    const struct btf_type *kvBt;
-    const struct btf_member *key, *value;
-    const size_t max_name = 256;
-    char kvTypeName[max_name];
-    int64_t keySize, valueSize;
-    int32_t kvId;
-
-    if (snprintf(kvTypeName, max_name, "____btf_map_%s", mapName) == max_name) {
-        ALOGE("____btf_map_%s is too long", mapName);
-        return -1;
-    }
-
-    kvId = btf__find_by_name(btf, kvTypeName);
-    if (kvId < 0) {
-        ALOGE("section not found, map: %s typeName: %s", mapName, kvTypeName);
-        return -1;
-    }
-
-    kvBt = btf__type_by_id(btf, kvId);
-    if (!kvBt) {
-        ALOGE("Couldn't find BTF type, map: %s id: %d", mapName, kvId);
-        return -1;
-    }
-
-    if (!btf_is_struct(kvBt) || btf_vlen(kvBt) < 2) {
-        ALOGE("Non Struct kind or invalid vlen, map: %s id: %d", mapName, kvId);
-        return -1;
-    }
-
-    key = btf_members(kvBt);
-    value = key + 1;
-
-    keySize = btf__resolve_size(btf, key->type);
-    if (keySize < 0) {
-        ALOGE("Couldn't get key size, map: %s errno: %d", mapName, errno);
-        return -1;
-    }
-
-    valueSize = btf__resolve_size(btf, value->type);
-    if (valueSize < 0) {
-        ALOGE("Couldn't get value size, map: %s errno: %d", mapName, errno);
-        return -1;
-    }
-
-    if (expectedKeySize != keySize || expectedValueSize != valueSize) {
-        ALOGE("Key value size mismatch, map: %s"
-              " key size: %" PRId64 " expected key size: %u"
-              " value size: %" PRId64 " expected value size: %u",
-              mapName, keySize, expectedKeySize, valueSize, expectedValueSize);
-        return -1;
-    }
-
-    *keyTypeId = key->type;
-    *valueTypeId = value->type;
-
-    return 0;
-}
-
-static bool isBtfSupported(enum bpf_map_type type) {
-    return type != BPF_MAP_TYPE_DEVMAP_HASH && type != BPF_MAP_TYPE_RINGBUF;
-}
-
 // Duplicates and stores the kernel_stats_map fd during BPF object loading.
 // Entries are written to this map once the object is loaded.
 // Note: We cannot reopen this BPF map later because of sepolicy limitations.
@@ -767,29 +544,7 @@ static enum bpf_map_type sanitizeMapType(enum bpf_map_type type) {
     return type;
 }
 
-static int createMaps(const ElfObject& elfObj, const span<const struct bpf_map_def> md,
-                      vector<unique_fd>& mapFds) {
-    int ret = 0;
-    span<const char> btfData;
-    struct btf *btf = NULL;
-    auto btfGuard = base::make_scope_guard([&btf] { if (btf) btf__free(btf); });
-    if (isAtLeastKernelVersion(4, 19)) {
-        // On Linux Kernels older than 4.18 BPF_BTF_LOAD command doesn't exist.
-        ret = elfObj.readSectionByName(".BTF", btfData);
-        if (ret) {
-            ALOGE("Failed to read .BTF section, ret:%d", ret);
-            return ret;
-        }
-        btf = btf__new(btfData.data(), btfData.size());
-        if (btf == NULL) {
-            ALOGE("btf__new failed, errno: %d", errno);
-            return -errno;
-        }
-
-        ret = loadBtf(elfObj, btf);
-        if (ret) return ret;
-    }
-
+static int createMaps(const span<const struct bpf_map_def> md, vector<unique_fd>& mapFds) {
     for (unsigned i = 0; i < md.size(); i++) {
         if (api_level_full < md[i].min_api_level_full) {
             ALOGD("skipping map %s which requires api >= %d", md[i].name(),
@@ -853,25 +608,12 @@ static int createMaps(const ElfObject& elfObj, const span<const struct bpf_map_d
             if (isAtLeastKernelVersion(4, 15))
                 strlcpy(req.map_name, md[i].name(), sizeof(req.map_name));
 
-            bool haveBtf = btf && isBtfSupported(type);
-            if (haveBtf) {
-                uint32_t kTid, vTid;
-                ret = getKeyValueTids(btf, md[i].name(), md[i].key_size,
-                                      md[i].value_size, &kTid, &vTid);
-                if (ret) return ret;
-                req.btf_fd = btf__fd(btf);
-                req.btf_key_type_id = kTid;
-                req.btf_value_type_id = vTid;
-            }
-
             fd.reset(bpf(BPF_MAP_CREATE, req));
             saved_errno = errno;
             if (fd.ok()) {
-                ALOGD("bpf_create_map[%s] btf:%d -> %d",
-                      md[i].name(), haveBtf, fd.get());
+                ALOGD("bpf_create_map[%s] -> %d", md[i].name(), fd.get());
             } else {
-                ALOGE("bpf_create_map[%s] btf:%d -> %d errno:%d",
-                      md[i].name(), haveBtf, fd.get(), saved_errno);
+                ALOGE("bpf_create_map[%s] -> %d errno:%d", md[i].name(), fd.get(), saved_errno);
             }
         }
 
@@ -882,13 +624,13 @@ static int createMaps(const ElfObject& elfObj, const span<const struct bpf_map_d
         // We assume failure is due to pinned map mismatch, hence the 'NOT UNIQUE' return code.
         if (!mapMatchesExpectations(fd, md[i], type)) return -ENOTUNIQ;
 
-        ret = pinMap(fd, md[i]);
+        int ret = pinMap(fd, md[i]);
         if (ret) return ret;
 
         mapFds.push_back(std::move(fd));
     }
 
-    return ret;
+    return 0;
 }
 
 static void applyRelo(void* insnsPtr, Elf64_Addr offset, int fd) {
@@ -1286,7 +1028,7 @@ static int loadProgByLibbpf(const char* const elfPath) {
     return 0;
 }
 
-int loadProg(const char* const elfPath) {
+static int loadProg(const char* const elfPath) {
     ElfObject elfObj(elfPath);
     span<const char> license;
     vector<codeSection> cs;
@@ -1304,7 +1046,7 @@ int loadProg(const char* const elfPath) {
     if (ret == -2) ret = 0; // -2 means there were no maps to read
     if (ret) return ret;
 
-    ret = createMaps(elfObj, md, mapFds);
+    ret = createMaps(md, mapFds);
     if (ret) {
         ALOGE("Failed to create maps: (ret=%d) in %s", ret, elfPath);
         return ret;
