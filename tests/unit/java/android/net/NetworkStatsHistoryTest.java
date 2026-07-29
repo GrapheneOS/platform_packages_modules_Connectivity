@@ -562,6 +562,120 @@ public class NetworkStatsHistoryTest {
         assertEquals(512L + 4096L, stats.getTotalBytes());
     }
 
+    /**
+     * Tests the calculation of needed buckets when merging two histories.
+     * This verifies that:
+     * - No adjustment is made when bucket durations are equal or 0.
+     * - The count is scaled up correctly (using ceil division) when the input history
+     *   has a larger bucket duration than the target history.
+     * - The count is scaled down correctly (using floor division, but ensuring at least 1)
+     *   when the input history has a smaller bucket duration.
+     * - Arithmetic overflow is handled safely by falling back to the unadjusted count.
+     */
+    @Test
+    public void testCalculateNeededBuckets() {
+        // Test no adjustment when durations are equal
+        assertEquals(10, NetworkStatsHistory.calculateNeededBuckets(10, 1000, 1000));
+        assertEquals(10, NetworkStatsHistory.calculateNeededBuckets(10, 0, 1000));
+        assertEquals(10, NetworkStatsHistory.calculateNeededBuckets(10, 1000, 0));
+
+        // Test scale up (input > this)
+        // 10 buckets of 1000ms merged into 500ms -> needs 20 buckets
+        assertEquals(20, NetworkStatsHistory.calculateNeededBuckets(10, 1000, 500));
+        // 10 buckets of 1000ms merged into 600ms -> 10 * 1000 / 600 = 16.66 -> 17 buckets (ceil)
+        assertEquals(17, NetworkStatsHistory.calculateNeededBuckets(10, 1000, 600));
+        // 10 buckets of 1000ms merged into 300ms -> 10 * 1000 / 300 = 33.33 -> 34 buckets (ceil)
+        assertEquals(34, NetworkStatsHistory.calculateNeededBuckets(10, 1000, 300));
+
+        // Test scale down (input < this)
+        // 10 buckets of 500ms merged into 1000ms -> needs 5 buckets
+        assertEquals(5, NetworkStatsHistory.calculateNeededBuckets(10, 500, 1000));
+        // 10 buckets of 600ms merged into 1000ms -> 10 * 600 / 1000 = 6 buckets
+        assertEquals(6, NetworkStatsHistory.calculateNeededBuckets(10, 600, 1000));
+        // 1 bucket of 500ms merged into 1000ms -> 1 * 500 / 1000 = 0.5 -> 0,
+        // but we ensure at least 1
+        assertEquals(1, NetworkStatsHistory.calculateNeededBuckets(1, 500, 1000));
+        // 0 buckets should return 0
+        assertEquals(0, NetworkStatsHistory.calculateNeededBuckets(0, 500, 1000));
+
+        // Test overflow safety
+        assertEquals(Integer.MAX_VALUE, NetworkStatsHistory.calculateNeededBuckets(
+                Integer.MAX_VALUE, 2, 1));
+        // If it overflows, it should fallback to unadjusted
+        assertEquals(Integer.MAX_VALUE, NetworkStatsHistory.calculateNeededBuckets(
+                Integer.MAX_VALUE, Long.MAX_VALUE, 1));
+
+        // Test overflow in addition (Math.addExact) during scale up
+        // Product is safe, but adding (thisDuration - 1) overflows.
+        assertEquals(1000000, NetworkStatsHistory.calculateNeededBuckets(
+                1000000, 9223372036854L, 1000000000L));
+    }
+
+    /**
+     * Tests the retrieval of the index range for a sub-history that falls within a given
+     * time range.
+     * This verifies that:
+     * - The full range is returned when start/end are MIN_VALUE/MAX_VALUE.
+     * - Exact and partial overlaps are handled correctly, selecting only buckets that
+     *   atomically occur within the requested time range.
+     * - Gaps and ranges that don't cover any full bucket return an empty range.
+     * - Ranges entirely before or after the history return an empty range.
+     */
+    @Test
+    public void testGetSubHistoryIndexRange() {
+        // Create a history with 10 buckets of 1000ms starting at 10000
+        // Buckets: [10000, 11000), [11000, 12000), ..., [19000, 20000)
+        final NetworkStatsHistory history = new NetworkStatsHistory(1000, 10);
+        for (int i = 0; i < 10; i++) {
+            history.recordData(10000 + i * 1000, 10000 + (i + 1) * 1000, 100, 100);
+        }
+
+        // Test full range
+        assertIndexRange(0, 9, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, Long.MIN_VALUE, Long.MAX_VALUE));
+
+        // Test exact range
+        assertIndexRange(0, 9, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, 10000, 20000));
+
+        // Test sub range
+        assertIndexRange(2, 7, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, 12000, 18000));
+
+        // Test start matching exactly, end in middle of bucket
+        // We want buckets that atomically occur in range.
+        // [12000, 17500) -> last bucket must end <= 17500.
+        // Buckets end at 13000, 14000, 15000, 16000, 17000, 18000.
+        // So last bucket is [16000, 17000) (index 6).
+        assertIndexRange(2, 6, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, 12000, 17500));
+
+        // Test start in middle of bucket, end matching exactly
+        // [12500, 18000) -> first bucket must start >= 12500.
+        // Buckets start at 12000 (index 2), 13000 (index 3).
+        // So first bucket is [13000, 14000) (index 3).
+        assertIndexRange(3, 7, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, 12500, 18000));
+
+        // Test no buckets in range
+        assertEquals(0, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, 12000, 12500).size()); // Need at least 1000ms for a bucket
+        assertEquals(0, NetworkStatsHistory.getSubHistoryIndexRange(
+                history, 12500, 13000).size()); // Doesn't cover any full bucket
+
+        // Test range before history
+        assertEquals(0, NetworkStatsHistory.getSubHistoryIndexRange(history, 0, 5000).size());
+
+        // Test range after history
+        assertEquals(0, NetworkStatsHistory.getSubHistoryIndexRange(history, 25000, 30000).size());
+    }
+
+    private static void assertIndexRange(
+            int first, int last, NetworkStatsHistory.IndexRange range) {
+        assertEquals("unexpected first", first, range.first);
+        assertEquals("unexpected last", last, range.last);
+    }
+
     private static void assertIndexBeforeAfter(
             NetworkStatsHistory stats, int before, int after, long time) {
         assertEquals("unexpected before", before, stats.getIndexBefore(time));
