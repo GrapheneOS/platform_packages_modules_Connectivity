@@ -1101,7 +1101,8 @@ static bool loadAllObjects() {
         if (!loadObject(BPFROOT "dscpPolicy@funcs.o")) return false;
         if (!loadObject(BPFROOT "netd@funcs.o")) return false;
     } else {
-        bool useLibbpf = isAtLeastKernelVersion(5, 10);
+        // offload.o depends on not supported by libbpf OPTIONAL programs for 4.14/4.19/5.4 kernels
+        bool useLibbpf = !isAtLeastKernelVersion(4, 14) || isAtLeastKernelVersion(5, 10);
         if (!loadObject(BPFROOT "offload.o", useLibbpf)) return false;
         if (!loadObject(BPFROOT "test.o")) return false;
         if (!loadObject(BPFROOT "clatd.o")) return false;

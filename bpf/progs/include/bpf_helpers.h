@@ -626,6 +626,10 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
                                 min_api, max_api, opt, selinux, pindir)                       \
     VALIDATE_SELINUX_CONTEXT(min_api, selinux);                                               \
     VALIDATE_PIN_DIR(min_api, pindir);                                                        \
+    _Static_assert((KVER_##min_kv).kver < (KVER_##max_kv).kver, "min_kver >= max_kver");      \
+    _Static_assert(NETBPFLOAD_##min_api##_VER < NETBPFLOAD_##max_api##_VER, "api min>=max");  \
+    _Static_assert(!(opt).optional || (KVER_##min_kv).kver >= (KVER_4_14).kver,               \
+                   "optional programs must not be enabled on <4.14");                         \
     _Static_assert(!(opt).optional || (KVER_##max_kv).kver <= (KVER_5_10).kver,               \
                    "optional programs must not be enabled on 5.10+");                         \
     _Static_assert(!(opt).optional || NETBPFLOAD_##max_api##_VER <= NETBPFLOAD_25Q4_VER,      \
