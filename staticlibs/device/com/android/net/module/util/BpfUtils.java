@@ -21,13 +21,14 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
+import java.io.FileDescriptor;
 import java.io.IOException;
+import java.net.SocketException;
 
 /**
  * The classes and the methods for BPF utilization.
  */
 @Hide
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 public class BpfUtils {
     static {
         System.loadLibrary(JniUtil.getJniLibraryName(BpfUtils.class.getPackage()));
@@ -62,10 +63,36 @@ public class BpfUtils {
      * @return Positive integer for a Program Id. 0 if no program is attached.
      * @throws IOException if failed to open the cgroup directory or query bpf program.
      */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     public static int getProgramId(int attachType) throws IOException {
         return native_getProgramIdFromCgroup(attachType, CGROUP_PATH);
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static native int native_getProgramIdFromCgroup(int type, String cgroupPath)
             throws IOException;
+
+    /**
+     * Configures a socket for receiving and sending ICMPv6 neighbor advertisments.
+     * @param fd the socket's {@link FileDescriptor}.
+     */
+    public static native void setupNaSocket(FileDescriptor fd) throws SocketException;
+
+    /**
+     * Configures a socket for receiving and sending ICMPv6 neighbor solicitations.
+     * @param fd the socket's {@link FileDescriptor}.
+     */
+    public static native void setupNsSocket(FileDescriptor fd) throws SocketException;
+
+    /**
+     * Configures a socket for receiving ICMPv6 router solicitations and sending advertisements.
+     * @param fd the socket's {@link FileDescriptor}.
+     * @param ifIndex the interface index.
+     */
+    public static native void setupRaSocket(FileDescriptor fd, int ifIndex) throws SocketException;
+
+    /**
+     * Get BPF tether error counter names.
+     */
+    public static native String[] getBpfCounterNames();
 }

@@ -66,7 +66,6 @@ java_genrule {
     name: "ConnectivityCoverageJarJarRules",
     defaults: ["jarjar-rules-combine-defaults"],
     srcs: [
-        "tethering-jni-jarjar-rules.txt",
         ":frameworks-net-tests-jarjar-rules",
         ":TetheringTestsJarJarRules",
         ":NetworkStackJarJarRules",
@@ -136,7 +135,6 @@ android_test {
         "libnetworkstackutilsjni",
         "libandroid_net_connectivity_com_android_net_module_util_jni",
         "libandroid_net_connectivity_com_android_net_module_util_jni_CommonConnectivityJni",
-        "libandroid_net_tethering_com_android_net_module_util_jni",
         // For framework tests
         "libservice-connectivity",
     ],

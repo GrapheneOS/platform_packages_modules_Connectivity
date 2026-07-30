@@ -57,14 +57,15 @@ java_defaults {
         ":framework-connectivity-shared-srcs",
         ":services-tethering-shared-srcs",
     ],
+    exclude_srcs: [
+        ":framework-connectivity-api-shared-srcs",
+    ],
     static_libs: [
         "androidx.annotation_annotation",
-        "connectivity-net-module-utils-bpf",
         "com.android.net.flags-aconfig-java-deprecated",
         "com.android.tethering.beta.test.flags-aconfig-java",
-        "com.android.tethering.flags-aconfig-java",
         "com.android.tethering.mainline.beta.flags-aconfig-java-deprecated",
-        "modules-utils-build",
+        "connectivity-net-module-utils-bpf",
         "modules-utils-statemachine",
         "networkstack-client",
         // AIDL tetheroffload implementation
@@ -74,21 +75,23 @@ java_defaults {
         "android.hardware.tetheroffload.control-V1.0-java",
         "android.hardware.tetheroffload.control-V1.1-java",
         "android.hidl.manager-V1.2-java",
-        "net-utils-connectivity-apks",
+        "net-utils-service-connectivity",
         "netd-client",
         "tetheringstatsprotos",
-        "android.net.platform.flags-aconfig-java-export",
         "dnsresolver_aidl_interface-V18-java",
         "dnsresolver_unstable_aidl_interface-java",
         "statslog-connectivity",
-        "statslog-framework-connectivity",
         "statslog-tethering",
     ],
     defaults: ["TetheringExternalLibs"],
     libs: [
+        "android.net.platform.flags-aconfig-java-export",
+        "com.android.tethering.flags-aconfig-java",
         "framework-annotations-lib",
         "framework-connectivity-pre-jarjar",
         "framework-tethering.impl",
+        "modules-utils-build",
+        "statslog-framework-connectivity",
     ],
     manifest: "AndroidManifestBase.xml",
     lint: {
@@ -106,36 +109,6 @@ android_library {
     lint: {
         baseline_filename: "lint-baseline.xml",
     },
-}
-
-cc_library {
-    name: "libandroid_net_tethering_com_android_net_module_util_jni",
-    sdk_version: "current",
-    apex_available: ["com.android.tethering"],
-    min_sdk_version: "31",
-    header_libs: [
-        "bpf_connectivity_headers",
-    ],
-    srcs: [
-        "jni/*.cpp",
-    ],
-    shared_libs: [
-        "liblog",
-        "libnativehelper",
-        "libnativehelper_compat_libc++",
-        "libnet_utils_device_common_bpfjni",
-    ],
-
-    stl: "c++_shared",
-
-    cflags: [
-        "-Wall",
-        "-Werror",
-        "-Wno-unused-parameter",
-        "-Wthread-safety",
-    ],
-
-    ldflags: ["-Wl,--exclude-libs=ALL,--error-limit=0"],
 }
 
 // Common defaults for compiling the actual APK.
@@ -187,7 +160,7 @@ java_genrule {
     out: ["TetheringJarJarRulesIntermediate.txt"],
     cmd: "$(location jarjar-rules-generator) " +
         "$(location :TetheringApiStableLib{.jar}) " +
-        "--prefix android.net.tethering " +
+        "--prefix android.net.connectivity " +
         "--excludes $(location jarjar-excludes.txt) " +
         "--output $(out)",
     visibility: ["//visibility:private"],

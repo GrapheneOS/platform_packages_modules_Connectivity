@@ -15,7 +15,8 @@
  */
 
 #include <nativehelper/JNIHelp.h>
-#include <log/log.h>
+#define LOG_TAG "com_android_net_module_util"
+#include <android/log.h>
 
 namespace android {
 
@@ -30,7 +31,7 @@ int register_com_android_net_module_util_BpfUtils(JNIEnv* env, char const* class
 extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
     JNIEnv *env;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
-        ALOGE("GetEnv failed");
+        __android_log_print(ANDROID_LOG_FATAL, LOG_TAG, "ERROR: GetEnv failed");
         return JNI_ERR;
     }
 

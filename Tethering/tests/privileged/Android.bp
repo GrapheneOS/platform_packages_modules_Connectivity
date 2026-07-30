@@ -24,7 +24,6 @@ java_defaults {
     jni_libs: [
         "libdexmakerjvmtiagent",
         "libstaticjvmtiagent",
-        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
     jni_uses_sdk_apis: true,
     jarjar_rules: ":TetheringTestsJarJarRules",
@@ -50,6 +49,9 @@ android_test {
         "androidx.test.rules",
         "net-tests-utils",
         "TetheringApiStableLib",
+        "connectivity-net-module-utils-bpf",
+        "com.android.tethering.flags-aconfig-java",
+        "android.net.platform.flags-aconfig-java-export",
     ],
     compile_multilib: "both",
     min_sdk_version: "31",
