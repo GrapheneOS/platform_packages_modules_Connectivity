@@ -116,6 +116,7 @@ static_assert(__ANDROID_API__ == 31, "NetBpfLoad must be compiled for 31/S");
 static_assert(!minSupportedKernelVer, "NetBpfLoad must not assume min kver");
 
 static unsigned int page_size = static_cast<unsigned int>(getpagesize());
+static bool hasKtimeGetBootNs;
 
 typedef struct {
     const char* program_name;
@@ -1255,6 +1256,34 @@ static int libbpfPrint(enum libbpf_print_level lvl, const char *const formatStr,
     return 0;
 }
 
+static void initHasKtimeGetBootNs() {
+    struct bpf_insn insns[] = {
+        {   // BPF_EMIT_CALL(BPF_FUNC_ktime_get_boot_ns): Call helper func bpf_ktime_get_boot_ns()
+            .code = static_cast<__u8>(BPF_JMP | BPF_CALL),
+            .imm = BPF_FUNC_ktime_get_boot_ns,
+        },
+        {   // BPF_MOV64_IMM(BPF_REG_0, 0): Set return value register r0 = 0
+            .code = static_cast<__u8>(BPF_ALU64 | BPF_MOV | BPF_K),
+            .dst_reg = BPF_REG_0,
+            .imm = 0,
+        },
+        {   // BPF_EXIT_INSN(): Exit program
+            .code = static_cast<__u8>(BPF_JMP | BPF_EXIT),
+        },
+    };
+
+    union bpf_attr req = {
+        .prog_type = BPF_PROG_TYPE_SCHED_CLS,
+        .insn_cnt = static_cast<__u32>(sizeof(insns) / sizeof(insns[0])),
+        .insns = ptr_to_u64(insns),
+        .license = ptr_to_u64("Apache 2.0"),
+    };
+
+    unique_fd fd(bpf(BPF_PROG_LOAD, req));
+    hasKtimeGetBootNs = fd.ok();
+    ALOGI("support for bpf_ktime_get_boot_ns(): %s", hasKtimeGetBootNs ? "ok" : strerror(errno));
+}
+
 static int doLoad(char** argv, char * const envp[]) {
     libbpf_set_print(libbpfPrint);
 
@@ -1586,6 +1615,8 @@ static int doLoad(char** argv, char * const envp[]) {
     } else {  // implies S/T with 4.9 kernel
         // nothing we can do.
     }
+
+    initHasKtimeGetBootNs();
 
     auto start = steady_clock::now();
     // Load all ELF objects, create programs and maps, and pin them
