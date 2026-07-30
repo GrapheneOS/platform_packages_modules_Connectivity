@@ -16,6 +16,9 @@
 
 package com.android.server.connectivity;
 
+import static com.android.server.connectivity.BaseDnsConfigService.DOH_LIB_NAME;
+import static com.android.server.connectivity.BaseDnsConfigService.DOH_LIB_Q24_NAME;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -23,6 +26,7 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -91,9 +95,9 @@ public class BaseDnsConfigServiceTest {
                 ArgumentCaptor.forClass(IDnsResolverUnstableCallback.class);
 
         TestDnsConfigService service = new TestDnsConfigService(context);
-        service.initializeDnsResolverUnstable(dnsResolver);
+        service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_NAME);
 
-        verify(unstableResolver).initialize(captor.capture());
+        verify(unstableResolver).initialize(captor.capture(), eq(DOH_LIB_NAME));
         IDnsResolverUnstableCallback callback = captor.getValue();
 
         when(context.checkPermission("grantedpermission", 10123, 29942))
@@ -106,6 +110,21 @@ public class BaseDnsConfigServiceTest {
     }
 
     @Test
+    public void testInitializeDnsResolverUnstable_quiche024() throws Exception {
+        Context context = mock(Context.class);
+        IDnsResolver dnsResolver = mock(IDnsResolver.class);
+        IBinder unstableBinder = mock(IBinder.class);
+        IDnsResolverUnstable unstableResolver = mock(IDnsResolverUnstable.class);
+        doReturn(unstableBinder).when(dnsResolver).getUnstableInterface();
+        doReturn(unstableResolver).when(unstableBinder).queryLocalInterface(anyString());
+
+        TestDnsConfigService service = new TestDnsConfigService(context);
+        service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_Q24_NAME);
+
+        verify(unstableResolver).initialize(any(), eq(DOH_LIB_Q24_NAME));
+    }
+
+    @Test
     public void testInitializeDnsResolverUnstable_RemoteException() throws Exception {
         Context context = mock(Context.class);
         IDnsResolver dnsResolver = mock(IDnsResolver.class);
@@ -113,10 +132,11 @@ public class BaseDnsConfigServiceTest {
         IDnsResolverUnstable unstableResolver = mock(IDnsResolverUnstable.class);
         doReturn(unstableBinder).when(dnsResolver).getUnstableInterface();
         doReturn(unstableResolver).when(unstableBinder).queryLocalInterface(anyString());
-        doThrow(new RemoteException("test exception")).when(unstableResolver).initialize(any());
+        doThrow(new RemoteException("test exception")).when(unstableResolver)
+                .initialize(any(), anyString());
 
         TestDnsConfigService service = new TestDnsConfigService(context);
         assertThrows(IllegalStateException.class,
-                () -> service.initializeDnsResolverUnstable(dnsResolver));
+                () -> service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_NAME));
     }
 }

@@ -43,6 +43,9 @@ import android.provider.Settings;
  * @hide
  */
 public abstract class BaseDnsConfigService {
+    public static final String DOH_LIB_NAME = "libresolvrs_doh_ffi.so";
+    public static final String DOH_LIB_Q24_NAME = "libresolvrs_doh_ffi_q24.so";
+
     protected final Context mContext;
 
     protected BaseDnsConfigService(Context context) {
@@ -50,7 +53,8 @@ public abstract class BaseDnsConfigService {
     }
 
     /** Initialize the state of the IDnsResolverUnstable service. */
-    public void initializeDnsResolverUnstable(@NonNull final IDnsResolver dnsResolver) {
+    public void initializeDnsResolverUnstable(@NonNull final IDnsResolver dnsResolver,
+            @NonNull final String dohLibName) {
         final IDnsResolverUnstableCallback callback = new IDnsResolverUnstableCallback.Stub() {
             @Override
             @RequiresNoPermission
@@ -62,7 +66,7 @@ public abstract class BaseDnsConfigService {
         try {
             final IDnsResolverUnstable dnsResolverUnstable =
                     IDnsResolverUnstable.Stub.asInterface(dnsResolver.getUnstableInterface());
-            dnsResolverUnstable.initialize(callback);
+            dnsResolverUnstable.initialize(callback, dohLibName);
         } catch (RemoteException e) {
             throw new IllegalStateException("Failed to initialize IDnsResolverUnstable", e);
         }
