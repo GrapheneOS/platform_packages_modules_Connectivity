@@ -1991,7 +1991,7 @@ public class ConnectivityServiceTest {
 
         verify(mMockDnsResolver).getUnstableInterface();
         verify(mMockDnsResolver).registerUnsolicitedEventListener(any());
-        verify(mMockDnsResolverUnstable).initialize(any());
+        verify(mMockDnsResolverUnstable).initialize(any(), anyString());
 
         mMockVpn = new MockVpn();
         mCm.bindProcessToNetwork(null);
@@ -2501,6 +2501,11 @@ public class ConnectivityServiceTest {
                     return true;
                 }
             };
+        }
+
+        @Override
+        public boolean isQuiche024Enabled() {
+            return false;
         }
     }
 

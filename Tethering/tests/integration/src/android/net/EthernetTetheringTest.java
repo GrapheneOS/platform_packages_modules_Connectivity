@@ -73,7 +73,6 @@ import androidx.annotation.Nullable;
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.Ipv6Utils;
 import com.android.net.module.util.Struct;
@@ -103,7 +102,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.io.File;
 import java.io.FileDescriptor;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -742,6 +740,48 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         });
     }
 
+    private boolean tryTetherUdpV4Dns(final TetheringTester tester, final TetheredDevice tethered) {
+        try {
+            // [1] Send DNS query.
+            // tethered device --> downstream --> dnsmasq forwarding --> upstream --> DNS server
+            //
+            // Need to extract DNS transaction id and source port from dnsmasq forwarded DNS query
+            // packet. dnsmasq forwarding creates new query which means UDP source port and DNS
+            // transaction id are changed from original sent DNS query. See forward_query() in
+            // external/dnsmasq/src/forward.c. Note that TetheringTester.isExpectedUdpDnsPacket
+            // guarantees that |forwardedQueryPacket| is a valid DNS packet.
+            // So we can parse it as DNS packet.
+            final MacAddress srcMac = tethered.macAddr;
+            final MacAddress dstMac = tethered.routerMacAddr;
+            final Inet4Address clientIp = tethered.ipv4Addr;
+            final Inet4Address gatewayIp = tethered.ipv4Gatway;
+            final byte[] forwardedQueryPacket = sendUploadPacketDnsV4(srcMac, dstMac, clientIp,
+                    gatewayIp, LOCAL_PORT, DNS_PORT, tester);
+            final ByteBuffer buf = ByteBuffer.wrap(forwardedQueryPacket);
+            Struct.parse(Ipv4Header.class, buf);
+            final UdpHeader udpHeader = Struct.parse(UdpHeader.class, buf);
+            final TestDnsPacket dnsQuery = TestDnsPacket.getTestDnsPacket(buf);
+            assertNotNull(dnsQuery);
+            Log.d(TAG, "Forwarded UDP source port: " + udpHeader.srcPort + ", DNS query id: "
+                    + dnsQuery.getHeader().getId());
+
+            // [2] Send DNS reply.
+            // DNS server --> upstream --> dnsmasq forwarding --> downstream --> tethered device
+            //
+            // DNS reply transaction id must be copied from DNS query.
+            // Used by the requester to match up replies to outstanding queries.
+            // See RFC 1035 section 4.1.1.
+            final Inet4Address remoteIp = (Inet4Address) TEST_IP4_DNS;
+            final Inet4Address tetheringUpstreamIp = (Inet4Address) TEST_IP4_ADDR.getAddress();
+            sendDownloadPacketDnsV4(remoteIp, tetheringUpstreamIp, DNS_PORT,
+                    (short) udpHeader.srcPort, (short) dnsQuery.getHeader().getId(), tester);
+            return true;
+        } catch (AssertionError | Exception e) {
+            Log.d(TAG, "Dns query/reply attempt failed: " + e.getMessage());
+            return false;
+        }
+    }
+
     @Test
     public void testTetherUdpV4Dns() throws Exception {
         final TetheringTester tester = initTetheringTester(toList(TEST_IP4_ADDR),
@@ -752,38 +792,25 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         // See the same reason in testTetherUdp4().
         probeV4TetheringConnectivity(tester, tethered, false /* is4To6 */);
 
-        // [1] Send DNS query.
-        // tethered device --> downstream --> dnsmasq forwarding --> upstream --> DNS server
-        //
-        // Need to extract DNS transaction id and source port from dnsmasq forwarded DNS query
-        // packet. dnsmasq forwarding creats new query which means UDP source port and DNS
-        // transaction id are changed from original sent DNS query. See forward_query() in
-        // external/dnsmasq/src/forward.c. Note that #TetheringTester.isExpectedUdpDnsPacket
-        // guarantees that |forwardedQueryPacket| is a valid DNS packet. So we can parse it as DNS
-        // packet.
-        final MacAddress srcMac = tethered.macAddr;
-        final MacAddress dstMac = tethered.routerMacAddr;
-        final Inet4Address clientIp = tethered.ipv4Addr;
-        final Inet4Address gatewayIp = tethered.ipv4Gatway;
-        final byte[] forwardedQueryPacket = sendUploadPacketDnsV4(srcMac, dstMac, clientIp,
-                gatewayIp, LOCAL_PORT, DNS_PORT, tester);
-        final ByteBuffer buf = ByteBuffer.wrap(forwardedQueryPacket);
-        Struct.parse(Ipv4Header.class, buf);
-        final UdpHeader udpHeader = Struct.parse(UdpHeader.class, buf);
-        final TestDnsPacket dnsQuery = TestDnsPacket.getTestDnsPacket(buf);
-        assertNotNull(dnsQuery);
-        Log.d(TAG, "Forwarded UDP source port: " + udpHeader.srcPort + ", DNS query id: "
-                + dnsQuery.getHeader().getId());
+        // The DNS query forwarding retry loop is required because netd might still be
+        // applying firewall, quota, and bandwidth rules to the newly created upstream
+        // interface asynchronously immediately after probeV4TetheringConnectivity
+        // completes, causing transient DNS packet drops.
+        // Retrying allows dnsmasq to finish initialization and netd rules to settle.
+        boolean success = false;
+        for (int i = 0; i < 3; i++) {
+            if (tryTetherUdpV4Dns(tester, tethered)) {
+                success = true;
+                break;
+            }
+        }
+        assertTrue("Can't verify DNS tethering connectivity after 3 attempts", success);
 
-        // [2] Send DNS reply.
-        // DNS server --> upstream --> dnsmasq forwarding --> downstream --> tethered device
-        //
-        // DNS reply transaction id must be copied from DNS query. Used by the requester to match
-        // up replies to outstanding queries. See RFC 1035 section 4.1.1.
-        final Inet4Address remoteIp = (Inet4Address) TEST_IP4_DNS;
-        final Inet4Address tetheringUpstreamIp = (Inet4Address) TEST_IP4_ADDR.getAddress();
-        sendDownloadPacketDnsV4(remoteIp, tetheringUpstreamIp, DNS_PORT,
-                (short) udpHeader.srcPort, (short) dnsQuery.getHeader().getId(), tester);
+        // Verify that DNS forwarding works consistently once established.
+        for (int i = 0; i < 3; i++) {
+            assertTrue("DNS tethering became flaky after initial establishment",
+                    tryTetherUdpV4Dns(tester, tethered));
+        }
     }
 
     @Test

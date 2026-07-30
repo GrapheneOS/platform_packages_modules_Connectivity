@@ -47,6 +47,7 @@ import android.service.NetworkStatsHistoryProto;
 import android.util.IndentingPrintWriter;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.NetworkStatsUtils;
 
@@ -610,6 +611,20 @@ public final class NetworkStatsHistory implements Parcelable {
         totalBytes += entry.rxBytes + entry.txBytes;
     }
 
+    private void ensureCapacity(int minCapacity) {
+        if (minCapacity > bucketStart.length) {
+            int placeholder = Math.max(bucketStart.length, 10);
+            int newLength = Math.max(placeholder + (placeholder >> 1), minCapacity);
+            bucketStart = Arrays.copyOf(bucketStart, newLength);
+            if (activeTime != null) activeTime = Arrays.copyOf(activeTime, newLength);
+            if (rxBytes != null) rxBytes = Arrays.copyOf(rxBytes, newLength);
+            if (rxPackets != null) rxPackets = Arrays.copyOf(rxPackets, newLength);
+            if (txBytes != null) txBytes = Arrays.copyOf(txBytes, newLength);
+            if (txPackets != null) txPackets = Arrays.copyOf(txPackets, newLength);
+            if (operations != null) operations = Arrays.copyOf(operations, newLength);
+        }
+    }
+
     /**
      * Record an entire {@link NetworkStatsHistory} into this history. Usually
      * for combining together stats for external reporting.
@@ -620,6 +635,78 @@ public final class NetworkStatsHistory implements Parcelable {
         recordHistory(input, Long.MIN_VALUE, Long.MAX_VALUE);
     }
 
+    @VisibleForTesting
+    @Hide
+    public static class IndexRange {
+        @Hide
+        public final int first;
+        @Hide
+        public final int last;
+
+        @Hide
+        public IndexRange(int first, int last) {
+            this.first = first;
+            this.last = last;
+        }
+
+        @Hide
+        public int size() {
+            return Math.max(0, last - first + 1);
+        }
+    }
+
+    @VisibleForTesting
+    @Hide
+    @NonNull
+    public static IndexRange getSubHistoryIndexRange(
+            @NonNull NetworkStatsHistory input, long start, long end) {
+        int first;
+        int last;
+        if (start == Long.MIN_VALUE && end == Long.MAX_VALUE) {
+            first = 0;
+            last = input.bucketCount - 1;
+        } else {
+            // Find first bucket that starts >= start
+            final int idxStart = Arrays.binarySearch(
+                    input.bucketStart, 0, input.bucketCount, start);
+            first = idxStart >= 0 ? idxStart : ~idxStart;
+
+            // Find last bucket that ends <= end (i.e. starts <= end - duration)
+            final long targetEnd = end - input.bucketDuration;
+            final int idxEnd = Arrays.binarySearch(
+                    input.bucketStart, 0, input.bucketCount, targetEnd);
+            last = idxEnd >= 0 ? idxEnd : ~idxEnd - 1;
+        }
+        return new IndexRange(first, last);
+    }
+
+    @VisibleForTesting
+    @Hide
+    public static int calculateNeededBuckets(
+            int bucketsInRange, long inputDuration, long thisDuration) {
+        if (thisDuration <= 0 || inputDuration <= 0 || inputDuration == thisDuration) {
+            return bucketsInRange;
+        }
+        try {
+            long adjusted = Math.multiplyExact((long) bucketsInRange, inputDuration);
+            if (inputDuration > thisDuration) {
+                // Scale up: ceil division
+                adjusted = Math.addExact(adjusted, thisDuration - 1) / thisDuration;
+            } else {
+                // inputDuration < thisDuration
+                // Scale down: floor division, but ensure at least 1 if bucketsInRange > 0
+                adjusted = adjusted / thisDuration;
+                if (bucketsInRange > 0 && adjusted == 0) {
+                    adjusted = 1;
+                }
+            }
+            return Math.toIntExact(adjusted);
+        } catch (ArithmeticException e) {
+            // Fallback to unadjusted
+            return bucketsInRange;
+        }
+    }
+
     /**
      * Record given {@link NetworkStatsHistory} into this history, copying only
      * buckets that atomically occur in the inclusive time range. Doesn't
@@ -627,15 +714,23 @@ public final class NetworkStatsHistory implements Parcelable {
      */
     @Hide
     public void recordHistory(NetworkStatsHistory input, long start, long end) {
+        final IndexRange range = getSubHistoryIndexRange(input, start, end);
+        if (range.size() == 0) return;
+
+        int bucketsInRange = calculateNeededBuckets(
+                range.size(), input.bucketDuration, this.bucketDuration);
+
+        // Pre-allocate to avoid multiple resizes. Note that if there is overlap between
+        // this history and the input history, we might over-allocate here. This is a tradeoff
+        // to keep the capacity calculation simple and O(1) instead of scanning for overlaps.
+        ensureCapacity(bucketCount + bucketsInRange);
+
         final NetworkStats.Entry entry = new NetworkStats.Entry(
                 IFACE_ALL, UID_ALL, SET_DEFAULT, TAG_NONE, METERED_NO, ROAMING_NO,
                 DEFAULT_NETWORK_NO, 0L, 0L, 0L, 0L, 0L);
-        for (int i = 0; i < input.bucketCount; i++) {
+        for (int i = range.first; i <= range.last; i++) {
             final long bucketStart = input.bucketStart[i];
             final long bucketEnd = bucketStart + input.bucketDuration;
-
-            // skip when bucket is outside requested range
-            if (bucketStart < start || bucketEnd > end) continue;
 
             entry.rxBytes = getLong(input.rxBytes, i, 0L);
             entry.rxPackets = getLong(input.rxPackets, i, 0L);
@@ -667,6 +762,8 @@ public final class NetworkStatsHistory implements Parcelable {
         start -= start % bucketDuration;
         end += (bucketDuration - (end % bucketDuration)) % bucketDuration;
 
+        ensureCapacity(bucketCount + (int) ((end - start) / bucketDuration));
+
         for (long now = start; now < end; now += bucketDuration) {
             // try finding existing bucket
             final int index = Arrays.binarySearch(bucketStart, 0, bucketCount, now);
@@ -682,16 +779,7 @@ public final class NetworkStatsHistory implements Parcelable {
      */
     private void insertBucket(int index, long start) {
         // create more buckets when needed
-        if (bucketCount >= bucketStart.length) {
-            final int newLength = Math.max(bucketStart.length, 10) * 3 / 2;
-            bucketStart = Arrays.copyOf(bucketStart, newLength);
-            if (activeTime != null) activeTime = Arrays.copyOf(activeTime, newLength);
-            if (rxBytes != null) rxBytes = Arrays.copyOf(rxBytes, newLength);
-            if (rxPackets != null) rxPackets = Arrays.copyOf(rxPackets, newLength);
-            if (txBytes != null) txBytes = Arrays.copyOf(txBytes, newLength);
-            if (txPackets != null) txPackets = Arrays.copyOf(txPackets, newLength);
-            if (operations != null) operations = Arrays.copyOf(operations, newLength);
-        }
+        ensureCapacity(bucketCount + 1);
 
         // create gap when inserting bucket in middle
         if (index < bucketCount) {

@@ -2207,6 +2207,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
         public DnsManager.Dependencies makeDnsManagerDeps() {
             return new DnsManager.Dependencies();
         }
+
+        public boolean isQuiche024Enabled() {
+            return com.android.tethering.flags.Flags.useQuiche024();
+        }
     }
 
     public ConnectivityService(Context context) {
@@ -2460,7 +2464,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else {
             mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
         }
-        mDnsManager.initializeDnsResolverUnstable(mDnsResolver);
+        final String dohLibName = mDeps.isQuiche024Enabled()
+                ? BaseDnsConfigService.DOH_LIB_Q24_NAME
+                : BaseDnsConfigService.DOH_LIB_NAME;
+        mDnsManager.initializeDnsResolverUnstable(mDnsResolver, dohLibName);
         registerPrivateDnsSettingsCallbacks();
 
         // This NAI is a sentinel used to offer no service to apps that are on a multi-layer
