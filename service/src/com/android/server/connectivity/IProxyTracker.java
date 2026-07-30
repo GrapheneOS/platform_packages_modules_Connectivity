@@ -21,8 +21,10 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.ProfileProxyConfig;
 import android.net.ProxyInfo;
 import android.os.IBinder;
+import android.os.UserHandle;
 
 /**
  * Interface for tracking global and per-network proxies.
@@ -96,4 +98,13 @@ public interface IProxyTracker {
      */
     @Nullable
     IBinder getMultiPacServiceBinder();
+
+    /**
+     * Sets the profile proxy configuration for a given profile.
+     *
+     * @param profile The target profile user handle.
+     * @param proxyConfig The profile proxy configuration, or null to clear.
+     */
+    void setProfileProxyConfig(@NonNull UserHandle profile,
+            @Nullable ProfileProxyConfig proxyConfig);
 }
