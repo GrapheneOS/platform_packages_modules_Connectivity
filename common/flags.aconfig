@@ -31,6 +31,13 @@ flag {
 #
 
 flag {
+  name: "oem_network_preferences_callback"
+  namespace: "com_android_tethering"
+  description: "Flag for registerOemNetworkPreferencesCallback API"
+  bug: "420509351"
+}
+
+flag {
   name: "net_capability_satellite_messaging"
   namespace: "com_android_tethering"
   description: "Flag for NET_CAPABILITY_SATELLITE_MESSAGING API"
