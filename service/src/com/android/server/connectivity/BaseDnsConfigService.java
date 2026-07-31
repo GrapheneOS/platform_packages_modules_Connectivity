@@ -47,6 +47,7 @@ public abstract class BaseDnsConfigService {
     public static final String DOH_LIB_Q24_NAME = "libresolvrs_doh_ffi_q24.so";
 
     protected final Context mContext;
+    protected IDnsResolverUnstable mUnstableService;
 
     protected BaseDnsConfigService(Context context) {
         mContext = context;
@@ -64,9 +65,9 @@ public abstract class BaseDnsConfigService {
             }
         };
         try {
-            final IDnsResolverUnstable dnsResolverUnstable =
+            mUnstableService =
                     IDnsResolverUnstable.Stub.asInterface(dnsResolver.getUnstableInterface());
-            dnsResolverUnstable.initialize(callback, dohLibName);
+            mUnstableService.initialize(callback, dohLibName);
         } catch (RemoteException e) {
             throw new IllegalStateException("Failed to initialize IDnsResolverUnstable", e);
         }
