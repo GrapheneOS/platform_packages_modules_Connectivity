@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.ConnectivitySettingsManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import com.android.internal.annotations.VisibleForTesting
@@ -34,12 +35,14 @@ import org.junit.runner.notification.RunNotifier
 
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
 class DefaultNetworkRestoreMonitor(
-        ctx: Context,
+        private val ctx: Context,
         private val notifier: RunNotifier,
         private val timeoutMs: Long = 30_000
 ) {
     var firstFailure: Pair<Description, Exception>? = null
     var initialTransports = 0L
+    var initialPrivateDnsMode = 0
+    var initialPrivateDnsHostname: String? = null
     val cm = ctx.getSystemService(ConnectivityManager::class.java)!!
     val pm = ctx.packageManager
     val listener = object : RunListener() {
@@ -49,6 +52,18 @@ class DefaultNetworkRestoreMonitor(
                 activeNetwork?.let { getNetworkCapabilities(it) }
             // Only the first method that does not restore the default network should be blamed.
             if (firstFailure != null) {
+                return
+            }
+            val currentMode = ConnectivitySettingsManager.getPrivateDnsMode(ctx)
+            val currentHostname = ConnectivitySettingsManager.getPrivateDnsHostname(ctx)
+            if (currentMode != initialPrivateDnsMode ||
+                currentHostname != initialPrivateDnsHostname) {
+                firstFailure = desc to IllegalStateException(
+                    "${desc.methodName} does not restore private DNS settings. " +
+                            "Expected mode $initialPrivateDnsMode " +
+                            "(hostname $initialPrivateDnsHostname) but found mode " +
+                            "$currentMode (hostname $currentHostname)"
+                )
                 return
             }
             val cb = TestableNetworkCallback()
@@ -72,6 +87,8 @@ class DefaultNetworkRestoreMonitor(
     }
 
     fun init(connectUtil: ConnectUtil) {
+        initialPrivateDnsMode = ConnectivitySettingsManager.getPrivateDnsMode(ctx)
+        initialPrivateDnsHostname = ConnectivitySettingsManager.getPrivateDnsHostname(ctx)
         // Ensure Wi-Fi and cellular connection before running test to avoid starting test
         // with unexpected default network.
         // ConnectivityTestTargetPreparer does the same thing, but it's possible that previous tests
