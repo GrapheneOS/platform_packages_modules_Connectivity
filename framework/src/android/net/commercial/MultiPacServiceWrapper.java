@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.IConnectivityManager;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
 
@@ -31,14 +32,63 @@ public class MultiPacServiceWrapper {
     private static final String TAG = "MultiPacServiceWrapper";
 
     private final IConnectivityManager mConnectivityService;
-    private IMultiPacService mMultiPacService;
+    // This object may be accessed on different threads. volatile is necessary to enforce that all
+    // threads read the last state of this variable and to prevent instruction reordering that can
+    // cause incomplete object reads.
+    private volatile IMultiPacService mMultiPacService;
+
+    private final Object mLock = new Object();
 
     public MultiPacServiceWrapper(@NonNull IConnectivityManager connectivityService) {
         mConnectivityService = connectivityService;
     }
 
-    private void fetchService() {
-        // TODO(b/524183120): fetch MultiPacService binder via ConnectivityService.
+    /**
+     * Retrieves a valid IMultiPacService instance in a thread-safe manner.
+     * Uses double-checked locking: fast-path is lock-free; slow-path is synchronized.
+     */
+    @Nullable
+    private IMultiPacService getOrRefetchService() {
+        IMultiPacService service = mMultiPacService;
+
+        if (!needToRefetchService(service)) {
+            return service;
+        }
+
+        synchronized (mLock) {
+            // Recheck inside lock in case another thread refetched while waiting.
+            service = mMultiPacService;
+            if (!needToRefetchService(service)) {
+                return service;
+            }
+
+            Log.d(TAG, "MultiPacService binder is null/invalid. Refetching...");
+            IBinder binder;
+            try {
+                binder = mConnectivityService.getMultiPacServiceBinder();
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to fetch MultiPacService instance");
+                mMultiPacService = null;
+                return null;
+            }
+
+            IMultiPacService newService = IMultiPacService.Stub.asInterface(binder);
+            if (needToRefetchService(newService)) {
+                Log.e(TAG, "MultiPacService binder is null/invalid after refetch");
+                mMultiPacService = null;
+                return null;
+            }
+            mMultiPacService = newService;
+            return newService;
+        }
+    }
+
+    private static boolean needToRefetchService(@Nullable IMultiPacService service) {
+        if (service == null) {
+            return true;
+        }
+        IBinder binder = service.asBinder();
+        return binder == null || !binder.isBinderAlive();
     }
 
     /**
@@ -50,15 +100,19 @@ public class MultiPacServiceWrapper {
      */
     @Nullable
     public String resolvePacFile(@NonNull PacKey pacKey, @NonNull String url) {
-        // TODO(b/524182541): implement logic of refetching MultiPacService binder when necessary.
-        if (mMultiPacService == null) {
-            Log.e(TAG, "MultiPacService binder is null/invalid");
+        IMultiPacService multiPacService = getOrRefetchService();
+        if (multiPacService == null) {
+            Log.d(TAG, "MultiPacService binder is null after refetch");
             return null;
         }
 
+        // Note that at this point multiPacService can't be null, as it's a variable local to this
+        // thread (and it was checked against null in the lines above). The actual binder it refers
+        // to can become dead as there are no locks for reading operations. In that case
+        // DeadObjectException is thrown and the request is considered failed.
         String response;
         try {
-            response = mMultiPacService.resolvePacFile(pacKey, url);
+            response = multiPacService.resolvePacFile(pacKey, url);
         } catch (RemoteException e) {
             Log.e(TAG, "Failed to call MultiPacService: ", e);
             return null;
