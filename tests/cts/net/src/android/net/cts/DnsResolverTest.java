@@ -856,8 +856,10 @@ public class DnsResolverTest {
         }
 
         public void assertHasIpHints(List<InetAddress> ipHints) throws Exception {
-            assertEquals(mMsg + ": HTTPS record should have IP hints", ipHints,
-                    mAnswer.getHttpsRecords().get(0).getIpAddressHints());
+            // The hints are sorted according to RFC 6724, so the order is network-dependent.
+            assertEquals(mMsg + ": HTTPS record should have IP hints",
+                    new ArraySet<>(ipHints),
+                    new ArraySet<>(mAnswer.getHttpsRecords().get(0).getIpAddressHints()));
         }
 
         public void assertHasEchConfigList() throws Exception {
