@@ -62,7 +62,6 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.VintfRuntimeInfo;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
@@ -75,8 +74,8 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.Ipv6Utils;
-import com.android.net.module.util.Struct;
 import com.android.net.module.util.S32;
+import com.android.net.module.util.Struct;
 import com.android.net.module.util.bpf.ClatEgress4Key;
 import com.android.net.module.util.bpf.ClatEgress4Value;
 import com.android.net.module.util.bpf.ClatIngress6Key;
@@ -95,7 +94,6 @@ import com.android.testutils.NetworkStackModuleTest;
 import com.android.testutils.PollPacketReader;
 import com.android.testutils.TestableNetworkCallback;
 import com.android.testutils.TestableNetworkCallback.Event;
-import com.android.tethering.mainline.beta.Flags;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -1271,7 +1269,6 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     }
 
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    @RequiresFlagsEnabled(Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     public void testTetheringLocalAgent_networkCallbacks() throws Exception {
         assumeMatchNonThreadLocalNetworksEnabled();
@@ -1279,7 +1276,6 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     }
 
     @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    @RequiresFlagsEnabled(Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     public void testWifiP2pGroupOwnerLocalAgent_networkCallbacks() throws Exception {
         assumeMatchNonThreadLocalNetworksEnabled();

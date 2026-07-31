@@ -27,7 +27,6 @@ import android.net.NetworkRequest
 import android.net.TetheringManager
 import android.net.connectivity.ConnectivityCompatChanges
 import android.os.Build
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.text.TextUtils
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,7 +39,6 @@ import com.android.testutils.TestableNetworkCallback.Event.Available
 import com.android.testutils.TestableNetworkCallback.Event.CapabilitiesChanged
 import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.runAsShell
-import com.android.tethering.mainline.beta.Flags
 import com.google.snippet.connectivity.Wifip2pMultiDevicesSnippet
 import java.util.Random
 import org.junit.Assert.assertEquals
@@ -80,7 +78,6 @@ class TetheringWifiP2pTest {
         return "%09d".format(Random().nextInt(1_000_000_000))
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     fun testWifiP2pGoNetworkAgent_networkCallbacks() {
         // Check preconditions.

@@ -148,7 +148,6 @@ import com.android.net.module.util.DeviceConfigUtils;
 import com.android.net.module.util.HandlerUtils;
 import com.android.net.module.util.InetAddressUtils;
 import com.android.net.module.util.PermissionUtils;
-import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.mdns.ExecutorProvider;
 import com.android.server.connectivity.mdns.MdnsAdvertiser;
@@ -3046,26 +3045,9 @@ public class NsdService extends INsdManager.Stub {
 
         /** Get whether tethering and P2P GO local agent is enabled. */
         public boolean isSupportTetheringAndP2pGoLocalAgent(Context context) {
-            // Determines support for the Tethering/P2P GO local network agent. This feature is
-            // gated on Android V+ because it requires NET_CAPABILITY_LOCAL_NETWORK.
-            // For 25Q4+, it is enabled by default with a kill switch to prevent impacting
-            // existing devices if issues arise. For older V+ devices, rollout is controlled
-            // by a mainline beta flag.
-
-            // This flag is also used by IpServer. Because the flag value is read during service
-            // construction and cached, the service will continue to use the old value even if the
-            // aconfig flag is changed on a running device. The service would need to be restarted
-            // to pick up the new value, and a reboot is the most common way for that to happen.
-            // If the flag's value changed between IpServer and NsdService initializations, their
-            // flags may be out-of-sync since they read the value separately.
-            // a. IpServer(false), NsdService(true): NsdService expects the tethering event from
-            //    the network callback, but IpServer does not send it. Thus, NsdService breaks on
-            //    downstream interfaces.
-            // b. IpServer(true), NsdService(false): NsdService learns downstream events from
-            //    the tethering callback, so nothing breaks.
             if (!SdkLevel.isAtLeastV()) return false;
 
-            // b/481903390: temporarily disable this feature on Honor devices because it breaks
+            // b/481903390: disable this feature on pre-26Q2 Honor devices because it breaks
             // their P2P Internet connection sharing feature. Continue to leave it enabled on 26Q2
             // for ecosystem consistency:
             // - 26Q2 is the first yearly release that has the feature enabled everywhere
@@ -3076,11 +3058,7 @@ public class NsdService extends INsdManager.Stub {
                 return false;
             }
 
-            return SdkUtil.isAtLeast25Q4()
-                    ? isTetheringFeatureNotChickenedOut(context,
-                            TETHERING_AND_P2P_GO_LOCAL_AGENT)
-                    : isAconfigFlagEnabled(com.android.tethering.mainline.beta.Flags
-                            .FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT);
+            return true;
         }
 
         /** Get whether a feature config is enabled. */
