@@ -22,12 +22,18 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.ProfileProxyConfig;
 import android.net.ProxyInfo;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.UserHandle;
 
 import com.android.commercial.PacKey;
+import com.android.net.module.util.HandlerUtils;
 import com.android.server.connectivity.IProxyTracker;
+
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * A multi-proxy tracker that can track multiple proxies for different entities.
@@ -39,6 +45,12 @@ public class MultiProxyTracker implements IProxyTracker, MultiPacProxyInstalledL
     private final Context mContext;
     private final Handler mHandler;
     private final PacCoordinator mPacCoordinator;
+
+    // While this is written on the CS handler thread, it's read from binder threads by apps
+    // trying to get the proxy applicable to them.
+    @NonNull
+    private final ConcurrentMap<UserHandle, ProfileProxyConfig> mProfileProxyConfigs =
+            new ConcurrentHashMap<>();
 
     public MultiProxyTracker(@NonNull Context context, @NonNull Handler handler) {
         mContext = context;
@@ -96,5 +108,16 @@ public class MultiProxyTracker implements IProxyTracker, MultiPacProxyInstalledL
     @Nullable
     public IBinder getMultiPacServiceBinder() {
         return mPacCoordinator.getMultiPacServiceBinder();
+    }
+
+    @Override
+    public void setProfileProxyConfig(@NonNull UserHandle profile,
+            @Nullable ProfileProxyConfig proxyConfig) {
+        HandlerUtils.ensureRunningOnHandlerThread(mHandler);
+        if (proxyConfig == null) {
+            mProfileProxyConfigs.remove(profile);
+        } else {
+            mProfileProxyConfigs.put(profile, proxyConfig);
+        }
     }
 }

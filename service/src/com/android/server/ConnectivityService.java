@@ -1044,6 +1044,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
      * obj = ProxyInfo
      */
     private static final int EVENT_GLOBAL_PROXY_CHANGED = 66;
+    /**
+     * Event to set profile proxy configuration.
+     * obj = ProfileProxyConfigParams
+     */
+    private static final int EVENT_SET_PROFILE_PROXY_CONFIG = 67;
 
     /**
      * Argument for {@link #EVENT_PROVISIONING_NOTIFICATION} to indicate that the notification
@@ -7848,6 +7853,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     break;
                 case EVENT_GLOBAL_PROXY_CHANGED:
                     handleGlobalProxyChanged((boolean) msg.obj);
+                    break;
+                case EVENT_SET_PROFILE_PROXY_CONFIG:
+                    handleSetProfileProxyConfig((ProfileProxyConfigParams) msg.obj);
                     break;
             }
         }
@@ -15767,11 +15775,29 @@ public class ConnectivityService extends IConnectivityManager.Stub
             }
         }
 
-        // TODO: configure and enforce this policy
+        mHandler.sendMessage(mHandler.obtainMessage(EVENT_SET_PROFILE_PROXY_CONFIG,
+                new ProfileProxyConfigParams(profile, proxyConfig, listener)));
+    }
 
-        if (null != listener) {
+    private static final class ProfileProxyConfigParams {
+        @NonNull final UserHandle mProfile;
+        @Nullable final ProfileProxyConfig mProxyConfig;
+        @Nullable final IOnCompleteListener mListener;
+
+        ProfileProxyConfigParams(@NonNull UserHandle profile,
+                @Nullable ProfileProxyConfig proxyConfig,
+                @Nullable IOnCompleteListener listener) {
+            mProfile = profile;
+            mProxyConfig = proxyConfig;
+            mListener = listener;
+        }
+    }
+
+    private void handleSetProfileProxyConfig(@NonNull ProfileProxyConfigParams params) {
+        mProxyTracker.setProfileProxyConfig(params.mProfile, params.mProxyConfig);
+        if (null != params.mListener) {
             try {
-                listener.onComplete();
+                params.mListener.onComplete();
             } catch (RemoteException e) {
                 loge("Listener for setProfileProxyConfig has died");
             }

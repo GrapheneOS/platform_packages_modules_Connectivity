@@ -30,6 +30,7 @@ import android.content.Intent;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.PacProxyManager;
+import android.net.ProfileProxyConfig;
 import android.net.Proxy;
 import android.net.ProxyInfo;
 import android.net.Uri;
@@ -462,5 +463,12 @@ public class ProxyTracker implements IProxyTracker {
     public IBinder getMultiPacServiceBinder() {
         throw new UnsupportedOperationException(
                 "getMultiPacServiceBinder is not supported in the legacy ProxyTracker");
+    }
+
+    @Override
+    public void setProfileProxyConfig(@NonNull UserHandle profile,
+            @Nullable ProfileProxyConfig proxyConfig) {
+        throw new UnsupportedOperationException(
+                "setProfileProxyConfig is not supported in the legacy ProxyTracker");
     }
 }
