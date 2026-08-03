@@ -122,10 +122,10 @@ public class EthernetService extends IEthernetManager.Stub {
     @Override
     public String[] getAvailableInterfaces() throws RemoteException {
         PermissionUtils.enforceAccessNetworkStatePermission(mContext, TAG);
-
+        final boolean hasUseRestrictedNetworksPermission = hasUseRestrictedNetworksPermission();
         final long ident = Binder.clearCallingIdentity();
         try {
-            return mTracker.getClientModeInterfacesSorted(hasUseRestrictedNetworksPermission());
+            return mTracker.getClientModeInterfacesSorted(hasUseRestrictedNetworksPermission);
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
