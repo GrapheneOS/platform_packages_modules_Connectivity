@@ -17,8 +17,6 @@
 package android.net.commercial;
 
 import android.annotation.Hide;
-import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.net.Network;
 import android.net.Uri;
 import android.os.Parcel;
@@ -28,29 +26,27 @@ import java.util.Objects;
 
 /**
  * This is a structure that holds the information needed to identify a PAC script. Each script is
- * uniquely identified by - the URL from which it is downloaded. - and the network for which this
- * PAC script is intended to be used. If not specified, the script is intended on the default
- * network.
+ * uniquely identified by
+ *      - the URL from which it is downloaded.
+ *      - the network for which this PAC script is intended to be used.
  */
 @Hide
 public final class PacKey implements Parcelable {
-    @NonNull
     public final Uri pacUrl;
-    @Nullable
     public final Network network;
 
-    public PacKey(@NonNull Uri pacUrl, @Nullable Network network) {
-        this.pacUrl = pacUrl;
-        this.network = network;
+    public PacKey(Uri pacUrl, Network network) {
+        this.pacUrl = Objects.requireNonNull(pacUrl, "pacUrl must not be null");
+        this.network = Objects.requireNonNull(network, "network must not be null");
     }
 
-    private PacKey(@NonNull Parcel in) {
-        this.pacUrl = Uri.parse(in.readString());
-        this.network = in.readTypedObject(Network.CREATOR);
+    private PacKey(Parcel in) {
+        this.pacUrl = Objects.requireNonNull(Uri.parse(in.readString()));
+        this.network = Objects.requireNonNull(in.readTypedObject(Network.CREATOR));
     }
 
     @Override
-    public void writeToParcel(@NonNull Parcel dest, int flags) {
+    public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(pacUrl.toString());
         dest.writeTypedObject(network, flags);
     }
@@ -60,7 +56,6 @@ public final class PacKey implements Parcelable {
         return 0;
     }
 
-    @NonNull
     public static final Creator<PacKey> CREATOR = new Creator<PacKey>() {
         @Override
         public PacKey createFromParcel(Parcel in) {

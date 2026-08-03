@@ -36,7 +36,7 @@ interface IMultiPacService {
     /**
      * This method is called to start a new PacProcessor.
      *
-     * @param pacKey PAC instance identifier (PAC URL + optional network).
+     * @param pacKey PAC instance identifier (PAC URL + network).
      * @param pacScript PAC script to be used.
      * @param callback callback to be invoked when a PacProcessor instance is started.
      */
@@ -48,7 +48,7 @@ interface IMultiPacService {
     /**
      * This method is called to resolve a URL with a PacProcessor that matches the pacKey.
      *
-     * @param pacKey PAC instance identifier (PAC URL + optional network).
+     * @param pacKey PAC instance identifier (PAC URL + network).
      * @param url URL to resolve the script for.
      */
     String resolvePacFile(in PacKey pacKey, String url) = 2;

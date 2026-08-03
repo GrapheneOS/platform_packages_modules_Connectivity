@@ -40,9 +40,10 @@ class PacDownloaderTest {
     private lateinit var mPacDownloader: PacDownloader
 
     private val mMockConnection = mock(URLConnection::class.java)
+    private val NETWORK = Network(1234)
 
     @Suppress("UNCHECKED_CAST")
-    private val mCallback = mock(BiConsumer::class.java) as BiConsumer<PacKey?, String?>
+    private val mCallback = mock(BiConsumer::class.java) as BiConsumer<PacKey, String?>
     private val mDeps = mock(PacDownloader.Dependencies::class.java)
 
     @Before
@@ -67,7 +68,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_Success() {
-        val pacKey = PacKey(TEST_URL.toUri(), null)
+        val pacKey = PacKey(TEST_URL.toUri(), NETWORK)
         `when`(mMockConnection.contentLengthLong).thenReturn(
             TEST_SCRIPT.length.toLong()
         )
@@ -81,7 +82,7 @@ class PacDownloaderTest {
 
     @Test
     fun testDownloadPacScript_TooLargeContentLength() {
-        val pacKey = PacKey(TEST_URL.toUri(), null)
+        val pacKey = PacKey(TEST_URL.toUri(), NETWORK)
         // 20MB + 1 byte
         val tooBig = (20 * 1000 * 1000 + 1).toLong()
         `when`(mMockConnection.contentLengthLong).thenReturn(tooBig)
@@ -94,7 +95,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_TooLargeActualContent() {
-        val pacKey = PacKey(TEST_URL.toUri(), null)
+        val pacKey = PacKey(TEST_URL.toUri(), NETWORK)
         `when`(mMockConnection.contentLengthLong).thenReturn(-1L)
         // Stream that returns more than MAX_PAC_SIZE.
         val largeData = ByteArray(20 * 1000 * 1000 + 1024)
@@ -110,7 +111,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_OpenConnectionFailure() {
-        val pacKey = PacKey(TEST_URL.toUri(), null)
+        val pacKey = PacKey(TEST_URL.toUri(), NETWORK)
         `when`(mDeps.openConnection(ArgumentMatchers.any(), ArgumentMatchers.any()))
             .thenThrow(IOException("Connection failed"))
 
@@ -122,7 +123,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_ReadFailure() {
-        val pacKey = PacKey(TEST_URL.toUri(), null)
+        val pacKey = PacKey(TEST_URL.toUri(), NETWORK)
         `when`(mMockConnection.getInputStream()).thenThrow(
             IOException("Read failed")
         )
@@ -135,8 +136,7 @@ class PacDownloaderTest {
     @Test
     @Throws(Exception::class)
     fun testDownloadPacScript_onSpecificNetwork() {
-        val mockNetwork = mock(Network::class.java)
-        val pacKey = PacKey(TEST_URL.toUri(), mockNetwork)
+        val pacKey = PacKey(TEST_URL.toUri(), NETWORK)
         `when`(mMockConnection.getInputStream())
             .thenReturn(ByteArrayInputStream(TEST_SCRIPT.toByteArray()))
 
@@ -145,22 +145,7 @@ class PacDownloaderTest {
         verify(
             mDeps,
             timeout(HANDLER_TIMEOUT_MS)
-        ).openConnection(ArgumentMatchers.eq(URL(TEST_URL)), ArgumentMatchers.eq(mockNetwork))
-    }
-
-    @Test
-    @Throws(Exception::class)
-    fun testDownloadPacScript_onDefaultNetwork() {
-        val pacKey = PacKey(TEST_URL.toUri(), null)
-        `when`(mMockConnection.getInputStream())
-            .thenReturn(ByteArrayInputStream(TEST_SCRIPT.toByteArray()))
-
-        mPacDownloader.downloadPacScript(pacKey, mCallback)
-
-        verify(
-            mDeps,
-            timeout(HANDLER_TIMEOUT_MS)
-        ).openConnection(ArgumentMatchers.eq(URL(TEST_URL)), ArgumentMatchers.eq(null))
+        ).openConnection(ArgumentMatchers.eq(URL(TEST_URL)), ArgumentMatchers.eq(NETWORK))
     }
 
     companion object {
