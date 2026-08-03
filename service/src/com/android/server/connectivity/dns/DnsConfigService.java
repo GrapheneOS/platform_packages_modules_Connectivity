@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.connectivity;
+package com.android.server.connectivity.dns;
 
 import static android.net.ConnectivitySettingsManager.DNS_RESOLVER_MAX_SAMPLES;
 import static android.net.ConnectivitySettingsManager.DNS_RESOLVER_MIN_SAMPLES;
@@ -129,87 +129,6 @@ public class DnsConfigService extends BaseDnsConfigService {
         }
     }
 
-    /** Represents a technical DNS configuration (protocol, server name, etc.). */
-    private static class DnsConfig {
-        @IntDef(
-                prefix = {"PROTO_"},
-                value = {PROTO_CLEARTEXT, PROTO_DOT, PROTO_DOH})
-        @Retention(RetentionPolicy.SOURCE)
-        @interface ProtocolType {}
-
-        private static final int PROTO_CLEARTEXT = 0;
-        private static final int PROTO_DOT = 1;
-        private static final int PROTO_DOH = 2;
-
-        private static final DnsConfig CLEARTEXT_CONFIG =
-                new DnsConfig(
-                        PROTO_CLEARTEXT,
-                        /* serverName= */ null,
-                        /* port= */ 0,
-                        /* dohPath= */ null);
-        private static final DnsConfig OPPORTUNISTIC_DOT_CONFIG =
-                new DnsConfig(
-                        PROTO_DOT, /* serverName= */ null, /* port= */ 0, /* dohPath= */ null);
-
-        /** The protocol type (e.g. DoT, DoH, Cleartext). */
-        @ProtocolType final int mProtocolType;
-
-        /** The server hostname, if applicable. */
-        @Nullable final String mServerName;
-
-        /** The port number to use. */
-        final int mPort;
-
-        /** The path for DoH, if applicable. */
-        @Nullable final String mDohPath;
-
-        /** Cached hash code for optimization. */
-        final int mHashCode;
-
-        /** Constructs a new DnsConfig. */
-        DnsConfig(
-                @ProtocolType int protocolType,
-                @Nullable String serverName,
-                int port,
-                @Nullable String dohPath) {
-            mProtocolType = protocolType;
-            mServerName = serverName;
-            mPort = port;
-            mDohPath = dohPath;
-            int result = protocolType;
-            result = 31 * result + (serverName != null ? serverName.hashCode() : 0);
-            result = 31 * result + port;
-            result = 31 * result + (dohPath != null ? dohPath.hashCode() : 0);
-            mHashCode = result;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof DnsConfig)) return false;
-            DnsConfig that = (DnsConfig) o;
-            if (mHashCode != that.mHashCode) return false;
-            return mProtocolType == that.mProtocolType
-                    && mPort == that.mPort
-                    && Objects.equals(mServerName, that.mServerName)
-                    && Objects.equals(mDohPath, that.mDohPath);
-        }
-
-        @Override
-        public int hashCode() {
-            return mHashCode;
-        }
-
-        @Override
-        public String toString() {
-            return "DnsConfig{"
-                    + "mProtocolType=" + mProtocolType
-                    + ", mServerName='" + mServerName + '\''
-                    + ", mPort=" + mPort
-                    + ", mDohPath='" + mDohPath + '\''
-                    + '}';
-        }
-    }
 
     /** Mutable helper to track per-network resolver parameters before building parcel. */
     private static class NetworkResolverParams {
@@ -402,7 +321,7 @@ public class DnsConfigService extends BaseDnsConfigService {
                 configId = generateNewConfigId();
                 mConfigs.put(configId, config);
             }
-            newGroup.put(config.mProtocolType, configId);
+            newGroup.put(config.protocolType, configId);
         }
 
         mUserConfigs.put(userId, newGroup);
@@ -445,14 +364,14 @@ public class DnsConfigService extends BaseDnsConfigService {
             throw new IllegalStateException("Config ID " + dohConfigId + " not found in configs");
         }
 
-        final boolean strictMode = (dotConfig != null) && !TextUtils.isEmpty(dotConfig.mServerName);
+        final boolean strictMode = (dotConfig != null) && !TextUtils.isEmpty(dotConfig.serverName);
         final int mode =
                 strictMode ? PRIVATE_DNS_MODE_PROVIDER_HOSTNAME : PRIVATE_DNS_MODE_OPPORTUNISTIC;
-        final String hostname = strictMode ? dotConfig.mServerName : "";
+        final String hostname = strictMode ? dotConfig.serverName : "";
 
-        final String dohName = (dohConfig != null) ? dohConfig.mServerName : "";
-        final String dohPath = (dohConfig != null) ? dohConfig.mDohPath : null;
-        final int dohPort = (dohConfig != null) ? dohConfig.mPort : -1;
+        final String dohName = (dohConfig != null) ? dohConfig.serverName : "";
+        final String dohPath = (dohConfig != null) ? dohConfig.dohPath : null;
+        final int dohPort = (dohConfig != null) ? dohConfig.port : -1;
 
         return new PrivateDnsConfig(
                 mode,
@@ -539,9 +458,9 @@ public class DnsConfigService extends BaseDnsConfigService {
             throw new IllegalStateException("Config ID " + dohConfigId + " not found in mConfigs");
         }
 
-        final boolean strictMode = (dotConfig != null) && !TextUtils.isEmpty(dotConfig.mServerName);
+        final boolean strictMode = (dotConfig != null) && !TextUtils.isEmpty(dotConfig.serverName);
         lp.setUsePrivateDns(true);
-        lp.setPrivateDnsServerName(strictMode ? dotConfig.mServerName : null);
+        lp.setPrivateDnsServerName(strictMode ? dotConfig.serverName : null);
         // TODO: Implement the per-network/per-config validation tracking to populate
         // validatedPrivateDnsServers.
         lp.setValidatedPrivateDnsServers(Collections.EMPTY_LIST);
@@ -627,11 +546,11 @@ public class DnsConfigService extends BaseDnsConfigService {
                 QueryParamsParcel queryParams =
                         new QueryParamsParcel(
                                 configId,
-                                (dnsConfig.mServerName != null) ? dnsConfig.mServerName : "",
+                                (dnsConfig.serverName != null) ? dnsConfig.serverName : "",
                                 ips,
                                 "", // caCertificate
-                                (dnsConfig.mDohPath != null) ? dnsConfig.mDohPath : "",
-                                (dnsConfig.mPort > 0) ? dnsConfig.mPort : -1);
+                                (dnsConfig.dohPath != null) ? dnsConfig.dohPath : "",
+                                (dnsConfig.port > 0) ? dnsConfig.port : -1);
                 queryParamsList.add(queryParams);
             }
 
