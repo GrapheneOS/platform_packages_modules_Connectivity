@@ -1418,7 +1418,6 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
         return BPF_ALLOW;
     }
 
-    SkStorageValue *sks = KVER_IS_AT_LEAST(kver, 5, 10) ? bpf_sk_storage_get(ctx->sk, 0, 0) : NULL;
     uint8_t *optval_end = ctx->optval_end;
     uint8_t *optval = ctx->optval;
 
@@ -1433,6 +1432,7 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
 
         if (optval + sizeof(uint8_t) > optval_end) return bpf_disallow_on_61(EINVAL);
 
+        SkStorageValue *sks = bpf_sk_storage_get(ctx->sk, 0, 0);
         if (!sks) return bpf_disallow_on_61(EUNATCH);
 
         *optval = sks->l4s.enabled;
@@ -1447,6 +1447,7 @@ function long inet_getsockopt(struct bpf_sockopt *ctx,
 
         if (optval + sizeof(uint64_t) > optval_end) return bpf_disallow(EINVAL, kver);
 
+        SkStorageValue *sks = bpf_sk_storage_get(ctx->sk, 0, 0);
         if (!sks) return bpf_disallow(EUNATCH, kver);
 
         *(uint64_t *)optval = sks->dropReasons;
