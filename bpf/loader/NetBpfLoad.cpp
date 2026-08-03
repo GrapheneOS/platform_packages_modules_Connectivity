@@ -1263,6 +1263,12 @@ static int doLoad(char** argv, char * const envp[]) {
         // nothing we can do.
     }
 
+    // Move netbpfload to the root cgroup (/sys/fs/cgroup/cgroup.procs) so that
+    // get_obj_cgroup_from_current() returns NULL and BPF maps get map->objcg = NULL.
+    if (!writeFile("/sys/fs/cgroup/cgroup.procs", std::to_string(getpid()).c_str())) {
+        ALOGW("Failed to escape to root memcg!");
+    }
+
     initHasKtimeGetBootNs();
 
     auto start = steady_clock::now();
