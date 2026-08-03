@@ -118,14 +118,10 @@ static_assert(!minSupportedKernelVer, "NetBpfLoad must not assume min kver");
 static unsigned int page_size = static_cast<unsigned int>(getpagesize());
 static bool hasKtimeGetBootNs = true;  // required on 5.10+, tested down below for earlier kernels
 
-typedef struct {
-    const char* program_name;
-    vector<char> data;
-    span<const Elf64_Rel> rel_data;
-    optional<struct bpf_prog_def> prog_def;
-
-    unique_fd prog_fd; // fd after loading
-} codeSection;
+struct codeSection {
+    const char* const program_name;
+    const struct bpf_prog_def* const prog_def;
+};
 
 class ElfObject {
     void* base;
@@ -294,7 +290,6 @@ class ElfObject {
     }
 };
 
-// Read a section by its index - for ex to get sec hdr strtab blob
 static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
     int entries = elfObj.SHsize();
     int ret = 0;
@@ -328,43 +323,32 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
         if (strchr(sanitizedName.c_str(), '/')) abort(); // There should only be one!
 
         auto s = elfObj.getSectionByIdx(i);
-        if (s.empty() && elfObj.SH(i).sh_size > 0) return -1;
-        codeSection cs_temp;
-        cs_temp.data.assign(s.begin(), s.end());
+        if (s.empty()) {
+            if (elfObj.SH(i).sh_size > 0) return -1;
+            continue;  // likely impossible
+        }
         ALOGV("Loaded code section %d (%s)", i, sanitizedName.c_str());
 
         vector<const char*> csSymNames;
         ret = elfObj.getSectionSymNames(name, csSymNames, STT_FUNC);
-        if (ret || !csSymNames.size()) return ret;
-        cs_temp.program_name = csSymNames[0];
-        string prog_def_name = string(cs_temp.program_name) + "_def";
+        if (ret) return ret;
+        if (csSymNames.empty()) continue;
+        const char* const program_name = csSymNames[0];
+        string prog_def_name = string(program_name) + "_def";
+        const struct bpf_prog_def* prog_def = nullptr;
         for (size_t j = 0; j < progDefNames.size(); ++j) {
             if (prog_def_name == progDefNames[j]) {
-                cs_temp.prog_def = pd[j];
+                prog_def = &pd[j];
                 break;
             }
         }
 
-        if (!cs_temp.prog_def) abort();
+        if (!prog_def) abort();
 
-        string relname = string(".rel") + name;
-
-        // Check for rel section
-        if (cs_temp.data.size() > 0 && i + 1 < entries) {
-            const char* next_name = elfObj.getStr(elfObj.SH(i + 1).sh_name);
-            if (!next_name) return -1;
-
-            if (!strcmp(next_name, relname.c_str())) {
-                cs_temp.rel_data = elfObj.getSectionByIdx<Elf64_Rel>(i + 1);
-                if (cs_temp.rel_data.empty() && elfObj.SH(i + 1).sh_size > 0) return -1;
-                ALOGV("Loaded relo section %d (%s)", i, next_name);
-            }
-        }
-
-        if (cs_temp.data.size() > 0) {
-            cs.push_back(std::move(cs_temp));
-            ALOGV("Adding section %d to cs list", i);
-        }
+        cs.push_back({
+            .program_name = program_name,
+            .prog_def = prog_def,
+        });
     }
     return 0;
 }
@@ -592,10 +576,6 @@ static int prepareLoadMaps(const struct bpf_object* obj, const span<const struct
 
 static int prepareLoadProgs(const struct bpf_object* obj, const vector<codeSection>& cs) {
     for (unsigned i = 0; i < cs.size(); i++) {
-        if (!cs[i].prog_def.has_value()) {
-            ALOGE("[%u] missing program definition! bad bpf.o build?", i);
-            return -EINVAL;
-        }
         struct bpf_program* prog = bpf_object__find_program_by_name(obj, cs[i].program_name);
         if (!prog) {
             ALOGE("bpf_object does not contain program: %s", cs[i].program_name);
@@ -668,12 +648,12 @@ static int pinProgs(const struct bpf_object * obj,
 
         if (access(cs[i].prog_def->pin_location, F_OK) == 0) {
             // TODO: Skip loading lower priority program
-            ALOGI("Higher priority program is already pinned, skip pinning %s", cs[i].prog_def->name());
+            ALOGI("Higher priority program is already pinned, skipping %s", cs[i].prog_def->name());
             continue;
         }
 
         int fd = bpf_program__fd(prog);
-        ret = pinProg(fd, cs[i].prog_def.value());
+        ret = pinProg(fd, *cs[i].prog_def);
         if (ret) return ret;
         ret = validateProg(fd, cs[i].prog_def->pin_location);
         if (ret) return ret;
