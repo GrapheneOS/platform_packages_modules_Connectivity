@@ -186,7 +186,7 @@ class ElfObject {
         }
         sh = {(const Elf64_Shdr*)((char*)base + eh->e_shoff), eh->e_shnum};
         strtab = getSectionByIdx(eh->e_shstrndx);
-        if (readSectionByType(SHT_SYMTAB, symtab)) {
+        if (!readSectionByType(SHT_SYMTAB, symtab)) {
             ALOGE("file %s symtab not found", path);
             abort();
         }
@@ -241,15 +241,15 @@ class ElfObject {
     }
 
     template <typename T>
-    int readSectionByType(unsigned type, span<const T>& data) const {
+    bool readSectionByType(unsigned type, span<const T>& data) const {
         for (unsigned i = 0; i < sh.size(); i++) {
             if (sh[i].sh_type != type) continue;
 
             data = getSectionByIdx<T>(i);
-            if (data.empty() && sh[i].sh_size > 0) return -1;
-            return 0;
+            if (data.empty() && sh[i].sh_size > 0) return false;
+            return true;
         }
-        return -2;
+        return false;
     }
 
     static bool symCompare(Elf64_Sym a, Elf64_Sym b) {
