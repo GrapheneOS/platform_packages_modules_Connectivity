@@ -2465,7 +2465,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (mMultiPrivateDnsConfig) {
             mDnsManager = new DnsConfigService(mContext,
                     new DnsConfigServiceCallbacksImpl(),
-                    mHandlerThread.getLooper());
+                    mHandlerThread.getLooper(),
+                    mDnsResolver,
+                    new DnsConfigService.Dependencies());
         } else {
             mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
         }
