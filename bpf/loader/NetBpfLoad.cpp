@@ -116,7 +116,7 @@ static_assert(__ANDROID_API__ == 31, "NetBpfLoad must be compiled for 31/S");
 static_assert(!minSupportedKernelVer, "NetBpfLoad must not assume min kver");
 
 static unsigned int page_size = static_cast<unsigned int>(getpagesize());
-static bool hasKtimeGetBootNs;
+static bool hasKtimeGetBootNs = true;  // required on 5.10+, tested down below for earlier kernels
 
 typedef struct {
     const char* program_name;
@@ -904,6 +904,8 @@ static int libbpfPrint(enum libbpf_print_level lvl, const char *const formatStr,
 }
 
 static void initHasKtimeGetBootNs() {
+    if (isAtLeastKernelVersion(5, 10)) return;  // present upstream, no need to test for it
+
     struct bpf_insn insns[] = {
         {   // BPF_EMIT_CALL(BPF_FUNC_ktime_get_boot_ns): Call helper func bpf_ktime_get_boot_ns()
             .code = static_cast<__u8>(BPF_JMP | BPF_CALL),
