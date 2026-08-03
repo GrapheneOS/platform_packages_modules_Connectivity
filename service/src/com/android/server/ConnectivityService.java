@@ -400,14 +400,12 @@ import com.android.server.connectivity.ApplicationSelfCertifiedNetworkCapabiliti
 import com.android.server.connectivity.AutodestructReference;
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker;
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker.AutomaticOnOffKeepalive;
-import com.android.server.connectivity.BaseDnsConfigService;
 import com.android.server.connectivity.BpfEventPoller;
 import com.android.server.connectivity.BroadcastReceiveHelper;
 import com.android.server.connectivity.CarrierPrivilegeAuthenticator;
 import com.android.server.connectivity.ClatCoordinator;
 import com.android.server.connectivity.ConnectivityFlags;
 import com.android.server.connectivity.ConnectivityResources;
-import com.android.server.connectivity.DnsConfigService;
 import com.android.server.connectivity.DnsManager;
 import com.android.server.connectivity.DnsManager.PrivateDnsValidationUpdate;
 import com.android.server.connectivity.DscpPolicyTracker;
@@ -438,6 +436,8 @@ import com.android.server.connectivity.QosCallbackTracker;
 import com.android.server.connectivity.QuicConnectionCloser;
 import com.android.server.connectivity.UidRangeUtils;
 import com.android.server.connectivity.VpnNetworkPreferenceInfo;
+import com.android.server.connectivity.dns.BaseDnsConfigService;
+import com.android.server.connectivity.dns.DnsConfigService;
 import com.android.server.connectivity.proxy.MultiProxyTracker;
 import com.android.server.connectivity.wear.CompanionDeviceManagerProxyService;
 
@@ -2465,7 +2465,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (mMultiPrivateDnsConfig) {
             mDnsManager = new DnsConfigService(mContext,
                     new DnsConfigServiceCallbacksImpl(),
-                    mHandlerThread.getLooper());
+                    mHandlerThread.getLooper(),
+                    mDnsResolver,
+                    new DnsConfigService.Dependencies());
         } else {
             mDnsManager = new DnsManager(mContext, mDnsResolver, mDeps.makeDnsManagerDeps());
         }

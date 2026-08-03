@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-package com.android.server.connectivity;
+package com.android.server.connectivity.dns;
 
-import static com.android.server.connectivity.BaseDnsConfigService.DOH_LIB_NAME;
-import static com.android.server.connectivity.BaseDnsConfigService.DOH_LIB_Q24_NAME;
+import static com.android.server.connectivity.dns.BaseDnsConfigService.DOH_LIB_NAME;
+import static com.android.server.connectivity.dns.BaseDnsConfigService.DOH_LIB_Q24_NAME;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;

@@ -27,9 +27,11 @@ import com.android.multipacprocessor.IPacProcessorStartedCallback;
  * This service is part of the redesigned PAC support stack, intended to provide
  * more granular proxy configuration capabilities compared to the legacy
  * solution.
+ * Set the descriptor for this interface explicitly so it is not modified by jarjar.
  *
  * @hide
  */
+@Descriptor(value="com.android.multipacprocessor.descriptor.IMultiPacService")
 interface IMultiPacService {
     /**
      * This method is called to start a new PacProcessor.

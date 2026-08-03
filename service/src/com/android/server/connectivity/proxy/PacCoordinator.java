@@ -58,8 +58,6 @@ public class PacCoordinator {
 
     private static final String MULTI_PAC_INTENT_ACTION =
             "com.android.server.connectivity.intent.service.MULTI_PAC_SERVICE";
-    private static final String MULTI_PAC_SERVICE_NAME =
-            "com.android.multipacprocessor.MultiPacService";
 
     private static final String CONNECTIVITY_RES_PKG_DIR = "/apex/" + TETHERING_MODULE_NAME + "/";
 
@@ -142,28 +140,31 @@ public class PacCoordinator {
     }
 
     /**
-     * Get the name of the package that contains MultiPacService.
+     * Get the component name of the package that contains MultiPacService.
      *
-     * @return the package name if exactly one matching package is found, otherwise empty.
+     * @return the component name if exactly one matching package is found, otherwise empty.
      */
-    private Optional<String> findMultiPacServicePackage() {
+    private Optional<ComponentName> findMultiPacServiceComponent() {
         final Intent intent = new Intent(MULTI_PAC_INTENT_ACTION);
         final List<ResolveInfo> pkgs = new ArrayList<>(
                 mContext.getPackageManager().queryIntentServices(intent, MATCH_SYSTEM_ONLY));
         pkgs.removeIf(pkg -> !pkg.serviceInfo.applicationInfo.sourceDir.startsWith(
                 CONNECTIVITY_RES_PKG_DIR));
         if (pkgs.size() > 1) {
-            Log.wtf(TAG, String.format("More than one package found for intent %s with service %s",
-                    MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
+            Log.wtf(TAG, String.format("More than one package found for intent %s",
+                    MULTI_PAC_INTENT_ACTION));
             return Optional.empty();
         }
         if (pkgs.isEmpty()) {
-            Log.wtf(TAG, String.format("No package found for intent %s with service %s",
-                    MULTI_PAC_INTENT_ACTION, MULTI_PAC_SERVICE_NAME));
+            Log.wtf(TAG, String.format("No package found for intent %s",
+                    MULTI_PAC_INTENT_ACTION));
             return Optional.empty();
         }
 
-        return Optional.of(pkgs.get(0).serviceInfo.packageName);
+        final ComponentName component = new ComponentName(
+                pkgs.get(0).serviceInfo.packageName,
+                pkgs.get(0).serviceInfo.name);
+        return Optional.of(component);
     }
 
     /**
@@ -231,15 +232,15 @@ public class PacCoordinator {
             return;
         }
 
-        Optional<String> multiPacPackageName = findMultiPacServicePackage();
+        Optional<ComponentName> multiPacComponent = findMultiPacServiceComponent();
         // TODO (b/473491360): can't use isEmpty here, since it's not support in the Connectivity
         //  module minimum API version. We can probably get rid of Optionals in general.
-        if (!multiPacPackageName.isPresent()) {
+        if (!multiPacComponent.isPresent()) {
             throw new IllegalStateException("MultiPacService can't be found");
         }
 
         Intent intent = new Intent();
-        intent.setClassName(multiPacPackageName.get(), MULTI_PAC_SERVICE_NAME);
+        intent.setComponent(multiPacComponent.get());
         startMultiPacService(intent);
     }
 

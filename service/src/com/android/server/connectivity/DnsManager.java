@@ -54,6 +54,7 @@ import android.util.Pair;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.connectivity.dns.BaseDnsConfigService;
 
 import java.net.InetAddress;
 import java.util.ArrayList;
