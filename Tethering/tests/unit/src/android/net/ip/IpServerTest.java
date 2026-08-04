@@ -1477,4 +1477,62 @@ public class IpServerTest {
     public void testDadProxyUpdates_EnabledAfterR() throws Exception {
         checkDadProxyEnabled(true);
     }
+
+    @Test
+    public void testIsValidDownstreamAddress() throws Exception {
+        final InetAddress hostV6Addr = parseNumericAddress("2001:db8:1::1");
+        initTetheredStateMachine(TETHERING_WIFI, UPSTREAM_IFACE,
+                Set.of(new LinkAddress(hostV6Addr, 64)), false, DEFAULT_USING_BPF_OFFLOAD);
+
+        final InetAddress linkLocalV6 = parseNumericAddress("fe80::1");
+        final InetAddress multicastV6 = parseNumericAddress("ff02::1234");
+        final InetAddress loopbackV6 = parseNumericAddress("::1");
+        final InetAddress validClientV6 = parseNumericAddress("2001:db8:1::100");
+        final InetAddress unroutedV6 = parseNumericAddress("2001:db8:9999::1");
+
+        final InetAddress hostV4Addr = mIpServer.getAddress().getAddress();
+        final InetAddress linkLocalV4 = parseNumericAddress("169.254.1.1");
+        final InetAddress multicastV4 = parseNumericAddress("224.0.0.1");
+        final InetAddress loopbackV4 = parseNumericAddress("127.0.0.1");
+        final InetAddress validClientV4 = parseNumericAddress("192.168.42.100");
+        final InetAddress unroutedV4 = parseNumericAddress("8.8.8.8");
+
+        assertFalse(mIpServer.isValidDownstreamAddress(null, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(null, false));
+
+        // When adding (add = true):
+        // IPv6 tests
+        assertFalse(mIpServer.isValidDownstreamAddress(linkLocalV6, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(multicastV6, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(loopbackV6, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(hostV6Addr, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(unroutedV6, true));
+        assertTrue(mIpServer.isValidDownstreamAddress(validClientV6, true));
+
+        // IPv4 tests
+        assertFalse(mIpServer.isValidDownstreamAddress(linkLocalV4, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(multicastV4, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(loopbackV4, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(hostV4Addr, true));
+        assertFalse(mIpServer.isValidDownstreamAddress(unroutedV4, true));
+        assertTrue(mIpServer.isValidDownstreamAddress(validClientV4, true));
+
+        // When deleting (add = false), only null, link-local, multicast, and loopback are rejected.
+        // Addresses that no longer match LinkProperties (e.g. because the prefix was removed)
+        // or host addresses can still be cleaned up.
+        assertFalse(mIpServer.isValidDownstreamAddress(linkLocalV6, false));
+        assertFalse(mIpServer.isValidDownstreamAddress(multicastV6, false));
+        assertFalse(mIpServer.isValidDownstreamAddress(loopbackV6, false));
+        assertTrue(mIpServer.isValidDownstreamAddress(hostV6Addr, false));
+        assertTrue(mIpServer.isValidDownstreamAddress(unroutedV6, false));
+        assertTrue(mIpServer.isValidDownstreamAddress(validClientV6, false));
+
+        assertFalse(mIpServer.isValidDownstreamAddress(linkLocalV4, false));
+        assertFalse(mIpServer.isValidDownstreamAddress(multicastV4, false));
+        assertFalse(mIpServer.isValidDownstreamAddress(loopbackV4, false));
+        assertTrue(mIpServer.isValidDownstreamAddress(hostV4Addr, false));
+        assertTrue(mIpServer.isValidDownstreamAddress(unroutedV4, false));
+        assertTrue(mIpServer.isValidDownstreamAddress(validClientV4, false));
+    }
 }
+

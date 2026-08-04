@@ -27,7 +27,6 @@ import static android.net.netstats.provider.NetworkStatsProvider.QUOTA_UNLIMITED
 import static android.system.OsConstants.ETH_P_IP;
 import static android.system.OsConstants.ETH_P_IPV6;
 
-import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 import static com.android.net.module.util.NetworkStackConstants.IPV4_MIN_MTU;
 import static com.android.net.module.util.NetworkStackConstants.IPV6_ADDR_LEN;
 import static com.android.net.module.util.ip.ConntrackMonitor.ConntrackEvent;
@@ -66,7 +65,6 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.IndentingPrintWriter;
-import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.CollectionUtils;
@@ -1553,13 +1551,6 @@ public class BpfCoordinator {
 
     // Handles updates to IPv6 downstream rules if a neighbor event is received.
     private void addOrRemoveIpv6Downstream(@NonNull IpServer ipServer, NeighborEvent e) {
-        // mInterfaceParams must be non-null or the event would not have arrived.
-        if (e == null) return;
-        if (!(e.ip instanceof Inet6Address) || e.ip.isMulticastAddress()
-                || e.ip.isLoopbackAddress() || e.ip.isLinkLocalAddress()) {
-            return;
-        }
-
         // When deleting rules, we still need to pass a non-null MAC, even though it's ignored.
         // Do this here instead of in the Ipv6DownstreamRule constructor to ensure that we
         // never add rules with a null MAC, only delete them.
@@ -1579,12 +1570,6 @@ public class BpfCoordinator {
     }
 
     private void updateClientInfoIpv4(@NonNull IpServer ipServer, NeighborEvent e) {
-        if (e == null) return;
-        if (!(e.ip instanceof Inet4Address) || e.ip.isMulticastAddress()
-                || e.ip.isLoopbackAddress() || e.ip.isLinkLocalAddress()) {
-            return;
-        }
-
         InterfaceParams interfaceParams = ipServer.getInterfaceParams();
         if (interfaceParams == null) return;
 
@@ -1602,11 +1587,16 @@ public class BpfCoordinator {
     }
 
     private void handleNeighborEvent(@NonNull IpServer ipServer, NeighborEvent e) {
-        InterfaceParams interfaceParams = ipServer.getInterfaceParams();
-        if (interfaceParams != null
-                && interfaceParams.index == e.ifindex
-                && interfaceParams.hasMacAddress) {
+        if (e == null || !ipServer.isValidDownstreamAddress(e.ip, e.isValid())) return;
+
+        InterfaceParams params = ipServer.getInterfaceParams();
+        if (params == null || params.index != e.ifindex || !params.hasMacAddress) {
+            return;
+        }
+
+        if (e.ip instanceof Inet6Address) {
             addOrRemoveIpv6Downstream(ipServer, e);
+        } else if (e.ip instanceof Inet4Address) {
             updateClientInfoIpv4(ipServer, e);
         }
     }
