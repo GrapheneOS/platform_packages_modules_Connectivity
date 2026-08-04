@@ -1169,17 +1169,19 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         final int targetAttempts = mDeps.getUseFastDataInputTargetAttempts();
         int successes = 0;
         int fallbacks = 0;
-        try {
-            successes = mFastDataInputSuccessesCounter.get();
-            // Fallbacks counter would be set to non-zero value to indicate the reading was
-            // not successful.
-            fallbacks = mFastDataInputFallbacksCounter.get();
-        } catch (IOException e) {
-            TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
-                    "Failed to read counters, skip: " + e,
-                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
-                    CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_READ_ERROR);
-            useFastDataInput = false;
+        if (useFastDataInput) {
+            try {
+                successes = mFastDataInputSuccessesCounter.get();
+                // Fallbacks counter would be set to non-zero value to indicate the reading was
+                // not successful.
+                fallbacks = mFastDataInputFallbacksCounter.get();
+            } catch (IOException e) {
+                TerribleErrorLog.logTerribleError(ConnectivityStatsLog::write,
+                        "Failed to read counters, skip: " + e,
+                        CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED,
+                        CORE_NETWORKING_TERRIBLE_ERROR_OCCURRED__ERROR_TYPE__TYPE_NETWORK_STATS_FAST_DATA_INPUT_COUNTERS_READ_ERROR);
+                useFastDataInput = false;
+            }
         }
 
         final boolean doComparison;
@@ -3012,7 +3014,10 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             pw.println();
             pw.print(NETSTATS_IMPORT_LEGACY_TARGET_ATTEMPTS, mDeps.getImportLegacyTargetAttempts());
             pw.println();
-            if (mDeps.getStoreFilesInApexData()) {
+            if (mDeps.getStoreFilesInApexData()
+                    && mImportLegacyAttemptsCounter != null
+                    && mImportLegacySuccessesCounter != null
+                    && mImportLegacyFallbacksCounter != null) {
                 try {
                     pw.print("platform legacy stats import attempts count",
                             mImportLegacyAttemptsCounter.get());
@@ -3032,13 +3037,15 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             pw.print(NETSTATS_FASTDATAINPUT_TARGET_ATTEMPTS,
                     mDeps.getUseFastDataInputTargetAttempts());
             pw.println();
-            try {
-                pw.print("FastDataInput successes", mFastDataInputSuccessesCounter.get());
-                pw.println();
-                pw.print("FastDataInput fallbacks", mFastDataInputFallbacksCounter.get());
-                pw.println();
-            } catch (IOException e) {
-                pw.println("(failed to dump FastDataInput counters)");
+            if (mFastDataInputSuccessesCounter != null && mFastDataInputFallbacksCounter != null) {
+                try {
+                    pw.print("FastDataInput successes", mFastDataInputSuccessesCounter.get());
+                    pw.println();
+                    pw.print("FastDataInput fallbacks", mFastDataInputFallbacksCounter.get());
+                    pw.println();
+                } catch (IOException e) {
+                    pw.println("(failed to dump FastDataInput counters)");
+                }
             }
             pw.print("trafficstats.client.cache.config",
                     mTrafficStatsRateLimitCacheClientSideConfig);
