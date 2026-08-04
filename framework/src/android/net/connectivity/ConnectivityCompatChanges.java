@@ -97,8 +97,8 @@ public final class ConnectivityCompatChanges {
     public static final long ENABLE_MATCH_LOCAL_NETWORK = 319212206L;
 
     /**
-     * On Android versions starting from 37, network access from apps targeting
-     * Android 37 or higher, that do not have the {@link android.Manifest.permission#INTERNET}
+     * On Android versions starting from 38, network access from apps targeting
+     * Android 38 or higher, that do not have the {@link android.Manifest.permission#INTERNET}
      * permission, is considered blocked.
      * This results in API behaviors change for apps without
      * {@link android.Manifest.permission#INTERNET} permission.
