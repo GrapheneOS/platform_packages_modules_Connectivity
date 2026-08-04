@@ -76,7 +76,6 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.argThat;
@@ -104,7 +103,6 @@ import android.net.NetworkStats;
 import android.net.TetherOffloadRuleParcel;
 import android.net.TetherStatsParcel;
 import android.net.ip.IpServer;
-import android.os.Build;
 import android.os.Handler;
 import android.os.test.TestLooper;
 import android.util.ArrayMap;
@@ -597,6 +595,18 @@ public class BpfCoordinatorTest {
         when(mTetherConfig.isBpfOffloadEnabled()).thenReturn(true /* default value */);
         when(mIpServer.getInterfaceParams()).thenReturn(DOWNSTREAM_IFACE_PARAMS);
         when(mIpServer2.getInterfaceParams()).thenReturn(DOWNSTREAM_IFACE_PARAMS2);
+        when(mIpServer.isValidDownstreamAddress(any(), anyBoolean())).thenAnswer(invocation -> {
+            InetAddress addr = invocation.getArgument(0);
+            if (addr == null) return false;
+            return !addr.isMulticastAddress() && !addr.isLoopbackAddress()
+                    && !addr.isLinkLocalAddress();
+        });
+        when(mIpServer2.isValidDownstreamAddress(any(), anyBoolean())).thenAnswer(invocation -> {
+            InetAddress addr = invocation.getArgument(0);
+            if (addr == null) return false;
+            return !addr.isMulticastAddress() && !addr.isLoopbackAddress()
+                    && !addr.isLinkLocalAddress();
+        });
 
         mBpfKernelStatsMap.insertEntry(
                 TETHER_KERNEL_STATS_MAP_TOTAL_OBJS_LOAD_TIME_KEY, new U32(0));
@@ -2936,6 +2946,12 @@ public class BpfCoordinatorTest {
         recvNewNeigh(myIfindex, NEIGH_LL, NUD_REACHABLE, MAC_A);
         verifyNoMoreInteractions(mNetd, mBpfDownstream6Map, mBpfUpstream6Map);
         recvNewNeigh(myIfindex, NEIGH_MC, NUD_REACHABLE, MAC_A);
+        verifyNoMoreInteractions(mNetd, mBpfDownstream6Map, mBpfUpstream6Map);
+
+        // Host's own IPv6 address or invalid downstream addresses are ignored.
+        final InetAddress hostAddr = InetAddresses.parseNumericAddress("2001:db8:1::1");
+        doReturn(false).when(mIpServer).isValidDownstreamAddress(hostAddr, true);
+        recvNewNeigh(myIfindex, hostAddr, NUD_REACHABLE, MAC_A);
         verifyNoMoreInteractions(mNetd, mBpfDownstream6Map, mBpfUpstream6Map);
 
         // A neighbor that is no longer valid causes the rule to be removed.

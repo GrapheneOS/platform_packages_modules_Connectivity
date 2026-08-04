@@ -117,6 +117,7 @@ import com.android.tethering.mainline.beta.Flags;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -536,6 +537,45 @@ public class IpServer extends SyncStateMachine {
     /** The interface parameters which IpServer is using */
     public InterfaceParams getInterfaceParams() {
         return mInterfaceParams;
+    }
+
+    /**
+     * Returns true if the given IP address is a valid downstream client IP address (IPv4 or IPv6)
+     * eligible for BPF offload downstream forwarding rules or client tracking.
+     */
+    public boolean isValidDownstreamAddress(@Nullable InetAddress addr, boolean add) {
+        if (addr == null) return false;
+        if (addr.isMulticastAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()) {
+            return false;
+        }
+
+        // When adding entries, check that the address matches the LinkProperties. When deleting,
+        // don't check that the address matches, to ensure that the entry can be deleted even if the
+        // address no longer matches the LinkProperties (e.g., because the prefix has been removed).
+        if (!add) return true;
+
+        // Must be reachable via a downstream route configured on this interface
+        if (!mLinkProperties.isReachable(addr)) {
+            return false;
+        }
+
+        // Must not be an address configured on the downstream interface
+        if (mLinkProperties.getAddresses().contains(addr)) {
+            return false;
+        }
+
+        // Must not be an IPv6 address configured on the upstream interface. The check for
+        // isReachable does not exclude these, because the downstream interface typically uses the
+        // same IPv6 prefix as the upstream.
+        //
+        // TODO: also check the clat address on the upstream interface. This is not currently
+        // possible because the clat address is not in LinkProperties.
+        if (addr instanceof Inet6Address && mLastIPv6LinkProperties != null
+                && mLastIPv6LinkProperties.getAddresses().contains(addr)) {
+            return false;
+        }
+
+        return true;
     }
 
     @VisibleForTesting

@@ -186,7 +186,7 @@ class ElfObject {
         }
         sh = {(const Elf64_Shdr*)((char*)base + eh->e_shoff), eh->e_shnum};
         strtab = getSectionByIdx(eh->e_shstrndx);
-        if (readSectionByType(SHT_SYMTAB, symtab)) {
+        if (!readSectionByType(SHT_SYMTAB, symtab)) {
             ALOGE("file %s symtab not found", path);
             abort();
         }
@@ -226,43 +226,44 @@ class ElfObject {
 
     // Reads a full section by name - example to get the GPL license
     template <typename T>
-    int readSectionByName(const char* name, span<const T>& data) const {
+    bool readSectionByName(const char* name, span<const T>& data) const {
         for (unsigned i = 0; i < sh.size(); i++) {
             const char* secname = getStr(sh[i].sh_name);
             if (!secname) continue;
 
             if (!strcmp(secname, name)) {
                 data = getSectionByIdx<T>(i);
-                if (data.empty() && sh[i].sh_size > 0) return -1;
-                return 0;
+                if (data.empty() && sh[i].sh_size > 0) return false;
+                return true;
             }
         }
-        return -2;
+        data = {};
+        return true;
     }
 
     template <typename T>
-    int readSectionByType(unsigned type, span<const T>& data) const {
+    bool readSectionByType(unsigned type, span<const T>& data) const {
         for (unsigned i = 0; i < sh.size(); i++) {
             if (sh[i].sh_type != type) continue;
 
             data = getSectionByIdx<T>(i);
-            if (data.empty() && sh[i].sh_size > 0) return -1;
-            return 0;
+            if (data.empty() && sh[i].sh_size > 0) return false;
+            return true;
         }
-        return -2;
+        return false;
     }
 
     static bool symCompare(Elf64_Sym a, Elf64_Sym b) {
         return (a.st_value < b.st_value);
     }
 
-    int getSectionSymNames(const char* const sectionName, vector<const char*>& names,
+    bool getSectionSymNames(const char* const sectionName, vector<const char*>& names,
                            optional<unsigned> symbolType = std::nullopt) const {
         // Get index of section
         int sec_idx = -1;
         for (unsigned i = 0; i < sh.size(); i++) {
             const char* name = getStr(sh[i].sh_name);
-            if (!name) return -1;
+            if (!name) return false;
 
             if (!strcmp(sectionName, name)) {
                 sec_idx = i;
@@ -273,7 +274,7 @@ class ElfObject {
         // No section found with matching name
         if (sec_idx == -1) {
             ALOGW("No %s section could be found in elf object", sectionName);
-            return -1;
+            return false;
         }
 
         for (unsigned i = 0; i < sortedSymtab.size(); i++) {
@@ -281,29 +282,26 @@ class ElfObject {
 
             if (sortedSymtab[i].st_shndx == sec_idx) {
                 const char* s = getStr(sortedSymtab[i].st_name);
-                if (!s) return -1;
+                if (!s) return false;
                 names.push_back(s);
             }
         }
 
-        return 0;
+        return true;
     }
 };
 
-static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
+static bool readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
     int entries = elfObj.SHsize();
-    int ret = 0;
 
     span<const struct bpf_prog_def> pd;
-    ret = elfObj.readSectionByName(".android_progs", pd);
-    if (ret) return ret;
+    if (!elfObj.readSectionByName(".android_progs", pd)) return false;
     vector<const char*> progDefNames;
-    ret = elfObj.getSectionSymNames(".android_progs", progDefNames);
-    if (!pd.empty() && ret) return ret;
+    if (!pd.empty() && !elfObj.getSectionSymNames(".android_progs", progDefNames)) return false;
 
     for (int i = 0; i < entries; i++) {
         const char* const name = elfObj.getStr(elfObj.SH(i).sh_name);
-        if (!name) return -1;
+        if (!name) return false;
 
         // all we want to process is sections FOO/BAR, but:
         // - section 0 has an empty name (experimentally observed)
@@ -324,14 +322,13 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
 
         auto s = elfObj.getSectionByIdx(i);
         if (s.empty()) {
-            if (elfObj.SH(i).sh_size > 0) return -1;
+            if (elfObj.SH(i).sh_size > 0) return false;
             continue;  // likely impossible
         }
         ALOGV("Loaded code section %d (%s)", i, sanitizedName.c_str());
 
         vector<const char*> csSymNames;
-        ret = elfObj.getSectionSymNames(name, csSymNames, STT_FUNC);
-        if (ret) return ret;
+        if (!elfObj.getSectionSymNames(name, csSymNames, STT_FUNC)) return false;
         if (csSymNames.empty()) continue;
         const char* const program_name = csSymNames[0];
         string prog_def_name = string(program_name) + "_def";
@@ -350,7 +347,7 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
             .prog_def = prog_def,
         });
     }
-    return 0;
+    return true;
 }
 
 static unsigned int sanitizeMapFlags(unsigned int map_flags) {
@@ -363,14 +360,14 @@ static unsigned int sanitizeMapFlags(unsigned int map_flags) {
 // Note: We cannot reopen this BPF map later because of sepolicy limitations.
 static unique_fd bpfKernelStatsMapFd;
 
-static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
+static bool pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
         int ret;
         if (mapDef.create_location[0]) {
             ret = bpfFdPin(fd, mapDef.create_location);
             if (ret) {
                 const int err = errno;
                 ALOGE("create %s -> %d [%d:%s]", mapDef.create_location, ret, err, strerror(err));
-                return -err;
+                return false;
             }
             ret = renameat2(AT_FDCWD, mapDef.create_location,
                             AT_FDCWD, mapDef.pin_location, RENAME_NOREPLACE);
@@ -378,14 +375,14 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
                 const int err = errno;
                 ALOGE("rename %s %s -> %d [%d:%s]", mapDef.create_location, mapDef.pin_location, ret,
                       err, strerror(err));
-                return -err;
+                return false;
             }
         } else {
             ret = bpfFdPin(fd, mapDef.pin_location);
             if (ret) {
                 const int err = errno;
                 ALOGE("pin %s -> %d [%d:%s]", mapDef.pin_location, ret, err, strerror(err));
-                return -err;
+                return false;
             }
         }
         ret = chmod(mapDef.pin_location, mapDef.mode);
@@ -393,14 +390,14 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
             const int err = errno;
             ALOGE("chmod(%s, 0%o) = %d [%d:%s]", mapDef.pin_location, mapDef.mode, ret, err,
                   strerror(err));
-            return -err;
+            return false;
         }
         ret = chown(mapDef.pin_location, (uid_t)mapDef.uid, (gid_t)mapDef.gid);
         if (ret) {
             const int err = errno;
             ALOGE("chown(%s, %u, %u) = %d [%d:%s]", mapDef.pin_location, mapDef.uid, mapDef.gid,
                   ret, err, strerror(err));
-            return -err;
+            return false;
         }
 
         if (!strcmp(mapDef.pin_location, "/sys/fs/bpf/tethering/map_test_kernel_stats_map")) {
@@ -408,7 +405,7 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
             if (!bpfKernelStatsMapFd.ok()) {
                 const int err = errno;
                 ALOGE("fcntl(%d, F_DUPFD_CLOEXEC, 0) failed [%d:%s]", fd.get(), err, strerror(err));
-                return -err;
+                return false;
             }
         }
 
@@ -417,11 +414,11 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
             if (mapId == -1) {
                 const int err = errno;
                 ALOGE("bpfGetFdMapId failed, errno: %d", err);
-                return -err;
+                return false;
             }
             if (!isUser) ALOGD("map %s id %d", mapDef.pin_location, mapId);
         }
-        return 0;
+        return true;
 }
 
 static bool isMapTypeSupported(enum bpf_map_type type) {
@@ -457,14 +454,14 @@ static enum bpf_map_type sanitizeMapType(enum bpf_map_type type) {
     return type;
 }
 
-static int pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
+static bool pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
     int ret;
     if (progDef.create_location[0]) {
         ret = bpfFdPin(fd, progDef.create_location);
         if (ret) {
             const int err = errno;
             ALOGE("create %s -> %d [%d:%s]", progDef.create_location, ret, err, strerror(err));
-            return -err;
+            return false;
         }
         ret = renameat2(AT_FDCWD, progDef.create_location,
                         AT_FDCWD, progDef.pin_location, RENAME_NOREPLACE);
@@ -472,62 +469,62 @@ static int pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
             const int err = errno;
             ALOGE("rename %s %s -> %d [%d:%s]", progDef.create_location, progDef.pin_location, ret,
                   err, strerror(err));
-            return -err;
+            return false;
         }
     } else {
         ret = bpfFdPin(fd, progDef.pin_location);
         if (ret) {
             const int err = errno;
             ALOGE("create %s -> %d [%d:%s]", progDef.pin_location, ret, err, strerror(err));
-            return -err;
+            return false;
         }
     }
     if (chmod(progDef.pin_location, 0440)) {
         const int err = errno;
         ALOGE("chmod %s 0440 -> [%d:%s]", progDef.pin_location, err, strerror(err));
-        return -err;
+        return false;
     }
     if (chown(progDef.pin_location, (uid_t)progDef.uid,
               (gid_t)progDef.gid)) {
         const int err = errno;
         ALOGE("chown %s %u %u -> [%d:%s]", progDef.pin_location, progDef.uid,
               progDef.gid, err, strerror(err));
-        return -err;
+        return false;
     }
-    return 0;
+    return true;
 }
 
-static int validateProg(const borrowed_fd& fd, const char* const progPinLoc) {
+static bool validateProg(const borrowed_fd& fd, const char* const progPinLoc) {
     if (!isAtLeastKernelVersion(4, 14)) {
-        return 0;
+        return true;
     }
     int progId = bpfGetFdProgId(fd);
     if (progId == -1) {
         const int err = errno;
         ALOGE("bpfGetFdProgId failed, errno: %d", err);
-        return -err;
+        return false;
     }
 
     int jitLen = bpfGetFdJitProgLen(fd);
     if (jitLen == -1) {
         const int err = errno;
         ALOGE("bpfGetFdJitProgLen failed, ret: %d", err);
-        return -err;
+        return false;
     }
 
     int xlatLen = bpfGetFdXlatProgLen(fd);
     if (xlatLen == -1) {
         const int err = errno;
         ALOGE("bpfGetFdXlatProgLen failed, ret: %d", err);
-        return -err;
+        return false;
     }
     if (!isUser) ALOGD("prog %s id %d len jit:%d xlat:%d", progPinLoc, progId, jitLen, xlatLen);
 
     if (!jitLen && api_level_full >= NETBPFLOAD_25Q2_VER) {
         ALOGE("Kernel eBPF JIT failure for %s", progPinLoc);
-        return -ENOTSUP;
+        return false;
     }
-    return 0;
+    return true;
 }
 
 static enum bpf_attach_type fixup_attach(enum bpf_prog_type prog_type, enum bpf_attach_type expected_attach_type) {
@@ -538,12 +535,12 @@ static enum bpf_attach_type fixup_attach(enum bpf_prog_type prog_type, enum bpf_
     return expected_attach_type;
 }
 
-static int prepareLoadMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
+static bool prepareLoadMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
     for (unsigned i = 0; i < md.size(); i++) {
         struct bpf_map* m = bpf_object__find_map_by_name(obj, md[i].name());
         if (!m) {
             ALOGE("bpf_object does not contain map: %s", md[i].name());
-            return -1;
+            return false;
         }
 
         if (api_level_full < md[i].min_api_level_full ||
@@ -571,15 +568,15 @@ static int prepareLoadMaps(const struct bpf_object* obj, const span<const struct
         bpf_map__set_type(m, sanitizeMapType(md[i].type));
         bpf_map__set_map_flags(m, sanitizeMapFlags(md[i].map_flags));
     }
-    return 0;
+    return true;
 }
 
-static int prepareLoadProgs(const struct bpf_object* obj, const vector<codeSection>& cs) {
+static bool prepareLoadProgs(const struct bpf_object* obj, const vector<codeSection>& cs) {
     for (unsigned i = 0; i < cs.size(); i++) {
         struct bpf_program* prog = bpf_object__find_program_by_name(obj, cs[i].program_name);
         if (!prog) {
             ALOGE("bpf_object does not contain program: %s", cs[i].program_name);
-            return -1;
+            return false;
         }
 
         unsigned min_kver = cs[i].prog_def->min_kver;
@@ -609,39 +606,36 @@ static int prepareLoadProgs(const struct bpf_object* obj, const vector<codeSecti
         bpf_program__set_type(prog, cs[i].prog_def->type);
         bpf_program__set_expected_attach_type(prog, fixup_attach(cs[i].prog_def->type, cs[i].prog_def->attach_type));
     }
-    return 0;
+    return true;
 }
 
-static int pinMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
+static bool pinMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
     for (unsigned i = 0; i < md.size(); i++) {
         struct bpf_map* m = bpf_object__find_map_by_name(obj, md[i].name());
         if (!m) {
             ALOGE("bpf_object does not contain map: %s", md[i].name());
-            return -1;
+            return false;
         }
         // This map was skipped
         if (!bpf_map__autocreate(m)) continue;
 
         if (access(md[i].pin_location, F_OK) == 0) {
             ALOGE("Reusing map is not supported: %s", md[i].name());
-            return -1;
+            return false;
         }
 
-        int ret = pinMap(bpf_map__fd(m), md[i]);
-        if (ret) return ret;
+        if (!pinMap(bpf_map__fd(m), md[i])) return false;
     }
-    return 0;
+    return true;
 }
 
-static int pinProgs(const struct bpf_object * obj,
-                    const vector<codeSection>& cs) {
-    int ret;
-
+static bool pinProgs(const struct bpf_object * obj,
+                     const vector<codeSection>& cs) {
     for (unsigned i = 0; i < cs.size(); i++) {
         struct bpf_program* prog = bpf_object__find_program_by_name(obj, cs[i].program_name);
         if (!prog) {
             ALOGE("bpf_object does not contain program: %s", cs[i].program_name);
-            return -1;
+            return false;
         }
         // This program was skipped
         if (!bpf_program__autoload(prog)) continue;
@@ -653,51 +647,42 @@ static int pinProgs(const struct bpf_object * obj,
         }
 
         int fd = bpf_program__fd(prog);
-        ret = pinProg(fd, *cs[i].prog_def);
-        if (ret) return ret;
-        ret = validateProg(fd, cs[i].prog_def->pin_location);
-        if (ret) return ret;
+        if (!pinProg(fd, *cs[i].prog_def)) return false;
+        if (!validateProg(fd, cs[i].prog_def->pin_location)) return false;
     }
-    return 0;
+    return true;
 }
 
-static int loadProgByLibbpf(const char* const elfPath) {
+static bool loadProg(const char* const elfPath) {
     ElfObject elfObj(elfPath);
     span<const struct bpf_map_def> md;
     vector<codeSection> cs;
-    int ret;
 
     LIBBPF_OPTS(bpf_object_open_opts, opts,
         .bpf_token_path = "",
     );
     struct bpf_object* obj = bpf_object__open_file(elfPath, &opts);
-    if (!obj) return -1;
+    if (!obj) return false;
     auto objGuard = base::make_scope_guard([&obj] { bpf_object__close(obj); });
 
-    ret = elfObj.readSectionByName(".android_maps", md);
-    if (ret) return ret;
+    if (!elfObj.readSectionByName(".android_maps", md)) return false;
 
-    ret = prepareLoadMaps(obj, md);
-    if (ret) return ret;
+    if (!prepareLoadMaps(obj, md)) return false;
 
-    ret = readCodeSections(elfObj, cs);
-    if (ret && ret != -ENOENT) return ret;
+    if (!readCodeSections(elfObj, cs)) return false;
 
-    ret = prepareLoadProgs(obj, cs);
-    if (ret) return ret;
+    if (!prepareLoadProgs(obj, cs)) return false;
 
-    ret = bpf_object__load(obj);
-    if (ret) return ret;
+    if (bpf_object__load(obj)) return false;
+
     // On Linux Kernels older than 4.18 BPF_BTF_LOAD command doesn't exist.
-    if (isAtLeastKernelVersion(4, 19) && bpf_object__btf_fd(obj) < 0) return -1;
+    if (isAtLeastKernelVersion(4, 19) && bpf_object__btf_fd(obj) < 0) return false;
 
-    ret = pinMaps(obj, md);
-    if (ret) return ret;
+    if (!pinMaps(obj, md)) return false;
 
-    ret = pinProgs(obj, cs);
-    if (ret) return ret;
+    if (!pinProgs(obj, cs)) return false;
 
-    return 0;
+    return true;
 }
 
 static bool exists(const char* const path) {
@@ -709,7 +694,7 @@ static bool exists(const char* const path) {
 }
 
 static bool loadObject(const char* const progPath) {
-    if (loadProgByLibbpf(progPath)) {
+    if (!loadProg(progPath)) {
         ALOGE("Failed to load object: %s", progPath);
         return false;
     }
@@ -779,7 +764,7 @@ const char * const platformBpfLoader = "/system/bin/bpfloader";
 const char *const uprobestatsBpfLoader =
     "/apex/com.android.uprobestats/bin/uprobestatsbpfload";
 
-static int logApexVersion(const char* const apex_pretty_name, const char* const apex_mount_point) {
+static bool logApexVersion(const char* const apex_pretty_name, const char* const apex_mount_point) {
     char src_apex[16] = {};
     if (!isUser) {
         // man readlink: Upon success, readlink() returns count of bytes placed in the buffer.
@@ -793,7 +778,7 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     char buf[4096];
 
     f = fopen("/proc/mounts", "re");
-    if (!f) return 1;
+    if (!f) return false;
 
     // /proc/mounts format: block_device [space] mount_point [space] other stuff... newline
     while (fgets(buf, sizeof(buf), f)) {
@@ -812,11 +797,11 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     fclose(f);
     f = NULL;
 
-    if (!found_blockdev) return 2;
+    if (!found_blockdev) return false;
     ALOGV("Found %s Apex mounted from blockdev %s", apex_pretty_name, found_blockdev);
 
     f = fopen("/proc/mounts", "re");
-    if (!f) { free(found_blockdev); return 3; }
+    if (!f) { free(found_blockdev); return false; }
 
     int apex_mount_point_len = strlen(apex_mount_point);
 
@@ -842,7 +827,7 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     }
     fclose(f);
     free(found_blockdev);
-    return 0;
+    return true;
 }
 
 static int libbpfPrint(enum libbpf_print_level lvl, const char *const formatStr,
