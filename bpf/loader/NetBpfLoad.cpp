@@ -256,13 +256,13 @@ class ElfObject {
         return (a.st_value < b.st_value);
     }
 
-    int getSectionSymNames(const char* const sectionName, vector<const char*>& names,
+    bool getSectionSymNames(const char* const sectionName, vector<const char*>& names,
                            optional<unsigned> symbolType = std::nullopt) const {
         // Get index of section
         int sec_idx = -1;
         for (unsigned i = 0; i < sh.size(); i++) {
             const char* name = getStr(sh[i].sh_name);
-            if (!name) return -1;
+            if (!name) return false;
 
             if (!strcmp(sectionName, name)) {
                 sec_idx = i;
@@ -273,7 +273,7 @@ class ElfObject {
         // No section found with matching name
         if (sec_idx == -1) {
             ALOGW("No %s section could be found in elf object", sectionName);
-            return -1;
+            return false;
         }
 
         for (unsigned i = 0; i < sortedSymtab.size(); i++) {
@@ -281,12 +281,12 @@ class ElfObject {
 
             if (sortedSymtab[i].st_shndx == sec_idx) {
                 const char* s = getStr(sortedSymtab[i].st_name);
-                if (!s) return -1;
+                if (!s) return false;
                 names.push_back(s);
             }
         }
 
-        return 0;
+        return true;
     }
 };
 
@@ -298,8 +298,7 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
     ret = elfObj.readSectionByName(".android_progs", pd);
     if (ret) return ret;
     vector<const char*> progDefNames;
-    ret = elfObj.getSectionSymNames(".android_progs", progDefNames);
-    if (!pd.empty() && ret) return ret;
+    if (!pd.empty() && !elfObj.getSectionSymNames(".android_progs", progDefNames)) return -1;
 
     for (int i = 0; i < entries; i++) {
         const char* const name = elfObj.getStr(elfObj.SH(i).sh_name);
@@ -330,8 +329,7 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
         ALOGV("Loaded code section %d (%s)", i, sanitizedName.c_str());
 
         vector<const char*> csSymNames;
-        ret = elfObj.getSectionSymNames(name, csSymNames, STT_FUNC);
-        if (ret) return ret;
+        if (!elfObj.getSectionSymNames(name, csSymNames, STT_FUNC)) return -1;
         if (csSymNames.empty()) continue;
         const char* const program_name = csSymNames[0];
         string prog_def_name = string(program_name) + "_def";
