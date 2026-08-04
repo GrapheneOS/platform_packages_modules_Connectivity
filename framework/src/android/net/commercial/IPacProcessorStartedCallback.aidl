@@ -13,9 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.multipacprocessor;
-
-import com.android.commercial.PacKey;
+package android.net.commercial;
 
 /**
  * Callback interface used when a PAC processor is started in MultiPacService.

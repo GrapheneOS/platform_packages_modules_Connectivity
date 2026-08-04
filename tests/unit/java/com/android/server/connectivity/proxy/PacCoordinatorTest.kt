@@ -27,12 +27,12 @@ import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.net.Network
 import android.net.ProxyInfo
+import android.net.commercial.IMultiPacService
+import android.net.commercial.PacKey
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import androidx.core.net.toUri
-import com.android.commercial.PacKey
-import com.android.multipacprocessor.IMultiPacService
 import com.android.net.module.util.DeviceConfigUtils.TETHERING_MODULE_NAME
 import com.android.server.HANDLER_TIMEOUT_MS
 import com.android.testutils.DevSdkIgnoreRunner

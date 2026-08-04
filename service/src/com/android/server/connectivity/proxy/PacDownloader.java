@@ -19,11 +19,11 @@ package com.android.server.connectivity.proxy;
 import android.annotation.Hide;
 import android.net.Network;
 import android.net.Uri;
+import android.net.commercial.PacKey;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.util.Log;
 
-import com.android.commercial.PacKey;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.ByteArrayOutputStream;
