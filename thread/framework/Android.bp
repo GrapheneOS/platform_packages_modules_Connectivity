@@ -28,6 +28,8 @@ filegroup {
     ],
     path: "java",
     visibility: [
+        // To help detect AIDL stub calls -> API impls call in xTS tests.
+        "//cts/tools/shell-api-extractor",
         "//packages/modules/Connectivity:__subpackages__",
     ],
 }
