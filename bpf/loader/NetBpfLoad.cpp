@@ -291,17 +291,17 @@ class ElfObject {
     }
 };
 
-static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
+static bool readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
     int entries = elfObj.SHsize();
 
     span<const struct bpf_prog_def> pd;
-    if (!elfObj.readSectionByName(".android_progs", pd)) return -1;
+    if (!elfObj.readSectionByName(".android_progs", pd)) return false;
     vector<const char*> progDefNames;
-    if (!pd.empty() && !elfObj.getSectionSymNames(".android_progs", progDefNames)) return -1;
+    if (!pd.empty() && !elfObj.getSectionSymNames(".android_progs", progDefNames)) return false;
 
     for (int i = 0; i < entries; i++) {
         const char* const name = elfObj.getStr(elfObj.SH(i).sh_name);
-        if (!name) return -1;
+        if (!name) return false;
 
         // all we want to process is sections FOO/BAR, but:
         // - section 0 has an empty name (experimentally observed)
@@ -322,13 +322,13 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
 
         auto s = elfObj.getSectionByIdx(i);
         if (s.empty()) {
-            if (elfObj.SH(i).sh_size > 0) return -1;
+            if (elfObj.SH(i).sh_size > 0) return false;
             continue;  // likely impossible
         }
         ALOGV("Loaded code section %d (%s)", i, sanitizedName.c_str());
 
         vector<const char*> csSymNames;
-        if (!elfObj.getSectionSymNames(name, csSymNames, STT_FUNC)) return -1;
+        if (!elfObj.getSectionSymNames(name, csSymNames, STT_FUNC)) return false;
         if (csSymNames.empty()) continue;
         const char* const program_name = csSymNames[0];
         string prog_def_name = string(program_name) + "_def";
@@ -347,7 +347,7 @@ static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
             .prog_def = prog_def,
         });
     }
-    return 0;
+    return true;
 }
 
 static unsigned int sanitizeMapFlags(unsigned int map_flags) {
@@ -657,7 +657,6 @@ static bool loadProg(const char* const elfPath) {
     ElfObject elfObj(elfPath);
     span<const struct bpf_map_def> md;
     vector<codeSection> cs;
-    int ret;
 
     LIBBPF_OPTS(bpf_object_open_opts, opts,
         .bpf_token_path = "",
@@ -670,13 +669,11 @@ static bool loadProg(const char* const elfPath) {
 
     if (!prepareLoadMaps(obj, md)) return false;
 
-    ret = readCodeSections(elfObj, cs);
-    if (ret && ret != -ENOENT) return false;
+    if (!readCodeSections(elfObj, cs)) return false;
 
     if (!prepareLoadProgs(obj, cs)) return false;
 
-    ret = bpf_object__load(obj);
-    if (ret) return false;
+    if (bpf_object__load(obj)) return false;
 
     // On Linux Kernels older than 4.18 BPF_BTF_LOAD command doesn't exist.
     if (isAtLeastKernelVersion(4, 19) && bpf_object__btf_fd(obj) < 0) return false;
