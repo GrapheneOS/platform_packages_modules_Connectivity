@@ -497,37 +497,37 @@ static int pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
     return 0;
 }
 
-static int validateProg(const borrowed_fd& fd, const char* const progPinLoc) {
+static bool validateProg(const borrowed_fd& fd, const char* const progPinLoc) {
     if (!isAtLeastKernelVersion(4, 14)) {
-        return 0;
+        return true;
     }
     int progId = bpfGetFdProgId(fd);
     if (progId == -1) {
         const int err = errno;
         ALOGE("bpfGetFdProgId failed, errno: %d", err);
-        return -err;
+        return false;
     }
 
     int jitLen = bpfGetFdJitProgLen(fd);
     if (jitLen == -1) {
         const int err = errno;
         ALOGE("bpfGetFdJitProgLen failed, ret: %d", err);
-        return -err;
+        return false;
     }
 
     int xlatLen = bpfGetFdXlatProgLen(fd);
     if (xlatLen == -1) {
         const int err = errno;
         ALOGE("bpfGetFdXlatProgLen failed, ret: %d", err);
-        return -err;
+        return false;
     }
     if (!isUser) ALOGD("prog %s id %d len jit:%d xlat:%d", progPinLoc, progId, jitLen, xlatLen);
 
     if (!jitLen && api_level_full >= NETBPFLOAD_25Q2_VER) {
         ALOGE("Kernel eBPF JIT failure for %s", progPinLoc);
-        return -ENOTSUP;
+        return false;
     }
-    return 0;
+    return true;
 }
 
 static enum bpf_attach_type fixup_attach(enum bpf_prog_type prog_type, enum bpf_attach_type expected_attach_type) {
@@ -654,8 +654,7 @@ static int pinProgs(const struct bpf_object * obj,
         int fd = bpf_program__fd(prog);
         ret = pinProg(fd, *cs[i].prog_def);
         if (ret) return ret;
-        ret = validateProg(fd, cs[i].prog_def->pin_location);
-        if (ret) return ret;
+        if (!validateProg(fd, cs[i].prog_def->pin_location)) return -1;
     }
     return 0;
 }
