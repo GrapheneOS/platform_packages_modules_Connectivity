@@ -44,6 +44,7 @@ import android.util.Log;
 import android.util.Pair;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.util.IndentingPrintWriter;
 import com.android.net.module.util.ProxyUtils;
 
 import java.util.Collections;
@@ -470,5 +471,16 @@ public class ProxyTracker implements IProxyTracker {
             @Nullable ProfileProxyConfig proxyConfig) {
         throw new UnsupportedOperationException(
                 "setProfileProxyConfig is not supported in the legacy ProxyTracker");
+    }
+
+    @Override
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        pw.println("ProxyTracker:");
+        pw.increaseIndent();
+        synchronized (mProxyLock) {
+            pw.println("Global proxy: " + (mGlobalProxy != null ? mGlobalProxy : "none"));
+            pw.println("Default proxy: " + (mDefaultProxy != null ? mDefaultProxy : "none"));
+        }
+        pw.decreaseIndent();
     }
 }

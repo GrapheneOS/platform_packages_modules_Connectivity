@@ -5131,6 +5131,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
         pw.println();
         pw.println("mMultiProxyEnabled: " + mMultiProxyEnabled);
+
+        pw.println();
+        mProxyTracker.dump(pw);
     }
 
     private void dumpNetworks(IndentingPrintWriter pw) {

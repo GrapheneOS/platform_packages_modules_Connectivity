@@ -40,6 +40,7 @@ import android.util.ArrayMap;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.IndentingPrintWriter;
 import com.android.net.module.util.HandlerUtils;
 
 import java.util.ArrayList;
@@ -361,5 +362,25 @@ public class PacCoordinator {
     public IBinder getMultiPacServiceBinder() {
         final IMultiPacService service = mMultiPacService;
         return service != null ? service.asBinder() : null;
+    }
+
+    /**
+     * Dumps the internal state of PacCoordinator for diagnostics.
+     */
+    public void dump(IndentingPrintWriter pw) {
+        pw.println("PacCoordinator:");
+        pw.increaseIndent();
+        pw.println("MultiPacService connection: " + (mMultiPacServiceConnection != null ? "bound"
+                : "unbound"));
+        pw.println("MultiPacService binder: " + (mMultiPacService != null ? "available" : "null"));
+        pw.println("PAC scripts count: " + mPacData.size());
+        if (!mPacData.isEmpty()) {
+            pw.increaseIndent();
+            for (Map.Entry<PacKey, PacData> entry : mPacData.entrySet()) {
+                pw.println(entry.getKey() + " -> state=" + entry.getValue().getState());
+            }
+            pw.decreaseIndent();
+        }
+        pw.decreaseIndent();
     }
 }
