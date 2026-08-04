@@ -656,7 +656,7 @@ static bool pinProgs(const struct bpf_object * obj,
     return true;
 }
 
-static int loadProg(const char* const elfPath) {
+static bool loadProg(const char* const elfPath) {
     ElfObject elfObj(elfPath);
     span<const struct bpf_map_def> md;
     vector<codeSection> cs;
@@ -666,29 +666,30 @@ static int loadProg(const char* const elfPath) {
         .bpf_token_path = "",
     );
     struct bpf_object* obj = bpf_object__open_file(elfPath, &opts);
-    if (!obj) return -1;
+    if (!obj) return false;
     auto objGuard = base::make_scope_guard([&obj] { bpf_object__close(obj); });
 
     ret = elfObj.readSectionByName(".android_maps", md);
-    if (ret) return ret;
+    if (ret) return false;
 
-    if (!prepareLoadMaps(obj, md)) return -1;
+    if (!prepareLoadMaps(obj, md)) return false;
 
     ret = readCodeSections(elfObj, cs);
-    if (ret && ret != -ENOENT) return ret;
+    if (ret && ret != -ENOENT) return false;
 
-    if (!prepareLoadProgs(obj, cs)) return -1;
+    if (!prepareLoadProgs(obj, cs)) return false;
 
     ret = bpf_object__load(obj);
-    if (ret) return ret;
+    if (ret) return false;
+
     // On Linux Kernels older than 4.18 BPF_BTF_LOAD command doesn't exist.
-    if (isAtLeastKernelVersion(4, 19) && bpf_object__btf_fd(obj) < 0) return -1;
+    if (isAtLeastKernelVersion(4, 19) && bpf_object__btf_fd(obj) < 0) return false;
 
-    if (!pinMaps(obj, md)) return -1;
+    if (!pinMaps(obj, md)) return false;
 
-    if (!pinProgs(obj, cs)) return -1;
+    if (!pinProgs(obj, cs)) return false;
 
-    return 0;
+    return true;
 }
 
 static bool exists(const char* const path) {
@@ -700,7 +701,7 @@ static bool exists(const char* const path) {
 }
 
 static bool loadObject(const char* const progPath) {
-    if (loadProg(progPath)) {
+    if (!loadProg(progPath)) {
         ALOGE("Failed to load object: %s", progPath);
         return false;
     }
