@@ -191,6 +191,7 @@ class ConnectivitySettingsManagerTest {
     ) {
         // Override carrier config to ignore entitlement check.
         val bundle = PersistableBundle()
+        bundle.putBoolean(CarrierConfigManager.KEY_CARRIER_CONFIG_APPLIED_BOOL, true)
 
         avoidBadWifi?.let { value ->
             bundle.putBoolean(CarrierConfigManager.KEY_AVOID_BAD_WIFI_BOOL, value)
