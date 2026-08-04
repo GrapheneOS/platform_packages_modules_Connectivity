@@ -226,18 +226,19 @@ class ElfObject {
 
     // Reads a full section by name - example to get the GPL license
     template <typename T>
-    int readSectionByName(const char* name, span<const T>& data) const {
+    bool readSectionByName(const char* name, span<const T>& data) const {
         for (unsigned i = 0; i < sh.size(); i++) {
             const char* secname = getStr(sh[i].sh_name);
             if (!secname) continue;
 
             if (!strcmp(secname, name)) {
                 data = getSectionByIdx<T>(i);
-                if (data.empty() && sh[i].sh_size > 0) return -1;
-                return 0;
+                if (data.empty() && sh[i].sh_size > 0) return false;
+                return true;
             }
         }
-        return -2;
+        data = {};
+        return true;
     }
 
     template <typename T>
@@ -292,11 +293,9 @@ class ElfObject {
 
 static int readCodeSections(const ElfObject& elfObj, vector<codeSection>& cs) {
     int entries = elfObj.SHsize();
-    int ret = 0;
 
     span<const struct bpf_prog_def> pd;
-    ret = elfObj.readSectionByName(".android_progs", pd);
-    if (ret) return ret;
+    if (!elfObj.readSectionByName(".android_progs", pd)) return -1;
     vector<const char*> progDefNames;
     if (!pd.empty() && !elfObj.getSectionSymNames(".android_progs", progDefNames)) return -1;
 
@@ -667,8 +666,7 @@ static bool loadProg(const char* const elfPath) {
     if (!obj) return false;
     auto objGuard = base::make_scope_guard([&obj] { bpf_object__close(obj); });
 
-    ret = elfObj.readSectionByName(".android_maps", md);
-    if (ret) return false;
+    if (!elfObj.readSectionByName(".android_maps", md)) return false;
 
     if (!prepareLoadMaps(obj, md)) return false;
 
