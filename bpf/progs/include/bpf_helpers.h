@@ -183,9 +183,9 @@ static long (*bpf_map_update_elem_unsafe)(const void* map, const void* key,
         BPF_FUNC_map_update_elem;
 static long (*bpf_map_delete_elem_unsafe)(const void* map,
                                           const void* key) = (void*)BPF_FUNC_map_delete_elem;
-typedef long (*callback)(const void *map, const void* key, void *value, void *ctx);
-static long (*bpf_for_each_map_elem_unsafe)(const void* map, callback fn, void *ctx, __u64 flags) =
-    (void*)BPF_FUNC_for_each_map_elem;
+typedef long (*callback_fn)(const void *map, const void* key, void *value, void *ctx);
+static long (*bpf_for_each_map_elem_unsafe)(const void* map, callback_fn fn, void *ctx, __u64 flags)
+    = (void*)BPF_FUNC_for_each_map_elem;
 static long (*bpf_ringbuf_output_unsafe)(const void* ringbuf,
                                          const void* data, __u64 size, __u64 flags) = (void*)
         BPF_FUNC_ringbuf_output;
@@ -389,7 +389,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
                                                                                                  \
     function __unused long bpf_for_each_##the_map##_elem(                                        \
             for_each_##the_map##_callback fn, void *ctx) {                                       \
-        return bpf_for_each_map_elem_unsafe(&the_map, (callback)fn, ctx, 0);                     \
+        return bpf_for_each_map_elem_unsafe(&the_map, (callback_fn)fn, ctx, 0);                  \
     };
 
 #ifndef BPF_OBJ_NAME
@@ -473,8 +473,8 @@ static long (*bpf_get_current_comm)(void* buf, uint32_t buf_size) = (void*) BPF_
 // bpf_sk_fullsock requires 5.1+ kernel
 static struct bpf_sock* (*bpf_sk_fullsock)(struct bpf_sock* sk) = (void*) BPF_FUNC_sk_fullsock;
 // bpf_loop requires 5.17+ kernel
-typedef long (*loop_callback)(uint64_t index, void *ctx);
-static long (*bpf_loop)(uint32_t nr_loops, loop_callback callback_fn, void *ctx, uint64_t flags) = (void*) BPF_FUNC_loop;
+typedef long (*loop_callback_fn)(uint64_t index, void *ctx);
+static long (*bpf_loop)(uint32_t nr_loops, loop_callback_fn fn, void *ctx, uint64_t flags) = (void*) BPF_FUNC_loop;
 
 // GPL only:
 static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BPF_FUNC_trace_printk;
