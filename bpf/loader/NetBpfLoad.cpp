@@ -612,24 +612,24 @@ static bool prepareLoadProgs(const struct bpf_object* obj, const vector<codeSect
     return true;
 }
 
-static int pinMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
+static bool pinMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
     for (unsigned i = 0; i < md.size(); i++) {
         struct bpf_map* m = bpf_object__find_map_by_name(obj, md[i].name());
         if (!m) {
             ALOGE("bpf_object does not contain map: %s", md[i].name());
-            return -1;
+            return false;
         }
         // This map was skipped
         if (!bpf_map__autocreate(m)) continue;
 
         if (access(md[i].pin_location, F_OK) == 0) {
             ALOGE("Reusing map is not supported: %s", md[i].name());
-            return -1;
+            return false;
         }
 
-        if (!pinMap(bpf_map__fd(m), md[i])) return -1;
+        if (!pinMap(bpf_map__fd(m), md[i])) return false;
     }
-    return 0;
+    return true;
 }
 
 static int pinProgs(const struct bpf_object * obj,
@@ -688,8 +688,7 @@ static int loadProgByLibbpf(const char* const elfPath) {
     // On Linux Kernels older than 4.18 BPF_BTF_LOAD command doesn't exist.
     if (isAtLeastKernelVersion(4, 19) && bpf_object__btf_fd(obj) < 0) return -1;
 
-    ret = pinMaps(obj, md);
-    if (ret) return ret;
+    if (!pinMaps(obj, md)) return -1;
 
     ret = pinProgs(obj, cs);
     if (ret) return ret;
