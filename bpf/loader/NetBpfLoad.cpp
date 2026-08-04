@@ -363,14 +363,14 @@ static unsigned int sanitizeMapFlags(unsigned int map_flags) {
 // Note: We cannot reopen this BPF map later because of sepolicy limitations.
 static unique_fd bpfKernelStatsMapFd;
 
-static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
+static bool pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
         int ret;
         if (mapDef.create_location[0]) {
             ret = bpfFdPin(fd, mapDef.create_location);
             if (ret) {
                 const int err = errno;
                 ALOGE("create %s -> %d [%d:%s]", mapDef.create_location, ret, err, strerror(err));
-                return -err;
+                return false;
             }
             ret = renameat2(AT_FDCWD, mapDef.create_location,
                             AT_FDCWD, mapDef.pin_location, RENAME_NOREPLACE);
@@ -378,14 +378,14 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
                 const int err = errno;
                 ALOGE("rename %s %s -> %d [%d:%s]", mapDef.create_location, mapDef.pin_location, ret,
                       err, strerror(err));
-                return -err;
+                return false;
             }
         } else {
             ret = bpfFdPin(fd, mapDef.pin_location);
             if (ret) {
                 const int err = errno;
                 ALOGE("pin %s -> %d [%d:%s]", mapDef.pin_location, ret, err, strerror(err));
-                return -err;
+                return false;
             }
         }
         ret = chmod(mapDef.pin_location, mapDef.mode);
@@ -393,14 +393,14 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
             const int err = errno;
             ALOGE("chmod(%s, 0%o) = %d [%d:%s]", mapDef.pin_location, mapDef.mode, ret, err,
                   strerror(err));
-            return -err;
+            return false;
         }
         ret = chown(mapDef.pin_location, (uid_t)mapDef.uid, (gid_t)mapDef.gid);
         if (ret) {
             const int err = errno;
             ALOGE("chown(%s, %u, %u) = %d [%d:%s]", mapDef.pin_location, mapDef.uid, mapDef.gid,
                   ret, err, strerror(err));
-            return -err;
+            return false;
         }
 
         if (!strcmp(mapDef.pin_location, "/sys/fs/bpf/tethering/map_test_kernel_stats_map")) {
@@ -408,7 +408,7 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
             if (!bpfKernelStatsMapFd.ok()) {
                 const int err = errno;
                 ALOGE("fcntl(%d, F_DUPFD_CLOEXEC, 0) failed [%d:%s]", fd.get(), err, strerror(err));
-                return -err;
+                return false;
             }
         }
 
@@ -417,11 +417,11 @@ static int pinMap(const borrowed_fd& fd, const struct bpf_map_def& mapDef) {
             if (mapId == -1) {
                 const int err = errno;
                 ALOGE("bpfGetFdMapId failed, errno: %d", err);
-                return -err;
+                return false;
             }
             if (!isUser) ALOGD("map %s id %d", mapDef.pin_location, mapId);
         }
-        return 0;
+        return true;
 }
 
 static bool isMapTypeSupported(enum bpf_map_type type) {
@@ -627,8 +627,7 @@ static int pinMaps(const struct bpf_object* obj, const span<const struct bpf_map
             return -1;
         }
 
-        int ret = pinMap(bpf_map__fd(m), md[i]);
-        if (ret) return ret;
+        if (!pinMap(bpf_map__fd(m), md[i])) return -1;
     }
     return 0;
 }
