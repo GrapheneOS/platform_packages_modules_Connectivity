@@ -457,14 +457,14 @@ static enum bpf_map_type sanitizeMapType(enum bpf_map_type type) {
     return type;
 }
 
-static int pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
+static bool pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
     int ret;
     if (progDef.create_location[0]) {
         ret = bpfFdPin(fd, progDef.create_location);
         if (ret) {
             const int err = errno;
             ALOGE("create %s -> %d [%d:%s]", progDef.create_location, ret, err, strerror(err));
-            return -err;
+            return false;
         }
         ret = renameat2(AT_FDCWD, progDef.create_location,
                         AT_FDCWD, progDef.pin_location, RENAME_NOREPLACE);
@@ -472,62 +472,62 @@ static int pinProg(const borrowed_fd& fd, const struct bpf_prog_def& progDef) {
             const int err = errno;
             ALOGE("rename %s %s -> %d [%d:%s]", progDef.create_location, progDef.pin_location, ret,
                   err, strerror(err));
-            return -err;
+            return false;
         }
     } else {
         ret = bpfFdPin(fd, progDef.pin_location);
         if (ret) {
             const int err = errno;
             ALOGE("create %s -> %d [%d:%s]", progDef.pin_location, ret, err, strerror(err));
-            return -err;
+            return false;
         }
     }
     if (chmod(progDef.pin_location, 0440)) {
         const int err = errno;
         ALOGE("chmod %s 0440 -> [%d:%s]", progDef.pin_location, err, strerror(err));
-        return -err;
+        return false;
     }
     if (chown(progDef.pin_location, (uid_t)progDef.uid,
               (gid_t)progDef.gid)) {
         const int err = errno;
         ALOGE("chown %s %u %u -> [%d:%s]", progDef.pin_location, progDef.uid,
               progDef.gid, err, strerror(err));
-        return -err;
+        return false;
     }
-    return 0;
+    return true;
 }
 
-static int validateProg(const borrowed_fd& fd, const char* const progPinLoc) {
+static bool validateProg(const borrowed_fd& fd, const char* const progPinLoc) {
     if (!isAtLeastKernelVersion(4, 14)) {
-        return 0;
+        return true;
     }
     int progId = bpfGetFdProgId(fd);
     if (progId == -1) {
         const int err = errno;
         ALOGE("bpfGetFdProgId failed, errno: %d", err);
-        return -err;
+        return false;
     }
 
     int jitLen = bpfGetFdJitProgLen(fd);
     if (jitLen == -1) {
         const int err = errno;
         ALOGE("bpfGetFdJitProgLen failed, ret: %d", err);
-        return -err;
+        return false;
     }
 
     int xlatLen = bpfGetFdXlatProgLen(fd);
     if (xlatLen == -1) {
         const int err = errno;
         ALOGE("bpfGetFdXlatProgLen failed, ret: %d", err);
-        return -err;
+        return false;
     }
     if (!isUser) ALOGD("prog %s id %d len jit:%d xlat:%d", progPinLoc, progId, jitLen, xlatLen);
 
     if (!jitLen && api_level_full >= NETBPFLOAD_25Q2_VER) {
         ALOGE("Kernel eBPF JIT failure for %s", progPinLoc);
-        return -ENOTSUP;
+        return false;
     }
-    return 0;
+    return true;
 }
 
 static enum bpf_attach_type fixup_attach(enum bpf_prog_type prog_type, enum bpf_attach_type expected_attach_type) {
@@ -632,15 +632,13 @@ static bool pinMaps(const struct bpf_object* obj, const span<const struct bpf_ma
     return true;
 }
 
-static int pinProgs(const struct bpf_object * obj,
-                    const vector<codeSection>& cs) {
-    int ret;
-
+static bool pinProgs(const struct bpf_object * obj,
+                     const vector<codeSection>& cs) {
     for (unsigned i = 0; i < cs.size(); i++) {
         struct bpf_program* prog = bpf_object__find_program_by_name(obj, cs[i].program_name);
         if (!prog) {
             ALOGE("bpf_object does not contain program: %s", cs[i].program_name);
-            return -1;
+            return false;
         }
         // This program was skipped
         if (!bpf_program__autoload(prog)) continue;
@@ -652,15 +650,13 @@ static int pinProgs(const struct bpf_object * obj,
         }
 
         int fd = bpf_program__fd(prog);
-        ret = pinProg(fd, *cs[i].prog_def);
-        if (ret) return ret;
-        ret = validateProg(fd, cs[i].prog_def->pin_location);
-        if (ret) return ret;
+        if (!pinProg(fd, *cs[i].prog_def)) return false;
+        if (!validateProg(fd, cs[i].prog_def->pin_location)) return false;
     }
-    return 0;
+    return true;
 }
 
-static int loadProgByLibbpf(const char* const elfPath) {
+static int loadProg(const char* const elfPath) {
     ElfObject elfObj(elfPath);
     span<const struct bpf_map_def> md;
     vector<codeSection> cs;
@@ -690,8 +686,7 @@ static int loadProgByLibbpf(const char* const elfPath) {
 
     if (!pinMaps(obj, md)) return -1;
 
-    ret = pinProgs(obj, cs);
-    if (ret) return ret;
+    if (!pinProgs(obj, cs)) return -1;
 
     return 0;
 }
@@ -705,7 +700,7 @@ static bool exists(const char* const path) {
 }
 
 static bool loadObject(const char* const progPath) {
-    if (loadProgByLibbpf(progPath)) {
+    if (loadProg(progPath)) {
         ALOGE("Failed to load object: %s", progPath);
         return false;
     }
@@ -775,7 +770,7 @@ const char * const platformBpfLoader = "/system/bin/bpfloader";
 const char *const uprobestatsBpfLoader =
     "/apex/com.android.uprobestats/bin/uprobestatsbpfload";
 
-static int logApexVersion(const char* const apex_pretty_name, const char* const apex_mount_point) {
+static bool logApexVersion(const char* const apex_pretty_name, const char* const apex_mount_point) {
     char src_apex[16] = {};
     if (!isUser) {
         // man readlink: Upon success, readlink() returns count of bytes placed in the buffer.
@@ -789,7 +784,7 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     char buf[4096];
 
     f = fopen("/proc/mounts", "re");
-    if (!f) return 1;
+    if (!f) return false;
 
     // /proc/mounts format: block_device [space] mount_point [space] other stuff... newline
     while (fgets(buf, sizeof(buf), f)) {
@@ -808,11 +803,11 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     fclose(f);
     f = NULL;
 
-    if (!found_blockdev) return 2;
+    if (!found_blockdev) return false;
     ALOGV("Found %s Apex mounted from blockdev %s", apex_pretty_name, found_blockdev);
 
     f = fopen("/proc/mounts", "re");
-    if (!f) { free(found_blockdev); return 3; }
+    if (!f) { free(found_blockdev); return false; }
 
     int apex_mount_point_len = strlen(apex_mount_point);
 
@@ -838,7 +833,7 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     }
     fclose(f);
     free(found_blockdev);
-    return 0;
+    return true;
 }
 
 static int libbpfPrint(enum libbpf_print_level lvl, const char *const formatStr,
