@@ -632,13 +632,13 @@ static bool pinMaps(const struct bpf_object* obj, const span<const struct bpf_ma
     return true;
 }
 
-static int pinProgs(const struct bpf_object * obj,
-                    const vector<codeSection>& cs) {
+static bool pinProgs(const struct bpf_object * obj,
+                     const vector<codeSection>& cs) {
     for (unsigned i = 0; i < cs.size(); i++) {
         struct bpf_program* prog = bpf_object__find_program_by_name(obj, cs[i].program_name);
         if (!prog) {
             ALOGE("bpf_object does not contain program: %s", cs[i].program_name);
-            return -1;
+            return false;
         }
         // This program was skipped
         if (!bpf_program__autoload(prog)) continue;
@@ -650,10 +650,10 @@ static int pinProgs(const struct bpf_object * obj,
         }
 
         int fd = bpf_program__fd(prog);
-        if (!pinProg(fd, *cs[i].prog_def)) return -1;
-        if (!validateProg(fd, cs[i].prog_def->pin_location)) return -1;
+        if (!pinProg(fd, *cs[i].prog_def)) return false;
+        if (!validateProg(fd, cs[i].prog_def->pin_location)) return false;
     }
-    return 0;
+    return true;
 }
 
 static int loadProgByLibbpf(const char* const elfPath) {
@@ -686,8 +686,7 @@ static int loadProgByLibbpf(const char* const elfPath) {
 
     if (!pinMaps(obj, md)) return -1;
 
-    ret = pinProgs(obj, cs);
-    if (ret) return ret;
+    if (!pinProgs(obj, cs)) return -1;
 
     return 0;
 }
