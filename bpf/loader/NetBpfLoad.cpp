@@ -574,12 +574,12 @@ static bool prepareLoadMaps(const struct bpf_object* obj, const span<const struc
     return true;
 }
 
-static int prepareLoadProgs(const struct bpf_object* obj, const vector<codeSection>& cs) {
+static bool prepareLoadProgs(const struct bpf_object* obj, const vector<codeSection>& cs) {
     for (unsigned i = 0; i < cs.size(); i++) {
         struct bpf_program* prog = bpf_object__find_program_by_name(obj, cs[i].program_name);
         if (!prog) {
             ALOGE("bpf_object does not contain program: %s", cs[i].program_name);
-            return -1;
+            return false;
         }
 
         unsigned min_kver = cs[i].prog_def->min_kver;
@@ -609,7 +609,7 @@ static int prepareLoadProgs(const struct bpf_object* obj, const vector<codeSecti
         bpf_program__set_type(prog, cs[i].prog_def->type);
         bpf_program__set_expected_attach_type(prog, fixup_attach(cs[i].prog_def->type, cs[i].prog_def->attach_type));
     }
-    return 0;
+    return true;
 }
 
 static int pinMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
@@ -682,8 +682,7 @@ static int loadProgByLibbpf(const char* const elfPath) {
     ret = readCodeSections(elfObj, cs);
     if (ret && ret != -ENOENT) return ret;
 
-    ret = prepareLoadProgs(obj, cs);
-    if (ret) return ret;
+    if (!prepareLoadProgs(obj, cs)) return -1;
 
     ret = bpf_object__load(obj);
     if (ret) return ret;
