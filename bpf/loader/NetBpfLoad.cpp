@@ -656,7 +656,7 @@ static bool pinProgs(const struct bpf_object * obj,
     return true;
 }
 
-static int loadProgByLibbpf(const char* const elfPath) {
+static int loadProg(const char* const elfPath) {
     ElfObject elfObj(elfPath);
     span<const struct bpf_map_def> md;
     vector<codeSection> cs;
@@ -700,7 +700,7 @@ static bool exists(const char* const path) {
 }
 
 static bool loadObject(const char* const progPath) {
-    if (loadProgByLibbpf(progPath)) {
+    if (loadProg(progPath)) {
         ALOGE("Failed to load object: %s", progPath);
         return false;
     }
