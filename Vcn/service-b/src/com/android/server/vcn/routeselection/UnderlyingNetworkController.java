@@ -467,6 +467,15 @@ public class UnderlyingNetworkController {
         mUnderlyingNetworkRecords.get(mCurrentRecord.network).setInboundTransform(transform);
     }
 
+    /** Reports a VCN network validation status change on the specified underlying network. */
+    public void onVcnValidationStatus(@NonNull Network network, boolean isValidated) {
+        mVcnContext.ensureRunningOnLooperThread();
+        final UnderlyingNetworkEvaluator evaluator = mUnderlyingNetworkRecords.get(network);
+        if (evaluator != null) {
+            evaluator.onVcnValidationStatus(isValidated);
+        }
+    }
+
     /** Tears down this Tracker, and releases all underlying network requests. */
     public void teardown() {
         mVcnContext.ensureRunningOnLooperThread();

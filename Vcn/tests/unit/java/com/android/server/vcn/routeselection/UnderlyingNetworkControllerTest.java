@@ -31,6 +31,7 @@ import static com.android.server.vcn.routeselection.NetworkPriorityClassifier.WI
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
@@ -598,6 +599,24 @@ public class UnderlyingNetworkControllerTest {
 
         mUnderlyingNetworkController.updateInboundTransform(expectedRecord, expectedTransform);
         verify(mNetworkEvaluator).setInboundTransform(expectedTransform);
+    }
+
+    @Test
+    public void testOnVcnValidationStatus_routesToMatchingEvaluator() {
+        verifyRegistrationOnAvailableAndGetCallback();
+
+        mUnderlyingNetworkController.onVcnValidationStatus(mNetwork, false /* isValidated */);
+        verify(mNetworkEvaluator).onVcnValidationStatus(false);
+
+        mUnderlyingNetworkController.onVcnValidationStatus(mNetwork, true /* isValidated */);
+        verify(mNetworkEvaluator).onVcnValidationStatus(true);
+    }
+
+    @Test
+    public void testOnVcnValidationStatus_unknownNetwork_safelyIgnored() {
+        final Network unknownNetwork = mock(Network.class);
+        mUnderlyingNetworkController.onVcnValidationStatus(unknownNetwork, false /* isValidated */);
+        verify(mNetworkEvaluator, never()).onVcnValidationStatus(anyBoolean());
     }
 
     @Test
