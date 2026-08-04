@@ -538,12 +538,12 @@ static enum bpf_attach_type fixup_attach(enum bpf_prog_type prog_type, enum bpf_
     return expected_attach_type;
 }
 
-static int prepareLoadMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
+static bool prepareLoadMaps(const struct bpf_object* obj, const span<const struct bpf_map_def> md) {
     for (unsigned i = 0; i < md.size(); i++) {
         struct bpf_map* m = bpf_object__find_map_by_name(obj, md[i].name());
         if (!m) {
             ALOGE("bpf_object does not contain map: %s", md[i].name());
-            return -1;
+            return false;
         }
 
         if (api_level_full < md[i].min_api_level_full ||
@@ -571,7 +571,7 @@ static int prepareLoadMaps(const struct bpf_object* obj, const span<const struct
         bpf_map__set_type(m, sanitizeMapType(md[i].type));
         bpf_map__set_map_flags(m, sanitizeMapFlags(md[i].map_flags));
     }
-    return 0;
+    return true;
 }
 
 static int prepareLoadProgs(const struct bpf_object* obj, const vector<codeSection>& cs) {
@@ -677,8 +677,7 @@ static int loadProgByLibbpf(const char* const elfPath) {
     ret = elfObj.readSectionByName(".android_maps", md);
     if (ret) return ret;
 
-    ret = prepareLoadMaps(obj, md);
-    if (ret) return ret;
+    if (!prepareLoadMaps(obj, md)) return -1;
 
     ret = readCodeSections(elfObj, cs);
     if (ret && ret != -ENOENT) return ret;
