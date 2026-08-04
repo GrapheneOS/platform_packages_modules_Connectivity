@@ -770,7 +770,7 @@ const char * const platformBpfLoader = "/system/bin/bpfloader";
 const char *const uprobestatsBpfLoader =
     "/apex/com.android.uprobestats/bin/uprobestatsbpfload";
 
-static int logApexVersion(const char* const apex_pretty_name, const char* const apex_mount_point) {
+static bool logApexVersion(const char* const apex_pretty_name, const char* const apex_mount_point) {
     char src_apex[16] = {};
     if (!isUser) {
         // man readlink: Upon success, readlink() returns count of bytes placed in the buffer.
@@ -784,7 +784,7 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     char buf[4096];
 
     f = fopen("/proc/mounts", "re");
-    if (!f) return 1;
+    if (!f) return false;
 
     // /proc/mounts format: block_device [space] mount_point [space] other stuff... newline
     while (fgets(buf, sizeof(buf), f)) {
@@ -803,11 +803,11 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     fclose(f);
     f = NULL;
 
-    if (!found_blockdev) return 2;
+    if (!found_blockdev) return false;
     ALOGV("Found %s Apex mounted from blockdev %s", apex_pretty_name, found_blockdev);
 
     f = fopen("/proc/mounts", "re");
-    if (!f) { free(found_blockdev); return 3; }
+    if (!f) { free(found_blockdev); return false; }
 
     int apex_mount_point_len = strlen(apex_mount_point);
 
@@ -833,7 +833,7 @@ static int logApexVersion(const char* const apex_pretty_name, const char* const 
     }
     fclose(f);
     free(found_blockdev);
-    return 0;
+    return true;
 }
 
 static int libbpfPrint(enum libbpf_print_level lvl, const char *const formatStr,
