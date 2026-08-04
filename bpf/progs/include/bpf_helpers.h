@@ -272,8 +272,10 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 
 #ifdef BPF_USE_FUNCS
   #define procedure static __attribute__((noinline))
+  #define callback static __attribute__((noinline))
 #else
   #define procedure function
+  #define callback function
 #endif
 
 // Type safe macro to declare a ring buffer and related output functions.
