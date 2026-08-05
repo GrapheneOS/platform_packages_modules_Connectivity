@@ -129,7 +129,7 @@ public class StructTest {
         assertEquals(0, msg.mIcmpCode);
 
         assertEquals(16, Struct.getSize(HeaderMsgWithConstructor.class));
-        assertArrayEquals(toByteBuffer(HDR_EMPTY).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(HDR_EMPTY).array(), msg.toByteArray());
     }
 
     @Test
@@ -189,7 +189,7 @@ public class StructTest {
         assertEquals(0, msg.mIcmpCode);
 
         assertEquals(16, Struct.getSize(HeaderMsgWithoutConstructor.class));
-        assertArrayEquals(toByteBuffer(HDR_EMPTY).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(HDR_EMPTY).array(), msg.toByteArray());
     }
 
     public static class HeaderMessage {
@@ -259,7 +259,7 @@ public class StructTest {
         assertEquals(9151314442816847871L, msg.mUBE63);
 
         assertEquals(22, Struct.getSize(NetworkOrderMessage.class));
-        assertArrayEquals(toByteBuffer(NETWORK_ORDER_MSG).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(NETWORK_ORDER_MSG).array(), msg.toByteArray());
     }
 
     public static class UnsignedDataMessage extends Struct {
@@ -299,7 +299,7 @@ public class StructTest {
         assertEquals(-1L, msg.mLU64);
 
         assertEquals(31, Struct.getSize(UnsignedDataMessage.class));
-        assertArrayEquals(toByteBuffer(UNSIGNED_DATA).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(UNSIGNED_DATA).array(), msg.toByteArray());
     }
 
     public static class U64DataMessage extends Struct {
@@ -338,7 +338,7 @@ public class StructTest {
         assertEquals(new BigInteger("0"), msg.mZero);
 
         assertEquals(24, Struct.getSize(SmallValueBigInteger.class));
-        assertArrayEquals(toByteBuffer(SMALL_VALUE_BIGINTEGER).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(SMALL_VALUE_BIGINTEGER).array(), msg.toByteArray());
     }
 
     public static class SignedDataMessage extends LegacyStruct {
@@ -369,7 +369,7 @@ public class StructTest {
         assertEquals(9223372036854775807L, msg.mS64);
 
         assertEquals(15, Struct.getSize(SignedDataMessage.class));
-        assertArrayEquals(toByteBuffer(SIGNED_DATA).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(SIGNED_DATA).array(), msg.toByteArray());
     }
 
     @Test
@@ -382,7 +382,7 @@ public class StructTest {
         assertEquals(-9223372036854775807L, msg.mS64);
 
         assertEquals(15, Struct.getSize(SignedDataMessage.class));
-        assertArrayEquals(toByteBuffer(SIGNED_NEGATIVE_DATA).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(SIGNED_NEGATIVE_DATA).array(), msg.toByteArray());
     }
 
     public static class HeaderMessageWithDuplicateOrder extends Struct {
@@ -488,7 +488,7 @@ public class StructTest {
         assertTrue(prefix.equals(new IpPrefix("2001:db8:3:4:5:6::/96")));
 
         assertEquals(14, Struct.getSize(PrefixMessage.class));
-        assertArrayEquals(toByteBuffer(OPT_PREF64).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(OPT_PREF64).array(), msg.toByteArray());
     }
 
     public static class PrefixMessageWithZeroLengthArray extends Struct {
@@ -613,7 +613,7 @@ public class StructTest {
         assertEquals(0, msg.mIcmpCode);
 
         assertEquals(16, Struct.getSize(HeaderMsgWithStaticConstant.class));
-        assertArrayEquals(toByteBuffer(HDR_EMPTY).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(HDR_EMPTY).array(), msg.toByteArray());
     }
 
     public static class MismatchedConstructor extends Struct {
@@ -653,7 +653,7 @@ public class StructTest {
         assertEquals(30806 /* 0x7856 */, msg.mInt2);
 
         assertEquals(4, Struct.getSize(ClassWithTwoConstructors.class));
-        assertArrayEquals(toByteBuffer("1234" + "5678").array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer("1234" + "5678").array(), msg.toByteArray());
     }
 
     @Test
@@ -754,7 +754,7 @@ public class StructTest {
 
         assertEquals(12, Struct.getSize(MacAddressMessage.class));
         assertArrayEquals(toByteBuffer("001122334455" + "ffffffffffff").array(),
-                msg.writeToBytes());
+                msg.toByteArray());
     }
 
     public static class BadMacAddressType extends Struct {
@@ -788,7 +788,7 @@ public class StructTest {
         final String beHexString = "fb" + "002a" + "ff000004" + "ff000004ff000005";
         final String hexString = ByteOrder.nativeOrder().equals(ByteOrder.LITTLE_ENDIAN)
                 ? leHexString : beHexString;
-        assertArrayEquals(toByteBuffer(hexString).array(), msg.writeToBytes());
+        assertArrayEquals(toByteBuffer(hexString).array(), msg.toByteArray());
     }
 
     public static class IpAddressMessage extends Struct {
@@ -811,7 +811,7 @@ public class StructTest {
 
         assertEquals(20, Struct.getSize(IpAddressMessage.class));
         assertArrayEquals(toByteBuffer("c0a86401" + "20010db8000300040005000600070008").array(),
-                msg.writeToBytes());
+                msg.toByteArray());
     }
 
     @Test
@@ -848,7 +848,7 @@ public class StructTest {
                 "00000000000000000000ffffc0a86401", InetAddressMessage.class, ByteOrder.BIG_ENDIAN);
         assertEquals(TEST_IPV4_ADDRESS, msg.ipAddress);
         assertArrayEquals(toByteBuffer("00000000000000000000ffffc0a86401").array(),
-                msg.writeToBytes());
+                msg.toByteArray());
     }
     @Test
     public void testV6AddressInIpAddress() {
@@ -856,7 +856,7 @@ public class StructTest {
                 "20010db8000300040005000600070008", InetAddressMessage.class, ByteOrder.BIG_ENDIAN);
         assertEquals(TEST_IPV6_ADDRESS, msg.ipAddress);
         assertArrayEquals(toByteBuffer("20010db8000300040005000600070008").array(),
-                msg.writeToBytes());
+                msg.toByteArray());
     }
 
     public static class FullTypeMessage extends LegacyStruct {
@@ -1163,7 +1163,7 @@ public class StructTest {
 
         // Actual byte array size doesn't match the size declared in the annotation.
         msg.bytes = new byte[16];
-        assertThrows(IllegalStateException.class, () -> msg.writeToBytes());
+        assertThrows(IllegalStateException.class, () -> msg.toByteArray());
 
         final ByteBuffer output = ByteBuffer.allocate(Struct.getSize(InvalidByteArray.class));
         output.order(ByteOrder.LITTLE_ENDIAN);
@@ -1176,7 +1176,7 @@ public class StructTest {
                 InvalidByteArray.class, ByteOrder.BIG_ENDIAN);
 
         msg.bytes = null;
-        assertThrows(NullPointerException.class, () -> msg.writeToBytes());
+        assertThrows(NullPointerException.class, () -> msg.toByteArray());
 
         final ByteBuffer output = ByteBuffer.allocate(Struct.getSize(InvalidByteArray.class));
         output.order(ByteOrder.LITTLE_ENDIAN);
@@ -1224,7 +1224,7 @@ public class StructTest {
             Struct.getSize(LongArrayMessage.class)
         );
         assertArrayEquals(
-            toByteBuffer(LONG_ARRAY_DATA).array(), msg.writeToBytes());
+            toByteBuffer(LONG_ARRAY_DATA).array(), msg.toByteArray());
     }
 
     public static class LongArrayMessageWithZeroLengthArray extends Struct {
@@ -1288,7 +1288,7 @@ public class StructTest {
         final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
         final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
 
-        final byte[] bytes = original.writeToBytes();
+        final byte[] bytes = original.toByteArray();
         final FullTypeMessage target = new FullTypeMessage();
         target.parseFrom(bytes);
         verifyFullTypeMessage(target);

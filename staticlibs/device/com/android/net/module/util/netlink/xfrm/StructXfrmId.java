@@ -62,7 +62,7 @@ public class StructXfrmId extends Struct {
 
     // Constructor to build a new message
     public StructXfrmId(@NonNull final InetAddress destAddress, long spi, short proto) {
-        this(new StructXfrmAddressT(destAddress).writeToBytes(), spi, proto);
+        this(new StructXfrmAddressT(destAddress).toByteArray(), spi, proto);
     }
 
     /** Return the destination address */

@@ -155,7 +155,7 @@ public class RtNetlinkAddressMessage extends NetlinkMessage {
 
         if (mIfacacheInfo != null) {
             final StructNlAttr cacheInfo = new StructNlAttr(IFA_CACHEINFO,
-                    mIfacacheInfo.writeToBytes());
+                    mIfacacheInfo.toByteArray());
             cacheInfo.pack(byteBuffer);
         }
 
