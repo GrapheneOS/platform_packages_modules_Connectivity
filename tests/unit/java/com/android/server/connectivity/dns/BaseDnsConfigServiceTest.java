@@ -23,6 +23,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -95,9 +96,9 @@ public class BaseDnsConfigServiceTest {
                 ArgumentCaptor.forClass(IDnsResolverUnstableCallback.class);
 
         TestDnsConfigService service = new TestDnsConfigService(context);
-        service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_NAME);
+        service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_NAME, false);
 
-        verify(unstableResolver).initialize(captor.capture(), eq(DOH_LIB_NAME));
+        verify(unstableResolver).initialize(captor.capture(), eq(DOH_LIB_NAME), eq(false));
         IDnsResolverUnstableCallback callback = captor.getValue();
 
         when(context.checkPermission("grantedpermission", 10123, 29942))
@@ -119,9 +120,9 @@ public class BaseDnsConfigServiceTest {
         doReturn(unstableResolver).when(unstableBinder).queryLocalInterface(anyString());
 
         TestDnsConfigService service = new TestDnsConfigService(context);
-        service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_Q24_NAME);
+        service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_Q24_NAME, false);
 
-        verify(unstableResolver).initialize(any(), eq(DOH_LIB_Q24_NAME));
+        verify(unstableResolver).initialize(any(), eq(DOH_LIB_Q24_NAME), eq(false));
     }
 
     @Test
@@ -133,10 +134,10 @@ public class BaseDnsConfigServiceTest {
         doReturn(unstableBinder).when(dnsResolver).getUnstableInterface();
         doReturn(unstableResolver).when(unstableBinder).queryLocalInterface(anyString());
         doThrow(new RemoteException("test exception")).when(unstableResolver)
-                .initialize(any(), anyString());
+                .initialize(any(), anyString(), anyBoolean());
 
         TestDnsConfigService service = new TestDnsConfigService(context);
         assertThrows(IllegalStateException.class,
-                () -> service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_NAME));
+                () -> service.initializeDnsResolverUnstable(dnsResolver, DOH_LIB_NAME, false));
     }
 }
