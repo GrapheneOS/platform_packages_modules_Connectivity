@@ -45,13 +45,13 @@ public class StructMrt6MsgTest {
     }
 
     @Test
-    public void testWriteToBytes() {
+    public void testToByteArray() {
         StructMrt6Msg msg = new StructMrt6Msg((byte) 0 /* mbz must be 0 */,
                 StructMrt6Msg.MRT6MSG_NOCACHE,
                 1 /* mif */,
                 SOURCE,
                 GROUP);
-        byte[] bytes = msg.writeToBytes();
+        byte[] bytes = msg.toByteArray();
 
         assertArrayEquals(MSG_BYTES, bytes);
     }

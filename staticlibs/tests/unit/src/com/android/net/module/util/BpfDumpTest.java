@@ -58,8 +58,8 @@ public class BpfDumpTest {
         //   import base64
         //   print(base64.b64encode(b'\x7b\x00\x00\x00')) # key: ewAAAA== (TEST_KEY_BASE64)
         //   print(base64.b64encode(b'\xc8\x01\x00\x00')) # value: yAEAAA== (TEST_VAL_BASE64)
-        assertEquals("7B000000", HexDump.toHexString(key.writeToBytes()));
-        assertEquals("C8010000", HexDump.toHexString(value.writeToBytes()));
+        assertEquals("7B000000", HexDump.toHexString(key.toByteArray()));
+        assertEquals("C8010000", HexDump.toHexString(value.toByteArray()));
         assertEquals(TEST_KEY_VAL_BASE64, BpfDump.toBase64EncodedString(key, value));
     }
 

@@ -71,7 +71,7 @@ public class StructXfrmUsersaId extends Struct {
     // Constructor to build a new message
     public StructXfrmUsersaId(
             @NonNull final InetAddress destAddress, long spi, int family, short proto) {
-        this(new StructXfrmAddressT(destAddress).writeToBytes(), spi, family, proto);
+        this(new StructXfrmAddressT(destAddress).toByteArray(), spi, family, proto);
     }
 
     /** Return the destination address */

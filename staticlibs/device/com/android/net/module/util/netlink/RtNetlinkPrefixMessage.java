@@ -143,7 +143,7 @@ public class RtNetlinkPrefixMessage extends NetlinkMessage {
         final StructPrefixCacheInfo cacheinfo =
                 new StructPrefixCacheInfo(mPreferredLifetime, mValidLifetime);
         final StructNlAttr prefixCacheinfo =
-                new StructNlAttr(PREFIX_CACHEINFO, cacheinfo.writeToBytes());
+                new StructNlAttr(PREFIX_CACHEINFO, cacheinfo.toByteArray());
         prefixCacheinfo.pack(byteBuffer);
     }
 

@@ -1193,7 +1193,7 @@ public class BpfCoordinatorTest {
         assertEquals(MacAddress.ALL_ZEROS_ADDRESS, key.dstMac);  // rawip upstream
         assertArrayEquals(NEIGH_A.getAddress(), key.neigh6);
         // iif (4) + dstMac(6) + padding(2) + neigh6 (16) = 28.
-        assertEquals(28, key.writeToBytes().length);
+        assertEquals(28, key.toByteArray().length);
     }
 
     @Test
@@ -1208,7 +1208,7 @@ public class BpfCoordinatorTest {
         assertEquals(ETH_P_IPV6, value.ethProto);
         assertEquals(NetworkStackConstants.ETHER_MTU, value.pmtu);
         // oif (4) + ethDstMac (6) + ethSrcMac (6) + ethProto (2) + pmtu (2) = 20
-        assertEquals(20, value.writeToBytes().length);
+        assertEquals(20, value.toByteArray().length);
     }
 
     @Test
@@ -1224,7 +1224,7 @@ public class BpfCoordinatorTest {
         assertEquals(DOWNSTREAM_MAC, key.dstMac);
         assertArrayEquals(bytes, key.src64);
         // iif (4) + dstMac (6) + padding (6) + src64 (8) = 24
-        assertEquals(24, key.writeToBytes().length);
+        assertEquals(24, key.toByteArray().length);
     }
 
     @Test
@@ -1240,7 +1240,7 @@ public class BpfCoordinatorTest {
         assertEquals(ETH_P_IPV6, value.ethProto);
         assertEquals(1400, value.pmtu);
         // oif (4) + ethDstMac (6) + ethSrcMac (6) + ethProto (2) + pmtu (2) = 20
-        assertEquals(20, value.writeToBytes().length);
+        assertEquals(20, value.toByteArray().length);
     }
 
     @Test
