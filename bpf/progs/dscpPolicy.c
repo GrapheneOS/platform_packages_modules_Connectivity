@@ -43,10 +43,10 @@ struct compute_ctx {
     RuleEntry e;
 };
 
-procedure long compute(__unused const void *map,
-                       __unused const uint32_t *key,
-                       DscpPolicy *policy,
-                       void *ctx_) {
+callback long compute(__unused const void *map,
+                      __unused const uint32_t *key,
+                      DscpPolicy *policy,
+                      void *ctx_) {
     struct compute_ctx *ctx = ctx_;
 
     // Think of 'nomatch' as a 64-bit boolean: false iff zero, true iff non-zero.

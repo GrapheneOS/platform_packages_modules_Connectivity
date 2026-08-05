@@ -54,7 +54,7 @@ struct find_accecn_ctx {
     long result;
 };
 
-procedure long find_accecn_opt(__unused uint64_t index, void *ctx_) {
+callback long find_accecn_opt(__unused uint64_t index, void *ctx_) {
     struct find_accecn_ctx *ctx = ctx_;
 
     // is there still room for a true option?

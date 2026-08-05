@@ -56,14 +56,14 @@ public class StructMif6ctlTest {
     }
 
     @Test
-    public void testWriteToBytes() {
+    public void testToByteArray() {
         StructMif6ctl mif6ctl = new StructMif6ctl(1 /* mif6cMifi */,
                 (short) 0 /* mif6cFlags */,
                 (short) 1 /* vifcThreshold */,
                 20 /* mif6cPifi */,
                 (long) 0 /* vifcRateLimit */);
 
-        byte[] bytes = mif6ctl.writeToBytes();
+        byte[] bytes = mif6ctl.toByteArray();
 
         assertArrayEquals("bytes = " + Arrays.toString(bytes), MSG_BYTES, bytes);
     }

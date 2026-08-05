@@ -102,6 +102,7 @@ import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
 import com.android.tethering.flags.Flags.FLAG_MULTI_PRIVATE_DNS_CONFIG
+import com.android.tethering.flags.Flags.FLAG_USE_NEW_DNS_PROXY
 import com.android.tethering.flags.Flags.FLAG_USE_QUICHE_0_24
 import com.android.tethering.mainline.beta.Flags.FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
 import java.net.InetAddress
@@ -123,9 +124,12 @@ import org.junit.Rule
 import org.junit.rules.TestName
 import org.mockito.AdditionalAnswers.delegatesTo
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 
 internal const val HANDLER_TIMEOUT_MS = 2_000L
 internal const val HANDLER_SHORT_TIMEOUT_MS = 100L
@@ -199,6 +203,7 @@ open class CSTest {
         it[FLAG_ENABLE_MULTI_PROXY_SYSTEM] = false
         it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
         it[FLAG_USE_QUICHE_0_24] = false
+        it[FLAG_USE_NEW_DNS_PROXY] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -300,12 +305,13 @@ open class CSTest {
     open fun setUp() {
         handleTestAnnotations()
 
-        initDnsResolver(dnsResolver)
+        val dnsResolverUnstable = initDnsResolver(dnsResolver)
         alarmHandlerThread = HandlerThread("TestAlarmManager").also { it.start() }
         alarmManager = makeMockAlarmManager(alarmHandlerThread)
         service = makeConnectivityService(context, netd, deps, permDeps, dnsResolver).also {
             it.systemReadyInternal()
         }
+        verify(dnsResolverUnstable).initialize(any(), anyString(), eq(deps.useNewDnsProxy()))
         cm = ConnectivityManager(context, service)
         // csHandler initialization must be after makeConnectivityService since ConnectivityService
         // constructor starts csHandlerThread
@@ -387,6 +393,10 @@ open class CSTest {
         override fun isMultiPrivateDnsConfigEnabled() =
             enabledFeatures[FLAG_MULTI_PRIVATE_DNS_CONFIG]
                 ?: fail("Unmocked FLAG_MULTI_PRIVATE_DNS_CONFIG, " +
+                        " see CSTest.enabledFeatures")
+        override fun useNewDnsProxy() =
+            enabledFeatures[FLAG_USE_NEW_DNS_PROXY]
+                ?: fail("Unmocked FLAG_USE_NEW_DNS_PROXY, " +
                         " see CSTest.enabledFeatures")
         override fun getBpfNetMaps(
             context: Context,

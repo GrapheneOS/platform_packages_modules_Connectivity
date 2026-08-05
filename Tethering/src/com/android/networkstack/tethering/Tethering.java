@@ -2110,24 +2110,19 @@ public class Tethering {
                 return false;
             }
 
-            boolean useNewDnsProxy = mDeps.useNewDnsProxy() && canBindDnsProxy();
-            if (!useNewDnsProxy) {
-                // Unbinds the Rust DNS proxy to free its ports for dnsmasq.
-                // This is safe to call even if it's already unbound.
-                forceUnbindDnsProxy();
-            }
+            boolean usingLegacyDnsProxy = !useNewDnsProxy();
 
             // TODO: Randomize DHCPv4 ranges, especially in hotspot mode.
             // Legacy DHCP server is disabled if passed an empty ranges array
             final String[] dhcpRanges = cfg.useLegacyDhcpServer()
                     ? cfg.legacyDhcpRanges : new String[0];
             try {
-                NetdUtils.tetherStart(mNetd, !useNewDnsProxy, dhcpRanges);
+                NetdUtils.tetherStart(mNetd, usingLegacyDnsProxy, dhcpRanges);
             } catch (RemoteException | ServiceSpecificException e) {
                 try {
                     // Stop and retry.
                     mNetd.tetherStop();
-                    NetdUtils.tetherStart(mNetd, !useNewDnsProxy, dhcpRanges);
+                    NetdUtils.tetherStart(mNetd, usingLegacyDnsProxy, dhcpRanges);
                 } catch (RemoteException | ServiceSpecificException ee) {
                     mLog.e(ee);
                     transitionTo(mStartTetheringErrorState);
@@ -3212,17 +3207,9 @@ public class Tethering {
         return mTetherMainSM;
     }
 
-    private void forceUnbindDnsProxy() {
+    private boolean useNewDnsProxy() {
         try {
-            mDnsResolverUnstable.forceUnbindProxy();
-        } catch (RemoteException e) {
-            mLog.e(e);
-        }
-    }
-
-    private boolean canBindDnsProxy() {
-        try {
-            return mDnsResolverUnstable.canBindProxy();
+            return mDnsResolverUnstable.isProxyEnabled();
         } catch (RemoteException e) {
             mLog.e(e);
             return false;

@@ -28,7 +28,7 @@ import java.lang.annotation.RetentionPolicy;
  * Reports newly discovered remote devices.
  */
 @Hide
-// TODO(b/290092977): Add back after M-2023-11 release - @SystemApi(client = MODULE_LIBRARIES)
+// Remains hidden; plan to expose as SystemApi was abandoned. See b/290092977 for context.
 public interface DeviceDiscoveryCallback {
     /** The device is no longer seen in the discovery process. */
     int STATE_LOST = 0;

@@ -89,7 +89,7 @@ public class TestBpfMap<K extends Struct, V extends Struct> implements IBpfMap<K
     }
 
     @Override
-    public boolean deleteEntry(Struct key) throws ErrnoException {
+    public boolean deleteEntry(K key) throws ErrnoException {
         return mMap.remove(key) != null;
     }
 

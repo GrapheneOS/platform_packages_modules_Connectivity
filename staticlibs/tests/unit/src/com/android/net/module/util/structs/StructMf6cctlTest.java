@@ -89,13 +89,13 @@ public class StructMf6cctlTest {
     }
 
     @Test
-    public void testWriteToBytes() {
+    public void testToByteArray() {
         final Set<Integer> oifset = new ArraySet<>();
         oifset.add(OIF);
 
         StructMf6cctl mf6cctl = new StructMf6cctl(SOURCE, DESTINATION,
                 1 /* mf6ccParent */, oifset);
-        byte[] bytes = mf6cctl.writeToBytes();
+        byte[] bytes = mf6cctl.toByteArray();
 
         assertArrayEquals("bytes = " + Arrays.toString(bytes), MSG_BYTES, bytes);
     }

@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.multipacprocessor;
+package android.net.commercial;
 
-import com.android.commercial.PacKey;
-import com.android.multipacprocessor.IPacProcessorStartedCallback;
+import android.net.commercial.PacKey;
+import android.net.commercial.IPacProcessorStartedCallback;
 
 /**
  * This service is responsible for managing and using PacProcessors in

@@ -870,7 +870,7 @@ public class Struct {
     }
 
     /** Convert the parsed Struct subclass object to byte array with native order. */
-    public final byte[] writeToBytes() {
+    public final byte[] toByteArray() {
         return legacyWriteToBytes(ByteOrder.nativeOrder());
     }
 

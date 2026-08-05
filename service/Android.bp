@@ -222,8 +222,6 @@ java_library {
         "service-connectivity-resources-aidl",
         "service-connectivity-stats-protos",
         "jsr305",
-        "commercial-common",
-        "MultiPacProcessor-aidl",
         "statslog-connectivity",
     ],
     apex_available: ["com.android.tethering"],

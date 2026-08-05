@@ -312,7 +312,7 @@ public class RtNetlinkRouteMessage extends NetlinkMessage {
         }
         if (mRtaCacheInfo != null) {
             final StructNlAttr cacheInfo = new StructNlAttr(RTA_CACHEINFO,
-                    mRtaCacheInfo.writeToBytes());
+                    mRtaCacheInfo.toByteArray());
             cacheInfo.pack(byteBuffer);
         }
         if (mSinceLastUseMillis >= 0) {

@@ -803,7 +803,7 @@ public class MulticastRoutingCoordinatorService {
 
         public void setsockoptMrt6AddMif(FileDescriptor fd, StructMif6ctl mif6ctl)
                 throws ErrnoException {
-            final byte[] bytes = mif6ctl.writeToBytes();
+            final byte[] bytes = mif6ctl.toByteArray();
             NetworkUtils.setsockoptBytes(fd, IPPROTO_IPV6, MRT6_ADD_MIF, bytes);
         }
 
@@ -814,13 +814,13 @@ public class MulticastRoutingCoordinatorService {
 
         public void setsockoptMrt6AddMfc(FileDescriptor fd, StructMf6cctl mf6cctl)
                 throws ErrnoException {
-            final byte[] bytes = mf6cctl.writeToBytes();
+            final byte[] bytes = mf6cctl.toByteArray();
             NetworkUtils.setsockoptBytes(fd, IPPROTO_IPV6, MRT6_ADD_MFC, bytes);
         }
 
         public void setsockoptMrt6DelMfc(FileDescriptor fd, StructMf6cctl mf6cctl)
                 throws ErrnoException {
-            final byte[] bytes = mf6cctl.writeToBytes();
+            final byte[] bytes = mf6cctl.toByteArray();
             NetworkUtils.setsockoptBytes(fd, IPPROTO_IPV6, MRT6_DEL_MFC, bytes);
         }
 

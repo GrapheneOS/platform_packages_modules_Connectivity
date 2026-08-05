@@ -22,17 +22,16 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,8 +39,6 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.net.ConnectivitySettingsManager;
 import android.net.IDnsResolver;
-
-import com.android.testutils.HandlerUtils;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -54,12 +51,13 @@ import android.net.shared.PrivateDnsConfig;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.provider.Settings;
-import android.testing.AndroidTestingRunner;
 import android.test.mock.MockContentResolver;
+import android.testing.AndroidTestingRunner;
 
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.util.test.FakeSettingsProvider;
+import com.android.testutils.HandlerUtils;
 
 import org.junit.After;
 import org.junit.Before;
@@ -69,7 +67,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockitoAnnotations;
 
 import java.net.InetAddress;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -122,7 +119,7 @@ public class DnsConfigServiceTest {
     private DnsConfigService createService() {
         DnsConfigService service = new DnsConfigService(
                 mContext, mCallbacks, mHandlerThread.getLooper(), mMockDnsResolver, mDeps);
-        service.initializeDnsResolverUnstable(mMockDnsResolver, "");
+        service.initializeDnsResolverUnstable(mMockDnsResolver, "", false);
         HandlerUtils.waitForIdle(mHandlerThread, 200);
         return service;
     }

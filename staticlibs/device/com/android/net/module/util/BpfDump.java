@@ -44,10 +44,10 @@ public class BpfDump {
      */
     public static <K extends Struct, V extends Struct> String toBase64EncodedString(
             @NonNull final K key, @NonNull final V value) {
-        final byte[] keyBytes = key.writeToBytes();
+        final byte[] keyBytes = key.toByteArray();
         final String keyBase64Str = Base64.encodeToString(keyBytes, Base64.DEFAULT)
                 .replace("\n", "");
-        final byte[] valueBytes = value.writeToBytes();
+        final byte[] valueBytes = value.toByteArray();
         final String valueBase64Str = Base64.encodeToString(valueBytes, Base64.DEFAULT)
                 .replace("\n", "");
 
