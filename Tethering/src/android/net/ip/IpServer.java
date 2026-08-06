@@ -47,7 +47,6 @@ import static android.net.platform.flags.Flags.connectivityServiceModifyQdiscCls
 import static android.net.util.NetworkConstants.asByte;
 import static android.system.OsConstants.RT_SCOPE_UNIVERSE;
 
-import static com.android.net.module.util.ConnectivityCommonFlags.USE_ROUTE_PARCEL_IPCS;
 import static com.android.net.module.util.Inet4AddressUtils.intToInet4AddressHTH;
 import static com.android.net.module.util.NetworkStackConstants.RFC7421_PREFIX_LENGTH;
 import static com.android.net.module.util.netlink.RtNetlinkQdiscMessage.CLSACT;
@@ -245,13 +244,6 @@ public class IpServer extends SyncStateMachine {
             return Flags.tetheringAndP2pGoLocalAgent();
         }
 
-        /**
-         * @see DeviceConfigUtils#isTetheringFeatureNotChickenedOut
-         */
-        public boolean isFeatureNotChickenedOut(Context context, String name) {
-            return DeviceConfigUtils.isTetheringFeatureNotChickenedOut(context, name);
-        }
-
         /** Whether the flag for connectivity service modify qdisc clsact is enabled or not. */
         public boolean isConnectivityServiceModifyQdiscClsactEnabled() {
             return connectivityServiceModifyQdiscClsact();
@@ -361,7 +353,6 @@ public class IpServer extends SyncStateMachine {
     private final boolean mUsingLegacyDhcp;
     private final int mP2pLeasesSubnetPrefixLength;
     private final boolean mIsWifiP2pDedicatedIpEnabled;
-    private final boolean mUseRouteParcel;
 
     private final Dependencies mDeps;
 
@@ -462,11 +453,6 @@ public class IpServer extends SyncStateMachine {
         // existing devices if issues arise. For older V+ devices, rollout is controlled
         // by a mainline beta flag.
         mSupportTetheringAndP2pGoLocalAgent = shouldEnableTetheringAndP2pGoLocalAgent();
-
-        // For post 25Q2 releases always use *RouteParcel methods. For 25Q2 or lower, decide based
-        // on kill-switch
-        mUseRouteParcel = SdkUtil.isAtLeast25Q4()
-                || mDeps.isFeatureNotChickenedOut(mContext, USE_ROUTE_PARCEL_IPCS);
 
         mInitialState = new InitialState();
         mLocalHotspotState = new LocalHotspotState();
@@ -1030,8 +1016,7 @@ public class IpServer extends SyncStateMachine {
     }
 
     private void removeRoutesFromNetwork(int netId, @NonNull final List<RouteInfo> toBeRemoved) {
-        final int removalFailures = NetdUtils.removeRoutesFromNetwork(mNetd, netId, toBeRemoved,
-                mUseRouteParcel);
+        final int removalFailures = NetdUtils.removeRoutesFromNetwork(mNetd, netId, toBeRemoved);
         if (removalFailures > 0) {
             mLog.e("Failed to remove " + removalFailures
                     + " IPv6 routes from network " + netId + ".");
@@ -1069,7 +1054,7 @@ public class IpServer extends SyncStateMachine {
         try {
             // Add routes from local network. Note that adding routes that
             // already exist does not cause an error (EEXIST is silently ignored).
-            NetdUtils.addRoutesToNetwork(mNetd, netId, mIfaceName, toBeAdded, mUseRouteParcel);
+            NetdUtils.addRoutesToNetwork(mNetd, netId, mIfaceName, toBeAdded);
         } catch (IllegalStateException e) {
             mLog.e("Failed to add IPv4/v6 routes to local table: " + e);
             return;
@@ -1361,10 +1346,10 @@ public class IpServer extends SyncStateMachine {
                     // Activate a route to dest and IPv6 link local.
                     NetdUtils.modifyRoute(mNetd, NetdUtils.ModifyOperation.ADD, LOCAL_NET_ID,
                             new RouteInfo(asIpPrefix(mIpv4Address), null, mIfaceName,
-                                    RTN_UNICAST), mUseRouteParcel);
+                                    RTN_UNICAST));
                     NetdUtils.modifyRoute(mNetd, NetdUtils.ModifyOperation.ADD, LOCAL_NET_ID,
                             new RouteInfo(new IpPrefix("fe80::/64"), null, mIfaceName,
-                                    RTN_UNICAST), mUseRouteParcel);
+                                    RTN_UNICAST));
                 }
             } catch (RemoteException | ServiceSpecificException | IllegalStateException e) {
                 mLog.e("Error Tethering", e);
