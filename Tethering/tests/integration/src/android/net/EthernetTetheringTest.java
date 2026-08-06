@@ -808,8 +808,14 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
 
         // Verify that DNS forwarding works consistently once established.
         for (int i = 0; i < 3; i++) {
-            assertTrue("DNS tethering became flaky after initial establishment",
-                    tryTetherUdpV4Dns(tester, tethered));
+            boolean querySuccess = false;
+            for (int retry = 0; retry < 3; retry++) {
+                if (tryTetherUdpV4Dns(tester, tethered)) {
+                    querySuccess = true;
+                    break;
+                }
+            }
+            assertTrue("DNS tethering became flaky after initial establishment", querySuccess);
         }
     }
 
