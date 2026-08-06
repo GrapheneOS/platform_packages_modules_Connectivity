@@ -77,10 +77,29 @@ static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclas
     return fd.release();
 }
 
+// magic value for jni consumption, invalid from kernel point of view
+constexpr int BPF_INSERT_OR_REPLACE = 3;
+
 static jboolean com_android_net_module_util_BpfMap_nativeWriteToMapEntry(JNIEnv *env, jobject self,
         jint fd, jbyteArray key, jbyteArray value, jint flags) {
     ScopedByteArrayRO keyRO(env, key);
     ScopedByteArrayRO valueRO(env, value);
+
+    if (flags == BPF_INSERT_OR_REPLACE) {
+        int ret = writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(), BPF_NOEXIST);
+        if (ret == 0) return true;   // insert succeeded
+        if (errno != EEXIST) {
+            jniThrowErrnoException(env, "nativeWriteToMapEntry", errno);
+            return false;
+        }
+        ret = writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(), BPF_EXIST);
+        if (ret == 0) return false;  // replace succeeded
+        if (errno != ENOENT) {
+            jniThrowErrnoException(env, "nativeWriteToMapEntry", errno);
+            return false;
+        }
+        return false;  // pretend replace succeeded (delete race)
+    }
 
     int ret = writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(),
             static_cast<int>(flags));
