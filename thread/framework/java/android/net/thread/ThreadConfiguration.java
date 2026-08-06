@@ -41,7 +41,6 @@ import java.util.Objects;
  * @see ThreadNetworkController#registerConfigurationCallback
  * @see ThreadNetworkController#unregisterConfigurationCallback
  */
-@FlaggedApi(Flags.FLAG_CONFIGURATION_ENABLED)
 @SystemApi
 public final class ThreadConfiguration implements Parcelable {
     private final boolean mBorderRouterEnabled;
