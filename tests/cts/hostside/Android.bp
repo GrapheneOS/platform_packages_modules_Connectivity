@@ -41,7 +41,6 @@ java_test_host {
         "src/**/*.java",
     ],
     libs: [
-        "net-tests-utils-host-device-common",
         "cts-tradefed",
         "tradefed",
     ],
