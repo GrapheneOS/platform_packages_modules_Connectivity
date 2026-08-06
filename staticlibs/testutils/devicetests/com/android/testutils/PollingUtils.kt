@@ -16,6 +16,9 @@
 
 package com.android.testutils
 
+import android.os.SystemClock
+import android.util.Log
+
 private const val POLLING_INTERVAL_MS: Int = 100
 
 /** Calls condition() until it returns true or timeout occurs. */
@@ -27,4 +30,17 @@ fun pollingCheck(timeout_ms: Long, condition: () -> Boolean): Boolean {
         if (condition()) return true
     } while (polling_time < timeout_ms)
     return false
+}
+
+inline fun <T> loggingTime(msg: String, logTag: String = "TestRunner", action: () -> T): T {
+//    TODO : enable this once the contract API is out of experimental
+//    contract {
+//        callsInPlace(action, InvocationKind.EXACTLY_ONCE)
+//    }
+    var start = SystemClock.elapsedRealtime()
+    try {
+        return action()
+    } finally {
+        Log.d(logTag, "$msg : ${SystemClock.elapsedRealtime() - start}ms")
+    }
 }
