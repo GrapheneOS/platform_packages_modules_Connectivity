@@ -64,6 +64,8 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
     private static final int BPF_NOEXIST = 1;
     private static final int BPF_EXIST = 2;
 
+    private static final byte[] sDiscardBuffer = new byte[4096];
+
     private final ParcelFileDescriptor mMapFd;
     private final Class<K> mKeyClass;
     private final Class<V> mValueClass;
@@ -238,7 +240,9 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
     public boolean containsKey(@NonNull K key) throws ErrnoException {
         Objects.requireNonNull(key);
 
-        byte[] rawValue = new byte[mValueSize];
+        byte[] rawValue = (mValueSize <= sDiscardBuffer.length)
+                ? sDiscardBuffer
+                : new byte[mValueSize];
         return nativeFindMapEntry(mMapFd.getFd(), key.toByteArray(), rawValue);
     }
 
