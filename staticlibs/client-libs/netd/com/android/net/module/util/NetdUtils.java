@@ -176,27 +176,27 @@ public class NetdUtils {
 
     /** Add |routes| to the given network. */
     public static void addRoutesToNetwork(final INetd netd, int netId, final String iface,
-            final List<RouteInfo> routes, final boolean useRouteParcel) {
+            final List<RouteInfo> routes) {
 
         for (RouteInfo route : routes) {
             if (!route.isDefaultRoute()) {
-                modifyRoute(netd, ModifyOperation.ADD, netId, route, useRouteParcel);
+                modifyRoute(netd, ModifyOperation.ADD, netId, route);
             }
         }
 
         // IPv6 link local should be activated always.
         modifyRoute(netd, ModifyOperation.ADD, netId,
-                new RouteInfo(new IpPrefix("fe80::/64"), null, iface, RTN_UNICAST), useRouteParcel);
+                new RouteInfo(new IpPrefix("fe80::/64"), null, iface, RTN_UNICAST));
     }
 
     /** Remove routes from the given network. */
     public static int removeRoutesFromNetwork(final INetd netd, int netId,
-            final List<RouteInfo> routes, final boolean useRouteParcel) {
+            final List<RouteInfo> routes) {
         int failures = 0;
 
         for (RouteInfo route : routes) {
             try {
-                modifyRoute(netd, ModifyOperation.REMOVE, netId, route, useRouteParcel);
+                modifyRoute(netd, ModifyOperation.REMOVE, netId, route);
             } catch (IllegalStateException e) {
                 failures++;
             }
@@ -231,26 +231,15 @@ public class NetdUtils {
 
     /** Add or remove |route|. */
     public static void modifyRoute(final INetd netd, final ModifyOperation op, final int netId,
-            final RouteInfo route, final boolean useRouteParcel) {
+            final RouteInfo route) {
         try {
+            final RouteInfoParcel routeParcel = NetdUtils.toRouteInfoParcel(route);
             switch(op) {
                 case ADD:
-                    if (useRouteParcel) {
-                        RouteInfoParcel routeParcel = NetdUtils.toRouteInfoParcel(route);
-                        netd.networkAddRouteParcel(netId, routeParcel);
-                    } else {
-                        netd.networkAddRoute(netId, route.getInterface(),
-                                route.getDestination().toString(), findNextHop(route));
-                    }
+                    netd.networkAddRouteParcel(netId, routeParcel);
                     break;
                 case REMOVE:
-                    if (useRouteParcel) {
-                        RouteInfoParcel routeParcel = NetdUtils.toRouteInfoParcel(route);
-                        netd.networkRemoveRouteParcel(netId, routeParcel);
-                    } else {
-                        netd.networkRemoveRoute(netId, route.getInterface(),
-                                route.getDestination().toString(), findNextHop(route));
-                    }
+                    netd.networkRemoveRouteParcel(netId, routeParcel);
                     break;
                 default:
                     throw new IllegalStateException("Unsupported modify operation:" + op);
