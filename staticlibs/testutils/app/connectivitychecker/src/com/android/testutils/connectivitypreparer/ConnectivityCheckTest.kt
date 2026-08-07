@@ -52,7 +52,6 @@ import java.net.Inet6Address
 import java.util.Random
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +60,7 @@ import org.junit.runner.RunWith
 private const val QUIC_SOCKET_TIMEOUT_MS = 5_000
 private const val QUIC_RETRY_COUNT = 5
 private const val DISCONNECT_CHECK_TIMEOUT_MS = 10_000L
+private const val DATA_CONNECTIVITY_TIMEOUT_MS = 45_000L
 
 @RunWith(AndroidJUnit4::class)
 class ConnectivityCheckTest {
@@ -267,13 +267,24 @@ class ConnectivityCheckTest {
                     commonError
             )
         }
-        assertTrue(
-            tm.isDataConnectivityPossible,
-            "The device has a SIM card, but it does not supports data connectivity. " +
-            "Check the data plan, and verify that mobile data is working. " + commonError
-        )
+        waitForDataConnectivityPossible(tm, commonError)
         connectUtil.withValidatedCellularNetwork { network, cb ->
             checkQuic(network, cb, netLabel = "cellular", ipv6 = false)
         }
+    }
+
+    private fun waitForDataConnectivityPossible(
+        tm: TelephonyManager,
+        commonError: String,
+    ) {
+        val endTime = SystemClock.elapsedRealtime() + DATA_CONNECTIVITY_TIMEOUT_MS
+        while (SystemClock.elapsedRealtime() < endTime) {
+            if (tm.isDataConnectivityPossible) return
+            Thread.sleep(100)
+        }
+        fail(
+            "The device has a SIM card, but it does not supports data connectivity. " +
+            "Check the data plan, and verify that mobile data is working. " + commonError
+        )
     }
 }
