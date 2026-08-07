@@ -77,7 +77,7 @@ static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclas
     return fd.release();
 }
 
-static void com_android_net_module_util_BpfMap_nativeWriteToMapEntry(JNIEnv *env, jobject self,
+static jboolean com_android_net_module_util_BpfMap_nativeWriteToMapEntry(JNIEnv *env, jobject self,
         jint fd, jbyteArray key, jbyteArray value, jint flags) {
     ScopedByteArrayRO keyRO(env, key);
     ScopedByteArrayRO valueRO(env, value);
@@ -85,7 +85,13 @@ static void com_android_net_module_util_BpfMap_nativeWriteToMapEntry(JNIEnv *env
     int ret = writeToMapEntry(static_cast<int>(fd), keyRO.get(), valueRO.get(),
             static_cast<int>(flags));
 
-    if (ret) jniThrowErrnoException(env, "nativeWriteToMapEntry", errno);
+    if (ret == 0) return true;
+
+    if (flags == BPF_NOEXIST && errno == EEXIST) return false;
+    if (flags == BPF_EXIST && errno == ENOENT) return false;
+
+    jniThrowErrnoException(env, "nativeWriteToMapEntry", errno);
+    return false;
 }
 
 static jboolean throwIfNotEnoent(JNIEnv *env, const char* functionName, int ret, int err) {
@@ -190,7 +196,7 @@ static const JNINativeMethod gBpfMapMethods[] = {
     /* name, signature, funcPtr */
     { "nativeBpfFdGet", "(Ljava/lang/String;III)I",
         (void*) com_android_net_module_util_BpfMap_nativeBpfFdGet },
-    { "nativeWriteToMapEntry", "(I[B[BI)V",
+    { "nativeWriteToMapEntry", "(I[B[BI)Z",
         (void*) com_android_net_module_util_BpfMap_nativeWriteToMapEntry },
     { "nativeDeleteMapEntry", "(I[B)Z",
         (void*) com_android_net_module_util_BpfMap_nativeDeleteMapEntry },

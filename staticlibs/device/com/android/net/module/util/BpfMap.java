@@ -154,13 +154,9 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
     @Override
     public void insertEntry(K key, V value)
             throws ErrnoException, IllegalStateException {
-        try {
-            nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
-                    BPF_NOEXIST);
-        } catch (ErrnoException e) {
-            if (e.errno == EEXIST) throw new IllegalStateException(key + " already exists");
-
-            throw e;
+        if (!nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
+                BPF_NOEXIST)) {
+            throw new IllegalStateException(key + " already exists");
         }
     }
 
@@ -171,13 +167,9 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
     @Override
     public void replaceEntry(K key, V value)
             throws ErrnoException, NoSuchElementException {
-        try {
-            nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
-                    BPF_EXIST);
-        } catch (ErrnoException e) {
-            if (e.errno == ENOENT) throw new NoSuchElementException(key + " not found");
-
-            throw e;
+        if (!nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
+                BPF_EXIST)) {
+            throw new NoSuchElementException(key + " not found");
         }
     }
 
@@ -190,19 +182,13 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
     @Override
     public boolean insertOrReplaceEntry(K key, V value)
             throws ErrnoException {
-        try {
-            nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
-                    BPF_NOEXIST);
+        if (nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
+                BPF_NOEXIST)) {
             return true;   /* insert succeeded */
-        } catch (ErrnoException e) {
-            if (e.errno != EEXIST) throw e;
         }
-        try {
-            nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
-                    BPF_EXIST);
+        if (nativeWriteToMapEntry(mMapFd.getFd(), key.toByteArray(), value.toByteArray(),
+                BPF_EXIST)) {
             return false;   /* replace succeeded */
-        } catch (ErrnoException e) {
-            if (e.errno != ENOENT) throw e;
         }
         /* If we reach here somebody deleted after our insert attempt and before our replace:
          * this implies a race happened.  The kernel bpf delete interface only takes a key,
@@ -286,7 +272,7 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
     // to the native code actually running (with a possibly already closed fd).
 
     @FastNative
-    private native void nativeWriteToMapEntry(int fd, byte[] key, byte[] value, int flags)
+    private native boolean nativeWriteToMapEntry(int fd, byte[] key, byte[] value, int flags)
             throws ErrnoException;
 
     @FastNative
