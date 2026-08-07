@@ -32,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.doReturn
@@ -265,7 +266,7 @@ class ConnectivityServiceProxyTrackerTest : CSTest() {
 
     @Test
     fun testGetProxyForNetwork_GlobalProxySet_ReturnsGlobal() {
-        doReturn(directProxy1).`when`(proxyTracker).globalProxy
+        doReturn(directProxy1).`when`(proxyTracker).getProxyForUid(anyInt())
 
         val nai = Agent(lp = lp(directProxy2))
         nai.connect()

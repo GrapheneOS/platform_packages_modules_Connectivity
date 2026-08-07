@@ -8078,17 +8078,20 @@ public class ConnectivityService extends IConnectivityManager.Stub
      */
     @Override
     public ProxyInfo getProxyForNetwork(Network network) {
-        final ProxyInfo globalProxy = mProxyTracker.getGlobalProxy();
-        if (globalProxy != null) return globalProxy;
+        final int uid = mDeps.getCallingUid();
+        final ProxyInfo policyProxy = mProxyTracker.getProxyForUid(uid);
+        if (policyProxy != null) {
+            return policyProxy;
+        }
+
         if (network == null) {
             // Get the network associated with the calling UID.
-            final Network activeNetwork = getActiveNetworkForUidInternal(mDeps.getCallingUid(),
-                    true);
+            final Network activeNetwork = getActiveNetworkForUidInternal(uid, true);
             if (activeNetwork == null) {
                 return null;
             }
             return getLinkPropertiesProxyInfo(activeNetwork);
-        } else if (mDeps.queryUserAccess(mDeps.getCallingUid(), network, this)) {
+        } else if (mDeps.queryUserAccess(uid, network, this)) {
             // Don't call getLinkProperties() as it requires ACCESS_NETWORK_STATE permission, which
             // caller may not have.
             return getLinkPropertiesProxyInfo(network);
