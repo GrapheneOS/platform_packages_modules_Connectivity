@@ -216,6 +216,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #define BPF_MAP_TYPE_MMAPABLE_ARRAY BPF_MAP_TYPE_ARRAY
 
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_ARRAY		0
+#define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_DEVMAP		0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_DEVMAP_HASH	0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_HASH		0
 #define DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_LPM_TRIE		BPF_F_NO_PREALLOC
@@ -227,6 +228,18 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 
 #define DEFAULT_BPF_MAP_FLAGS(TYPE, num_entries, mapflags) \
     (DEFAULT_FLAGS_FOR_BPF_MAP_TYPE_##TYPE | ((num_entries) < 0 ? BPF_F_NO_PREALLOC : 0) | (mapflags))
+
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_ARRAY		KVER_4_9
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_DEVMAP		KVER_4_14
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_DEVMAP_HASH	KVER_4_9   // falls back to HASH on <5.4
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_HASH		KVER_4_9
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_LPM_TRIE	KVER_4_14
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_LRU_HASH	KVER_4_9
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_MMAPABLE_ARRAY	KVER_4_9   // falls back to ARRAY on <5.10
+#define DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_PERCPU_ARRAY	KVER_4_9
+// RINGBUF & SK_STORAGE 5.10+ intentionally not listed here, as should not use this macro
+
+#define DEFAULT_BPF_MAP_MINKVER(TYPE) DEFAULT_MINKVER_FOR_BPF_MAP_TYPE_##TYPE
 
 #define DEFINE_BPF_MAP_BASE(the_map, TYPE, keysize, valuesize, num_entries, usr, grp, md,       \
                             selinux, pindir, minkver, maxkver, minapi, maxapi, mapflags)        \
@@ -279,12 +292,9 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #endif
 
 // Type safe macro to declare a ring buffer and related output functions.
-// Compatibility:
-// * BPF ring buffers are only available kernels 5.8 and above. Any program
-//   accessing the ring buffer should set a program level min_kver >= 5.10,
-//   since 5.10 is the next LTS version.
-// * The definition below sets a map min_kver of 5.10 which requires targeting
-//   a NETBPFLOAD_MINAPI_VER >= NETBPFLOAD_S_VERSION.
+// BPF ring buffers are only available on kernels 5.8 and above. Any program
+// accessing the ring buffer should set a program level min_kver >= 5.10,
+// since 5.10 is the next LTS version.
 #define DEFINE_BPF_RINGBUF_EXT(the_map, ValueType, size_bytes, usr, grp, md,   \
                                selinux, pindir, min_api, max_api)              \
     DEFINE_BPF_MAP_BASE(the_map, RINGBUF, 0, 0, size_bytes, usr, grp, md,      \
@@ -366,7 +376,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
                            selinux, pindir, min_api, max_api, mapFlags)                          \
   DEFINE_BPF_MAP_BASE(the_map, TYPE, sizeof(KeyType), sizeof(ValueType),                         \
                       num_entries, usr, grp, md, selinux, pindir,                                \
-                      KVER_4_9, KVER_INF, min_api, max_api, mapFlags);                           \
+                      DEFAULT_BPF_MAP_MINKVER(TYPE), KVER_INF, min_api, max_api, mapFlags);      \
     DEFINE_LIBBPF_MAP(the_map, TYPE, KeyType, ValueType, num_entries, mapFlags);                 \
     BPF_MAP_ASSERT_OK(BPF_MAP_TYPE_##TYPE, (num_entries), (md));                                 \
     _Static_assert(sizeof(KeyType) < 1024, "aosp/2370288 requires < 1024 byte keys");            \
