@@ -94,7 +94,7 @@ callback long find_accecn_opt(__unused uint64_t index, void *ctx_) {
 
 // prefer long/u64 because they're native register size.
 // int/u32 require constant <<=32 >>=32 adjustments
-procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset) {
+global long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset) {
     struct tcphdr tcp_header;
     if (bpf_skb_load_bytes(skb, offset, &tcp_header, sizeof(tcp_header))) return -1;
 
