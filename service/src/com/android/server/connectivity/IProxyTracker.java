@@ -116,4 +116,14 @@ public interface IProxyTracker {
      * @param pw The IndentingPrintWriter to print the state to.
      */
     void dump(@NonNull IndentingPrintWriter pw);
+
+    /**
+     * Gets the effective proxy configuration for a specific UID that overrides the underlying
+     * network's HTTP proxy (such as a device-wide global proxy or enterprise profile policies).
+     *
+     * @param uid The target application UID.
+     * @return The overriding ProxyInfo, or null if no policy override is configured for the UID.
+     */
+    @Nullable
+    ProxyInfo getProxyForUid(int uid);
 }

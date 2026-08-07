@@ -25,7 +25,9 @@ import com.android.testutils.parcelingRoundTrip
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -52,6 +54,9 @@ class ProfileProxyConfigTest {
         assertEquals(defaultProxy, config.defaultProxy)
         assertEquals(mapOf(appUid1 to appProxy1), config.appProxies)
         assertContentEquals(intArrayOf(appUid2), config.excludedUids)
+        assertTrue(config.isUidExcluded(appUid2))
+        assertFalse(config.isUidExcluded(appUid1))
+        assertFalse(config.isUidExcluded(appUid3))
     }
 
     @Test
