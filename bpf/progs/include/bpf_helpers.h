@@ -283,10 +283,17 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 
 #define function static inline __always_inline
 
+// Note that 'global' must:
+//   - return a scalar, in particular 'global void foo(...) { ... }' is invalid
+//   - null check any non-ctx pointer args they receive
+// *and* you may need to range check the return value if you directly return it.
+// (This means in most cases 'global' is likely not worth the additional effort)
 #ifdef BPF_USE_FUNCS
+  #define global __attribute__((noinline))
   #define procedure static __attribute__((noinline))
   #define callback static __attribute__((noinline))
 #else
+  #define global function
   #define procedure function
   #define callback function
 #endif
