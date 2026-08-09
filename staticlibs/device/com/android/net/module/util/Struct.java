@@ -961,16 +961,6 @@ public class Struct {
         }
     }
 
-    /** A simple Struct which only contains a u32 field. */
-    public static class U32 extends Struct {
-        @Struct.Field(order = 0, type = Struct.Type.U32)
-        public final long val;
-
-        public U32(final long val) {
-            this.val = val;
-        }
-    }
-
     /** A simple Struct which only contains an s64 field. */
     public static class S64 extends Struct {
         @Struct.Field(order = 0, type = Struct.Type.S64)
