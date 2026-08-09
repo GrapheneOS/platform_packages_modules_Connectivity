@@ -74,6 +74,7 @@ java_library {
     srcs: [
         "device/com/android/net/module/util/LegacyStruct.java",
         "device/com/android/net/module/util/S32.java",
+        "device/com/android/net/module/util/S64.java",
         "device/com/android/net/module/util/Struct.java",
         "device/com/android/net/module/util/U32.java",
         "device/com/android/net/module/util/U8.java",
@@ -606,6 +607,7 @@ filegroup {
         "device/com/android/net/module/util/JniUtil.java",
         "device/com/android/net/module/util/LegacyStruct.java",
         "device/com/android/net/module/util/S32.java",
+        "device/com/android/net/module/util/S64.java",
         "device/com/android/net/module/util/SingleWriterBpfMap.java",
         "device/com/android/net/module/util/Struct.java",
         "device/com/android/net/module/util/U32.java",

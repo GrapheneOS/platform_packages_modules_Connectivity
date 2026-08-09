@@ -59,7 +59,7 @@ import com.android.net.module.util.bpf.ClatEgress4Value;
 import com.android.net.module.util.bpf.ClatIngress6Key;
 import com.android.net.module.util.bpf.ClatIngress6Value;
 import com.android.net.module.util.bpf.CookieTagMapValue;
-import com.android.net.module.util.Struct.S64;
+import com.android.net.module.util.S64;
 import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRunner;
 import com.android.testutils.TestBpfMap;

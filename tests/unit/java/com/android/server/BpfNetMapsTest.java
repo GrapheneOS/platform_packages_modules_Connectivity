@@ -136,7 +136,7 @@ import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.Struct.Bool;
 import com.android.net.module.util.S32;
-import com.android.net.module.util.Struct.S64;
+import com.android.net.module.util.S64;
 import com.android.net.module.util.U32;
 import com.android.net.module.util.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;

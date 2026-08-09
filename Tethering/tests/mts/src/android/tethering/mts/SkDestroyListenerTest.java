@@ -34,7 +34,7 @@ import android.util.Pair;
 
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.bpf.CookieTagMapValue;
-import com.android.net.module.util.Struct.S64;
+import com.android.net.module.util.S64;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.DevSdkIgnoreRunner;
 

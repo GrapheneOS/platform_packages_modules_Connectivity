@@ -193,7 +193,7 @@ import com.android.net.module.util.SharedLog;
 import com.android.net.module.util.SkDestroyListener;
 import com.android.net.module.util.Struct;
 import com.android.net.module.util.S32;
-import com.android.net.module.util.Struct.S64;
+import com.android.net.module.util.S64;
 import com.android.net.module.util.U8;
 import com.android.net.module.util.TerribleErrorLog;
 import com.android.net.module.util.bpf.CookieTagMapValue;

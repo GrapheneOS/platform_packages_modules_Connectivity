@@ -941,13 +941,4 @@ public class Struct {
         }
     }
 
-    /** A simple Struct which only contains an s64 field. */
-    public static class S64 extends Struct {
-        @Struct.Field(order = 0, type = Struct.Type.S64)
-        public final long val;
-
-        public S64(final long val) {
-            this.val = val;
-        }
-    }
 }
