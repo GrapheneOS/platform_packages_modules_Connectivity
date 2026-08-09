@@ -31,7 +31,7 @@ import android.util.Log;
 import android.util.SparseIntArray;
 
 import com.android.net.module.util.BpfMap;
-import com.android.net.module.util.Struct;
+import com.android.net.module.util.S32;
 import com.android.net.module.util.TcUtils;
 
 import java.io.IOException;
@@ -68,8 +68,8 @@ public class DscpPolicyTracker {
 
     private Set<String> mAttachedIfaces;
 
-    private final BpfMap<Struct.S32, DscpPolicyValue> mBpfDscpIpv4Policies;
-    private final BpfMap<Struct.S32, DscpPolicyValue> mBpfDscpIpv6Policies;
+    private final BpfMap<S32, DscpPolicyValue> mBpfDscpIpv4Policies;
+    private final BpfMap<S32, DscpPolicyValue> mBpfDscpIpv6Policies;
 
     // The actual policy rules used by the BPF code to process packets
     // are in mBpfDscpIpv4Policies and mBpfDscpIpv4Policies. Both of
@@ -88,9 +88,9 @@ public class DscpPolicyTracker {
         mAttachedIfaces = new HashSet<String>();
         mIfaceIndexToPolicyIdBpfMapIndex = new HashMap<Integer, SparseIntArray>();
         mBpfDscpIpv4Policies = new BpfMap<>(IPV4_POLICY_MAP_PATH,
-                Struct.S32.class, DscpPolicyValue.class);
+                S32.class, DscpPolicyValue.class);
         mBpfDscpIpv6Policies = new BpfMap<>(IPV6_POLICY_MAP_PATH,
-                Struct.S32.class, DscpPolicyValue.class);
+                S32.class, DscpPolicyValue.class);
     }
 
     private boolean isUnusedIndex(int index) {
@@ -183,7 +183,7 @@ public class DscpPolicyTracker {
             // are both null or if they are both instances of Inet4Address.
             if (matchesIpv4(policy)) {
                 mBpfDscpIpv4Policies.insertOrReplaceEntry(
-                        new Struct.S32(addIndex),
+                        new S32(addIndex),
                         new DscpPolicyValue(policy.getSourceAddress(),
                             policy.getDestinationAddress(), ifIndex,
                             policy.getSourcePort(), policy.getDestinationPortRange(),
@@ -194,7 +194,7 @@ public class DscpPolicyTracker {
             // are both null or if they are both instances of Inet6Address.
             if (matchesIpv6(policy)) {
                 mBpfDscpIpv6Policies.insertOrReplaceEntry(
-                        new Struct.S32(addIndex),
+                        new S32(addIndex),
                         new DscpPolicyValue(policy.getSourceAddress(),
                                 policy.getDestinationAddress(), ifIndex,
                                 policy.getSourcePort(), policy.getDestinationPortRange(),
@@ -265,8 +265,8 @@ public class DscpPolicyTracker {
             boolean sendCallback) {
         int status = DSCP_POLICY_STATUS_POLICY_NOT_FOUND;
         try {
-            mBpfDscpIpv4Policies.replaceEntry(new Struct.S32(index), DscpPolicyValue.NONE);
-            mBpfDscpIpv6Policies.replaceEntry(new Struct.S32(index), DscpPolicyValue.NONE);
+            mBpfDscpIpv4Policies.replaceEntry(new S32(index), DscpPolicyValue.NONE);
+            mBpfDscpIpv6Policies.replaceEntry(new S32(index), DscpPolicyValue.NONE);
             status = DSCP_POLICY_STATUS_DELETED;
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to delete policy from map: ", e);

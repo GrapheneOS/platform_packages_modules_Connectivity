@@ -51,8 +51,8 @@ public class BpfDumpTest {
 
     @Test
     public void testToBase64EncodedString() {
-        final Struct.S32 key = new Struct.S32(TEST_KEY);
-        final Struct.S32 value = new Struct.S32(TEST_VAL);
+        final S32 key = new S32(TEST_KEY);
+        final S32 value = new S32(TEST_VAL);
 
         // Verified in python:
         //   import base64
@@ -65,15 +65,15 @@ public class BpfDumpTest {
 
     @Test
     public void testFromBase64EncodedString() {
-        Pair<Struct.S32, Struct.S32> decodedKeyValue = BpfDump.fromBase64EncodedString(
-                Struct.S32.class, Struct.S32.class, TEST_KEY_VAL_BASE64);
+        Pair<S32, S32> decodedKeyValue = BpfDump.fromBase64EncodedString(
+                S32.class, S32.class, TEST_KEY_VAL_BASE64);
         assertEquals(TEST_KEY, decodedKeyValue.first.val);
         assertEquals(TEST_VAL, decodedKeyValue.second.val);
     }
 
     private void assertThrowsIllegalArgumentException(final String testStr) {
         assertThrows(IllegalArgumentException.class,
-                () -> BpfDump.fromBase64EncodedString(Struct.S32.class, Struct.S32.class, testStr));
+                () -> BpfDump.fromBase64EncodedString(S32.class, S32.class, testStr));
     }
 
     @Test
@@ -90,7 +90,7 @@ public class BpfDumpTest {
                 TEST_KEY_VAL_BASE64 + BASE64_DELIMITER + TEST_KEY_BASE64);
     }
 
-    private String getDumpMap(final IBpfMap<Struct.S32, Struct.S32> map) {
+    private String getDumpMap(final IBpfMap<S32, S32> map) {
         final StringWriter sw = new StringWriter();
         BpfDump.dumpMap(map, new PrintWriter(sw), "mapName", "header",
                 (key, val) -> "key=" + key.val + ", val=" + val.val);
@@ -99,9 +99,9 @@ public class BpfDumpTest {
 
     @Test
     public void testDumpMap() throws Exception {
-        final IBpfMap<Struct.S32, Struct.S32> map =
-                new TestBpfMap<>(Struct.S32.class, Struct.S32.class);
-        map.updateEntry(new Struct.S32(123), new Struct.S32(456));
+        final IBpfMap<S32, S32> map =
+                new TestBpfMap<>(S32.class, S32.class);
+        map.updateEntry(new S32(123), new S32(456));
 
         final String dump = getDumpMap(map);
         assertEquals(dump, "mapName:\n"
@@ -111,10 +111,10 @@ public class BpfDumpTest {
 
     @Test
     public void testDumpMapMultipleEntries() throws Exception {
-        final IBpfMap<Struct.S32, Struct.S32> map =
-                new TestBpfMap<>(Struct.S32.class, Struct.S32.class);
-        map.updateEntry(new Struct.S32(123), new Struct.S32(456));
-        map.updateEntry(new Struct.S32(789), new Struct.S32(123));
+        final IBpfMap<S32, S32> map =
+                new TestBpfMap<>(S32.class, S32.class);
+        map.updateEntry(new S32(123), new S32(456));
+        map.updateEntry(new S32(789), new S32(123));
 
         final String dump = getDumpMap(map);
         assertTrue(dump.contains("mapName:"));
@@ -123,7 +123,7 @@ public class BpfDumpTest {
         assertTrue(dump.contains("key=789, val=123"));
     }
 
-    private String getDumpMapStatus(final IBpfMap<Struct.S32, Struct.S32> map,
+    private String getDumpMapStatus(final IBpfMap<S32, S32> map,
             @Nullable final BpfDump.Dependencies deps) {
         final StringWriter sw = new StringWriter();
         if (deps == null) {
@@ -136,8 +136,8 @@ public class BpfDumpTest {
 
     @Test
     public void testGetMapStatus() {
-        final IBpfMap<Struct.S32, Struct.S32> map =
-                new TestBpfMap<>(Struct.S32.class, Struct.S32.class);
+        final IBpfMap<S32, S32> map =
+                new TestBpfMap<>(S32.class, S32.class);
         assertEquals("mapName: OK\n", getDumpMapStatus(map, null /* deps */));
     }
 

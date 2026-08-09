@@ -31,7 +31,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.IBpfMap;
-import com.android.net.module.util.Struct.S32;
+import com.android.net.module.util.S32;
 import com.android.net.module.util.U32;
 import com.android.net.module.util.U8;
 

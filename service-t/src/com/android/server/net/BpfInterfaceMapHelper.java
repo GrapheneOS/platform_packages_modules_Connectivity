@@ -26,7 +26,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.IBpfMap;
-import com.android.net.module.util.Struct.S32;
+import com.android.net.module.util.S32;
 
 /**
  * Monitor interface added (without removed) and right interface name and its index to bpf map.

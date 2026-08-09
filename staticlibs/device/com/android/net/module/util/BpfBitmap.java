@@ -36,7 +36,7 @@ public class BpfBitmap {
         System.loadLibrary(JniUtil.getJniLibraryName(BpfBitmap.class.getPackage()));
     }
 
-    private final BpfMap<Struct.S32, Struct.S64> mBpfMap;
+    private final BpfMap<S32, Struct.S64> mBpfMap;
     private final int mMapFd;
 
     /**
@@ -45,7 +45,7 @@ public class BpfBitmap {
      * @param path The path of the BPF map.
      */
     public BpfBitmap(@NonNull String path) throws ErrnoException {
-        mBpfMap = new BpfMap<>(path, Struct.S32.class, Struct.S64.class);
+        mBpfMap = new BpfMap<>(path, S32.class, Struct.S64.class);
         mMapFd = mBpfMap.getFd();
     }
 
@@ -120,7 +120,7 @@ public class BpfBitmap {
      * Checks if all bitmap values are 0.
      */
     public boolean isEmpty() throws ErrnoException {
-        Struct.S32 key = mBpfMap.getFirstKey();
+        S32 key = mBpfMap.getFirstKey();
         while (key != null) {
             Struct.S64 val = mBpfMap.getValue(key);
             if (val != null && val.val != 0) {

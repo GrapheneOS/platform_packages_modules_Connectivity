@@ -121,7 +121,7 @@ import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.InterfaceParams;
 import com.android.net.module.util.NetworkStackConstants;
 import com.android.net.module.util.SharedLog;
-import com.android.net.module.util.Struct.S32;
+import com.android.net.module.util.S32;
 import com.android.net.module.util.Struct.S64;
 import com.android.net.module.util.U32;
 import com.android.net.module.util.bpf.Tether4Key;
