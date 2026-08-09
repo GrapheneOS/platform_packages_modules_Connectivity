@@ -131,7 +131,7 @@ import com.android.net.module.util.Struct.Bool;
 import com.android.net.module.util.Struct.S32;
 import com.android.net.module.util.Struct.S64;
 import com.android.net.module.util.U32;
-import com.android.net.module.util.Struct.U8;
+import com.android.net.module.util.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;
 import com.android.net.module.util.bpf.IngressDiscardKey;
 import com.android.net.module.util.bpf.LocalNetAccessKey;

@@ -941,16 +941,6 @@ public class Struct {
         }
     }
 
-    /** A simple Struct which only contains a u8 field. */
-    public static class U8 extends Struct {
-        @Struct.Field(order = 0, type = Struct.Type.U8)
-        public final short val;
-
-        public U8(final short val) {
-            this.val = val;
-        }
-    }
-
     /** A simple Struct which only contains an s32 field. */
     public static class S32 extends Struct {
         @Struct.Field(order = 0, type = Struct.Type.S32)
