@@ -18,7 +18,6 @@
 
 #include <errno.h>
 #include <linux/if_ether.h>
-#include <linux/pfkeyv2.h>
 #include <net/if.h>
 #include <stdlib.h>
 #include <string.h>
@@ -193,31 +192,6 @@ static inline uint64_t getSocketCookie(int sockFd) {
         return NONEXISTENT_COOKIE;
     }
     return sock_cookie;
-}
-
-static inline int synchronizeKernelRCU() {
-    // This is a temporary hack for network stats map swap on devices running
-    // 4.9 kernels. The kernel code of socket release on pf_key socket will
-    // explicitly call synchronize_rcu() which is exactly what we need.
-    //
-    // Linux 4.14/4.19/5.4/5.10/5.15/6.1/6.6/6.12 (& 6.13) have this behaviour.
-    // see net/key/af_key.c: pfkey_release() -> synchronize_rcu()
-    // https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/net/key/af_key.c?h=v6.13#n185
-    const int pfSocket = socket(AF_KEY, SOCK_RAW | SOCK_CLOEXEC, PF_KEY_V2);
-
-    if (pfSocket < 0) {
-        const int err = errno;
-        ALOGE("create PF_KEY socket failed: %s", strerror(err));
-        return -err;
-    }
-
-    // When closing socket, synchronize_rcu() gets called in sock_release().
-    if (close(pfSocket)) {
-        const int err = errno;
-        ALOGE("failed to close the PF_KEY socket: %s", strerror(err));
-        return -err;
-    }
-    return 0;
 }
 
 static inline int setrlimitForTest() {
