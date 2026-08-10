@@ -247,9 +247,6 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
     VALIDATE_PIN_DIR(minapi, pindir);                                                           \
     const struct bpf_map_def SECTION(".android_maps") the_map##_def = {                         \
         .type = BPF_MAP_TYPE_##TYPE,                                                            \
-        .key_size = (keysize),                                                                  \
-        .value_size = (valuesize),                                                              \
-        .max_entries = ABSOLUTE(num_entries),                                                   \
         .map_flags = DEFAULT_BPF_MAP_FLAGS(TYPE, num_entries, mapflags),                        \
         .uid = (usr),                                                                           \
         .gid = (grp),                                                                           \
