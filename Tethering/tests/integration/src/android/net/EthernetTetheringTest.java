@@ -74,6 +74,7 @@ import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.net.module.util.BpfDump;
+import com.android.net.module.util.IBlob;
 import com.android.net.module.util.Ipv6Utils;
 import com.android.net.module.util.Struct;
 import com.android.net.module.util.S32;
@@ -961,12 +962,12 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     }
 
     @NonNull
-    private <K extends Struct, V extends Struct> HashMap<K, V> dumpAndParseRawMap(
+    private <K extends IBlob, V extends IBlob> Map<K, V> dumpAndParseRawMap(
             Class<K> keyClass, Class<V> valueClass, @NonNull String service, @NonNull String[] args)
             throws Exception {
         final String rawMapStr = runAsShell(DUMP, () ->
                 DumpTestUtils.dumpService(service, args));
-        final HashMap<K, V> map = new HashMap<>();
+        final Map<K, V> map = new HashMap<>();
 
         for (final String line : rawMapStr.split(LINE_DELIMITER)) {
             String trimmedLine = line.trim();
@@ -983,11 +984,11 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     }
 
     @Nullable
-    private <K extends Struct, V extends Struct> HashMap<K, V> pollRawMapFromDump(
+    private <K extends IBlob, V extends IBlob> Map<K, V> pollRawMapFromDump(
             Class<K> keyClass, Class<V> valueClass, @NonNull String service, @NonNull String[] args)
             throws Exception {
         for (int retryCount = 0; retryCount < DUMP_POLLING_MAX_RETRY; retryCount++) {
-            final HashMap<K, V> map = dumpAndParseRawMap(keyClass, valueClass, service, args);
+            final Map<K, V> map = dumpAndParseRawMap(keyClass, valueClass, service, args);
             if (!map.isEmpty()) return map;
 
             Thread.sleep(DUMP_POLLING_INTERVAL_MS);
@@ -1046,7 +1047,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         // [1] Verify IPv4 upstream rule map.
         final String[] upstreamArgs = new String[] {DUMPSYS_TETHERING_RAWMAP_ARG,
                 DUMPSYS_RAWMAP_ARG_UPSTREAM4};
-        final HashMap<Tether4Key, Tether4Value> upstreamMap = pollRawMapFromDump(
+        final Map<Tether4Key, Tether4Value> upstreamMap = pollRawMapFromDump(
                 Tether4Key.class, Tether4Value.class, Context.TETHERING_SERVICE, upstreamArgs);
         assertNotNull(upstreamMap);
         assertEquals(1, upstreamMap.size());
@@ -1086,7 +1087,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
         // Dump stats map to verify.
         final String[] statsArgs = new String[] {DUMPSYS_TETHERING_RAWMAP_ARG,
                 DUMPSYS_RAWMAP_ARG_STATS};
-        final HashMap<S32, TetherStatsValue> statsMap = pollRawMapFromDump(
+        final Map<S32, TetherStatsValue> statsMap = pollRawMapFromDump(
                 S32.class, TetherStatsValue.class, Context.TETHERING_SERVICE, statsArgs);
         assertNotNull(statsMap);
         assertEquals(1, statsMap.size());
@@ -1125,7 +1126,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     private ClatEgress4Value getClatEgress4Value(int clatIfaceIndex) throws Exception {
         // Command: dumpsys connectivity clatEgress4RawBpfMap
         final String[] args = new String[] {DUMPSYS_CLAT_RAWMAP_EGRESS4_ARG};
-        final HashMap<ClatEgress4Key, ClatEgress4Value> egress4Map = pollRawMapFromDump(
+        final Map<ClatEgress4Key, ClatEgress4Value> egress4Map = pollRawMapFromDump(
                 ClatEgress4Key.class, ClatEgress4Value.class, Context.CONNECTIVITY_SERVICE, args);
         assertNotNull(egress4Map);
         for (Map.Entry<ClatEgress4Key, ClatEgress4Value> entry : egress4Map.entrySet()) {
@@ -1140,7 +1141,7 @@ public class EthernetTetheringTest extends EthernetTetheringTestBase {
     private ClatIngress6Value getClatIngress6Value(int ifaceIndex) throws Exception {
         // Command: dumpsys connectivity clatIngress6RawBpfMap
         final String[] args = new String[] {DUMPSYS_CLAT_RAWMAP_INGRESS6_ARG};
-        final HashMap<ClatIngress6Key, ClatIngress6Value> ingress6Map = pollRawMapFromDump(
+        final Map<ClatIngress6Key, ClatIngress6Value> ingress6Map = pollRawMapFromDump(
                 ClatIngress6Key.class, ClatIngress6Value.class, Context.CONNECTIVITY_SERVICE, args);
         assertNotNull(ingress6Map);
         for (Map.Entry<ClatIngress6Key, ClatIngress6Value> entry : ingress6Map.entrySet()) {

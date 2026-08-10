@@ -58,7 +58,7 @@ import java.util.NoSuchElementException;
  * @param <V> the value of the map.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-public class SingleWriterBpfMap<K extends Struct, V extends Struct> extends BpfMap<K, V> {
+public class SingleWriterBpfMap<K extends IBlob, V extends IBlob> extends BpfMap<K, V> {
     // HashMap instead of ArrayMap because it performs better on larger maps, and many maps used in
     // our code can contain hundreds of items.
     @GuardedBy("this")
@@ -86,19 +86,22 @@ public class SingleWriterBpfMap<K extends Struct, V extends Struct> extends BpfM
     // This allows reuse of SingleWriterBpfMap objects for the same {path, keyClass, valueClass}.
     // These are never destroyed, so once created the lock is (effectively) held till process death
     // (even if fixed, there would still be a write-only fd cache in underlying BpfMap base class).
-    private static final HashMap<Pair<String, Pair<Class, Class>>, SingleWriterBpfMap>
-            singletonCache = new HashMap<>();
+    private static final HashMap<Pair<String, Pair<Class<? extends IBlob>, Class<? extends IBlob>>>,
+            SingleWriterBpfMap<? extends IBlob, ? extends IBlob>> singletonCache = new HashMap<>();
 
     // This is the public 'factory method' that (creates if needed and) returns a singleton instance
     // for a given map.  This holds an exclusive lock and has a permanent write-through cache.
     // It will not be released until process death (or at least unload of the relevant class loader)
-    public synchronized static <KK extends Struct, VV extends Struct> SingleWriterBpfMap<KK,VV>
+    @SuppressWarnings("unchecked")
+    public synchronized static <KK extends IBlob, VV extends IBlob> SingleWriterBpfMap<KK, VV>
             getSingleton(@NonNull final String path, final Class<KK> key, final Class<VV> value)
             throws ErrnoException, NullPointerException {
-        var cacheKey = new Pair<>(path, new Pair<Class,Class>(key, value));
-        if (!singletonCache.containsKey(cacheKey))
-            singletonCache.put(cacheKey, new SingleWriterBpfMap(path, key, value));
-        return singletonCache.get(cacheKey);
+        final Pair<String, Pair<Class<? extends IBlob>, Class<? extends IBlob>>> cacheKey =
+                new Pair<>(path, new Pair<>(key, value));
+        if (!singletonCache.containsKey(cacheKey)) {
+            singletonCache.put(cacheKey, new SingleWriterBpfMap<>(path, key, value));
+        }
+        return (SingleWriterBpfMap<KK, VV>) singletonCache.get(cacheKey);
     }
 
     @Override
