@@ -127,12 +127,18 @@ inline int createOuterMap(bpf_map_type map_type, uint32_t key_size, uint32_t val
 
 inline int writeToMapEntry(const borrowed_fd& map_fd, const void* key, const void* value,
                            uint64_t flags) {
-    return bpf(BPF_MAP_UPDATE_ELEM, {
-                                            .map_fd = static_cast<__u32>(map_fd.get()),
-                                            .key = ptr_to_u64(key),
-                                            .value = ptr_to_u64(value),
-                                            .flags = flags,
-                                    });
+    for (int oom = 0; ; ) {
+        int rv = bpf(BPF_MAP_UPDATE_ELEM, {
+                                                  .map_fd = static_cast<__u32>(map_fd.get()),
+                                                  .key = ptr_to_u64(key),
+                                                  .value = ptr_to_u64(value),
+                                                  .flags = flags,
+                                          });
+        if (!rv) return 0;  // success
+        if (errno != ENOMEM) return rv;  // failure, but not due to OOM
+        if (++oom >= 5) return rv;  // at most 5 tries (initial + 4 retries) in the case of ENOMEM
+        (void)synchronizeKernelRCU();
+    }
 }
 
 inline int findMapEntry(const borrowed_fd& map_fd, const void* key, void* value) {
