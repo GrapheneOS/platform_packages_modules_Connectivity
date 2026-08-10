@@ -78,10 +78,9 @@ import androidx.annotation.RequiresApi;
 
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.IBpfMap;
-import com.android.net.module.util.Struct;
-import com.android.net.module.util.Struct.S32;
-import com.android.net.module.util.Struct.U32;
-import com.android.net.module.util.Struct.U8;
+import com.android.net.module.util.S32;
+import com.android.net.module.util.U32;
+import com.android.net.module.util.U8;
 
 import java.util.StringJoiner;
 
@@ -259,7 +258,7 @@ public class BpfNetMapsUtils {
         final long uidMatch;
         try {
             uidRuleConfig = configurationMap.getValue(UID_RULES_CONFIGURATION_KEY).val;
-            final UidOwnerValue value = uidOwnerMap.getValue(new Struct.S32(uid));
+            final UidOwnerValue value = uidOwnerMap.getValue(new S32(uid));
             uidMatch = (value != null) ? value.rule : 0L;
         } catch (ErrnoException e) {
             throw new ServiceSpecificException(e.errno,

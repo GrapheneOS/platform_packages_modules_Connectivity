@@ -32,7 +32,7 @@ import static android.net.ConnectivityManager.FIREWALL_CHAIN_STANDBY;
 import android.annotation.Hide;
 import android.util.Pair;
 
-import com.android.net.module.util.Struct;
+import com.android.net.module.util.S32;
 
 import java.util.Arrays;
 import java.util.List;
@@ -76,9 +76,9 @@ public class BpfNetMapsConstants {
     public static final String L4S_SOCKOPS_PROGRAM_PATH =
             "/sys/fs/bpf/netd_shared/prog_netd_sockops_accecn_option";
 
-    public static final Struct.S32 UID_RULES_CONFIGURATION_KEY = new Struct.S32(0);
-    public static final Struct.S32 CURRENT_STATS_MAP_CONFIGURATION_KEY = new Struct.S32(1);
-    public static final Struct.S32 DATA_SAVER_ENABLED_KEY = new Struct.S32(0);
+    public static final S32 UID_RULES_CONFIGURATION_KEY = new S32(0);
+    public static final S32 CURRENT_STATS_MAP_CONFIGURATION_KEY = new S32(1);
+    public static final S32 DATA_SAVER_ENABLED_KEY = new S32(0);
 
     public static final short DATA_SAVER_DISABLED = 0;
     public static final short DATA_SAVER_ENABLED = 1;
