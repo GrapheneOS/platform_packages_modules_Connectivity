@@ -171,7 +171,7 @@ struct bpf_prog_def {
     unsigned int min_kver;
     unsigned int max_kver;
 
-    bool optional;  // program section (ie. function) may fail to load, continue onto next func.
+    bool optional;  // program requires ktime_get_boot_ns(); skipped pre-load on kernels without it.
 
     char pad0[3];  // manually pad up to 4 byte alignment, may be used for extensions in the future
 

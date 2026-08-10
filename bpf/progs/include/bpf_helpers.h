@@ -699,16 +699,12 @@ static long (*bpf_trace_printk)(const char* fmt, int fmt_size, ...) = (void*) BP
                          BPF_GEN_VER(opt, minKV, minApi), uid, gid, minKV, maxKV, minApi, maxApi, \
                          opt, selinux, pindir)
 
-// Programs (here used in the sense of functions/sections) marked optional are allowed to fail
-// to load (for example due to missing kernel patches).
-// The bpfloader will just ignore these failures and continue processing the next section.
+// Historical note: In legacy bpfloader, 'optional' allowed individual program load/verifier
+// failures to be ignored. With libbpf batch-loading (bpf_object__load), any verifier failure
+// aborts loading of the entire .o.
 //
-// A non-optional program (function/section) failing to load causes a failure and aborts
-// processing of the entire .o, if the .o is additionally marked critical, this will result
-// in the entire bpfloader process terminating with a failure and not setting the bpf.progs_loaded
-// system property.  This in turn results in waitForProgsLoaded() never finishing.
-//
-// ie. a non-optional program in a critical .o is mandatory for kernels matching the min/max kver.
+// In NetBpfLoad, 'optional' is used solely to disable autoload for programs that require
+// bpf_ktime_get_boot_ns() on kernels (4.14/4.19/5.4) that lack the helper.
 
 // programs requiring a kernel version >= min_kv && < max_kv
 #define DEFINE_BPF_PROG_KVER_RANGE(TYPE, NAME, prog_gid, min_kv, max_kv) \
