@@ -376,6 +376,9 @@ class NsdPickerActivityTest {
         // A new activity should have been started for the new intent
         onDialogView(withText(mContext.getString(R.string.choose_device_summary, otherAppName)))
             .check(matches(isDisplayed()))
+
+        // Close the second dialog to finish the restarted activity
+        onDialogView(withText(R.string.choose_device_cancel)).perform(click())
     }
 
     private fun runActivityStoppedAfterCancelAndThenResumedTest(resumeAction: (Activity) -> Unit) {
