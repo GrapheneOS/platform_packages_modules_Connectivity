@@ -127,7 +127,7 @@ import com.android.net.module.util.IBpfMap.ThrowingBiConsumer;
 import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SingleWriterBpfMap;
 import com.android.net.module.util.Struct;
-import com.android.net.module.util.Struct.Bool;
+import com.android.net.module.util.Bool;
 import com.android.net.module.util.S32;
 import com.android.net.module.util.S64;
 import com.android.net.module.util.U32;

@@ -22,7 +22,7 @@ import android.system.ErrnoException;
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
-import com.android.net.module.util.Struct.Bool;
+import com.android.net.module.util.Bool;
 import com.android.net.module.util.S32;
 
 import java.util.Objects;

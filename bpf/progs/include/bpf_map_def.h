@@ -126,14 +126,7 @@ static const struct optional_bool OPTIONAL = { .optional = true };
  */
 struct bpf_map_def {
     enum bpf_map_type type;
-    unsigned int key_size;
-    unsigned int value_size;
-    unsigned int max_entries;
     unsigned int map_flags;
-
-    // The following are not supported by the Android bpfloader:
-    //   unsigned int inner_map_idx;
-    //   unsigned int numa_node;
 
     unsigned int uid;   // uid_t
     unsigned int gid;   // gid_t
@@ -163,7 +156,7 @@ static_assert(std::is_standard_layout_v<struct bpf_map_def>);
 
 // This needs to be updated whenever the above structure definition is expanded.
 // These asserts are here to make sure we have cross-6-arch consistency.
-_Static_assert(sizeof(struct bpf_map_def) == 52 + 2 * BPF_DEF_CHAR_ARRAY_SIZE, "wrong sizeof struct bpf_map_def");
+_Static_assert(sizeof(struct bpf_map_def) == 40 + 2 * BPF_DEF_CHAR_ARRAY_SIZE, "wrong sizeof struct bpf_map_def");
 _Static_assert(__alignof__(struct bpf_map_def) == 4, "__alignof__ struct bpf_map_def != 4");
 _Static_assert(_Alignof(struct bpf_map_def) == 4, "_Alignof struct bpf_map_def != 4");
 
@@ -178,7 +171,7 @@ struct bpf_prog_def {
     unsigned int min_kver;
     unsigned int max_kver;
 
-    bool optional;  // program section (ie. function) may fail to load, continue onto next func.
+    bool optional;  // program requires ktime_get_boot_ns(); skipped pre-load on kernels without it.
 
     char pad0[3];  // manually pad up to 4 byte alignment, may be used for extensions in the future
 

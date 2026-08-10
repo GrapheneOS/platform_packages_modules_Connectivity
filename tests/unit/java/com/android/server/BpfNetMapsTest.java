@@ -134,7 +134,7 @@ import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.BpfBoolean;
 import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.SdkUtil;
-import com.android.net.module.util.Struct.Bool;
+import com.android.net.module.util.Bool;
 import com.android.net.module.util.S32;
 import com.android.net.module.util.S64;
 import com.android.net.module.util.U32;

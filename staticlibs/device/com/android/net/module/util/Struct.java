@@ -931,14 +931,4 @@ public class Struct {
         return sb.toString();
     }
 
-    /** A simple Struct which only contains a bool field. */
-    public static class Bool extends LegacyStruct {
-        @Struct.Field(order = 0, type = Struct.Type.Bool)
-        public final boolean val;
-
-        public Bool(final boolean val) {
-            this.val = val;
-        }
-    }
-
 }

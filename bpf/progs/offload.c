@@ -720,9 +720,9 @@ DEFINE_OPTIONAL_BPF_PROG_KVER_RANGE(schedcls, tether_upstream4_ether,
     return do_forward4(skb, ETHER, UPSTREAM, UPDATETIME, KVER_4_14);
 }
 
-// Partial (TCP-only: will not update 'last_used' field) implementations for 4.14+ kernels.
-// These will be loaded only if the above optional ones failed (loading of *these* must succeed
-// for 5.4+, since that is always an R patched kernel).
+// Partial (TCP-only: will not update 'last_used' field) fallback implementations for 4.14+ kernels.
+// When bpf_ktime_get_boot_ns() is unavailable, the optional full-featured programs are skipped
+// prior to load, leaving these fallback programs to be loaded and pinned.
 //
 // [Note: as a result TCP connections will not have their conntrack timeout refreshed, however,
 // since /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established defaults to 432000 (seconds),
