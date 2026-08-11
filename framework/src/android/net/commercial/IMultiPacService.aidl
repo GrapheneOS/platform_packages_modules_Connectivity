@@ -43,7 +43,12 @@ interface IMultiPacService {
     void startPacProcessor(
             in PacKey pacKey, String pacScript, IPacProcessorStartedCallback callback) = 1;
 
-    // TODO(b/524183120): add stopPacProcessor method.
+    /**
+     * This method is called to stop an existing PacProcessor.
+     *
+     * @param pacKey PAC instance identifier (PAC URL + network).
+     */
+    void stopPacProcessor(in PacKey pacKey) = 3;
 
     /**
      * This method is called to resolve a URL with a PacProcessor that matches the pacKey.

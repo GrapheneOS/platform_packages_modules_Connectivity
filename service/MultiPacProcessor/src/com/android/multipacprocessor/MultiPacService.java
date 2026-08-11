@@ -117,7 +117,7 @@ public class MultiPacService extends Service {
                 if (pacProcessor.setProxyScript(pacScript)) {
                     PacProcessor oldProcessor = mPacProcessors.put(pacKey, pacProcessor);
                     if (oldProcessor != null) {
-                        Log.i(TAG, "Replacing old PacProcessor for " + pacKey);
+                        Log.d(TAG, "Replacing old PacProcessor for " + pacKey);
                         synchronized (oldProcessor) {
                             // Releasing this instance is safe, because the `findProxyForUrl` method
                             // is invoked on a PacProcessor instance only after verifying that it's
@@ -145,6 +145,26 @@ public class MultiPacService extends Service {
         }
 
         @Override
+        public void stopPacProcessor(PacKey pacKey) {
+            sDeps.checkNetworkStackPermission(MultiPacService.this);
+
+            Log.d(TAG, "stopPacProcessor: " + pacKey);
+            Objects.requireNonNull(pacKey, "pacKey must not be null");
+
+            mExecutor.execute(() -> {
+                PacProcessor pacProcessor = mPacProcessors.remove(pacKey);
+                if (pacProcessor == null) {
+                    Log.d(TAG, "No PacProcessor to stop for " + pacKey);
+                    return;
+                }
+                synchronized (pacProcessor) {
+                    pacProcessor.release();
+                }
+                Log.d(TAG, "Released PacProcessor for " + pacKey);
+            });
+        }
+
+        @Override
         public String resolvePacFile(PacKey pacKey, String url) {
             // Unlike other methods, resolvePacFile is intended to be called from application
             // processes. Thus, no permissions should be checked to allow calling this method.
@@ -163,7 +183,7 @@ public class MultiPacService extends Service {
                     if (mPacProcessors.get(pacKey) == pacProcessor) {
                         return pacProcessor.findProxyForUrl(url);
                     }
-                    Log.i(TAG, "PacProcessor with the key " + pacKey
+                    Log.d(TAG, "PacProcessor with the key " + pacKey
                             + " was replaced, retrying lookup");
                 }
             }
