@@ -26,7 +26,7 @@
 #include <sys/system_properties.h>
 #include <sys/utsname.h>
 
-#include <android-base/properties.h>
+#include <algorithm>
 #include <log/log.h>
 
 #include "KernelUtils.h"
@@ -42,7 +42,6 @@ static inline bool getIsCuttlefish() {
 
 const bool isCuttlefish = getIsCuttlefish();
 
-#ifdef BPF_UTILS_MORE_IS_FOO_HELPERS
 static inline bool getIsDesktop() {
     char value[PROP_VALUE_MAX] = {};
     if (__system_property_get("ro.boot.hardware", value) < 1) return false;
@@ -52,12 +51,12 @@ static inline bool getIsDesktop() {
 const bool isDesktop = getIsDesktop();
 
 static inline bool hasGSM() {
-    static std::string ph = base::GetProperty("gsm.current.phone-type", "");
-    static bool gsm = (ph != "");
+    static char ph[PROP_VALUE_MAX] = {};
+    static bool gsm = (__system_property_get("gsm.current.phone-type", ph) > 0) && (ph[0] != '\0');
     static bool logged = false;
     if (!logged) {
         logged = true;
-        ALOGI("hasGSM(gsm.current.phone-type='%s'): %s", ph.c_str(), gsm ? "true" : "false");
+        ALOGI("hasGSM(gsm.current.phone-type='%s'): %s", ph, gsm ? "true" : "false");
     }
     return gsm;
 }
@@ -65,32 +64,43 @@ static inline bool hasGSM() {
 static inline bool isTV() {
     if (hasGSM()) return false;  // TVs don't do GSM
 
-    static std::string key = base::GetProperty("ro.oem.key1", "");
-    static bool tv = base::StartsWith(key, "ATV00");
+    static char key[PROP_VALUE_MAX] = {};
+    static bool tv = (__system_property_get("ro.oem.key1", key) >= 5) && !strncmp(key, "ATV00", 5);
     static bool logged = false;
     if (!logged) {
         logged = true;
-        ALOGI("isTV(ro.oem.key1='%s'): %s.", key.c_str(), tv ? "true" : "false");
+        ALOGI("isTV(ro.oem.key1='%s'): %s.", key, tv ? "true" : "false");
     }
     return tv;
 }
 
 static inline bool isWear() {
-    static std::string wearSdkStr = base::GetProperty("ro.cw_build.wear_sdk.version", "");
-    static int wearSdkInt = base::GetIntProperty("ro.cw_build.wear_sdk.version", 0);
-    static std::string buildChars = base::GetProperty("ro.build.characteristics", "");
-    static std::vector<std::string> v = base::Tokenize(buildChars, ",");
-    static bool watch = (std::find(v.begin(), v.end(), "watch") != v.end());
+    static char wearSdkStr[PROP_VALUE_MAX] = {};
+    static int wearSdkInt = (__system_property_get("ro.cw_build.wear_sdk.version", wearSdkStr) > 0)
+                                    ? atoi(wearSdkStr)
+                                    : 0;
+    static char buildChars[PROP_VALUE_MAX] = {};
+    static bool watch = []() {
+        if (__system_property_get("ro.build.characteristics", buildChars) > 0) {
+            char buf[PROP_VALUE_MAX] = {};
+            memcpy(buf, buildChars, sizeof(buf));
+            char* saveptr = nullptr;
+            for (char* tok = strtok_r(buf, ",", &saveptr); tok;
+                 tok = strtok_r(nullptr, ",", &saveptr)) {
+                if (!strcmp(tok, "watch")) return true;
+            }
+        }
+        return false;
+    }();
     static bool wear = (wearSdkInt > 0) || watch;
     static bool logged = false;
     if (!logged) {
         logged = true;
         ALOGI("isWear(ro.cw_build.wear_sdk.version=%d[%s] ro.build.characteristics='%s'): %s",
-              wearSdkInt, wearSdkStr.c_str(), buildChars.c_str(), wear ? "true" : "false");
+              wearSdkInt, wearSdkStr, buildChars, wear ? "true" : "false");
     }
     return wear;
 }
-#endif
 
 static inline int get_api_level_full() {
     // This fetches/parses 'ro.build.version.sdk' system property.
@@ -115,7 +125,9 @@ static inline int get_api_level_full() {
     fclose(f);
     const int api_level_fuller = a * 100 + b * 10 + c * 2;  // 3x.y.z -> 3xy[2z]
 
-    const bool unreleased = (base::GetProperty("ro.build.version.codename", "REL") != "REL");
+    char codename[PROP_VALUE_MAX] = {};
+    const bool unreleased = (__system_property_get("ro.build.version.codename", codename) > 0) &&
+                            strcmp(codename, "REL") != 0;
     int rv = std::max(api_level_fuller, api_level_full) + unreleased;
 
     // no extra magic on RELeased builds

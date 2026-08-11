@@ -53,8 +53,7 @@ public class PacDownloader {
     public static class Dependencies {
         @VisibleForTesting
         URLConnection openConnection(URL url, Network network) throws IOException {
-            return network != null ? network.openConnection(url, java.net.Proxy.NO_PROXY)
-                    : url.openConnection(java.net.Proxy.NO_PROXY);
+            return network.openConnection(url, java.net.Proxy.NO_PROXY);
         }
 
         @VisibleForTesting
@@ -111,8 +110,8 @@ public class PacDownloader {
     }
 
     /**
-     * Downloads PAC script from the given url on the default network of the system server. When the
-     * PAC script is successfully downloaded, the callback is invoked passing the downloaded file.
+     * Downloads PAC script from the given url on a network specified in the PacKey. When the PAC
+     * script is successfully downloaded, the callback is invoked passing the downloaded file.
      * On error, an error message is logged and the download is rescheduled.
      */
     public void downloadPacScript(PacKey pacKey, BiConsumer<PacKey, String> callback) {

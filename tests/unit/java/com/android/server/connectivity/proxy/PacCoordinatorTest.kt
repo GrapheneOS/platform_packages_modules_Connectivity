@@ -40,7 +40,6 @@ import java.util.concurrent.Executor
 import java.util.function.BiConsumer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,7 +67,7 @@ class PacCoordinatorTest {
     private val PAC_URL = "http://example.com/pac"
 
     private val PAC_PROXY_INFO = ProxyInfo.buildPacProxy(PAC_URL.toUri())
-    private val NETWORK: Network? = null
+    private val NETWORK = Network(1234)
 
     @get:Rule
     val mockito: MockitoRule = MockitoJUnit.rule()
@@ -149,8 +148,8 @@ class PacCoordinatorTest {
         ).downloadPacScript(mPacKeyCaptor.capture(), any())
 
         val key = mPacKeyCaptor.value
-        assertEquals(key.pacUrl, PAC_URL.toUri())
-        assertNull(key.network)
+        assertEquals(PAC_URL.toUri(), key.pacUrl)
+        assertEquals(NETWORK, key.network)
     }
 
     @Test
@@ -233,7 +232,7 @@ class PacCoordinatorTest {
         }
 
         // Now download the PAC script.
-        val pacKey = PacKey(PAC_URL.toUri(), null)
+        val pacKey = PacKey(PAC_URL.toUri(), NETWORK)
         downloadPacCallback.accept(pacKey, PAC_SCRIPT)
 
         // Verify that the PacProcessor instance is started.
@@ -253,7 +252,7 @@ class PacCoordinatorTest {
         doReturn(multiPacService).`when`(pacBinder).queryLocalInterface(anyString())
 
         // Download the PAC script first.
-        val pacKey = PacKey(PAC_URL.toUri(), null)
+        val pacKey = PacKey(PAC_URL.toUri(), NETWORK)
         downloadPacCallback.accept(pacKey, PAC_SCRIPT)
 
         // Now connect to services.

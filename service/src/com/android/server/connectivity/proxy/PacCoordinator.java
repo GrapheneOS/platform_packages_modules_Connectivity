@@ -112,7 +112,7 @@ public class PacCoordinator {
      * notifies MultiPacService to start a PacProcessor for the given PAC script. mListener will be
      * notified when the PAC setup is complete.
      */
-    public void startServingPacScript(ProxyInfo proxy, @Nullable Network network) {
+    public void startServingPacScript(ProxyInfo proxy, Network network) {
         ensureRunningOnHandlerThread();
         bindToMultiPacServiceIfNeeded();
 
@@ -127,10 +127,10 @@ public class PacCoordinator {
     }
 
     /**
-     * Notifies MultiPacService to stop the PacProcessor for the given PAC script and (optionally)
-     * network. Invoked by MultiProxyTracker when the PAC script is no longer be used.
+     * Notifies MultiPacService to stop the PacProcessor for the given PAC script and network.
+     * Invoked by MultiProxyTracker when the PAC script is no longer being used.
      */
-    public void stopServingPacScript(ProxyInfo proxy, @Nullable Network network) {
+    public void stopServingPacScript(ProxyInfo proxy, Network network) {
         ensureRunningOnHandlerThread();
         throw new UnsupportedOperationException("not implemented");
     }
@@ -247,7 +247,7 @@ public class PacCoordinator {
     /**
      * Invoked by PacDownloader when a PAC script is downloaded.
      *
-     * @param pacKey    PAC script identifier (PAC URL + optional network).
+     * @param pacKey    PAC script identifier (PAC URL + network).
      * @param pacScript the PAC script.
      */
     private void onPacScriptDownloaded(PacKey pacKey, String pacScript) {

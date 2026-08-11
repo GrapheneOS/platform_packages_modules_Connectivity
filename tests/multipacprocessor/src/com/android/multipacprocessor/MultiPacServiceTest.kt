@@ -78,7 +78,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testStartAndResolvePac() {
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
         val script = "function FindProxyForURL(url, host) { return \"PROXY localhost:8080\"; }"
 
         service.startPacProcessor(pacKey, script, callback1)
@@ -110,7 +110,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testReplaceProcessor() {
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
         val script1 = "function FindProxyForURL(url, host) { return \"PROXY host1:8080\"; }"
         val script2 = "function FindProxyForURL(url, host) { return \"PROXY host2:8080\"; }"
 
@@ -126,10 +126,10 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testInvalidScript() {
-        val pacKey1 = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey1 = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
         val script1 = "invalid js"
 
-        val pacKey2 = PacKey(Uri.parse("http://example.com/pac2"), null)
+        val pacKey2 = PacKey(Uri.parse("http://example.com/pac2"), makeNetwork(1))
         val script2 = "function FindProxyForURL(url, host) { return \"DIRECT\"; }"
 
         service.startPacProcessor(pacKey1, script1, callback1)
@@ -155,7 +155,7 @@ class MultiPacServiceTest {
     fun testStartPacProcessorWithNulls() {
         // We expect these calls to throw NullPointerException due to Objects.requireNonNull.
         val validScript = "function FindProxyForURL(url, host) { return \"DIRECT\"; }"
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
 
         // Null PacKey
         assertThrows(NullPointerException::class.java) {
@@ -176,7 +176,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testResolvePacFileWithNulls() {
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
 
         // Null url
         assertThrows(NullPointerException::class.java) {
@@ -191,7 +191,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testResolvePacFileWithMalformedUrl() {
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
         assertThrows(IllegalArgumentException::class.java) {
             service.resolvePacFile(pacKey, "invalid_url")
         }
@@ -200,7 +200,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testResolvePacFileWithInvalidHost() {
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
 
         assertThrows(IllegalArgumentException::class.java) {
             service.resolvePacFile(pacKey, "http://local_host")
@@ -217,7 +217,7 @@ class MultiPacServiceTest {
         doThrow(SecurityException("Permission denied")).`when`(mDeps)
             .checkNetworkStackPermission(any())
 
-        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/pac1"), makeNetwork(1))
         val script = "function FindProxyForURL(url, host) { return \"PROXY localhost:8080\"; }"
 
         assertThrows(SecurityException::class.java) {

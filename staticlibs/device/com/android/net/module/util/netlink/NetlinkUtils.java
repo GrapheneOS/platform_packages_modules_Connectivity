@@ -452,15 +452,38 @@ public class NetlinkUtils {
         }
     }
 
+    private static byte[] newRouteDumpRequest(int family, int ifIndex) {
+        final StructNlMsgHdr nlmsghdr = new StructNlMsgHdr();
+        nlmsghdr.nlmsg_type = NetlinkConstants.RTM_GETROUTE;
+        nlmsghdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_DUMP;
+
+        final StructRtMsg rtMsg = new StructRtMsg(
+                (short) family /* family */, (short) 0 /* dstLen */,
+                (short) 0 /* srcLen */, (short) 0 /* tos */, (short) 0 /* table */,
+                (short) 0 /* protocol */, (short) 0 /* scope */, (short) 0 /* type */,
+                0L /* flags */);
+        final RtNetlinkRouteMessage msg = new RtNetlinkRouteMessage(
+                nlmsghdr, rtMsg, null /* source */, null /* destination */, null /* gateway */,
+                0 /* iif */, ifIndex /* oif */, null /* cacheInfo */);
+
+        // For the outbound RTM_GETROUTE dump request sent to kernel: if ifIndex != 0,
+        // add 8 bytes for the RTA_OIF (Output Interface) request attribute packed in
+        // RtNetlinkRouteMessage#pack() (4-byte NLA_HEADERLEN + 4-byte u32 ifIndex payload).
+        // If ifIndex == 0, no request attribute is added (0 bytes).
+        final int spaceRequired = StructNlMsgHdr.STRUCT_SIZE + StructRtMsg.STRUCT_SIZE
+                + (ifIndex != 0 ? StructNlAttr.NLA_HEADERLEN + 4 : 0);
+        nlmsghdr.nlmsg_len = spaceRequired;
+        final byte[] bytes = new byte[NetlinkConstants.alignedLengthOf(spaceRequired)];
+        final ByteBuffer byteBuffer = ByteBuffer.wrap(bytes);
+        byteBuffer.order(ByteOrder.nativeOrder());
+        msg.pack(byteBuffer);
+        return bytes;
+    }
+
     /**
      * Construct a RTM_GETROUTE message for dumping multicast IPv6 routes from kernel.
      */
     private static byte[] newIpv6MulticastRouteDumpRequest() {
-        final StructNlMsgHdr nlmsghdr = new StructNlMsgHdr();
-        nlmsghdr.nlmsg_type = NetlinkConstants.RTM_GETROUTE;
-        nlmsghdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_DUMP;
-        final short shortZero = 0;
-
         // family must be RTNL_FAMILY_IP6MR to dump IPv6 multicast routes.
         // dstLen, srcLen, tos and scope must be zero in FIB dump request.
         // protocol, flags must be 0, and type must be RTN_MULTICAST (if not 0) for multicast
@@ -468,22 +491,8 @@ public class NetlinkUtils {
         // table or RTA_TABLE attributes can be used to dump a specific routing table.
         // RTA_OIF attribute can be used to dump only routes containing given oif.
         // Here no attributes are set so the kernel can return all multicast routes.
-        final StructRtMsg rtMsg =
-                new StructRtMsg(RTNL_FAMILY_IP6MR /* family */, shortZero /* dstLen */,
-                        shortZero /* srcLen */, shortZero /* tos */, shortZero /* table */,
-                        shortZero /* protocol */, shortZero /* scope */, shortZero /* type */,
-                        0L /* flags */);
-        final RtNetlinkRouteMessage msg =
-            new RtNetlinkRouteMessage(nlmsghdr, rtMsg);
-
-        final int spaceRequired = StructNlMsgHdr.STRUCT_SIZE + StructRtMsg.STRUCT_SIZE;
-        nlmsghdr.nlmsg_len = spaceRequired;
-        final byte[] bytes = new byte[NetlinkConstants.alignedLengthOf(spaceRequired)];
-        final ByteBuffer byteBuffer = ByteBuffer.wrap(bytes);
-        byteBuffer.order(ByteOrder.nativeOrder());
-        msg.pack(byteBuffer);
-        return bytes;
-     }
+        return newRouteDumpRequest(RTNL_FAMILY_IP6MR, 0 /* ifIndex */);
+    }
 
     /**
      * Get the list of IPv6 multicast route messages from kernel.
@@ -508,6 +517,39 @@ public class NetlinkUtils {
             return routes;
         }
 
+        return routes;
+    }
+
+    private static byte[] newIpv6RouteDumpRequest(int ifIndex) {
+        return newRouteDumpRequest(OsConstants.AF_INET6, ifIndex);
+    }
+
+    /**
+     * Get the list of IPv6 route messages for the specified interface from kernel FIB via
+     * RTM_GETROUTE dump.
+     *
+     * @param ifIndex interface index to filter routes for, or 0 for all interfaces.
+     * @return complete list of RtNetlinkRouteMessage matching the criteria.
+     * @throws SocketException if it fails to connect socket to kernel
+     * @throws InterruptedIOException if it fails to read the dumpFd
+     * @throws ErrnoException if netlink returns error or send/recv fails
+     */
+    @NonNull
+    public static List<RtNetlinkRouteMessage> getIpv6Routes(int ifIndex)
+            throws SocketException, InterruptedIOException, ErrnoException {
+        if (ifIndex < 0) {
+            throw new IllegalArgumentException("Invalid ifIndex: " + ifIndex);
+        }
+        final byte[] dumpMsg = newIpv6RouteDumpRequest(ifIndex);
+        final List<RtNetlinkRouteMessage> routes = new ArrayList<>();
+        final Consumer<RtNetlinkRouteMessage> handleNlDumpMsg = (msg) -> {
+            if (msg.getRtmFamily() == OsConstants.AF_INET6
+                    && (ifIndex == 0 || msg.getInterfaceIndex() == ifIndex)) {
+                routes.add(msg);
+            }
+        };
+        getAndProcessNetlinkDumpMessages(
+                dumpMsg, NETLINK_ROUTE, RtNetlinkRouteMessage.class, handleNlDumpMsg);
         return routes;
     }
 
