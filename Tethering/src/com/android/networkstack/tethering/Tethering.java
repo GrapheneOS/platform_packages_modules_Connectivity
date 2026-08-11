@@ -1156,14 +1156,8 @@ public class Tethering {
         }
 
         final int type = ifaceNameToType(iface);
-        if (type == TETHERING_INVALID) {
-            Log.e(TAG, "Ignoring call to legacy tether for unknown iface " + iface);
-            sendTetherResult(listener, TETHER_ERROR_UNKNOWN_IFACE);
-            return;
-        }
-
-        if (type == TETHERING_WIFI || type == TETHERING_WIFI_P2P) {
-            // Metrics show no usage of this legacy codepath. Stop supporing it.
+        final boolean isPreTBluetooth = type == TETHERING_BLUETOOTH && !SdkLevel.isAtLeastT();
+        if (!isPreTBluetooth) {
             sendTetherResult(listener, TETHER_ERROR_UNSUPPORTED);
             return;
         }
