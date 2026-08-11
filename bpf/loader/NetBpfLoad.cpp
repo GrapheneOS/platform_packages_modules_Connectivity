@@ -61,7 +61,6 @@
 
 #include <com_android_tethering_readonly_flags.h>
 
-#define BPF_UTILS_MORE_IS_FOO_HELPERS
 #include "BpfSyscallWrappers.h"
 #include "bpf/BpfUtils.h"
 #include "bpf_map_def.h"
