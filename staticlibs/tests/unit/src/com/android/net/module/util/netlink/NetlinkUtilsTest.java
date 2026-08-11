@@ -23,22 +23,21 @@ import static android.system.OsConstants.EACCES;
 import static android.system.OsConstants.NETLINK_ROUTE;
 import static android.system.OsConstants.SOL_SOCKET;
 import static android.system.OsConstants.SO_RCVBUF;
+
 import static com.android.net.module.util.netlink.NetlinkConstants.RTNL_FAMILY_IP6MR;
-import static com.android.net.module.util.netlink.NetlinkUtils.DEFAULT_RECV_BUFSIZE;
 import static com.android.net.module.util.netlink.StructNlMsgHdr.NLM_F_DUMP;
 import static com.android.net.module.util.netlink.StructNlMsgHdr.NLM_F_REQUEST;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeFalse;
 
 import android.content.Context;
 import android.net.util.SocketUtils;
-import android.os.Build;
 import android.system.ErrnoException;
-import android.system.NetlinkSocketAddress;
 import android.system.Os;
 
 import androidx.test.filters.SmallTest;
@@ -48,13 +47,12 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.Struct;
 
-import libcore.io.IoUtils;
-
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.FileDescriptor;
 import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -207,6 +205,45 @@ public class NetlinkUtilsTest {
             assertNotNull("Route doesn't contain source: " + route, route.getSource());
             assertNotNull("Route doesn't contain destination: " + route, route.getDestination());
         }
+    }
+
+    @Test
+    public void testGetIpv6Routes_loopback() throws Exception {
+        final NetworkInterface lo = NetworkInterface.getByName("lo");
+        assertNotNull("Loopback interface 'lo' must exist", lo);
+        final int loIndex = lo.getIndex();
+        assertTrue("Loopback interface index must be > 0", loIndex > 0);
+
+        final List<RtNetlinkRouteMessage> loRoutes = NetlinkUtils.getIpv6Routes(loIndex);
+        assertNotNull(loRoutes);
+        for (RtNetlinkRouteMessage route : loRoutes) {
+            assertNotNull(route);
+            final StructNlMsgHdr hdr = route.getHeader();
+            assertNotNull(hdr);
+            assertEquals(NetlinkConstants.RTM_NEWROUTE, hdr.nlmsg_type);
+            assertEquals(AF_INET6, route.getRtmFamily());
+            assertEquals(loIndex, route.getInterfaceIndex());
+        }
+    }
+
+    @Test
+    public void testGetIpv6Routes_allInterfaces() throws Exception {
+        final List<RtNetlinkRouteMessage> allRoutes = NetlinkUtils.getIpv6Routes(0);
+        assertNotNull(allRoutes);
+        for (RtNetlinkRouteMessage route : allRoutes) {
+            assertNotNull(route);
+            assertEquals(AF_INET6, route.getRtmFamily());
+        }
+    }
+
+    @Test
+    public void testGetIpv6Routes_invalidIfIndex() throws Exception {
+        final List<RtNetlinkRouteMessage> nonExistentRoutes = NetlinkUtils.getIpv6Routes(999999);
+        assertNotNull(nonExistentRoutes);
+        assertTrue("Non-existent ifIndex should return an empty route list",
+                nonExistentRoutes.isEmpty());
+
+        assertThrows(IllegalArgumentException.class, () -> NetlinkUtils.getIpv6Routes(-1));
     }
 
     @Test  // getsockoptInt requires > R
