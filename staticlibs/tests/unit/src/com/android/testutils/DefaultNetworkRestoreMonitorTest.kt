@@ -20,10 +20,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
+import android.net.ConnectivitySettingsManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.Description
 import org.junit.runner.notification.RunListener
@@ -58,7 +61,8 @@ class DefaultNetworkRestoreMonitorTest {
     }
     private val ctx = mock(Context::class.java).also {
         doReturn(cm).`when`(it).getSystemService(ConnectivityManager::class.java)
-        doReturn(pm).`when`(it).getPackageManager()
+        doReturn(pm).`when`(it).packageManager
+        doReturn(ContentResolverWithFakeSettingsProvider()).`when`(it).contentResolver
     }
     private val notifier = mock(RunNotifier::class.java)
     private val defaultNetworkMonitor = DefaultNetworkRestoreMonitor(
@@ -164,5 +168,24 @@ class DefaultNetworkRestoreMonitorTest {
         )
         inOrder.verify(notifier).fireTestFinished(testDesc)
         inOrder.verify(notifier).removeListener(listener)
+    }
+
+    @Test
+    fun testDefaultNetworkRestoreMonitor_privateDnsChanged() {
+        mockDefaultNetworkCapabilities(wifiCap)
+        defaultNetworkMonitor.init(mock(ConnectUtil::class.java))
+
+        // Simulate test changing it
+        ConnectivitySettingsManager.setPrivateDnsMode(ctx, 2 /* PRIVATE_DNS_MODE_STRICT */)
+        ConnectivitySettingsManager.setPrivateDnsHostname(ctx, "changed.hostname.com")
+
+        defaultNetworkMonitor.listener.testFinished(testDesc)
+
+        val firstFailure = assertNotNull(defaultNetworkMonitor.firstFailure)
+        val exception = firstFailure.second
+        assertTrue(exception is IllegalStateException)
+        val message = assertNotNull(exception.message)
+        assertTrue(message.contains("does not restore private DNS settings"),
+            "Message was: $message")
     }
 }
