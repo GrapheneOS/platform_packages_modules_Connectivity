@@ -24,6 +24,9 @@ import java.net.Inet4Address;
 
 /** Key type for clat egress IPv4 maps. */
 public class ClatEgress4Key extends Struct {
+    public static final int STRUCT_SIZE = 8;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int iif; // The input interface index
 

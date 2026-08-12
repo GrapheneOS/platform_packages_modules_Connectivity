@@ -27,6 +27,9 @@ import java.util.Objects;
 
 /** Key type for downstream & upstream IPv4 forwarding maps. */
 public class Tether4Key extends Struct {
+    public static final int STRUCT_SIZE = 24;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int iif;
 

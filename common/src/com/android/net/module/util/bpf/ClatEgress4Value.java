@@ -24,6 +24,9 @@ import java.net.Inet6Address;
 
 /** Value type for clat egress IPv4 maps. */
 public class ClatEgress4Value extends Struct {
+    public static final int STRUCT_SIZE = 56;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int oif; // The output interface to redirect to
 

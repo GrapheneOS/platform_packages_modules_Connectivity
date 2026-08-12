@@ -29,6 +29,8 @@ import com.android.net.module.util.Struct;
  * (val[chunkId][index] >> shift) & UID_PERMISSION_MASK
  */
 public class UidPermissionChunk extends Struct {
+    public static final int STRUCT_SIZE = 128 * Long.BYTES;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
      // LINT.IfChange(uid_permission_chunk_type)
     // Each UID has 7 permission bits (ACCESS_LOCAL_NETWORK / INTERNET /

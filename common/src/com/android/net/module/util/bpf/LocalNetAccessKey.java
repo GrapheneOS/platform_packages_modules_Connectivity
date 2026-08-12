@@ -22,6 +22,8 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 
 public class LocalNetAccessKey extends Struct {
+    public static final int STRUCT_SIZE = 28;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.U32)
     public final long lpmBitlen;

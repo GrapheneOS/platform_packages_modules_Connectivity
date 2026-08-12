@@ -26,6 +26,9 @@ import java.util.Objects;
 
 /** Value type for downstream and upstream IPv6 forwarding maps. */
 public class Tether6Value extends Struct {
+    public static final int STRUCT_SIZE = 20;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int oif; // The output interface index.
 

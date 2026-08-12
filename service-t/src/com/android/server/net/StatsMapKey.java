@@ -24,6 +24,9 @@ import com.android.net.module.util.Struct.Type;
  * Key for both stats maps.
  */
 public class StatsMapKey extends Struct {
+    public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int uid;
 

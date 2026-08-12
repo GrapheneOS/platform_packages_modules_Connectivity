@@ -25,6 +25,9 @@ import java.net.InetAddress;
 import java.util.Locale;
 
 public class LocalNetUidHostAllowlistKey extends Struct {
+    public static final int STRUCT_SIZE = 28;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.U32)
     public final long lpmBitlen;
     @Field(order = 1, type = Type.U32)

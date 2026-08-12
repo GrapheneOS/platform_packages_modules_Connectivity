@@ -25,6 +25,9 @@ import com.android.net.module.util.Struct;
  */
 @Hide
 public class UidOwnerValue extends Struct {
+    public static final int STRUCT_SIZE = 8;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     // Allowed interface index. Only applicable if IIF_MATCH is set in the rule bitmask below.
     @Field(order = 0, type = Type.S32)
     public final int iif;
