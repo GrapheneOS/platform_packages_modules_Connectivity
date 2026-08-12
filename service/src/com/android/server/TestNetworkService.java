@@ -77,16 +77,43 @@ class TestNetworkService extends ITestNetworkManager.Stub {
     @NonNull private final ConnectivityManager mCm;
     @NonNull private final NetworkProvider mNetworkProvider;
 
+    @NonNull private final Dependencies mDeps;
+
     @VisibleForTesting
-    protected TestNetworkService(@NonNull Context context) {
+    public static class Dependencies {
+        public int createTunTap(boolean isTun, boolean hasCarrier, boolean setIffMulticast,
+                @NonNull String iface) {
+            return ServiceConnectivityJni.createTunTap(isTun, hasCarrier, setIffMulticast, iface);
+        }
+
+        public void bringUpInterface(@NonNull String iface) {
+            ServiceConnectivityJni.bringUpInterface(iface);
+        }
+
+        public void setTunTapCarrierEnabled(@NonNull String iface, int tunFd, boolean enabled) {
+            ServiceConnectivityJni.setTunTapCarrierEnabled(iface, tunFd, enabled);
+        }
+
+        public TestNetworkInterface createTestNetworkInterface(
+                @NonNull ParcelFileDescriptor pfd, @NonNull String iface) {
+            return new TestNetworkInterface(pfd, iface);
+        }
+    }
+
+    TestNetworkService(@NonNull Context context) {
+        this(context, INetd.Stub.asInterface(
+                (IBinder) context.getSystemService(Context.NETD_SERVICE)), new Dependencies());
+    }
+
+    @VisibleForTesting
+    TestNetworkService(@NonNull Context context, @NonNull INetd netd, @NonNull Dependencies deps) {
         mHandlerThread = new HandlerThread("TestNetworkServiceThread");
         mHandlerThread.start();
         mHandler = new Handler(mHandlerThread.getLooper());
 
         mContext = Objects.requireNonNull(context, "missing Context");
-        mNetd = Objects.requireNonNull(
-                INetd.Stub.asInterface((IBinder) context.getSystemService(Context.NETD_SERVICE)),
-                "could not get netd instance");
+        mNetd = Objects.requireNonNull(netd, "missing INetd");
+        mDeps = Objects.requireNonNull(deps, "missing Dependencies");
         mCm = mContext.getSystemService(ConnectivityManager.class);
         mNetworkProvider = new NetworkProvider(mContext, mHandler.getLooper(),
                 TEST_NETWORK_PROVIDER_NAME);
@@ -96,6 +123,11 @@ class TestNetworkService extends ITestNetworkManager.Stub {
         } finally {
             Binder.restoreCallingIdentity(token);
         }
+    }
+
+    @VisibleForTesting
+    public void cleanup() {
+        mHandlerThread.quitSafely();
     }
 
     // TODO: find a way to allow the caller to pass in non-clat interface names, ensuring that
@@ -136,7 +168,7 @@ class TestNetworkService extends ITestNetworkManager.Stub {
             // flags atomically.
             final boolean setIffMulticast = bringUp;
             ParcelFileDescriptor tunIntf = ParcelFileDescriptor.adoptFd(
-                    ServiceConnectivityJni.createTunTap(
+                    mDeps.createTunTap(
                             isTun, hasCarrier, setIffMulticast, interfaceName));
 
             // Disable DAD and remove router_solicitation_delay before assigning link addresses.
@@ -154,10 +186,10 @@ class TestNetworkService extends ITestNetworkManager.Stub {
             }
 
             if (bringUp) {
-                ServiceConnectivityJni.bringUpInterface(interfaceName);
+                mDeps.bringUpInterface(interfaceName);
             }
 
-            return new TestNetworkInterface(tunIntf, interfaceName);
+            return mDeps.createTestNetworkInterface(tunIntf, interfaceName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         } finally {
@@ -397,7 +429,7 @@ class TestNetworkService extends ITestNetworkManager.Stub {
     @Override
     public void setCarrierEnabled(@NonNull TestNetworkInterface iface, boolean enabled) {
         enforceTestNetworkPermissions(mContext);
-        ServiceConnectivityJni.setTunTapCarrierEnabled(iface.getInterfaceName(),
+        mDeps.setTunTapCarrierEnabled(iface.getInterfaceName(),
                 iface.getFileDescriptor().getFd(), enabled);
         // Explicitly close fd after use to prevent StrictMode from complaining.
         // Also, explicitly referencing iface guarantees that the object is not garbage collected
