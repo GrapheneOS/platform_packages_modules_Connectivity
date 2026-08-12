@@ -709,8 +709,41 @@ public class Struct implements IBlob {
             throw new IllegalArgumentException("Class has both final and non-final fields");
         }
         final ClassInfo classInfo = new ClassInfo(annotationFields, !hasImmutable);
+        checkSizeConstants(clazz, classInfo.size);
         sClassInfoCache.putIfAbsent(clazz, classInfo);
         return classInfo;
+    }
+
+    private static void checkSizeConstants(final Class<?> clazz, final int size) {
+
+        // Intentionally not using getDeclaredField() because if a Struct subclass
+        // inherits from another that already has the field and things are wrongly sized
+        // throwing an exception is desired.  IMHO the parent class should not
+        // have defined a BLOB/STRUCT_SIZE in such a case.
+        //
+        // In general Structs really shouldn't be subclassed to add more fields...
+        //
+        // Worst case if we hit this case, we can reconsider the current design.
+
+        try {
+            int blobSize = clazz.getField("BLOB_SIZE").getInt(null);
+            if (blobSize != size) {
+                throw new IllegalArgumentException(clazz.getName()
+                        + " BLOB_SIZE (" + blobSize + ") != reflection size (" + size + ")");
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // ignored
+        }
+
+        try {
+            int structSize = clazz.getField("STRUCT_SIZE").getInt(null);
+            if (structSize != size) {
+                throw new IllegalArgumentException(clazz.getName()
+                        + " STRUCT_SIZE (" + structSize + ") != reflection size (" + size + ")");
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // ignored
+        }
     }
 
     /**
