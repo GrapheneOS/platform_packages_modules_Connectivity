@@ -555,6 +555,11 @@ public abstract class EthernetTetheringTestBase {
                 fail("Unexpected connectivity type requested: " + connectivityType);
         }
 
+        // When the tethering callback is sent, the DHCP server is not yet ready.
+        // Give it time to start. This should only take a few milliseconds.
+        // TODO: move DhcpServer to IpClient and ensure starting it blocks IpClient startup.
+        SystemClock.sleep(200);
+
         return callback;
     }
 
