@@ -29,9 +29,11 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
 
+import com.android.internal.util.IndentingPrintWriter;
 import com.android.net.module.util.HandlerUtils;
 import com.android.server.connectivity.IProxyTracker;
 
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -119,5 +121,22 @@ public class MultiProxyTracker implements IProxyTracker, MultiPacProxyInstalledL
         } else {
             mProfileProxyConfigs.put(profile, proxyConfig);
         }
+    }
+
+    @Override
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        pw.println("MultiProxyTracker:");
+        pw.increaseIndent();
+        pw.println("Profile proxy configs count: " + mProfileProxyConfigs.size());
+        if (!mProfileProxyConfigs.isEmpty()) {
+            pw.increaseIndent();
+            for (Map.Entry<UserHandle, ProfileProxyConfig> entry :
+                    mProfileProxyConfigs.entrySet()) {
+                pw.println("Profile " + entry.getKey() + ": " + entry.getValue());
+            }
+            pw.decreaseIndent();
+        }
+        mPacCoordinator.dump(pw);
+        pw.decreaseIndent();
     }
 }
