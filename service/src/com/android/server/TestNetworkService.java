@@ -44,6 +44,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
+import android.system.Os;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -68,6 +69,9 @@ class TestNetworkService extends ITestNetworkManager.Stub {
     @NonNull private static final String TEST_NETWORK_PROVIDER_NAME = "TestNetworkProvider";
     @NonNull private static final AtomicInteger sTestTunIndex = new AtomicInteger();
 
+    @VisibleForTesting
+    public static final int MAX_INTERFACES = 100;
+
     @NonNull private final Context mContext;
     @NonNull private final INetd mNetd;
 
@@ -81,6 +85,10 @@ class TestNetworkService extends ITestNetworkManager.Stub {
 
     @VisibleForTesting
     public static class Dependencies {
+        public boolean interfaceExists(@NonNull String iface) {
+            return Os.if_nametoindex(iface) != 0;
+        }
+
         public int createTunTap(boolean isTun, boolean hasCarrier, boolean setIffMulticast,
                 @NonNull String iface) {
             return ServiceConnectivityJni.createTunTap(isTun, hasCarrier, setIffMulticast, iface);
@@ -130,6 +138,18 @@ class TestNetworkService extends ITestNetworkManager.Stub {
         mHandlerThread.quitSafely();
     }
 
+    private String allocateInterfaceName(@NonNull String ifacePrefix) {
+        for (int i = 0; i < MAX_INTERFACES; i++) {
+            final int candidate = sTestTunIndex.getAndUpdate(val -> (val + 1) % MAX_INTERFACES);
+            final String name = ifacePrefix + candidate;
+            if (!mDeps.interfaceExists(name)) {
+                return name;
+            }
+        }
+        throw new IllegalStateException(
+                "No free test interface names available for " + ifacePrefix);
+    }
+
     // TODO: find a way to allow the caller to pass in non-clat interface names, ensuring that
     // those names do not conflict with names created by callers that do not pass in an interface
     // name.
@@ -154,7 +174,7 @@ class TestNetworkService extends ITestNetworkManager.Stub {
         String interfaceName = iface;
         if (iface == null) {
             String ifacePrefix = isTun ? TEST_TUN_PREFIX : TEST_TAP_PREFIX;
-            interfaceName = ifacePrefix + sTestTunIndex.getAndIncrement();
+            interfaceName = allocateInterfaceName(ifacePrefix);
         } else if (!isValidInterfaceName(iface)) {
             throw new IllegalArgumentException("invalid interface name requested: " + iface);
         }

@@ -29,6 +29,7 @@ import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import androidx.test.filters.SmallTest
+import com.android.server.TestNetworkService.MAX_INTERFACES
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.assertThrows
 import kotlin.test.assertEquals
@@ -96,6 +97,7 @@ class TestNetworkServiceTest {
         doAnswer { createMockFd() }.`when`(deps).createTunTap(
             anyBoolean(), anyBoolean(), anyBoolean(), anyString()
         )
+        doReturn(false).`when`(deps).interfaceExists(anyString())
         doAnswer { inv ->
             createMockTestNetworkInterface(
                 inv.getArgument(0) as ParcelFileDescriptor,
@@ -242,5 +244,81 @@ class TestNetworkServiceTest {
 
             verify(deps).setTunTapCarrierEnabled(eq("testtun0"), anyInt(), eq(true))
         }
+    }
+
+    @Test
+    fun testInterfaceName_wraparoundAndReuse() {
+        val createdIfaces = mutableListOf<TestNetworkInterface>()
+        try {
+            // Allocate MAX_INTERFACES names
+            for (i in 0 until MAX_INTERFACES) {
+                val iface = service.createInterface(
+                    true, true, false, false, arrayOf(), null
+                )
+                createdIfaces.add(iface)
+            }
+
+            // Next allocation should wrap around and successfully allocate an index
+            val wrappedIface = service.createInterface(
+                true, true, false, false, arrayOf(), null
+            )
+            assertNotNull(wrappedIface)
+            assertTrue(wrappedIface.interfaceName.startsWith(TEST_TUN_PREFIX))
+            createdIfaces.add(wrappedIface)
+        } finally {
+            for (iface in createdIfaces) {
+                iface.fileDescriptor.close()
+            }
+        }
+    }
+
+    @Test
+    fun testInterfaceName_skipExistingInterface() {
+        val createdIfaces = mutableListOf<TestNetworkInterface>()
+        try {
+            // First interface created
+            val iface0 = service.createInterface(true, true, false, false, arrayOf(), null)
+            createdIfaces.add(iface0)
+
+            // Simulate that iface0's name is still in use in the OS
+            doReturn(true).`when`(deps).interfaceExists(eq(iface0.interfaceName))
+
+            // Create remaining MAX_INTERFACES - 1 interfaces
+            for (i in 1 until MAX_INTERFACES) {
+                val iface = service.createInterface(true, true, false, false, arrayOf(), null)
+                createdIfaces.add(iface)
+            }
+
+            // On the next creation, it wraps back. Since iface0 still exists, it must skip iface0
+            val nextIface = service.createInterface(true, true, false, false, arrayOf(), null)
+            createdIfaces.add(nextIface)
+
+            assertTrue(nextIface.interfaceName != iface0.interfaceName)
+        } finally {
+            for (iface in createdIfaces) {
+                iface.fileDescriptor.close()
+            }
+        }
+    }
+
+    @Test
+    fun testInterfaceName_exhaustionThrows() {
+        doReturn(true).`when`(deps).interfaceExists(anyString())
+
+        assertThrows(IllegalStateException::class.java) {
+            service.createInterface(true, true, false, false, arrayOf(), null)
+        }
+    }
+
+    @Test
+    fun testInterfaceName_interleavedTunAndTap() {
+        val tunIface = service.createInterface(true, true, false, false, arrayOf(), null)
+        val tapIface = service.createInterface(false, true, false, false, arrayOf(), null)
+
+        assertTrue(tunIface.interfaceName.startsWith(TEST_TUN_PREFIX))
+        assertTrue(tapIface.interfaceName.startsWith(TEST_TAP_PREFIX))
+
+        tunIface.fileDescriptor.close()
+        tapIface.fileDescriptor.close()
     }
 }
