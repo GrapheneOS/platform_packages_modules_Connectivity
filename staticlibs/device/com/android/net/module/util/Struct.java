@@ -887,13 +887,6 @@ public class Struct implements IBlob {
         return output;
     }
 
-    /** Convert the parsed Struct subclass object to byte array with native order. */
-    @Override
-    @NonNull
-    public final byte[] toByteArray() {
-        return legacyWriteToBytes(ByteOrder.nativeOrder());
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (obj == null || this.getClass() != obj.getClass()) return false;
