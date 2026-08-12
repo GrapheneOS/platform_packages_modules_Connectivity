@@ -28,12 +28,14 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.net.ConnectivityManager;
 import android.net.ConnectivitySettingsManager;
+import android.net.DnsResolver;
 import android.net.IDnsResolver;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -59,7 +61,9 @@ import android.util.SparseIntArray;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.SharedLog;
+import com.android.tethering.flags.Flags;
 
+import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -107,8 +111,23 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     /** Dependencies of DnsConfigService, for injection in tests. */
     public static class Dependencies {
+        /** @see Flags#dnsManagerSetBaseTimeout() */
         public boolean shouldSetBaseTimeout() {
-            return com.android.tethering.flags.Flags.dnsManagerSetBaseTimeout();
+            return Flags.dnsManagerSetBaseTimeout();
+        }
+
+        /** @see DnsResolver#DnsResolver(Context, Looper)  */
+        public DnsResolver getDnsResolver(@NonNull Context context, @NonNull Looper looper) {
+            return new DnsResolver(context, looper);
+        }
+
+        /** @see ContentResolver#registerContentObserver(Uri, boolean, ContentObserver)  */
+        public void registerContentObserver(
+                @NonNull ContentResolver cr,
+                @NonNull Uri uri,
+                boolean notifyForDescendants,
+                @NonNull ContentObserver observer) {
+            cr.registerContentObserver(uri, notifyForDescendants, observer);
         }
     }
 
@@ -120,9 +139,19 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     private class StateCallback implements DnsNetworkState.NetworkStateCallback {
         @Override
-        public void notifyNetworkConfigUpdated(int netId, NetworkResolverParams params) {
+        public void notifyNetworkResolverParamsUpdated(int netId, NetworkResolverParams params) {
             sendDnsConfigurationForNetwork(netId, params);
             flushVmDnsCache();
+        }
+
+        @Override
+        public void notifyQueryParametersUpdated(DnsNetworkState netState, int configId) {
+            final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
+            if (isConfigUsedDeviceWide(configId, deviceWideGroup)) {
+                final PrivateDnsConfig resolvedCfg =
+                        toPrivateDnsConfig(deviceWideGroup, mConfigs, netState);
+                mCallbacks.onDeviceDefaultPrivateDnsConfigChanged(resolvedCfg);
+            }
         }
     }
 
@@ -140,12 +169,14 @@ public class DnsConfigService extends BaseDnsConfigService {
     @NonNull private final SharedLog mLog;
     @NonNull private final SettingsObserver mSettingsObserver;
     @NonNull private final IDnsResolver mDnsResolver;
+    @NonNull private final DnsResolver mDnsResolverClient;
     @NonNull private final Dependencies mDeps;
 
     private int mSampleValidity;
     private int mSuccessThreshold;
     private int mMinSamples;
     private int mMaxSamples;
+    @Nullable private List<DnsConfig> mLastGlobalDnsConfigs;
 
     public static Uri[] getPrivateDnsSettingsUris() {
         return new Uri[] {
@@ -175,6 +206,7 @@ public class DnsConfigService extends BaseDnsConfigService {
         mHandler = new Handler(looper);
         mLog = new SharedLog(/* maxRecords= */ 20, TAG);
         mDnsResolver = dnsResolver;
+        mDnsResolverClient = deps.getDnsResolver(context, looper);
         mDeps = deps;
 
         mSettingsObserver = new SettingsObserver(mHandler);
@@ -197,7 +229,7 @@ public class DnsConfigService extends BaseDnsConfigService {
         void observe() {
             final ContentResolver r = mContext.getContentResolver();
             for (Uri uri : getPrivateDnsSettingsUris()) {
-                r.registerContentObserver(uri, /* notifyForDescendants= */ false, this);
+                mDeps.registerContentObserver(r, uri, /* notifyForDescendants= */ false, this);
             }
         }
 
@@ -214,6 +246,14 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     private void handleGlobalSettingsChanged() {
         final List<DnsConfig> newConfigs = readLegacyGlobalDnsConfigs();
+        // The legacy global settings have 2 keys, hostname and mode, so update events may be
+        // fired even if the parsed object does not change (for example changing the hostname while
+        // the mode is off will trigger a setting change callback, but the parsed config is still
+        // the same)
+        if (Objects.equals(mLastGlobalDnsConfigs, newConfigs)) {
+            return;
+        }
+        mLastGlobalDnsConfigs = newConfigs;
         mLog.log("Global settings changed, new configs: " + newConfigs);
         updateUserConfigGroup(USER_ID_DEVICE_WIDE, newConfigs);
 
@@ -254,8 +294,23 @@ public class DnsConfigService extends BaseDnsConfigService {
             newGroup.put(config.protocolType, configId);
         }
 
+        final SparseIntArray oldGroup = mUserConfigs.get(userId);
         mUserConfigs.put(userId, newGroup);
         mLog.log("User " + userId + " associated with new config group " + newGroup);
+
+        if (oldGroup == null) {
+            return;
+        }
+        for (int i = 0; i < oldGroup.size(); i++) {
+            final int oldConfigId = oldGroup.valueAt(i);
+            boolean removed = newGroup.indexOfValue(oldConfigId) < 0;
+            // TODO: once configs are created from other sources (like DDR), only remove them when
+            //  they are not part of any source (for example only remove the config if it is both
+            //  removed from user configs and not obtained via DDR)
+            if (removed && oldConfigId != CONFIG_ID_CLEARTEXT) {
+                mConfigs.remove(oldConfigId);
+            }
+        }
     }
 
     private int findConfigId(DnsConfig dnsConfig) {
@@ -273,7 +328,8 @@ public class DnsConfigService extends BaseDnsConfigService {
     }
 
     private static PrivateDnsConfig toPrivateDnsConfig(
-            SparseIntArray group, SparseArray<DnsConfig> configs) {
+            SparseIntArray group, SparseArray<DnsConfig> configs,
+            @Nullable DnsNetworkState netState) {
         if (group == null
                 || group.size() == 0
                 || (group.size() == 1 && group.keyAt(0) == DnsConfig.PROTO_CLEARTEXT)) {
@@ -302,11 +358,22 @@ public class DnsConfigService extends BaseDnsConfigService {
         final String dohName = (dohConfig != null) ? dohConfig.serverName : "";
         final String dohPath = (dohConfig != null) ? dohConfig.dohPath : null;
         final int dohPort = (dohConfig != null) ? dohConfig.port : -1;
+        final InetAddress[] ips;
+        if (netState != null && dotConfigId != -1) {
+            final DnsNetworkState.NetworkConfigState dotConfigState =
+                    netState.configStates.get(dotConfigId);
+            final DnsNetworkState.QueryParameters qp = dotConfigState != null
+                    ? dotConfigState.queryParameters : null;
+            ips = (qp != null && qp.serverAddresses != null)
+                    ? qp.serverAddresses.toArray(new InetAddress[0]) : null;
+        } else {
+            ips = null;
+        }
 
         return new PrivateDnsConfig(
                 mode,
                 hostname,
-                null,
+                ips,
                 false /* ddrEnabled */,
                 dohName,
                 null,
@@ -319,6 +386,10 @@ public class DnsConfigService extends BaseDnsConfigService {
     public void removeNetwork(@NonNull Network network) {
         // TODO: Move the call to mDnsResolver.destroyNetworkCache from ConnectivityService to here.
         final int netId = network.getNetId();
+        final DnsNetworkState state = mNetworkStates.get(netId);
+        if (state != null) {
+            state.cancelAllOperations();
+        }
         mNetworkStates.remove(netId);
     }
 
@@ -331,8 +402,9 @@ public class DnsConfigService extends BaseDnsConfigService {
         final boolean isNewNetwork = networkState == null;
         if (isNewNetwork) {
             networkState = new DnsNetworkState(
-                    netId, mNetworkStateCallback, mLog);
+                    netId, mNetworkStateCallback, mHandler, mLog, mDnsResolverClient);
             mNetworkStates.put(netId, networkState);
+            networkState.updateConfigStatesForNetwork(mConfigs);
         }
 
         networkState.handleNetworkCapabilitiesChange(nc);
@@ -419,10 +491,12 @@ public class DnsConfigService extends BaseDnsConfigService {
     @NonNull
     public PrivateDnsConfig getPrivateDnsConfig(@NonNull Network network) {
         final SparseIntArray group = mUserConfigs.get(USER_ID_DEVICE_WIDE);
-        return toPrivateDnsConfig(group, mConfigs);
+        final int netId = network.getNetId();
+        return toPrivateDnsConfig(group, mConfigs, mNetworkStates.get(netId));
     }
 
-    /** Called when PrivateDnsConfig was updated for a Network. */
+    // TODO: consolidate into the NetworkState#updateConfigStatesForNetwork method
+    /** Called when mConfigs was updated, and a network needs to refresh its NetworkConfigState. */
     @VisibleForTesting
     void onPrivateDnsConfigChanged(int netId) {
         final DnsNetworkState netState = mNetworkStates.get(netId);
@@ -430,6 +504,7 @@ public class DnsConfigService extends BaseDnsConfigService {
             mLog.log("onPrivateDnsConfigChanged: no state for netId " + netId);
             return;
         }
+        netState.updateConfigStatesForNetwork(mConfigs);
         final LinkProperties storedLp = netState.linkProperties;
         if (storedLp == null) {
             mLog.log("onPrivateDnsConfigChanged: no LinkProperties stored for netId " + netId);
@@ -483,7 +558,18 @@ public class DnsConfigService extends BaseDnsConfigService {
             }
 
             if (configId != CONFIG_ID_CLEARTEXT) {
-                final String[] ips = new String[0];
+                final DnsNetworkState netState = mNetworkStates.get(netId);
+                final DnsNetworkState.NetworkConfigState cState =
+                        (netState != null) ? netState.configStates.get(configId) : null;
+                final DnsNetworkState.QueryParameters
+                        qp = (cState != null) ? cState.queryParameters : null;
+                final List<String> tlsServersList = new ArrayList<>();
+                if (qp != null && qp.serverAddresses != null) {
+                    for (InetAddress addr : qp.serverAddresses) {
+                        tlsServersList.add(addr.getHostAddress());
+                    }
+                }
+                final String[] ips = tlsServersList.toArray(new String[0]);
                 QueryParamsParcel queryParams =
                         new QueryParamsParcel(
                                 configId,
@@ -586,5 +672,14 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     private int getIntSetting(String which, int dflt) {
         return Settings.Global.getInt(mContext.getContentResolver(), which, dflt);
+    }
+    private boolean isConfigUsedDeviceWide(int configId, SparseIntArray deviceWideGroup) {
+        if (deviceWideGroup == null) return false;
+        for (int i = 0; i < deviceWideGroup.size(); i++) {
+            if (deviceWideGroup.valueAt(i) == configId) {
+                return true;
+            }
+        }
+        return false;
     }
 }
