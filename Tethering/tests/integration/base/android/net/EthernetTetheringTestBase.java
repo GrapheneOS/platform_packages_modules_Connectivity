@@ -161,6 +161,7 @@ public abstract class EthernetTetheringTestBase {
     private TestNetworkInterface mDownstreamIface;
     private PollPacketReader mDownstreamReader;
     private MyTetheringEventCallback mTetheringEventCallback;
+    private TetheringTester mTetheringTester;
 
     public Context getContext() {
         return sContext;
@@ -229,6 +230,11 @@ public abstract class EthernetTetheringTestBase {
             PollPacketReader reader = mUpstreamReader;
             mHandler.post(() -> reader.stop());
             mUpstreamReader = null;
+        }
+
+        if (mTetheringTester != null) {
+            mTetheringTester.stop();
+            mTetheringTester = null;
         }
 
         maybeStopTapPacketReader(mDownstreamReader);
