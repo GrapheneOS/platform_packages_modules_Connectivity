@@ -48,6 +48,7 @@ import java.util.Objects;
  */
 public class ConntrackMessage extends NetlinkMessage {
     public static final int STRUCT_SIZE = StructNlMsgHdr.STRUCT_SIZE + StructNfGenMsg.STRUCT_SIZE;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     // enum ctattr_type
     public static final short CTA_TUPLE_ORIG  = 1;

@@ -18,6 +18,9 @@ package com.android.net.module.util;
 
 /** A simple Struct which only contains a bool field. */
 public class Bool extends LegacyStruct {
+    public static final int STRUCT_SIZE = 1;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.Bool)
     public final boolean val;
 

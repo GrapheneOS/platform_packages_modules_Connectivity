@@ -30,6 +30,7 @@ import java.nio.ByteBuffer;
 public class StructNdMsg {
     // Already aligned.
     public static final int STRUCT_SIZE = 12;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     // Neighbor Cache Entry States
     public static final short NUD_NONE        = 0x00;

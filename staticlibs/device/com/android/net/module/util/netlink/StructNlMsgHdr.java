@@ -31,6 +31,7 @@ import java.nio.ByteBuffer;
 public class StructNlMsgHdr {
     // Already aligned.
     public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     public static final short NLM_F_REQUEST     = 0x0001;
     public static final short NLM_F_MULTI       = 0x0002;

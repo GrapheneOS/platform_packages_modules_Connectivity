@@ -1363,4 +1363,27 @@ public class StructTest {
         final byte[] extracted = Arrays.copyOfRange(output, offset, offset + expectedBytes.length);
         assertArrayEquals(expectedBytes, extracted);
     }
+
+    @Test
+    public void testBasicStructSizes() {
+        assertEquals(1, Bool.STRUCT_SIZE);
+        assertEquals(1, Bool.BLOB_SIZE);
+        assertEquals(1, IBlob.getSize(Bool.class));
+
+        assertEquals(1, U8.STRUCT_SIZE);
+        assertEquals(1, U8.BLOB_SIZE);
+        assertEquals(1, IBlob.getSize(U8.class));
+
+        assertEquals(4, S32.STRUCT_SIZE);
+        assertEquals(4, S32.BLOB_SIZE);
+        assertEquals(4, IBlob.getSize(S32.class));
+
+        assertEquals(4, U32.STRUCT_SIZE);
+        assertEquals(4, U32.BLOB_SIZE);
+        assertEquals(4, IBlob.getSize(U32.class));
+
+        assertEquals(8, S64.STRUCT_SIZE);
+        assertEquals(8, S64.BLOB_SIZE);
+        assertEquals(8, IBlob.getSize(S64.class));
+    }
 }

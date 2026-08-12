@@ -43,6 +43,7 @@ import java.nio.ByteBuffer;
  */
 public class StructInetDiagMsg {
     public static final int STRUCT_SIZE = 4 + StructInetDiagSockId.STRUCT_SIZE + 20;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
     public short idiag_family;
     public short idiag_state;
     public short idiag_timer;

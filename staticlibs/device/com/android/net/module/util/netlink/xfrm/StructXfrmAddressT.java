@@ -45,6 +45,7 @@ import java.net.UnknownHostException;
  */
 public class StructXfrmAddressT extends Struct {
     public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.ByteArray, arraysize = STRUCT_SIZE)
     public final byte[] address;
