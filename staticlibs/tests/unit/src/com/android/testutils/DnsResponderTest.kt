@@ -270,4 +270,90 @@ class DnsResponderTest {
         assertEquals(TEST_IPV6_ADDR, InetAddress.getByAddress(answer.rr))
         assertEquals(0x8100, dnsPacket.header.flags)
     }
+
+    @Test
+    fun testIpv4DnsReplyWithoutEthernet() {
+        dnsResponder.stop()
+        val answers = mapOf(TEST_HOST to listOf(TEST_IPV4_ADDR, TEST_IPV6_ADDR))
+        dnsResponder = DnsResponder(packetReader, answers, hasEthernet = false)
+        dnsResponder.start()
+
+        val ip = Ip4Pkt(TEST_SRC_IPV4, TEST_DST_IPV4)
+        val udp = UdpPkt(12345, 53)
+        val flags = 0x0100
+        val header = DnsHeader(1234, flags, 1, 0)
+        val record = DnsRecord.makeQuestion(TEST_HOST, TYPE_A, CLASS_IN)
+        val dnsPacket = DnsPacket(header, listOf(record), listOf())
+        val data = DataPkt(dnsPacket.bytes)
+        val qPacket = (ip / udp / data).build()
+
+        Os.write(senderFd, qPacket, 0, qPacket.size)
+
+        val responseBytes = readResponse()
+        val buffer = ByteBuffer.wrap(responseBytes)
+
+        assertEquals(IPPROTO_UDP.toByte(), responseBytes[IPV4_PROTOCOL_OFFSET])
+        val srcIpBytes = responseBytes.copyOfRange(IPV4_SRC_ADDR_OFFSET, IPV4_SRC_ADDR_OFFSET + 4)
+        assertEquals(TEST_DST_IPV4, InetAddress.getByAddress(srcIpBytes))
+        val dstIpBytes = responseBytes.copyOfRange(IPV4_DST_ADDR_OFFSET, IPV4_DST_ADDR_OFFSET + 4)
+        assertEquals(TEST_SRC_IPV4, InetAddress.getByAddress(dstIpBytes))
+
+        buffer.position(IPV4_HEADER_MIN_LEN)
+        assertEquals(53.toShort(), buffer.short)
+        assertEquals(12345.toShort(), buffer.short)
+
+        val dnsBytes = responseBytes.copyOfRange(
+            IPV4_HEADER_MIN_LEN + UDP_HEADER_LEN,
+            responseBytes.size
+        )
+        val respDnsPacket = DnsPacket(dnsBytes)
+        assertTrue(respDnsPacket.header.isResponse)
+        assertEquals(1, respDnsPacket.header.getRecordCount(DnsPacket.ANSECTION))
+        val answer = respDnsPacket.getRecords(DnsPacket.ANSECTION)[0]
+        assertEquals(TEST_IPV4_ADDR, InetAddress.getByAddress(answer.rr))
+        assertEquals(0x8100, respDnsPacket.header.flags)
+    }
+
+    @Test
+    fun testIpv6DnsReplyWithoutEthernet() {
+        dnsResponder.stop()
+        val answers = mapOf(TEST_HOST to listOf(TEST_IPV4_ADDR, TEST_IPV6_ADDR))
+        dnsResponder = DnsResponder(packetReader, answers, hasEthernet = false)
+        dnsResponder.start()
+
+        val ip = Ip6Pkt(TEST_SRC_IPV6, TEST_DST_IPV6)
+        val udp = UdpPkt(12345, 53)
+        val flags = 0x0100
+        val header = DnsHeader(1234, flags, 1, 0)
+        val record = DnsRecord.makeQuestion(TEST_HOST, TYPE_AAAA, CLASS_IN)
+        val dnsPacket = DnsPacket(header, listOf(record), listOf())
+        val data = DataPkt(dnsPacket.bytes)
+        val qPacket = (ip / udp / data).build()
+
+        Os.write(senderFd, qPacket, 0, qPacket.size)
+
+        val responseBytes = readResponse()
+        val buffer = ByteBuffer.wrap(responseBytes)
+
+        assertEquals(IPPROTO_UDP.toByte(), responseBytes[IPV6_PROTOCOL_OFFSET])
+        val srcIpBytes = responseBytes.copyOfRange(IPV6_SRC_ADDR_OFFSET, IPV6_SRC_ADDR_OFFSET + 16)
+        assertEquals(TEST_DST_IPV6, InetAddress.getByAddress(srcIpBytes))
+        val dstIpBytes = responseBytes.copyOfRange(IPV6_DST_ADDR_OFFSET, IPV6_DST_ADDR_OFFSET + 16)
+        assertEquals(TEST_SRC_IPV6, InetAddress.getByAddress(dstIpBytes))
+
+        buffer.position(IPV6_HEADER_LEN)
+        assertEquals(53.toShort(), buffer.short)
+        assertEquals(12345.toShort(), buffer.short)
+
+        val dnsBytes = responseBytes.copyOfRange(
+            IPV6_HEADER_LEN + UDP_HEADER_LEN,
+            responseBytes.size
+        )
+        val respDnsPacket = DnsPacket(dnsBytes)
+        assertTrue(respDnsPacket.header.isResponse)
+        assertEquals(1, respDnsPacket.header.getRecordCount(DnsPacket.ANSECTION))
+        val answer = respDnsPacket.getRecords(DnsPacket.ANSECTION)[0]
+        assertEquals(TEST_IPV6_ADDR, InetAddress.getByAddress(answer.rr))
+        assertEquals(0x8100, respDnsPacket.header.flags)
+    }
 }
