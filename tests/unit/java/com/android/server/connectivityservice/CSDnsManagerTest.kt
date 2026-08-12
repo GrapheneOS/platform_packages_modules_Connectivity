@@ -229,7 +229,14 @@ class CSDnsManagerTest : CSTest() {
 
         // CS receives the setting change and pushes config to dnsResolver.
         // It should still have empty tlsServers as strict mode server has not been resolved.
-        with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
+        // The mode change and hostname change trigger two resolver config updates.
+        // The first update has empty tlsName (or old hostname).
+        // The second update has strict.example.com tlsName.
+        // We only care about the second one.
+        val config = assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS) {
+            it.tlsName == "strict.example.com"
+        })
+        with(config) {
             assertEquals(agent.network.netId, netId)
             assertTrue(tlsServers.isEmpty())
         }
@@ -239,13 +246,13 @@ class CSDnsManagerTest : CSTest() {
         val tlsIp = InetAddresses.parseNumericAddress(TLS_IP_ADDR)
         val staleConfig = PrivateDnsConfig(
             ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC,
-            "" /* hostname */,
-            arrayOf(tlsIp) /* ips */,
-            false /* ddrEnabled */,
-            "" /* dohName */,
-            arrayOf() /* dohIps */,
-            "" /* dohPath */,
-            -1 /* dohPort */
+            "",
+            arrayOf(tlsIp),
+            false,
+            "",
+            arrayOf(),
+            "",
+            -1
         )
         agent.nmCallbacks.notifyPrivateDnsConfigResolved(staleConfig.toParcel())
 
@@ -255,13 +262,13 @@ class CSDnsManagerTest : CSTest() {
         // Send a resolved config matching the current strict mode settings.
         val validConfig = PrivateDnsConfig(
             ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME,
-            "strict.example.com" /* hostname */,
-            arrayOf(tlsIp) /* ips */,
-            false /* ddrEnabled */,
-            "" /* dohName */,
-            arrayOf() /* dohIps */,
-            "" /* dohPath */,
-            -1 /* dohPort */
+            "strict.example.com",
+            arrayOf(tlsIp),
+            false,
+            "",
+            arrayOf(),
+            "",
+            -1
         )
         agent.nmCallbacks.notifyPrivateDnsConfigResolved(validConfig.toParcel())
 
