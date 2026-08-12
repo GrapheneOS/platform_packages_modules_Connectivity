@@ -26,6 +26,8 @@ import android.net.ProxyInfo;
 import android.os.IBinder;
 import android.os.UserHandle;
 
+import com.android.internal.util.IndentingPrintWriter;
+
 /**
  * Interface for tracking global and per-network proxies.
  */
@@ -107,4 +109,11 @@ public interface IProxyTracker {
      */
     void setProfileProxyConfig(@NonNull UserHandle profile,
             @Nullable ProfileProxyConfig proxyConfig);
+
+    /**
+     * Dumps the internal state of the proxy tracker for diagnostics.
+     *
+     * @param pw The IndentingPrintWriter to print the state to.
+     */
+    void dump(@NonNull IndentingPrintWriter pw);
 }
