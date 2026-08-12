@@ -416,7 +416,7 @@ int sendAndProcessNetlinkResponse(const void *req, int len, bool enoent_ok) {
   struct {
     nlmsghdr h;
     nlmsgerr e;
-    char buf[256];
+    char buf[1024];
   } resp = {};
 
   rv = recv(fd.get(), &resp, sizeof(resp), MSG_TRUNC);
@@ -444,12 +444,52 @@ int sendAndProcessNetlinkResponse(const void *req, int len, bool enoent_ok) {
     return -ENOMSG;
   }
 
-  if (resp.e.error == -ENOENT) {
-    if (!enoent_ok) ALOGE("NLMSG_ERROR message returned ENOENT");
-  } else if (resp.e.error) {
-    ALOGE("NLMSG_ERROR message return error: %d", resp.e.error);
+  int error = resp.e.error;
+
+  if (!error) return 0;  // success
+
+  if (error == -ENOENT && enoent_ok) return -ENOENT;  // somewhat expected
+
+  const char *extAckMsg = nullptr;
+  int extAckLen = 0;
+  const uint32_t *extAckOffs = nullptr;
+
+  if (resp.h.nlmsg_flags & NLM_F_ACK_TLVS) {
+    size_t hlen = (resp.h.nlmsg_flags & NLM_F_CAPPED)
+                      ? sizeof(struct nlmsgerr)
+                      : (sizeof(int) + resp.e.msg.nlmsg_len);
+    size_t totalHdrLen = NLMSG_LENGTH(NLMSG_ALIGN(hlen));
+    size_t availableLen = (resp.h.nlmsg_len < sizeof(resp)) ? resp.h.nlmsg_len : sizeof(resp);
+    if (availableLen > totalHdrLen) {
+      int alen = availableLen - totalHdrLen;
+      for (const auto *attr = reinterpret_cast<const struct rtattr *>(
+               reinterpret_cast<const char *>(&resp) + totalHdrLen);
+           RTA_OK(attr, alen); attr = RTA_NEXT(attr, alen)) {
+        uint16_t type = attr->rta_type & NLA_TYPE_MASK;
+        if (type == NLMSGERR_ATTR_MSG) {
+          extAckMsg = reinterpret_cast<const char *>(RTA_DATA(attr));
+          extAckLen = RTA_PAYLOAD(attr);
+        } else if (type == NLMSGERR_ATTR_OFFS && RTA_PAYLOAD(attr) >= sizeof(uint32_t)) {
+          extAckOffs = reinterpret_cast<const uint32_t *>(RTA_DATA(attr));
+        }
+      }
+    }
   }
-  return resp.e.error; // returns 0 on success
+
+  if (extAckMsg && extAckOffs) {
+    ALOGE("NLMSG_ERROR message return error: %d (%s), extack: %.*s (offset %u)",
+          error, strerror(-error), extAckLen, extAckMsg, *extAckOffs);
+  } else if (extAckMsg) {
+    ALOGE("NLMSG_ERROR message return error: %d (%s), extack: %.*s",
+          error, strerror(-error), extAckLen, extAckMsg);
+  } else if (extAckOffs) {
+    ALOGE("NLMSG_ERROR message return error: %d (%s), extack offset: %u",
+          error, strerror(-error), *extAckOffs);
+  } else {
+    ALOGE("NLMSG_ERROR message return error: %d (%s)", error, strerror(-error));
+  }
+
+  return error;
 }
 
 int hardwareAddressType(const char *interface) {
