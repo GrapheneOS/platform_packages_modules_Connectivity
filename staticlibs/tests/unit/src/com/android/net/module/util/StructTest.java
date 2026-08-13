@@ -1386,4 +1386,47 @@ public class StructTest {
         assertEquals(8, S64.BLOB_SIZE);
         assertEquals(8, IBlob.getSize(S64.class));
     }
+
+    public static class StructWithMismatchBlobSize extends Struct {
+        public static final int BLOB_SIZE = 100; // Actual reflection size is 4
+
+        @Field(order = 0, type = Type.S32)
+        public final int val;
+
+        public StructWithMismatchBlobSize(int val) {
+            this.val = val;
+        }
+    }
+
+    public static class StructWithMismatchStructSize extends Struct {
+        public static final int STRUCT_SIZE = 100; // Actual reflection size is 4
+
+        @Field(order = 0, type = Type.S32)
+        public final int val;
+
+        public StructWithMismatchStructSize(int val) {
+            this.val = val;
+        }
+    }
+
+    public static class StructWithMatchingSizes extends Struct {
+        public static final int STRUCT_SIZE = 4;
+        public static final int BLOB_SIZE = STRUCT_SIZE;
+
+        @Field(order = 0, type = Type.S32)
+        public final int val;
+
+        public StructWithMatchingSizes(int val) {
+            this.val = val;
+        }
+    }
+
+    @Test
+    public void testStructSizeConstantsCheck() {
+        assertThrows(IllegalArgumentException.class, () -> new StructWithMismatchBlobSize(1));
+        assertThrows(IllegalArgumentException.class, () -> new StructWithMismatchStructSize(1));
+
+        final StructWithMatchingSizes valid = new StructWithMatchingSizes(42);
+        assertEquals(4, valid.getSize());
+    }
 }
