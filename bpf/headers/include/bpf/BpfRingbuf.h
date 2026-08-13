@@ -66,11 +66,30 @@ class BpfRingbufBase {
     mDataPtr = nullptr;
   }
 
-  bool isEmpty(void);
-  bool discard(void);
+  bool isEmpty(void) {
+    uint64_t prod_pos = mProducerPtr->load(std::memory_order_relaxed);
+    uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
+    return kernel_ulong_equal(prod_pos, cons_pos);
+  }
+
+  // returns true if anything was discarded
+  bool discard(void) {
+    uint64_t prod_pos = mProducerPtr->load(std::memory_order_acquire);
+    uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
+    mConsumerPtr->store(prod_pos, std::memory_order_release);
+    return kernel_ulong_unequal(prod_pos, cons_pos);
+  }
 
   // returns !isEmpty() for convenience
-  bool wait(int timeout_ms = -1);
+  bool wait(int timeout_ms = -1) {
+    // possible optimization: if (!isEmpty()) return true;
+    struct pollfd pfd = {  // 1-element array
+      .fd = mRingFd.get(),
+      .events = POLLIN,
+    };
+    (void)poll(&pfd, 1, timeout_ms);  // 'best effort' poll
+    return !isEmpty();
+  }
 
   size_t maxCapacityBytes() const { return maxEntries(); }
 
@@ -200,30 +219,6 @@ inline Result<void> BpfRingbufBase::Init(const char *path) {
   }
 
   return {};
-}
-
-inline bool BpfRingbufBase::isEmpty(void) {
-  uint64_t prod_pos = mProducerPtr->load(std::memory_order_relaxed);
-  uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
-  return kernel_ulong_equal(prod_pos, cons_pos);
-}
-
-// returns true if anything was discarded
-inline bool BpfRingbufBase::discard(void) {
-  uint64_t prod_pos = mProducerPtr->load(std::memory_order_acquire);
-  uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
-  mConsumerPtr->store(prod_pos, std::memory_order_release);
-  return kernel_ulong_unequal(prod_pos, cons_pos);
-}
-
-inline bool BpfRingbufBase::wait(int timeout_ms) {
-  // possible optimization: if (!isEmpty()) return true;
-  struct pollfd pfd = {  // 1-element array
-    .fd = mRingFd.get(),
-    .events = POLLIN,
-  };
-  (void)poll(&pfd, 1, timeout_ms);  // 'best effort' poll
-  return !isEmpty();
 }
 
 inline Result<int> BpfRingbufBase::ConsumeAll(const std::function<void(const void*)>& callback) {
