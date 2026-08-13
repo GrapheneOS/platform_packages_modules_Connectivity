@@ -483,4 +483,12 @@ public class ProxyTracker implements IProxyTracker {
         }
         pw.decreaseIndent();
     }
+
+    @Override
+    @Nullable
+    public ProxyInfo getProxyForUid(int uid) {
+        // The legacy ProxyTracker returns the global proxy if configured, since it does not support
+        // profile-specific proxy configurations.
+        return getGlobalProxy();
+    }
 }
