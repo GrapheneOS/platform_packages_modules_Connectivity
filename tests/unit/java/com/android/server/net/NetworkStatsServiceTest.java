@@ -164,6 +164,7 @@ import com.android.internal.util.test.BroadcastInterceptingContext;
 import com.android.net.module.util.ArrayTrackRecord;
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.IBpfMap;
+import com.android.net.module.util.IBlob;
 import com.android.net.module.util.LocationPermissionChecker;
 import com.android.net.module.util.SkDestroyListener;
 import com.android.net.module.util.Struct;
@@ -2994,7 +2995,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         return getDump(new String[]{});
     }
 
-    private <K extends Struct, V extends Struct> Map<K, V> parseBpfRawMap(
+    private <K extends IBlob, V extends IBlob> Map<K, V> parseBpfRawMap(
             Class<K> keyClass, Class<V> valueClass, String dumpStr) {
         final HashMap<K, V> map = new HashMap<>();
         for (final String line : dumpStr.split(LINE_DELIMITER)) {

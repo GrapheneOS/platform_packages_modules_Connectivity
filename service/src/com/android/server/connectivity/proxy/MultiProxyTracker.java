@@ -29,6 +29,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.net.module.util.HandlerUtils;
 import com.android.server.connectivity.IProxyTracker;
@@ -48,16 +49,43 @@ public class MultiProxyTracker implements IProxyTracker, MultiPacProxyInstalledL
     private final Handler mHandler;
     private final PacCoordinator mPacCoordinator;
 
+    /**
+     * Dependencies of MultiProxyTracker, for injection in tests.
+     */
+    @VisibleForTesting
+    public static class Dependencies {
+        /**
+         * Creates a {@link PacCoordinator} instance.
+         */
+        @NonNull
+        public PacCoordinator makePacCoordinator(@NonNull Context context,
+                @NonNull Handler handler, @NonNull MultiPacProxyInstalledListener listener) {
+            return new PacCoordinator(context, handler, listener);
+        }
+    }
+
     // While this is written on the CS handler thread, it's read from binder threads by apps
     // trying to get the proxy applicable to them.
     @NonNull
     private final ConcurrentMap<UserHandle, ProfileProxyConfig> mProfileProxyConfigs =
             new ConcurrentHashMap<>();
 
+    /**
+     * Creates a new {@link MultiProxyTracker} instance.
+     */
     public MultiProxyTracker(@NonNull Context context, @NonNull Handler handler) {
+        this(context, handler, new Dependencies());
+    }
+
+    /**
+     * Creates a new {@link MultiProxyTracker} instance with injected dependencies for testing.
+     */
+    @VisibleForTesting
+    public MultiProxyTracker(@NonNull Context context, @NonNull Handler handler,
+            @NonNull Dependencies deps) {
         mContext = context;
         mHandler = handler;
-        mPacCoordinator = new PacCoordinator(context, handler, this);
+        mPacCoordinator = deps.makePacCoordinator(context, handler, this);
     }
 
     @Override
@@ -138,5 +166,36 @@ public class MultiProxyTracker implements IProxyTracker, MultiPacProxyInstalledL
         }
         mPacCoordinator.dump(pw);
         pw.decreaseIndent();
+    }
+
+    @Nullable
+    @Override
+    public ProxyInfo getProxyForUid(int uid) {
+        final ProxyInfo globalProxy = getGlobalProxy();
+        if (globalProxy != null) {
+            return globalProxy;
+        }
+
+        final UserHandle profile = UserHandle.getUserHandleForUid(uid);
+        final ProfileProxyConfig config = mProfileProxyConfigs.get(profile);
+        if (config == null) {
+            return null;
+        }
+
+        // Note: ProfileProxyConfig invariants enforce that appProxies and excludedUids are
+        // mutually exclusive.
+        // 1. Check app-specific proxy first
+        final ProxyInfo appProxy = config.getAppProxies().get(uid);
+        if (appProxy != null) {
+            return appProxy;
+        }
+
+        // 2. Check UID exclusions
+        if (config.isUidExcluded(uid)) {
+            return null;
+        }
+
+        // 3. Fallback to profile default proxy
+        return config.getDefaultProxy();
     }
 }

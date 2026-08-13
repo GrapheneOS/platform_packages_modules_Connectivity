@@ -32,6 +32,9 @@ import java.util.Objects;
 
 /** The key of BpfMap which is used for bpf offload. */
 public class TetherDownstream6Key extends Struct {
+    public static final int STRUCT_SIZE = 28;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int iif; // The input interface index.
 

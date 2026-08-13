@@ -43,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @param <V> the value of the map.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V> {
+public class BpfMap<K extends IBlob, V extends IBlob> implements IBpfMap<K, V> {
     static {
         System.loadLibrary(JniUtil.getJniLibraryName(BpfMap.class.getPackage()));
     }
@@ -127,8 +127,8 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
             final Class<V> value) throws ErrnoException, NullPointerException {
         mKeyClass = key;
         mValueClass = value;
-        mKeySize = Struct.getSize(key);
-        mValueSize = Struct.getSize(value);
+        mKeySize = IBlob.getSize(key);
+        mValueSize = IBlob.getSize(value);
         mMapFd = cachedBpfFdGet(path, flag, mKeySize, mValueSize);
     }
 
@@ -203,7 +203,7 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
                                  key == null ? null : key.toByteArray(),
                                  rawKey)) return null;
 
-        return Struct.parse(mKeyClass, rawKey);
+        return IBlob.parse(mKeyClass, rawKey);
     }
 
     /**
@@ -243,7 +243,7 @@ public class BpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V>
         byte[] rawValue = new byte[mValueSize];
         if (!nativeFindMapEntry(mMapFd.getFd(), key.toByteArray(), rawValue)) return null;
 
-        return Struct.parse(mValueClass, rawValue);
+        return IBlob.parse(mValueClass, rawValue);
     }
 
     /** Synchronize Kernel RCU */

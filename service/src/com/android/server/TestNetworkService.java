@@ -44,6 +44,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
+import android.system.Os;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -68,6 +69,9 @@ class TestNetworkService extends ITestNetworkManager.Stub {
     @NonNull private static final String TEST_NETWORK_PROVIDER_NAME = "TestNetworkProvider";
     @NonNull private static final AtomicInteger sTestTunIndex = new AtomicInteger();
 
+    @VisibleForTesting
+    public static final int MAX_INTERFACES = 100;
+
     @NonNull private final Context mContext;
     @NonNull private final INetd mNetd;
 
@@ -77,16 +81,47 @@ class TestNetworkService extends ITestNetworkManager.Stub {
     @NonNull private final ConnectivityManager mCm;
     @NonNull private final NetworkProvider mNetworkProvider;
 
+    @NonNull private final Dependencies mDeps;
+
     @VisibleForTesting
-    protected TestNetworkService(@NonNull Context context) {
+    public static class Dependencies {
+        public boolean interfaceExists(@NonNull String iface) {
+            return Os.if_nametoindex(iface) != 0;
+        }
+
+        public int createTunTap(boolean isTun, boolean hasCarrier, boolean setIffMulticast,
+                @NonNull String iface) {
+            return ServiceConnectivityJni.createTunTap(isTun, hasCarrier, setIffMulticast, iface);
+        }
+
+        public void bringUpInterface(@NonNull String iface) {
+            ServiceConnectivityJni.bringUpInterface(iface);
+        }
+
+        public void setTunTapCarrierEnabled(@NonNull String iface, int tunFd, boolean enabled) {
+            ServiceConnectivityJni.setTunTapCarrierEnabled(iface, tunFd, enabled);
+        }
+
+        public TestNetworkInterface createTestNetworkInterface(
+                @NonNull ParcelFileDescriptor pfd, @NonNull String iface) {
+            return new TestNetworkInterface(pfd, iface);
+        }
+    }
+
+    TestNetworkService(@NonNull Context context) {
+        this(context, INetd.Stub.asInterface(
+                (IBinder) context.getSystemService(Context.NETD_SERVICE)), new Dependencies());
+    }
+
+    @VisibleForTesting
+    TestNetworkService(@NonNull Context context, @NonNull INetd netd, @NonNull Dependencies deps) {
         mHandlerThread = new HandlerThread("TestNetworkServiceThread");
         mHandlerThread.start();
         mHandler = new Handler(mHandlerThread.getLooper());
 
         mContext = Objects.requireNonNull(context, "missing Context");
-        mNetd = Objects.requireNonNull(
-                INetd.Stub.asInterface((IBinder) context.getSystemService(Context.NETD_SERVICE)),
-                "could not get netd instance");
+        mNetd = Objects.requireNonNull(netd, "missing INetd");
+        mDeps = Objects.requireNonNull(deps, "missing Dependencies");
         mCm = mContext.getSystemService(ConnectivityManager.class);
         mNetworkProvider = new NetworkProvider(mContext, mHandler.getLooper(),
                 TEST_NETWORK_PROVIDER_NAME);
@@ -96,6 +131,23 @@ class TestNetworkService extends ITestNetworkManager.Stub {
         } finally {
             Binder.restoreCallingIdentity(token);
         }
+    }
+
+    @VisibleForTesting
+    public void cleanup() {
+        mHandlerThread.quitSafely();
+    }
+
+    private String allocateInterfaceName(@NonNull String ifacePrefix) {
+        for (int i = 0; i < MAX_INTERFACES; i++) {
+            final int candidate = sTestTunIndex.getAndUpdate(val -> (val + 1) % MAX_INTERFACES);
+            final String name = ifacePrefix + candidate;
+            if (!mDeps.interfaceExists(name)) {
+                return name;
+            }
+        }
+        throw new IllegalStateException(
+                "No free test interface names available for " + ifacePrefix);
     }
 
     // TODO: find a way to allow the caller to pass in non-clat interface names, ensuring that
@@ -122,7 +174,7 @@ class TestNetworkService extends ITestNetworkManager.Stub {
         String interfaceName = iface;
         if (iface == null) {
             String ifacePrefix = isTun ? TEST_TUN_PREFIX : TEST_TAP_PREFIX;
-            interfaceName = ifacePrefix + sTestTunIndex.getAndIncrement();
+            interfaceName = allocateInterfaceName(ifacePrefix);
         } else if (!isValidInterfaceName(iface)) {
             throw new IllegalArgumentException("invalid interface name requested: " + iface);
         }
@@ -136,7 +188,7 @@ class TestNetworkService extends ITestNetworkManager.Stub {
             // flags atomically.
             final boolean setIffMulticast = bringUp;
             ParcelFileDescriptor tunIntf = ParcelFileDescriptor.adoptFd(
-                    ServiceConnectivityJni.createTunTap(
+                    mDeps.createTunTap(
                             isTun, hasCarrier, setIffMulticast, interfaceName));
 
             // Disable DAD and remove router_solicitation_delay before assigning link addresses.
@@ -154,10 +206,10 @@ class TestNetworkService extends ITestNetworkManager.Stub {
             }
 
             if (bringUp) {
-                ServiceConnectivityJni.bringUpInterface(interfaceName);
+                mDeps.bringUpInterface(interfaceName);
             }
 
-            return new TestNetworkInterface(tunIntf, interfaceName);
+            return mDeps.createTestNetworkInterface(tunIntf, interfaceName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         } finally {
@@ -397,7 +449,7 @@ class TestNetworkService extends ITestNetworkManager.Stub {
     @Override
     public void setCarrierEnabled(@NonNull TestNetworkInterface iface, boolean enabled) {
         enforceTestNetworkPermissions(mContext);
-        ServiceConnectivityJni.setTunTapCarrierEnabled(iface.getInterfaceName(),
+        mDeps.setTunTapCarrierEnabled(iface.getInterfaceName(),
                 iface.getFileDescriptor().getFd(), enabled);
         // Explicitly close fd after use to prevent StrictMode from complaining.
         // Also, explicitly referencing iface guarantees that the object is not garbage collected

@@ -38,6 +38,7 @@ import java.nio.ByteBuffer;
  */
 public class StructInetDiagReqV2 {
     public static final int STRUCT_SIZE = 8 + StructInetDiagSockId.STRUCT_SIZE;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     private final byte mSdiagFamily;
     private final byte mSdiagProtocol;

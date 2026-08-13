@@ -27,6 +27,7 @@ import java.nio.ByteBuffer;
  */
 public class StructNlMsgErr {
     public static final int STRUCT_SIZE = Integer.BYTES + StructNlMsgHdr.STRUCT_SIZE;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     private static boolean hasAvailableSpace(ByteBuffer byteBuffer) {
         return byteBuffer != null && byteBuffer.remaining() >= STRUCT_SIZE;

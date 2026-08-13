@@ -1293,4 +1293,140 @@ public class StructTest {
         target.parseFrom(bytes);
         verifyFullTypeMessage(target);
     }
+
+    @Test
+    public void testIBlobParse_ByteBuffer() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage msg = IBlob.parse(FullTypeMessage.class, buf);
+        verifyFullTypeMessage(msg);
+    }
+
+    @Test
+    public void testIBlobParse_ByteArray() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+
+        final byte[] bytes = original.toByteArray();
+        final FullTypeMessage msg = IBlob.parse(FullTypeMessage.class, bytes);
+        verifyFullTypeMessage(msg);
+    }
+
+    @Test
+    public void testStructParse_ByteArrayOffset() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+        final byte[] bytes = original.toByteArray();
+
+        final int offset = 10;
+        final byte[] paddedBytes = new byte[bytes.length + offset];
+        System.arraycopy(bytes, 0, paddedBytes, offset, bytes.length);
+
+        final FullTypeMessage msg = Struct.parse(FullTypeMessage.class, paddedBytes, offset);
+        verifyFullTypeMessage(msg);
+    }
+
+    @Test
+    public void testIBlobParse_ByteArrayOffset() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+        final byte[] bytes = original.toByteArray();
+
+        final int offset = 10;
+        final byte[] paddedBytes = new byte[bytes.length + offset];
+        System.arraycopy(bytes, 0, paddedBytes, offset, bytes.length);
+
+        final FullTypeMessage msg = IBlob.parse(FullTypeMessage.class, paddedBytes, offset);
+        verifyFullTypeMessage(msg);
+    }
+
+    @Test
+    public void testWriteToByteArray() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+        final byte[] expectedBytes = original.toByteArray();
+
+        final byte[] output = new byte[original.getSize()];
+        original.writeToByteArray(output);
+        assertArrayEquals(expectedBytes, output);
+    }
+
+    @Test
+    public void testWriteToByteArray_Offset() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+        final byte[] expectedBytes = original.toByteArray();
+
+        final int offset = 10;
+        final byte[] output = new byte[expectedBytes.length + offset + 5];
+        original.writeToByteArray(output, offset);
+
+        final byte[] extracted = Arrays.copyOfRange(output, offset, offset + expectedBytes.length);
+        assertArrayEquals(expectedBytes, extracted);
+    }
+
+    @Test
+    public void testBasicStructSizes() {
+        assertEquals(1, Bool.STRUCT_SIZE);
+        assertEquals(1, Bool.BLOB_SIZE);
+        assertEquals(1, IBlob.getSize(Bool.class));
+
+        assertEquals(1, U8.STRUCT_SIZE);
+        assertEquals(1, U8.BLOB_SIZE);
+        assertEquals(1, IBlob.getSize(U8.class));
+
+        assertEquals(4, S32.STRUCT_SIZE);
+        assertEquals(4, S32.BLOB_SIZE);
+        assertEquals(4, IBlob.getSize(S32.class));
+
+        assertEquals(4, U32.STRUCT_SIZE);
+        assertEquals(4, U32.BLOB_SIZE);
+        assertEquals(4, IBlob.getSize(U32.class));
+
+        assertEquals(8, S64.STRUCT_SIZE);
+        assertEquals(8, S64.BLOB_SIZE);
+        assertEquals(8, IBlob.getSize(S64.class));
+    }
+
+    public static class StructWithMismatchBlobSize extends Struct {
+        public static final int BLOB_SIZE = 100; // Actual reflection size is 4
+
+        @Field(order = 0, type = Type.S32)
+        public final int val;
+
+        public StructWithMismatchBlobSize(int val) {
+            this.val = val;
+        }
+    }
+
+    public static class StructWithMismatchStructSize extends Struct {
+        public static final int STRUCT_SIZE = 100; // Actual reflection size is 4
+
+        @Field(order = 0, type = Type.S32)
+        public final int val;
+
+        public StructWithMismatchStructSize(int val) {
+            this.val = val;
+        }
+    }
+
+    public static class StructWithMatchingSizes extends Struct {
+        public static final int STRUCT_SIZE = 4;
+        public static final int BLOB_SIZE = STRUCT_SIZE;
+
+        @Field(order = 0, type = Type.S32)
+        public final int val;
+
+        public StructWithMatchingSizes(int val) {
+            this.val = val;
+        }
+    }
+
+    @Test
+    public void testStructSizeConstantsCheck() {
+        assertThrows(IllegalArgumentException.class, () -> new StructWithMismatchBlobSize(1));
+        assertThrows(IllegalArgumentException.class, () -> new StructWithMismatchStructSize(1));
+
+        final StructWithMatchingSizes valid = new StructWithMatchingSizes(42);
+        assertEquals(4, valid.getSize());
+    }
 }

@@ -24,6 +24,9 @@ import java.net.Inet6Address;
 
 /** Key type for clat ingress IPv6 maps. */
 public class ClatIngress6Key extends Struct {
+    public static final int STRUCT_SIZE = 36;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S32)
     public final int iif; // The input interface index
 

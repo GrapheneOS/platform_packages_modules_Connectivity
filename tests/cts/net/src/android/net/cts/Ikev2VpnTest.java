@@ -68,10 +68,6 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.AppModeFull;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.provider.Flags;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Range;
@@ -125,12 +121,8 @@ public class Ikev2VpnTest {
     private static final int OP_ACTIVATE_VPN = 47;
     private static final int OP_ACTIVATE_PLATFORM_VPN = 94;
 
-    @Rule(order = 0)
+    @Rule
     public final DevSdkIgnoreRule mIgnoreRule = new DevSdkIgnoreRule();
-
-    @Rule(order = 1)
-    public final CheckFlagsRule mCheckFlagsRule =
-            DeviceFlagsValueProvider.createCheckFlagsRule();
 
     // Test vectors for IKE negotiation in test mode.
     private static final String SUCCESSFUL_IKE_INIT_RESP_V4 =
@@ -921,7 +913,6 @@ public class Ikev2VpnTest {
     }
 
     @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
-    @RequiresFlagsEnabled(Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     @Test
     public void testGetAppExclusionList_throwsSecurityException() throws Exception {
         assertThrows(
@@ -932,7 +923,6 @@ public class Ikev2VpnTest {
     }
 
     @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
-    @RequiresFlagsEnabled(Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     @Test
     public void testSetAppExclusionList_throwsSecurityException() throws Exception {
         assertThrows(
@@ -943,7 +933,6 @@ public class Ikev2VpnTest {
     }
 
     @Test @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
-    @RequiresFlagsEnabled(Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     public void testStartStopVpnProfile_defaultDenyList() throws Exception {
         assertExclusionListEmpty();
 
@@ -953,7 +942,6 @@ public class Ikev2VpnTest {
     }
 
     @Test @IgnoreUpTo(Build.VERSION_CODES_FULL.BAKLAVA_1)
-    @RequiresFlagsEnabled(Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     public void testStartStopVpnProfile_addOneExcludedApp() throws Exception {
         // Set excluded app list
         List<String> excludedPkgNames = new ArrayList<>();

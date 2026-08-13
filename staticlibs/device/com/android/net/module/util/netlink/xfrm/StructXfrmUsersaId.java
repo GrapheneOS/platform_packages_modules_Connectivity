@@ -42,6 +42,7 @@ import java.net.InetAddress;
  */
 public class StructXfrmUsersaId extends Struct {
     public static final int STRUCT_SIZE = 24;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.ByteArray, arraysize = 16)
     public final byte[] nestedStructDAddr; // xfrm_address_t

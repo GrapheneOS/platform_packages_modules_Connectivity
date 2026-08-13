@@ -103,7 +103,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *      final NduserOptHeaderMessage nduserHdrMsg = Struct.parse(NduserOptHeaderMessage.class, buf);
  *      assertEquals(10, nduserHdrMsg.family);
  */
-public class Struct {
+public class Struct implements IBlob {
     @NonNull private final ClassInfo mClassInfo;
 
     protected Struct() {
@@ -709,8 +709,41 @@ public class Struct {
             throw new IllegalArgumentException("Class has both final and non-final fields");
         }
         final ClassInfo classInfo = new ClassInfo(annotationFields, !hasImmutable);
+        checkSizeConstants(clazz, classInfo.size);
         sClassInfoCache.putIfAbsent(clazz, classInfo);
         return classInfo;
+    }
+
+    private static void checkSizeConstants(final Class<?> clazz, final int size) {
+
+        // Intentionally not using getDeclaredField() because if a Struct subclass
+        // inherits from another that already has the field and things are wrongly sized
+        // throwing an exception is desired.  IMHO the parent class should not
+        // have defined a BLOB/STRUCT_SIZE in such a case.
+        //
+        // In general Structs really shouldn't be subclassed to add more fields...
+        //
+        // Worst case if we hit this case, we can reconsider the current design.
+
+        try {
+            int blobSize = clazz.getField("BLOB_SIZE").getInt(null);
+            if (blobSize != size) {
+                throw new IllegalArgumentException(clazz.getName()
+                        + " BLOB_SIZE (" + blobSize + ") != reflection size (" + size + ")");
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // ignored
+        }
+
+        try {
+            int structSize = clazz.getField("STRUCT_SIZE").getInt(null);
+            if (structSize != size) {
+                throw new IllegalArgumentException(clazz.getName()
+                        + " STRUCT_SIZE (" + structSize + ") != reflection size (" + size + ")");
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // ignored
+        }
     }
 
     /**
@@ -758,14 +791,23 @@ public class Struct {
     }
 
     /**
+     * Parse raw data from a byte array starting at offset according to the pre-defined annotation
+     * rule and return the type-variable object which is subclass of Struct class.
+     * This assumes the raw data has the same byte order as the native order.
+     */
+    public static <T> T parse(final Class<T> clazz, final byte[] bytes, final int offset) {
+        final ByteBuffer buf = ByteBuffer.wrap(bytes, offset, bytes.length - offset);
+        buf.order(ByteOrder.nativeOrder());
+        return parse(clazz, buf);
+    }
+
+    /**
      * Parse raw data from a byte array according to the pre-defined annotation rule and return
      * the type-variable object which is subclass of Struct class.
      * This assumes the raw data has the same byte order as the native order.
      */
     public static <T> T parse(final Class<T> clazz, final byte[] bytes) {
-        final ByteBuffer buf = ByteBuffer.wrap(bytes);
-        buf.order(ByteOrder.nativeOrder());
-        return parse(clazz, buf);
+        return parse(clazz, bytes, 0);
     }
 
     /**
@@ -838,8 +880,16 @@ public class Struct {
     /**
      * Get the size of Struct subclass object.
      */
-    public static <T extends Struct> int getSize(final Class<T> clazz) {
+    public static int getSize(final Class<? extends Struct> clazz) {
         return getClassInfo(clazz).size;
+    }
+
+    /**
+     * Get the size of this Struct instance in bytes.
+     */
+    @Override
+    public int getSize() {
+        return mClassInfo.size;
     }
 
     /**
@@ -847,7 +897,8 @@ public class Struct {
      *
      * @param output ByteBuffer passed-in from the caller.
      */
-    public final void writeToByteBuffer(final ByteBuffer output) {
+    @Override
+    public final void writeToByteBuffer(@NonNull final ByteBuffer output) {
         final FieldInfo[] fieldInfos = mClassInfo.fields;
         writeToByteBufferInternal(output, fieldInfos);
     }
@@ -867,11 +918,6 @@ public class Struct {
         buffer.order(order);
         writeToByteBufferInternal(buffer, fieldInfos);
         return output;
-    }
-
-    /** Convert the parsed Struct subclass object to byte array with native order. */
-    public final byte[] toByteArray() {
-        return legacyWriteToBytes(ByteOrder.nativeOrder());
     }
 
     @Override

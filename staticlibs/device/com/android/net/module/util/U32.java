@@ -18,6 +18,9 @@ package com.android.net.module.util;
 
 /** A simple Struct which only contains a u32 field. */
 public class U32 extends Struct {
+    public static final int STRUCT_SIZE = 4;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.U32)
     public final long val;
 

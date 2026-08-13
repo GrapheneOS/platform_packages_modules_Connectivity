@@ -37,6 +37,7 @@ import java.nio.ByteBuffer;
 public class StructRtaCacheInfo extends Struct {
     // Already aligned.
     public static final int STRUCT_SIZE = 32;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.U32)
     public final long clntref;

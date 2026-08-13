@@ -46,6 +46,7 @@ import java.nio.ByteBuffer;
 public class StructPrefixMsg extends Struct {
     // Already aligned.
     public static final int STRUCT_SIZE = 12;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.U8, padding = 3)
     public final short prefix_family;

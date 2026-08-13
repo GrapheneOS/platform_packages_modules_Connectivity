@@ -18,6 +18,9 @@ package com.android.net.module.util;
 
 /** A simple Struct which only contains a u8 field. */
 public class U8 extends Struct {
+    public static final int STRUCT_SIZE = 1;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.U8)
     public final short val;
 

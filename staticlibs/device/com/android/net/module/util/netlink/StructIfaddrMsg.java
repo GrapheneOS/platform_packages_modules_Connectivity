@@ -37,6 +37,7 @@ import java.nio.ByteBuffer;
 public class StructIfaddrMsg extends Struct {
     // Already aligned.
     public static final int STRUCT_SIZE = 8;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.U8)
     public final short family;

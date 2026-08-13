@@ -22,6 +22,9 @@ import com.android.net.module.util.Struct.Type;
 
 /** The key of BpfMap which is used for tethering stats. */
 public class TetherStatsValue extends Struct {
+    public static final int STRUCT_SIZE = 48;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     // Use the signed long variable to store the uint64 stats from stats BPF map.
     // U63 is enough for each data element even at 5Gbps for ~468 years.
     // 2^63 / (5 * 1000 * 1000 * 1000) * 8 / 86400 / 365 = 468.

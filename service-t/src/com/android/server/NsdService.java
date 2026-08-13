@@ -3644,6 +3644,7 @@ public class NsdService extends INsdManager.Stub {
         @Override
         public void discoverServices(int listenerKey, DiscoveryRequest discoveryRequest,
                 int displayId) {
+            Objects.requireNonNull(discoveryRequest);
             mHandler.sendMessage(
                     NsdManager.DISCOVER_SERVICES, 0, listenerKey,
                     new DiscoveryArgs(this, discoveryRequest, displayId));
@@ -3657,6 +3658,7 @@ public class NsdService extends INsdManager.Stub {
 
         @Override
         public void resolveService(int listenerKey, NsdServiceInfo serviceInfo) {
+            Objects.requireNonNull(serviceInfo);
             mHandler.sendMessage(
                     NsdManager.RESOLVE_SERVICE, 0, listenerKey,
                     new ListenerArgs(this, serviceInfo));
@@ -3670,6 +3672,7 @@ public class NsdService extends INsdManager.Stub {
 
         @Override
         public void registerServiceInfoCallback(int listenerKey, NsdServiceInfo serviceInfo) {
+            Objects.requireNonNull(serviceInfo);
             mHandler.sendMessage(
                     NsdManager.REGISTER_SERVICE_CALLBACK, 0, listenerKey,
                     new ListenerArgs(this, serviceInfo));
@@ -3678,6 +3681,7 @@ public class NsdService extends INsdManager.Stub {
         @Override
         public void registerServiceInfoCallbackWithRequest(int listenerKey,
                 DiscoveryRequest request, int displayId) {
+            Objects.requireNonNull(request);
             mHandler.sendMessage(
                     NsdManager.DISCOVER_SERVICES, ARG_IS_SERVICE_INFO_CALLBACK, listenerKey,
                     new DiscoveryArgs(this, request, displayId));

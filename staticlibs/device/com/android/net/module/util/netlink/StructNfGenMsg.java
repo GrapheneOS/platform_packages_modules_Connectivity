@@ -32,6 +32,7 @@ import java.util.Objects;
  */
 public class StructNfGenMsg {
     public static final int STRUCT_SIZE = 2 + Short.BYTES;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     public static final int NFNETLINK_V0 = 0;
 

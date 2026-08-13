@@ -40,6 +40,7 @@ import java.math.BigInteger;
  */
 public class StructXfrmLifetimeCur extends Struct {
     public static final int STRUCT_SIZE = 32;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.U64)
     public final BigInteger bytes;

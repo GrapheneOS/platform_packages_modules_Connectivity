@@ -34,6 +34,7 @@ import com.android.net.module.util.Struct;
  */
 public class StructXfrmStats extends Struct {
     public static final int STRUCT_SIZE = 12;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     /** Number of packets that fall out of the replay window */
     @Field(order = 0, type = Type.U32)

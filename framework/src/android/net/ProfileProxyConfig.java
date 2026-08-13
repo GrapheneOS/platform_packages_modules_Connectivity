@@ -197,6 +197,16 @@ public final class ProfileProxyConfig implements Parcelable {
         return mExcludedUids.clone();
     }
 
+    /**
+     * Returns whether the specified application UID is excluded from profile proxies.
+     *
+     * <p>For UIDs in this exclusion list, the global profile proxy ({@link #getDefaultProxy()}) is
+     * not set so it will fall back to whatever the network has configured - if any.
+     */
+    public boolean isUidExcluded(int uid) {
+        return Arrays.binarySearch(mExcludedUids, uid) >= 0;
+    }
+
     @Override
     public int describeContents() {
         return 0;

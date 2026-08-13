@@ -38,6 +38,7 @@ import java.nio.ByteBuffer;
 public class StructRtMsg extends Struct {
     // Already aligned.
     public static final int STRUCT_SIZE = 12;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.U8)
     public final short family; // Address family of route.

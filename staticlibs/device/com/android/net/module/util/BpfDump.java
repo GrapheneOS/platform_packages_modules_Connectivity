@@ -26,8 +26,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
 import java.io.PrintWriter;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.function.BiFunction;
 
 /**
@@ -42,7 +40,7 @@ public class BpfDump {
      * Encode BPF key and value into a base64 format string which uses the delimiter ',':
      * <base64 encoded key>,<base64 encoded value>
      */
-    public static <K extends Struct, V extends Struct> String toBase64EncodedString(
+    public static <K extends IBlob, V extends IBlob> String toBase64EncodedString(
             @NonNull final K key, @NonNull final V value) {
         final byte[] keyBytes = key.toByteArray();
         final String keyBase64Str = Base64.encodeToString(keyBytes, Base64.DEFAULT)
@@ -55,36 +53,34 @@ public class BpfDump {
     }
 
     /**
-     * Decode Struct from a base64 format string
+     * Decode IBlob from a base64 format string
      */
-    private static <T extends Struct> T parseStruct(
-            Class<T> structClass, @NonNull String base64Str) {
+    private static <T extends IBlob> T parseBlob(
+            Class<T> blobClass, @NonNull String base64Str) {
         final byte[] bytes = Base64.decode(base64Str, Base64.DEFAULT);
-        final ByteBuffer byteBuffer = ByteBuffer.wrap(bytes);
-        byteBuffer.order(ByteOrder.nativeOrder());
-        return Struct.parse(structClass, byteBuffer);
+        return IBlob.parse(blobClass, bytes);
     }
 
     /**
      * Decode BPF key and value from a base64 format string which uses the delimiter ',':
      * <base64 encoded key>,<base64 encoded value>
      */
-    public static <K extends Struct, V extends Struct> Pair<K, V> fromBase64EncodedString(
+    public static <K extends IBlob, V extends IBlob> Pair<K, V> fromBase64EncodedString(
             Class<K> keyClass, Class<V> valueClass, @NonNull String base64Str) {
         String[] keyValueStrs = base64Str.split(BASE64_DELIMITER);
         if (keyValueStrs.length != 2 /* key + value */) {
             throw new IllegalArgumentException("Invalid base64Str (" + base64Str + "), base64Str"
                     + " must contain exactly one delimiter '" + BASE64_DELIMITER + "'");
         }
-        final K k = parseStruct(keyClass, keyValueStrs[0]);
-        final V v = parseStruct(valueClass, keyValueStrs[1]);
+        final K k = parseBlob(keyClass, keyValueStrs[0]);
+        final V v = parseBlob(valueClass, keyValueStrs[1]);
         return new Pair<>(k, v);
     }
 
     /**
      * Dump the BpfMap entries with base64 format encoding.
      */
-    public static <K extends Struct, V extends Struct> void dumpRawMap(IBpfMap<K, V> map,
+    public static <K extends IBlob, V extends IBlob> void dumpRawMap(IBpfMap<K, V> map,
             PrintWriter pw) {
         try {
             if (map == null) {
@@ -104,7 +100,7 @@ public class BpfDump {
     /**
      * Dump the BpfMap name and entries
      */
-    public static <K extends Struct, V extends Struct> void dumpMap(IBpfMap<K, V> map,
+    public static <K extends IBlob, V extends IBlob> void dumpMap(IBpfMap<K, V> map,
             PrintWriter pw, String mapName, BiFunction<K, V, String> entryToString) {
         dumpMap(map, pw, mapName, "" /* header */, entryToString);
     }
@@ -112,7 +108,7 @@ public class BpfDump {
     /**
      * Dump the BpfMap name, header, and entries
      */
-    public static <K extends Struct, V extends Struct> void dumpMap(IBpfMap<K, V> map,
+    public static <K extends IBlob, V extends IBlob> void dumpMap(IBpfMap<K, V> map,
             PrintWriter pw, String mapName, String header, BiFunction<K, V, String> entryToString) {
         pw.println(mapName + ":");
         if (!header.isEmpty()) {
@@ -145,7 +141,7 @@ public class BpfDump {
     /**
      * Dump the BpfMap status
      */
-    public static <K extends Struct, V extends Struct> void dumpMapStatus(IBpfMap<K, V> map,
+    public static <K extends IBlob, V extends IBlob> void dumpMapStatus(IBpfMap<K, V> map,
             PrintWriter pw, String mapName, String path) {
         dumpMapStatus(map, pw, mapName, path, new Dependencies());
     }
@@ -154,7 +150,7 @@ public class BpfDump {
      * Dump the BpfMap status. Only test should use this method directly.
      */
     @VisibleForTesting
-    public static <K extends Struct, V extends Struct> void dumpMapStatus(IBpfMap<K, V> map,
+    public static <K extends IBlob, V extends IBlob> void dumpMapStatus(IBpfMap<K, V> map,
             PrintWriter pw, String mapName, String path, Dependencies deps) {
         if (map != null) {
             pw.println(mapName + ": OK");

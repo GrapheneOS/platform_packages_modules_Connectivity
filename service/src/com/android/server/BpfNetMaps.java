@@ -124,6 +124,7 @@ import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.IBpfMap.ThrowingBiConsumer;
+import com.android.net.module.util.IBlob;
 import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SingleWriterBpfMap;
 import com.android.net.module.util.Struct;
@@ -1828,7 +1829,7 @@ public class BpfNetMaps {
                 BackgroundThread.getExecutor(), this::pullBpfMapInfoAtom);
     }
 
-    private <K extends Struct, V extends Struct> int getMapSize(IBpfMap<K, V> map)
+    private <K extends IBlob, V extends IBlob> int getMapSize(IBpfMap<K, V> map)
             throws ErrnoException {
         // forEach could restart iteration from the beginning if there is a concurrent entry
         // deletion. netd and skDestroyListener could delete CookieTagMap entry concurrently.
