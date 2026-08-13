@@ -65,6 +65,7 @@ public class StructXfrmUsersaInfo extends Struct {
                     + StructXfrmStats.STRUCT_SIZE;
 
     public static final int STRUCT_SIZE = NESTED_STRUCTS_SIZE + 20;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Computed private final StructXfrmSelector mXfrmSelector;
     @Computed private final StructXfrmId mXfrmId;

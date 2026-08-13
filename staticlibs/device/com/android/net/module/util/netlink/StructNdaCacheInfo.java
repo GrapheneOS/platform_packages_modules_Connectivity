@@ -30,6 +30,7 @@ import java.nio.ByteBuffer;
 public class StructNdaCacheInfo {
     // Already aligned.
     public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     private static boolean hasAvailableSpace(ByteBuffer byteBuffer) {
         return byteBuffer != null && byteBuffer.remaining() >= STRUCT_SIZE;

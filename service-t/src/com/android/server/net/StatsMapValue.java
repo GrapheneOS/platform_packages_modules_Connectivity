@@ -24,6 +24,9 @@ import com.android.net.module.util.Struct.Type;
  * Value used for both stats maps and uid stats map.
  */
 public class StatsMapValue extends Struct {
+    public static final int STRUCT_SIZE = 32;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.U63)
     public final long rxPackets;
 

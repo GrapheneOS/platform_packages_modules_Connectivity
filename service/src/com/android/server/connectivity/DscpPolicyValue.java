@@ -30,6 +30,8 @@ import java.net.UnknownHostException;
 /** Value type for DSCP setting and rewriting to DSCP policy BPF maps. */
 public class DscpPolicyValue extends Struct {
     private static final String TAG = DscpPolicyValue.class.getSimpleName();
+    public static final int STRUCT_SIZE = 48;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.ByteArray, arraysize = 16)
     public final byte[] src46;

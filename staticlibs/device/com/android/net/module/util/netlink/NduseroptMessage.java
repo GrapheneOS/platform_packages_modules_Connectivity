@@ -34,6 +34,7 @@ import java.nio.ByteOrder;
  */
 public class NduseroptMessage extends NetlinkMessage {
     public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     static final int NDUSEROPT_SRCADDR = 1;
 

@@ -25,6 +25,7 @@ import java.nio.ByteBuffer;
  */
 public class NdOption {
     public static final int STRUCT_SIZE = 2;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     /** The option type. */
     public final byte type;

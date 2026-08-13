@@ -155,6 +155,7 @@ public class StructXfrmReplayStateEsn {
     // Struct for code reuse.
     public static class StructXfrmReplayStateEsnWithoutBitmap extends Struct {
         public static final int STRUCT_SIZE = 24;
+        public static final int BLOB_SIZE = STRUCT_SIZE;
 
         @Field(order = 0, type = Type.U32)
         public final long bmpLen; // replay bitmap length in 32-bit integers

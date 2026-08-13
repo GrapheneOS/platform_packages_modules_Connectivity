@@ -22,6 +22,9 @@ import java.net.InetAddress;
 
 /** Key type for ingress discard map */
 public class IngressDiscardKey extends Struct {
+    public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.IpAddress)
     public final InetAddress dstAddr;
 

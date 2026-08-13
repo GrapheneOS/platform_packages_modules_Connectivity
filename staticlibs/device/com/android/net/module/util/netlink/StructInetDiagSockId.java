@@ -56,6 +56,7 @@ import java.nio.ByteOrder;
 public class StructInetDiagSockId {
     private static final String TAG = StructInetDiagSockId.class.getSimpleName();
     public static final int STRUCT_SIZE = 48;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     private static final long INET_DIAG_NOCOOKIE = ~0L;
     private static final byte[] IPV4_PADDING = new byte[] {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};

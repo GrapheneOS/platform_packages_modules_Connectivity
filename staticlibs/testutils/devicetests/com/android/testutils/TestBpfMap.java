@@ -21,6 +21,7 @@ import android.system.ErrnoException;
 import androidx.annotation.NonNull;
 
 import com.android.net.module.util.IBpfMap;
+import com.android.net.module.util.IBlob;
 import com.android.net.module.util.Struct;
 
 import java.io.IOException;
@@ -40,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @param <K> the key type
  * @param <V> the value type
  */
-public class TestBpfMap<K extends Struct, V extends Struct> implements IBpfMap<K, V> {
+public class TestBpfMap<K extends IBlob, V extends IBlob> implements IBpfMap<K, V> {
     private final ConcurrentHashMap<K, V> mMap = new ConcurrentHashMap<>();
 
     public TestBpfMap() {}

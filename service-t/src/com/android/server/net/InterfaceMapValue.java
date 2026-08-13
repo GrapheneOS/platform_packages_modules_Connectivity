@@ -24,6 +24,8 @@ import java.util.Arrays;
  */
 public class InterfaceMapValue extends Struct {
     private static final int IF_NAME_SIZE = 16;
+    public static final int STRUCT_SIZE = IF_NAME_SIZE;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.ByteArray, arraysize = 16)
     public final byte[] interfaceName;

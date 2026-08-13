@@ -46,6 +46,7 @@ import java.util.Objects;
  */
 public class StructNdOptPref64 extends NdOption {
     public static final int STRUCT_SIZE = 16;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
     public static final int TYPE = 38;
     public static final byte LENGTH = 2;
 

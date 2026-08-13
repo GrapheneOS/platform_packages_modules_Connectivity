@@ -48,6 +48,7 @@ import com.android.net.module.util.Struct.Type;
  */
 public class StructXfrmSelector extends Struct {
     public static final int STRUCT_SIZE = 56;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
 
     @Field(order = 0, type = Type.ByteArray, arraysize = 16)
     public final byte[] nestedStructDAddr;

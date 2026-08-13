@@ -18,6 +18,9 @@ package com.android.net.module.util;
 
 /** A simple Struct which only contains an s64 field. */
 public class S64 extends Struct {
+    public static final int STRUCT_SIZE = 8;
+    public static final int BLOB_SIZE = STRUCT_SIZE;
+
     @Field(order = 0, type = Type.S64)
     public final long val;
 

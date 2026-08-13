@@ -73,6 +73,7 @@ java_library {
     name: "net-utils-device-common-struct-base",
     srcs: [
         "device/com/android/net/module/util/Bool.java",
+        "device/com/android/net/module/util/IBlob.java",
         "device/com/android/net/module/util/LegacyStruct.java",
         "device/com/android/net/module/util/S32.java",
         "device/com/android/net/module/util/S64.java",
@@ -605,6 +606,7 @@ filegroup {
         "device/com/android/net/module/util/BpfMap.java",
         "device/com/android/net/module/util/BpfUtils.java",
         "device/com/android/net/module/util/Bool.java",
+        "device/com/android/net/module/util/IBlob.java",
         "device/com/android/net/module/util/IBpfMap.java",
         "device/com/android/net/module/util/JniUtil.java",
         "device/com/android/net/module/util/LegacyStruct.java",
