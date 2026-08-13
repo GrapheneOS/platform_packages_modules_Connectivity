@@ -17,7 +17,6 @@
 package android.net.commercial;
 
 import android.annotation.Hide;
-import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Network;
 import android.net.Uri;
@@ -63,21 +62,17 @@ public class ContextualPacProxySelector extends ProxySelector {
      *
      * @param pacUrl                 PAC URL that stores a PAC script which should be used by
      *                               this proxy selector.
-     * @param network                A network that should be used to resolve the URLs on. When not
-     *                               provided, equals to the default network of the system server.
+     * @param network                A network that should be used to resolve the URLs on.
      * @param multiPacServiceWrapper A wrapped instance of MultiPacService that is used to resolve
      *                               URLs.
      */
     public ContextualPacProxySelector(
-            @NonNull Uri pacUrl,
-            @Nullable Network network,
-            @NonNull MultiPacServiceWrapper multiPacServiceWrapper) {
+            Uri pacUrl, Network network, MultiPacServiceWrapper multiPacServiceWrapper) {
         mPacKey = new PacKey(pacUrl, network);
         mMultiPacServiceWrapper = multiPacServiceWrapper;
     }
 
     @Override
-    @NonNull
     public List<Proxy> select(@Nullable URI uri) {
         if (uri == null) {
             throw new IllegalArgumentException("URI cannot be null");
