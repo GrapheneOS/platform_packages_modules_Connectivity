@@ -18,6 +18,7 @@ package com.android.testutils
 
 import com.android.ddmlib.testrunner.TestResult
 import com.android.tradefed.config.Option
+import com.android.tradefed.device.ITestDevice
 import com.android.tradefed.invoker.ExecutionFiles.FilesKey
 import com.android.tradefed.invoker.TestInformation
 import com.android.tradefed.log.LogUtil.CLog
@@ -37,6 +38,10 @@ private const val CARRIER_CONFIG_SETUP_CLASS = "$CONNECTIVITY_PKG_NAME.CarrierCo
 private const val CONNECTIVITY_CHECK_RUNNER_NAME = "androidx.test.runner.AndroidJUnitRunner"
 private const val IGNORE_WIFI_CHECK = "ignore-wifi-check"
 private const val IGNORE_MOBILE_DATA_CHECK = "ignore-mobile-data-check"
+
+// Log severity as per IDnsResolver.aidl
+private const val DNSRESOLVER_LOG_SEVERITY_VERBOSE = 0
+private const val DNSRESOLVER_LOG_SEVERITY_INFO = 3
 
 // The default updater package names, which might be updating packages while the CTS
 // are running
@@ -131,9 +136,22 @@ open class ConnectivityTestTargetPreparer : BaseTargetPreparer() {
             testMethods.add(CONNECTIVITY_CHECK_CLASS to "testCheckTelephonySetup")
         }
 
-        testMethods.forEach {
-            runTestMethod(testInfo, it.first, it.second)
+        maybeSetDnsResolverLogSeverity(testInfo.device, DNSRESOLVER_LOG_SEVERITY_VERBOSE)
+        try {
+            testMethods.forEach {
+                runTestMethod(testInfo, it.first, it.second)
+            }
+        } finally {
+            // INFO is the default on debuggable devices (as per DnsResolver.cpp resolv_init)
+            maybeSetDnsResolverLogSeverity(testInfo.device, DNSRESOLVER_LOG_SEVERITY_INFO)
         }
+    }
+
+    private fun maybeSetDnsResolverLogSeverity(device: ITestDevice, severity: Int) {
+        val isDebuggable = device.getIntProperty("ro.debuggable", 0L) == 1L
+        if (!isDebuggable) return
+        // Call IDnsResolver#setLogSeverity(severity)
+        device.executeShellCommand("su 0 service call dnsresolver 10 i32 $severity")
     }
 
     private fun runTestMethod(testInfo: TestInformation, clazz: String, method: String) {
