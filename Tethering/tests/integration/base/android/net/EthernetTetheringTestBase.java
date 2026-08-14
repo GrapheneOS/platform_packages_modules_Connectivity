@@ -161,6 +161,7 @@ public abstract class EthernetTetheringTestBase {
     private TestNetworkInterface mDownstreamIface;
     private PollPacketReader mDownstreamReader;
     private MyTetheringEventCallback mTetheringEventCallback;
+    private TetheringTester mTetheringTester;
 
     public Context getContext() {
         return sContext;
@@ -229,6 +230,11 @@ public abstract class EthernetTetheringTestBase {
             PollPacketReader reader = mUpstreamReader;
             mHandler.post(() -> reader.stop());
             mUpstreamReader = null;
+        }
+
+        if (mTetheringTester != null) {
+            mTetheringTester.stop();
+            mTetheringTester = null;
         }
 
         maybeStopTapPacketReader(mDownstreamReader);
@@ -879,8 +885,12 @@ public abstract class EthernetTetheringTestBase {
         // may select internet network as upstream if test network is not available and not be
         // preferred yet. Create test upstream network before enable tethering.
         mUpstreamTracker = createTestUpstream(upstreamAddresses, upstreamDnses);
+        mUpstreamReader = makePacketReader(mUpstreamTracker.getTestIface());
 
         mDownstreamIface = createTestInterface();
+        mDownstreamReader = makePacketReader(mDownstreamIface);
+        mTetheringTester = new TetheringTester(mDownstreamReader, mUpstreamReader);
+
         setIncludeTestInterfaces(true);
 
         // Make sure EtherentTracker use "mDownstreamIface" as server mode interface.
@@ -893,8 +903,6 @@ public abstract class EthernetTetheringTestBase {
         assertEquals("onUpstreamChanged for test network", mUpstreamTracker.getNetwork(),
                 mTetheringEventCallback.awaitUpstreamChanged());
 
-        mDownstreamReader = makePacketReader(mDownstreamIface);
-        mUpstreamReader = makePacketReader(mUpstreamTracker.getTestIface());
 
         final ConnectivityManager cm = sContext.getSystemService(ConnectivityManager.class);
         // Currently tethering don't have API to tell when ipv6 tethering is available. Thus, make
@@ -904,7 +912,7 @@ public abstract class EthernetTetheringTestBase {
                     WAIT_RA_TIMEOUT_MS);
         }
 
-        return new TetheringTester(mDownstreamReader, mUpstreamReader);
+        return mTetheringTester;
     }
 
     @NonNull
