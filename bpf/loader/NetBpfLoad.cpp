@@ -684,8 +684,6 @@ static bool loadAllObjects() {
     // Enable on kernels that have the BPF CFI backports, see: b/488034908
     // b/494690861: funcs may trigger Real-time Kernel Protection (RKP)
     bool funcs = isAtLeast26Q2 && isAtLeastKernelVersion(6, 6, 118);
-    // Temporary workaround for TV GKI lacking CONFIG_DEBUG_INFO_BTF (b/544506641)
-    if (isTV()) funcs = false;
     if (funcs) {
         if (!loadObject(BPFROOT "offload@funcs.o")) return false;
         if (!loadObject(BPFROOT "test@funcs.o")) return false;
