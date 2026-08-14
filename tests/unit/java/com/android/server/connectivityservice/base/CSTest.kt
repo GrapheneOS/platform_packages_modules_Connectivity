@@ -531,7 +531,7 @@ open class CSTest {
             return defaultWifiDataInactivityTimeoutForTest
         }
 
-        var networkSuspendedTimeoutForTestMs: Int = 10
+        var networkSuspendedTimeoutForTestMs: Int = 30_000
         override fun getNetworkSuspendedTimeoutMs(): Int {
             return networkSuspendedTimeoutForTestMs
         }
