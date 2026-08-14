@@ -87,7 +87,6 @@ import static com.android.networkstack.tethering.Tethering.UserRestrictionAction
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_FORCE_USB_FUNCTIONS;
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_USB_NCM_FUNCTION;
 import static com.android.networkstack.tethering.TetheringConfiguration.TETHER_USB_RNDIS_FUNCTION;
-import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHERING_AND_P2P_GO_LOCAL_AGENT;
 import static com.android.networkstack.tethering.TetheringNotificationUpdater.DOWNSTREAM_NONE;
 import static com.android.networkstack.tethering.UpstreamNetworkMonitor.EVENT_ON_CAPABILITIES;
 import static com.android.testutils.TestPermissionUtil.runAsShell;
@@ -220,8 +219,6 @@ import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.MiscAsserts;
 import com.android.testutils.com.android.testutils.SetFeatureFlagsRule;
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule.FeatureFlag;
-import com.android.tethering.mainline.beta.Flags;
 
 import org.junit.After;
 import org.junit.Before;
@@ -481,17 +478,7 @@ public class TetheringTest {
         @Override
         public boolean isTetheringFeatureNotChickenedOut(@NonNull Context context,
                 @NonNull String name) {
-            return switch (name) {
-                // Use one flag for mocking to reduce test complexity.
-                case TETHERING_AND_P2P_GO_LOCAL_AGENT -> mFeatureFlags.getOrDefault(
-                        Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT, false);
-                default -> throw new IllegalArgumentException("Unknown flag " + name);
-            };
-        }
-
-        @Override
-        public boolean isTetheringAndP2pGoLocalAgentBetaFlagEnabled() {
-            return mFeatureFlags.getOrDefault(Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT, false);
+            return mFeatureFlags.getOrDefault(name, true);
         }
 
         @Override
@@ -1109,15 +1096,14 @@ public class TetheringTest {
         failingLocalOnlyHotspotLegacyApBroadcast(false);
     }
 
-    private boolean isTetheringNetworkAgentFeatureEnabled() {
-        return isAtLeastV() && mFeatureFlags.getOrDefault(
-                Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT, false);
+    private boolean isUsingLocalNetworkAgents() {
+        return isAtLeastV();
     }
 
-    private void verifyStopHotpot(boolean isLocalOnly) throws Exception {
+    private void verifyStopHotspot() throws Exception {
         verify(mNetd).tetherApplyDnsInterfaces();
         verify(mNetd).tetherInterfaceRemove(TEST_WLAN_IFNAME);
-        if (!isLocalOnly && isTetheringNetworkAgentFeatureEnabled()) {
+        if (isUsingLocalNetworkAgents()) {
             verify(mNetd, never()).networkRemoveInterface(anyInt(), anyString());
         } else {
             verify(mNetd).networkRemoveInterface(INetd.LOCAL_NET_ID, TEST_WLAN_IFNAME);
@@ -1140,7 +1126,7 @@ public class TetheringTest {
     }
 
     private void verifyStartHotspot(boolean isLocalOnly) throws Exception {
-        final boolean expectAgentEnabled = !isLocalOnly && isTetheringNetworkAgentFeatureEnabled();
+        final boolean expectAgentEnabled = isUsingLocalNetworkAgents();
         verifyInterfaceServingModeStarted(TEST_WLAN_IFNAME, expectAgentEnabled);
         verifyTetheringBroadcast(TEST_WLAN_IFNAME, EXTRA_AVAILABLE_TETHER);
         verify(mWifiManager).updateInterfaceIpState(
@@ -1185,7 +1171,7 @@ public class TetheringTest {
         mTethering.interfaceRemoved(TEST_WLAN_IFNAME);
         mLooper.dispatchAll();
 
-        verifyStopHotpot(true /* isLocalOnly */);
+        verifyStopHotspot();
     }
 
     /**
@@ -2123,7 +2109,7 @@ public class TetheringTest {
         mTethering.interfaceRemoved(TEST_WLAN_IFNAME);
         mLooper.dispatchAll();
 
-        verifyStopHotpot(false /* isLocalOnly */);
+        verifyStopHotspot();
     }
 
     @Test
@@ -2270,7 +2256,7 @@ public class TetheringTest {
         // code is refactored the two calls during shutdown will revert to one.
         verify(mNetd, times(3)).interfaceSetCfg(argThat(p -> TEST_WLAN_IFNAME.equals(p.ifName)));
         verify(mNetd, times(1)).tetherInterfaceAdd(TEST_WLAN_IFNAME);
-        if (isTetheringNetworkAgentFeatureEnabled()) {
+        if (isUsingLocalNetworkAgents()) {
             verify(mNetd, never()).networkAddInterface(anyInt(), anyString());
             verifyNeverNetworkAddRoute();
         } else {
@@ -2295,7 +2281,7 @@ public class TetheringTest {
         // so it can take down AP mode.
         verify(mNetd, times(1)).tetherApplyDnsInterfaces();
         verify(mNetd, times(1)).tetherInterfaceRemove(TEST_WLAN_IFNAME);
-        if (isTetheringNetworkAgentFeatureEnabled()) {
+        if (isUsingLocalNetworkAgents()) {
             verify(mNetd, never()).networkRemoveInterface(anyInt(), anyString());
         } else {
             verify(mNetd, times(1)).networkRemoveInterface(INetd.LOCAL_NET_ID, TEST_WLAN_IFNAME);
@@ -3157,7 +3143,7 @@ public class TetheringTest {
         }
         sendWifiP2pConnectionChanged(true, true, TEST_P2P_IFNAME);
 
-        verifyInterfaceServingModeStarted(TEST_P2P_IFNAME, false);
+        verifyInterfaceServingModeStarted(TEST_P2P_IFNAME, isUsingLocalNetworkAgents());
         verifyTetheringBroadcast(TEST_P2P_IFNAME, EXTRA_AVAILABLE_TETHER);
         verify(mNetd, times(1)).ipfwdEnableForwarding(TETHERING_NAME);
         verify(mNetd, times(1)).tetherStartWithConfiguration(any());
@@ -3176,7 +3162,11 @@ public class TetheringTest {
 
         verify(mNetd, times(1)).tetherApplyDnsInterfaces();
         verify(mNetd, times(1)).tetherInterfaceRemove(TEST_P2P_IFNAME);
-        verify(mNetd, times(1)).networkRemoveInterface(INetd.LOCAL_NET_ID, TEST_P2P_IFNAME);
+        if (isUsingLocalNetworkAgents()) {
+            verify(mNetd, never()).networkRemoveInterface(anyInt(), anyString());
+        } else {
+            verify(mNetd, times(1)).networkRemoveInterface(INetd.LOCAL_NET_ID, TEST_P2P_IFNAME);
+        }
         // interfaceSetCfg() called once for enabling and twice for disabling IPv4.
         verify(mNetd, times(3)).interfaceSetCfg(any(InterfaceConfigurationParcel.class));
         verify(mNetd, times(1)).tetherStop();
@@ -3189,7 +3179,6 @@ public class TetheringTest {
         assertEquals(TETHER_ERROR_UNKNOWN_IFACE, mTethering.getLastErrorForTest(TEST_P2P_IFNAME));
     }
 
-    @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     public void testWifiP2pExternalGatewayIgnoredAtStartup() throws Exception {
         assumeTrue(SdkLevel.isAtLeastC());
@@ -3205,7 +3194,6 @@ public class TetheringTest {
         assertFalse(lpCaptor.getValue().hasIpv4DefaultRoute());
     }
 
-    @FeatureFlag(name = Flags.FLAG_TETHERING_AND_P2P_GO_LOCAL_AGENT)
     @Test
     public void testWifiP2pDynamicExternalGateway() throws Exception {
         assumeTrue(SdkLevel.isAtLeastC());
@@ -4254,7 +4242,7 @@ public class TetheringTest {
                     && assertContainsFlag(cfg.flags, INetd.IF_STATE_UP)));
         }
         verify(mNetd).tetherInterfaceAdd(TEST_BT_IFNAME);
-        if (isTetheringNetworkAgentFeatureEnabled()) {
+        if (isUsingLocalNetworkAgents()) {
             verify(mNetd, never()).networkAddInterface(anyInt(), anyString());
             verifyNeverNetworkAddRoute();
         } else {
@@ -4263,7 +4251,7 @@ public class TetheringTest {
         }
         verify(mNetd).ipfwdEnableForwarding(TETHERING_NAME);
         verify(mNetd).tetherStartWithConfiguration(any());
-        if (isTetheringNetworkAgentFeatureEnabled()) {
+        if (isUsingLocalNetworkAgents()) {
             verifyNeverNetworkAddRoute();
         } else {
             verifyNetworkAddRoute(TEST_BT_IFNAME, 2);
@@ -4294,7 +4282,7 @@ public class TetheringTest {
     private void verifyNetdCommandForBtTearDown() throws Exception {
         verify(mNetd).tetherApplyDnsInterfaces();
         verify(mNetd).tetherInterfaceRemove(TEST_BT_IFNAME);
-        if (isTetheringNetworkAgentFeatureEnabled()) {
+        if (isUsingLocalNetworkAgents()) {
             verify(mNetd, never()).networkRemoveInterface(anyInt(), anyString());
         } else {
             verify(mNetd).networkRemoveInterface(INetd.LOCAL_NET_ID, TEST_BT_IFNAME);
@@ -4563,7 +4551,7 @@ public class TetheringTest {
         initTetheringOnTestThread();
         // Enable wifi P2P.
         sendWifiP2pConnectionChanged(true, true, TEST_P2P_IFNAME);
-        verifyInterfaceServingModeStarted(TEST_P2P_IFNAME, false);
+        verifyInterfaceServingModeStarted(TEST_P2P_IFNAME, isUsingLocalNetworkAgents());
         verifyTetheringBroadcast(TEST_P2P_IFNAME, EXTRA_AVAILABLE_TETHER);
         verifyTetheringBroadcast(TEST_P2P_IFNAME, EXTRA_ACTIVE_LOCAL_ONLY);
         verify(mUpstreamNetworkMonitor).startObserveUpstreamNetworks();

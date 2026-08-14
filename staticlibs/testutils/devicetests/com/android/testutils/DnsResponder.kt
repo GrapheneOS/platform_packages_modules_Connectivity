@@ -44,6 +44,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.nio.ByteBuffer
+import java.util.function.Predicate
 
 /**
  * A class that can be used to reply to IPv4 and IPv6 DNS packets on a [PollPacketReader].
@@ -51,8 +52,13 @@ import java.nio.ByteBuffer
 class DnsResponder(
     reader: PollPacketReader,
     answers: Map<String, List<InetAddress>>,
+    private val hasEthernet: Boolean = true,
     name: String = DnsResponder::class.java.simpleName
-) : PacketResponder(reader, DnsPacketFilter(), name) {
+) : PacketResponder(
+    reader,
+    PacketFilter(hasEthernet),
+    name
+) {
 
     private val TAG = DnsResponder::class.java.simpleName
     private val ansProvider = DnsAnswerProvider()
@@ -83,7 +89,8 @@ class DnsResponder(
     }
 
     override fun replyToPacket(packet: ByteArray, reader: PollPacketReader) {
-        val buffer = ByteBuffer.wrap(packet)
+        val ethPacket = if (hasEthernet) packet else addFakeEthernetHeader(packet)
+        val buffer = ByteBuffer.wrap(ethPacket)
         val etherType = buffer.getShort(ETHER_TYPE_OFFSET).toInt() and 0xFFFF
 
         val srcIpRange: IntRange
@@ -110,13 +117,13 @@ class DnsResponder(
             else -> return
         }
 
-        if (packet.size <= dnsPayloadOffset) return
-        val srcIp = InetAddress.getByAddress(packet.sliceArray(srcIpRange))
-        val dstIp = InetAddress.getByAddress(packet.sliceArray(dstIpRange))
+        if (ethPacket.size <= dnsPayloadOffset) return
+        val srcIp = InetAddress.getByAddress(ethPacket.sliceArray(srcIpRange))
+        val dstIp = InetAddress.getByAddress(ethPacket.sliceArray(dstIpRange))
         val srcPort = buffer.getShort(srcPortOffset).toInt() and 0xFFFF
         val dstPort = buffer.getShort(dstPortOffset).toInt() and 0xFFFF
 
-        val dnsBytes = packet.copyOfRange(dnsPayloadOffset, packet.size)
+        val dnsBytes = ethPacket.copyOfRange(dnsPayloadOffset, ethPacket.size)
         val dnsPacket = try {
             DnsPacket(dnsBytes)
         } catch (e: DnsPacket.ParseException) {
@@ -154,14 +161,14 @@ class DnsResponder(
 
         val srcMac =
             MacAddress.fromBytes(
-                packet.copyOfRange(
+                ethPacket.copyOfRange(
                     ETHER_SRC_ADDR_OFFSET,
                     ETHER_SRC_ADDR_OFFSET + ETHER_ADDR_LEN
                 )
             )
         val dstMac =
             MacAddress.fromBytes(
-                packet.copyOfRange(
+                ethPacket.copyOfRange(
                     ETHER_DST_ADDR_OFFSET,
                     ETHER_DST_ADDR_OFFSET + ETHER_ADDR_LEN
                 )
@@ -177,6 +184,37 @@ class DnsResponder(
         val dns = DataPkt(responseDnsPacket.bytes)
 
         val replyPacket = ether / ipPkt / udp / dns
-        reader.sendResponse(ByteBuffer.wrap(replyPacket.build()))
+        val replyBytes = replyPacket.build()
+        val response = if (hasEthernet) {
+            replyBytes
+        } else {
+            replyBytes.copyOfRange(ETHER_HEADER_LEN, replyBytes.size)
+        }
+        reader.sendResponse(ByteBuffer.wrap(response))
+    }
+}
+
+private fun addFakeEthernetHeader(packet: ByteArray): ByteArray {
+    // If the packet is invalid, return an empty packet. This will be dropped by DnsPacketFilter on
+    // input and cannot happen on output.
+    if (packet.isEmpty()) return packet
+    val etherType = when ((packet[0].toInt() and 0xF0) ushr 4) {
+        4 -> ETHER_TYPE_IPV4
+        6 -> ETHER_TYPE_IPV6
+        else -> return byteArrayOf()
+    }
+    val buf = ByteBuffer.allocate(ETHER_HEADER_LEN + packet.size)
+    buf.position(ETHER_TYPE_OFFSET)
+    buf.putShort(etherType.toShort())
+    buf.put(packet)
+    return buf.array()
+}
+
+private class PacketFilter(val hasEthernet: Boolean) : Predicate<ByteArray> {
+    private val f = DnsPacketFilter()
+    override fun test(t: ByteArray) = if (hasEthernet) {
+        f.test(t)
+    } else {
+        f.test(addFakeEthernetHeader(t))
     }
 }

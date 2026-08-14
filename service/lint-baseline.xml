@@ -327,4 +327,15 @@
             column="51"/>
     </issue>
 
+    <issue
+        id="FlaggedApi"
+        message="Field `USE_LOOPBACK_INTERFACE` is a flagged API and should be inside an `if (Flags.fullLoopbackProtectionsEnabled())` check (or annotate the surrounding method `?` with `@RequiresFlag(Flags.FLAG_FULL_LOOPBACK_PROTECTIONS_ENABLED) to transfer requirement to caller`)"
+        errorLine1="            USE_LOOPBACK_INTERFACE,"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Connectivity/service/src/com/android/server/connectivity/PermissionMonitor.java"
+            line="187"
+            column="13"/>
+    </issue>
+
 </issues>

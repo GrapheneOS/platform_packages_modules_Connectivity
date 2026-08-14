@@ -50,7 +50,6 @@ import static android.system.OsConstants.RT_SCOPE_UNIVERSE;
 import static com.android.net.module.util.Inet4AddressUtils.intToInet4AddressHTH;
 import static com.android.net.module.util.NetworkStackConstants.RFC7421_PREFIX_LENGTH;
 import static com.android.net.module.util.netlink.RtNetlinkQdiscMessage.CLSACT;
-import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHERING_AND_P2P_GO_LOCAL_AGENT;
 import static com.android.networkstack.tethering.util.PrefixUtils.asIpPrefix;
 import static com.android.networkstack.tethering.util.TetheringMessageBase.BASE_IPSERVER;
 import static com.android.networkstack.tethering.util.TetheringUtils.getTransportTypeForTetherableType;
@@ -102,7 +101,6 @@ import com.android.net.module.util.IIpv4PrefixRequest;
 import com.android.net.module.util.InterfaceParams;
 import com.android.net.module.util.NetdUtils;
 import com.android.net.module.util.RoutingCoordinatorManager;
-import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SharedLog;
 import com.android.net.module.util.SyncStateMachine;
 import com.android.net.module.util.ip.InterfaceController;
@@ -112,7 +110,6 @@ import com.android.networkstack.tethering.TetheringConfiguration;
 import com.android.networkstack.tethering.metrics.TetheringMetrics;
 import com.android.networkstack.tethering.util.InterfaceSet;
 import com.android.networkstack.tethering.util.PrefixUtils;
-import com.android.tethering.mainline.beta.Flags;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -239,11 +236,6 @@ public class IpServer extends SyncStateMachine {
             return DeviceConfigUtils.isTetheringFeatureNotChickenedOut(context, name);
         }
 
-        /** Get whether tethering and P2P GO local agent flag is enabled via beta flags. */
-        public boolean isTetheringAndP2pGoLocalAgentBetaFlagEnabled() {
-            return Flags.tetheringAndP2pGoLocalAgent();
-        }
-
         /** Whether the flag for connectivity service modify qdisc clsact is enabled or not. */
         public boolean isConnectivityServiceModifyQdiscClsactEnabled() {
             return connectivityServiceModifyQdiscClsact();
@@ -279,10 +271,14 @@ public class IpServer extends SyncStateMachine {
         }
     }
 
-    private boolean shouldEnableTetheringAndP2pGoLocalAgent() {
+    /**
+     * Returns whether local agents should be enabled for tethering and WiFi P2P.
+     */
+    @VisibleForTesting
+    public boolean shouldEnableTetheringAndP2pGoLocalAgent() {
         if (!SdkLevel.isAtLeastV()) return false;
 
-        // b/481903390: temporarily disable this feature on Honor devices because it breaks
+        // b/481903390: disable this feature on pre-26Q2 Honor devices because it breaks
         // their P2P Internet connection sharing feature. Continue to leave it enabled on 26Q2
         // for ecosystem consistency:
         // - 26Q2 is the first yearly release that has the feature enabled everywhere
@@ -293,10 +289,7 @@ public class IpServer extends SyncStateMachine {
             return false;
         }
 
-        return SdkUtil.isAtLeast25Q4()
-                ? mDeps.isTetheringFeatureNotChickenedOut(mContext,
-                        TETHERING_AND_P2P_GO_LOCAL_AGENT)
-                : mDeps.isTetheringAndP2pGoLocalAgentBetaFlagEnabled();
+        return true;
     }
 
     // request from the user that it wants to tether

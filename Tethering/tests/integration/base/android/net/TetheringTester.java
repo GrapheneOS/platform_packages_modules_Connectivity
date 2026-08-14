@@ -16,8 +16,6 @@
 
 package android.net;
 
-import static android.net.DnsResolver.CLASS_IN;
-import static android.net.DnsResolver.TYPE_AAAA;
 import static android.net.InetAddresses.parseNumericAddress;
 import static android.system.OsConstants.ICMP_ECHO;
 import static android.system.OsConstants.ICMP_ECHOREPLY;
@@ -84,6 +82,7 @@ import com.android.net.module.util.structs.PrefixInformationOption;
 import com.android.net.module.util.structs.RaHeader;
 import com.android.net.module.util.structs.TcpHeader;
 import com.android.net.module.util.structs.UdpHeader;
+import com.android.testutils.DnsResponder;
 import com.android.testutils.PollPacketReader;
 
 import java.net.Inet4Address;
@@ -146,19 +145,16 @@ public final class TetheringTester {
     //   |  "64:ff9b::192.0.0.170"                        |
     //   |<-----------------------------------------------|
     //
-    private static final String PREF64_IPV4ONLY_HOSTNAME = "ipv4only.arpa";
-    private static final InetAddress PREF64_IPV4ONLY_ADDR = parseNumericAddress(
-            "64:ff9b::192.0.0.170");
-
-    // DNS header definition.
-    private static final short FLAG = (short) 0x8100;  // qr, ra
-    private static final short TTL = (short) 0;
+    private static final Map<String, List<InetAddress>> DNS_ANSWERS = Map.of(
+            "ipv4only.arpa", List.of(parseNumericAddress("64:ff9b::192.0.0.170"))
+    );
 
     public static final String DHCP_HOSTNAME = "testhostname";
 
     private final ArrayMap<MacAddress, TetheredDevice> mTetheredDevices;
     private final PollPacketReader mDownstreamReader;
     private final PollPacketReader mUpstreamReader;
+    private final DnsResponder mDnsResponder;
 
     public TetheringTester(PollPacketReader downstream) {
         this(downstream, null);
@@ -170,6 +166,20 @@ public final class TetheringTester {
         mDownstreamReader = downstream;
         mUpstreamReader = upstream;
         mTetheredDevices = new ArrayMap<>();
+        if (upstream != null) {
+            mDnsResponder = new DnsResponder(upstream, DNS_ANSWERS, false /* hasEthernet */,
+                    TAG + "-DnsResponder");
+            mDnsResponder.start();
+        } else {
+            mDnsResponder = null;
+        }
+    }
+
+    /** Stops this TetheringTester */
+    public void stop() {
+        if (mDnsResponder != null) {
+            mDnsResponder.stop();
+        }
     }
 
     public TetheredDevice createTetheredDevice(MacAddress macAddr, boolean hasIpv6)
@@ -273,6 +283,7 @@ public final class TetheringTester {
         }
     }
 
+    // TODO: replace with ArpResponder.
     private void maybeReplyArp(byte[] packet) {
         ByteBuffer buf = ByteBuffer.wrap(packet);
 
@@ -388,6 +399,7 @@ public final class TetheringTester {
         sendUploadPacket(rs);
     }
 
+    // TODO: replace with NdResponder.
     private void maybeReplyNa(byte[] packet) {
         ByteBuffer buf = ByteBuffer.wrap(packet);
         final EthernetHeader ethHdr = Struct.parse(EthernetHeader.class, buf);
@@ -956,83 +968,12 @@ public final class TetheringTester {
         return null;
     }
 
-    @NonNull
-    private ByteBuffer buildUdpDnsPrefix64ReplyPacket(int dnsId, @NonNull final Inet6Address srcIp,
-            @NonNull final Inet6Address dstIp, short srcPort, short dstPort) throws Exception {
-        // [1] Build prefix64 DNS message.
-        final ArrayList<DnsRecord> qlist = new ArrayList<>();
-        // Fill QD section.
-        qlist.add(DnsRecord.makeQuestion(PREF64_IPV4ONLY_HOSTNAME, TYPE_AAAA, CLASS_IN));
-        final ArrayList<DnsRecord> alist = new ArrayList<>();
-        // Fill AN sections.
-        alist.add(DnsRecord.makeAOrAAAARecord(ANSECTION, PREF64_IPV4ONLY_HOSTNAME, CLASS_IN, TTL,
-                PREF64_IPV4ONLY_ADDR));
-        final TestDnsPacket dns = new TestDnsPacket(
-                new DnsHeader(dnsId, FLAG, qlist.size(), alist.size()), qlist, alist);
-
-        // [2] Build IPv6 UDP DNS packet.
-        return buildUdpPacket(srcIp, dstIp, srcPort, dstPort, ByteBuffer.wrap(dns.getBytes()));
-    }
-
-    private void maybeReplyUdpDnsPrefix64Discovery(@NonNull byte[] packet) {
-        final ByteBuffer buf = ByteBuffer.wrap(packet);
-
-        // [1] Parse the prefix64 discovery DNS query for hostname ipv4only.arpa.
-        // Parse IPv6 and UDP header.
-        Ipv6Header ipv6Header = null;
-        try {
-            ipv6Header = Struct.parse(Ipv6Header.class, buf);
-            if (ipv6Header == null || ipv6Header.nextHeader != IPPROTO_UDP) return;
-        } catch (Exception e) {
-            // Parsing packet fail means it is not IPv6 UDP packet.
-            return;
-        }
-        final UdpHeader udpHeader = Struct.parse(UdpHeader.class, buf);
-
-        // Parse DNS message.
-        final TestDnsPacket pref64Query = TestDnsPacket.getTestDnsPacket(buf);
-        if (pref64Query == null) return;
-        if (pref64Query.getHeader().isResponse()) return;
-        if (pref64Query.getQDCount() != 1) return;
-        if (pref64Query.getANCount() != 0) return;
-        if (pref64Query.getNSCount() != 0) return;
-        if (pref64Query.getARCount() != 0) return;
-
-        final List<DnsRecord> qdRecordList = pref64Query.getRecordList(QDSECTION);
-        if (qdRecordList.size() != 1) return;
-        if (!qdRecordList.get(0).dName.equals(PREF64_IPV4ONLY_HOSTNAME)) return;
-
-        // [2] Build prefix64 DNS discovery reply from received query.
-        // DNS response transaction id must be copied from DNS query. Used by the requester
-        // to match up replies to outstanding queries. See RFC 1035 section 4.1.1. Also reverse
-        // the source/destination address/port of query packet for building reply packet.
-        final ByteBuffer replyPacket;
-        try {
-            replyPacket = buildUdpDnsPrefix64ReplyPacket(pref64Query.getHeader().getId(),
-                    ipv6Header.dstIp /* srcIp */, ipv6Header.srcIp /* dstIp */,
-                    (short) udpHeader.dstPort /* srcPort */,
-                    (short) udpHeader.srcPort /* dstPort */);
-        } catch (Exception e) {
-            fail("Failed to build prefix64 discovery reply for " + ipv6Header.srcIp + ": " + e);
-            return;
-        }
-
-        Log.d(TAG, "Sending prefix64 discovery reply");
-        try {
-            sendDownloadPacket(replyPacket);
-        } catch (Exception e) {
-            fail("Failed to reply prefix64 discovery for " + ipv6Header.srcIp + ": " + e);
-        }
-    }
-
     private byte[] getUploadPacket(Predicate<byte[]> filter) {
         assertNotNull("Can't deal with upstream interface in local only mode", mUpstreamReader);
 
         byte[] packet;
         while ((packet = mUpstreamReader.poll(PACKET_READ_TIMEOUT_MS)) != null) {
             if (filter.test(packet)) return packet;
-
-            maybeReplyUdpDnsPrefix64Discovery(packet);
         }
         return null;
     }

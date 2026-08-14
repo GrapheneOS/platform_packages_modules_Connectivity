@@ -28,6 +28,7 @@
 #include "bpf/KernelUtils.h"
 
 #include <atomic>
+#include <type_traits>
 
 namespace android {
 namespace bpf {
@@ -66,11 +67,30 @@ class BpfRingbufBase {
     mDataPtr = nullptr;
   }
 
-  bool isEmpty(void);
-  bool discard(void);
+  bool isEmpty(void) {
+    uint64_t prod_pos = mProducerPtr->load(std::memory_order_relaxed);
+    uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
+    return kernel_ulong_equal(prod_pos, cons_pos);
+  }
+
+  // returns true if anything was discarded
+  bool discard(void) {
+    uint64_t prod_pos = mProducerPtr->load(std::memory_order_acquire);
+    uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
+    mConsumerPtr->store(prod_pos, std::memory_order_release);
+    return kernel_ulong_unequal(prod_pos, cons_pos);
+  }
 
   // returns !isEmpty() for convenience
-  bool wait(int timeout_ms = -1);
+  bool wait(int timeout_ms = -1) {
+    // possible optimization: if (!isEmpty()) return true;
+    struct pollfd pfd = {  // 1-element array
+      .fd = mRingFd.get(),
+      .events = POLLIN,
+    };
+    (void)poll(&pfd, 1, timeout_ms);  // 'best effort' poll
+    return !isEmpty();
+  }
 
   size_t maxCapacityBytes() const { return maxEntries(); }
 
@@ -202,30 +222,6 @@ inline Result<void> BpfRingbufBase::Init(const char *path) {
   return {};
 }
 
-inline bool BpfRingbufBase::isEmpty(void) {
-  uint64_t prod_pos = mProducerPtr->load(std::memory_order_relaxed);
-  uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
-  return kernel_ulong_equal(prod_pos, cons_pos);
-}
-
-// returns true if anything was discarded
-inline bool BpfRingbufBase::discard(void) {
-  uint64_t prod_pos = mProducerPtr->load(std::memory_order_acquire);
-  uint64_t cons_pos = mConsumerPtr->load(std::memory_order_relaxed);
-  mConsumerPtr->store(prod_pos, std::memory_order_release);
-  return kernel_ulong_unequal(prod_pos, cons_pos);
-}
-
-inline bool BpfRingbufBase::wait(int timeout_ms) {
-  // possible optimization: if (!isEmpty()) return true;
-  struct pollfd pfd = {  // 1-element array
-    .fd = mRingFd.get(),
-    .events = POLLIN,
-  };
-  (void)poll(&pfd, 1, timeout_ms);  // 'best effort' poll
-  return !isEmpty();
-}
-
 inline Result<int> BpfRingbufBase::ConsumeAll(const std::function<void(const void*)>& callback) {
   int64_t count = 0;
   uint64_t prod_pos = mProducerPtr->load(std::memory_order_acquire);
@@ -266,19 +262,25 @@ inline Result<int> BpfRingbufBase::ConsumeAll(const std::function<void(const voi
   return count;
 }
 
-class BpfRingbufSized : public BpfRingbufBase {
+template <typename Derived = void>
+class BpfRingbufSizedTemplate : public BpfRingbufBase {
+  using ReturnType =
+      std::conditional_t<std::is_void_v<Derived>, BpfRingbufSizedTemplate<void>, Derived>;
+
  public:
   using MessageCallback = std::function<void(const void*)>;
 
   // Creates a ringbuffer wrapper from a pinned path. This initialization will
   // abort on error. To handle errors, initialize with Create instead.
-  BpfRingbufSized(const char* path, size_t value_size) : BpfRingbufBase(path, value_size) {}
+  BpfRingbufSizedTemplate(const char* path, size_t value_size)
+      : BpfRingbufBase(path, value_size) {}
 
   // Creates a ringbuffer wrapper from a pinned path. There are no guarantees
   // that the ringbuf outputs messages of the expected size.
   // Size is only checked in ConsumeAll.
-  static Result<std::unique_ptr<BpfRingbufSized>> Create(const char* path, size_t value_size) {
-    auto rb = std::unique_ptr<BpfRingbufSized>(new BpfRingbufSized(value_size));
+  template <typename... Args>
+  static Result<std::unique_ptr<ReturnType>> Create(const char* path, Args&&... args) {
+    auto rb = std::unique_ptr<ReturnType>(new ReturnType(std::forward<Args>(args)...));
     if (auto status = rb->Init(path); !status.has_value()) return status.error();
     return rb;
   }
@@ -292,8 +294,10 @@ class BpfRingbufSized : public BpfRingbufBase {
 
  protected:
   // Non-initializing constructor for use by Create.
-  explicit BpfRingbufSized(size_t value_size) : BpfRingbufBase(value_size) {}
+  explicit BpfRingbufSizedTemplate(size_t value_size) : BpfRingbufBase(value_size) {}
 };
+
+using BpfRingbufSized = BpfRingbufSizedTemplate<>;
 
 // This is a class wrapper for eBPF ring buffers. An eBPF ring buffer is a
 // special type of eBPF map used for sending messages from eBPF to userspace.
@@ -308,22 +312,16 @@ class BpfRingbufSized : public BpfRingbufBase {
 // buffer all share a single read pointer. There is no guarantee which readers
 // will read which messages.
 template <typename Value>
-class BpfRingbuf : public BpfRingbufBase {
+class BpfRingbuf : public BpfRingbufSizedTemplate<BpfRingbuf<Value>> {
+  friend class BpfRingbufSizedTemplate<BpfRingbuf<Value>>;
+
  public:
   using MessageCallback = std::function<void(const Value&)>;
 
   // Creates a ringbuffer wrapper from a pinned path. This initialization will
   // abort on error. To handle errors, initialize with Create instead.
-  explicit BpfRingbuf(const char *path) : BpfRingbufBase(path, sizeof(Value)) {}
-
-  // Creates a ringbuffer wrapper from a pinned path. There are no guarantees
-  // that the ringbuf outputs messages of type `Value`, only that they are the
-  // same size. Size is only checked in ConsumeAll.
-  static Result<std::unique_ptr<BpfRingbuf<Value>>> Create(const char *path) {
-    auto rb = std::unique_ptr<BpfRingbuf>(new BpfRingbuf);
-    if (auto status = rb->Init(path); !status.has_value()) return status.error();
-    return rb;
-  }
+  explicit BpfRingbuf(const char *path)
+      : BpfRingbufSizedTemplate<BpfRingbuf<Value>>(path, sizeof(Value)) {}
 
   // Consumes all messages from the ring buffer, passing them to the callback.
   // Returns the number of messages consumed or a non-ok result on error. If the
@@ -336,7 +334,7 @@ class BpfRingbuf : public BpfRingbufBase {
 
  protected:
   // Non-initializing constructor for use by Create.
-  BpfRingbuf() : BpfRingbufBase(sizeof(Value)) {}
+  BpfRingbuf() : BpfRingbufSizedTemplate<BpfRingbuf<Value>>(sizeof(Value)) {}
 };
 
 }  // namespace bpf
