@@ -19,7 +19,6 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// TODO(b/525411708): run these tests in presubmit.
 android_test {
     name: "MultiPacProcessorTests",
     min_sdk_version: "31",
