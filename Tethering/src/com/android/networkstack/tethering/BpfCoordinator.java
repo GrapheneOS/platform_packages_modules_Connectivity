@@ -35,7 +35,6 @@ import static com.android.networkstack.tethering.BpfUtils.UPSTREAM;
 import static com.android.networkstack.tethering.TetheringConfiguration.DEFAULT_TETHER_OFFLOAD_POLL_INTERVAL_MS;
 import static com.android.networkstack.tethering.TetheringFeatureFlags.TETHER_ACTIVE_SESSIONS_METRICS;
 import static com.android.networkstack.tethering.UpstreamNetworkState.isVcnInterface;
-import static com.android.networkstack.tethering.util.TetheringUtils.getTetheringJniLibraryName;
 
 import android.annotation.Hide;
 import android.app.usage.NetworkStatsManager;
@@ -64,7 +63,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.IndentingPrintWriter;
+import android.util.IndentingPrintWriter;
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.CollectionUtils;
@@ -118,13 +117,6 @@ import java.util.Set;
  */
 @Hide
 public class BpfCoordinator {
-    // Ensure the JNI code is loaded. In production this will already have been loaded by
-    // TetherService, but for tests it needs to be either loaded here or loaded by every test.
-    // TODO: is there a better way?
-    static {
-        System.loadLibrary(getTetheringJniLibraryName());
-    }
-
     private static final String TAG = BpfCoordinator.class.getSimpleName();
     private static final int DUMP_TIMEOUT_MS = 10_000;
     private static final MacAddress NULL_MAC_ADDRESS = MacAddress.fromString(
@@ -152,7 +144,8 @@ public class BpfCoordinator {
 
 
     /** The names of all the BPF counters defined in offload.h. */
-    public static final String[] sBpfCounterNames = getBpfCounterNames();
+    public static final String[] sBpfCounterNames =
+            com.android.net.module.util.BpfUtils.getBpfCounterNames();
 
     private static String makeMapPath(String which) {
         return "/sys/fs/bpf/tethering/map_offload_tether_" + which + "_map";
@@ -3220,6 +3213,4 @@ public class BpfCoordinator {
 
         return 0;
     }
-
-    private static native String[] getBpfCounterNames();
 }

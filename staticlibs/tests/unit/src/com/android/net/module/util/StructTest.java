@@ -1268,29 +1268,44 @@ public class StructTest {
     }
 
     @Test
-    public void testParseFrom_ByteBuffer() {
+    public void testReadFromByteBuffer() {
         final FullTypeMessage target = new FullTypeMessage();
         final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
-        target.parseFrom(buf);
+        target.readFromByteBuffer(buf);
         verifyFullTypeMessage(target);
     }
 
     @Test
-    public void testParseFrom_ImmutableStruct_Throws() {
+    public void testReadFromByteBuffer_ImmutableStruct_Throws() {
         final HeaderMsgWithConstructor msg = new HeaderMsgWithConstructor(
                 (short) 0, 0, 0, (short) 0, (short) 0);
         final ByteBuffer buf = toByteBuffer(HDR_EMPTY);
-        assertThrows(IllegalArgumentException.class, () -> msg.parseFrom(buf));
+        assertThrows(IllegalArgumentException.class, () -> msg.readFromByteBuffer(buf));
     }
 
     @Test
-    public void testParseFrom_ByteArray() {
+    public void testReadFromByteArray() {
         final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
         final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
 
         final byte[] bytes = original.toByteArray();
         final FullTypeMessage target = new FullTypeMessage();
-        target.parseFrom(bytes);
+        target.readFromByteArray(bytes);
+        verifyFullTypeMessage(target);
+    }
+
+    @Test
+    public void testReadFromByteArray_Offset() {
+        final ByteBuffer buf = toByteBuffer(FULL_TYPE_DATA);
+        final FullTypeMessage original = Struct.parse(FullTypeMessage.class, buf);
+        final byte[] bytes = original.toByteArray();
+
+        final int offset = 10;
+        final byte[] paddedBytes = new byte[bytes.length + offset + 5];
+        System.arraycopy(bytes, 0, paddedBytes, offset, bytes.length);
+
+        final FullTypeMessage target = new FullTypeMessage();
+        target.readFromByteArray(paddedBytes, offset);
         verifyFullTypeMessage(target);
     }
 

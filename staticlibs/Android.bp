@@ -452,6 +452,7 @@ java_library {
     ],
     exclude_srcs: [
         ":net-utils-framework-connectivity-srcs",
+        ":net-utils-framework-common-srcs",
     ],
     libs: [
         "net-utils-framework-connectivity",
@@ -465,6 +466,7 @@ java_library {
         "//packages/modules/Connectivity/thread/service",
         "//packages/modules/Connectivity/thread/tests/integration",
         "//packages/modules/Connectivity/staticlibs/tests/unit",
+        "//packages/modules/Connectivity/Tethering:__subpackages__",
     ],
 }
 

@@ -40,7 +40,7 @@ public interface IBlob {
     }
 
     /** Write the object to a ByteBuffer. */
-    void writeToByteBuffer(@NonNull ByteBuffer output);
+    void writeToByteBuffer(@NonNull final ByteBuffer output);
 
     /**
      * Writes this object to a byte array starting at the specified offset with native byte order.
@@ -56,6 +56,25 @@ public interface IBlob {
      */
     default void writeToByteArray(@NonNull final byte[] output) {
         writeToByteArray(output, 0);
+    }
+
+    /** Reads the object from a ByteBuffer. */
+    void readFromByteBuffer(@NonNull final ByteBuffer input);
+
+    /**
+     * Reads this object from a byte array starting at the specified offset with native byte order.
+     */
+    default void readFromByteArray(@NonNull final byte[] input, final int offset) {
+        final ByteBuffer buffer = ByteBuffer.wrap(input, offset, input.length - offset);
+        buffer.order(ByteOrder.nativeOrder());
+        readFromByteBuffer(buffer);
+    }
+
+    /**
+     * Reads this object from a byte array with native byte order.
+     */
+    default void readFromByteArray(@NonNull final byte[] input) {
+        readFromByteArray(input, 0);
     }
 
     /**

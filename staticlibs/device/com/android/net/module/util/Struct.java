@@ -814,9 +814,11 @@ public class Struct implements IBlob {
      * Parse raw data from ByteBuffer and set the fields of this Struct instance.
      * The fields of this Struct instance must be mutable (non-final).
      */
-    public void parseFrom(final ByteBuffer buf) {
+    @Override
+    public void readFromByteBuffer(@NonNull final ByteBuffer input) {
         if (!mClassInfo.isMutable) {
-            throw new IllegalArgumentException("parseFrom requires all fields to be mutable");
+            throw new IllegalArgumentException(
+                    "readFromByteBuffer requires all fields to be mutable");
         }
         try {
             // TODO: BpfRingbufTest benchmark shows that it's possible to get a ~25% optimization
@@ -826,24 +828,13 @@ public class Struct implements IBlob {
             final FieldInfo[] fields = mClassInfo.fields;
             for (int i = 0; i < fields.length; i++) {
                 final FieldInfo fi = fields[i];
-                fi.field.set(this, getFieldValue(buf, fi));
+                fi.field.set(this, getFieldValue(input, fi));
             }
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException("Fail to set field", e);
         } catch (BufferUnderflowException e) {
             throw new IllegalArgumentException("Fail to read raw data from ByteBuffer", e);
         }
-    }
-
-    /**
-     * Parse raw data from byte array and set the fields of this Struct instance.
-     * The fields of this Struct instance must be mutable (non-final).
-     * This assumes the raw data has the same byte order as the native order.
-     */
-    public void parseFrom(final byte[] bytes) {
-        final ByteBuffer buf = ByteBuffer.wrap(bytes);
-        buf.order(ByteOrder.nativeOrder());
-        parseFrom(buf);
     }
 
     private static int getSizeInternal(final FieldInfo[] fieldInfos) {

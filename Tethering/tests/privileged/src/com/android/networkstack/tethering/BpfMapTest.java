@@ -18,8 +18,6 @@ package com.android.networkstack.tethering;
 
 import static android.system.OsConstants.ETH_P_IPV6;
 
-import static com.android.networkstack.tethering.util.TetheringUtils.getTetheringJniLibraryName;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -42,7 +40,6 @@ import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.SingleWriterBpfMap;
 
 import org.junit.Before;
-import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -84,11 +81,6 @@ public final class BpfMapTest {
 
     public BpfMapTest(boolean shouldTestSingleWriterMap) {
         mShouldTestSingleWriterMap = shouldTestSingleWriterMap;
-    }
-
-    @BeforeClass
-    public static void setupOnce() {
-        System.loadLibrary(getTetheringJniLibraryName());
     }
 
     @Before

@@ -22,6 +22,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_TEST;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -425,5 +426,37 @@ public class EthernetServiceTest {
             fail("Should get SecurityException");
         } catch (SecurityException e) { }
         verify(mEthernetTracker, never()).setEthernetEnabled(false);
+    }
+
+    @Test
+    public void testGetAvailableInterfaces_withoutAccessNetworkStatePermission() {
+        doThrow(new SecurityException("")).when(mContext)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.ACCESS_NETWORK_STATE), any());
+
+        assertThrows(SecurityException.class, () -> {
+            mEthernetService.getAvailableInterfaces();
+        });
+        verify(mEthernetTracker, never()).getClientModeInterfacesSorted(anyBoolean());
+    }
+
+    @Test
+    public void testGetAvailableInterfaces_withRestrictedPermission() throws Exception {
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        eq(android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS));
+
+        mEthernetService.getAvailableInterfaces();
+        verify(mEthernetTracker).getClientModeInterfacesSorted(eq(true));
+    }
+
+    @Test
+    public void testGetAvailableInterfaces_withoutRestrictedPermission() throws Exception {
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        eq(android.Manifest.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS));
+
+        mEthernetService.getAvailableInterfaces();
+        verify(mEthernetTracker).getClientModeInterfacesSorted(eq(false));
     }
 }

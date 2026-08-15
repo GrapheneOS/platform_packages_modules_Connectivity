@@ -21,8 +21,10 @@ cc_library_static {
     name: "libnet_utils_device_common_bpfutils",
     srcs: ["com_android_net_module_util_BpfUtils.cpp"],
     header_libs: [
+        "bpf_connectivity_headers",
         "bpf_syscall_wrappers",
         "jni_headers",
+        "libbase_headers",
     ],
     shared_libs: [
         "libbase",
