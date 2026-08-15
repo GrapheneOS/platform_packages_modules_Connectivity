@@ -58,6 +58,7 @@ cc_library_headers {
         "//packages/modules/Connectivity/tests/native/connectivity_native_test",
         "//packages/modules/Connectivity/tests/native/utilities",
         "//packages/modules/Connectivity/service-t/native/libs/libnetworkstats",
+        "//packages/modules/Connectivity/staticlibs/native/bpfutiljni",
         "//packages/modules/Connectivity/tests/unit/jni",
     ],
 }

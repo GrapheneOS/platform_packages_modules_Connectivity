@@ -21,7 +21,7 @@ import android.os.Build;
 
 import androidx.annotation.RequiresApi;
 
-import com.android.internal.util.IndentingPrintWriter;
+import android.util.IndentingPrintWriter;
 
 /**
  * Manages Bluetooth connections from Wearable devices.

@@ -60,6 +60,9 @@ java_defaults {
         "frameworks-base-testutils",
         "testable-framework-libs",
         "truth",
+        "connectivity-net-module-utils-bpf",
+        "com.android.tethering.flags-aconfig-java",
+        "android.net.platform.flags-aconfig-java-export",
     ],
     // TODO(b/147200698) change sdk_version to module-current and
     // remove framework-minus-apex, ext, and framework-res
@@ -82,7 +85,6 @@ java_defaults {
         // For mockito extended
         "libdexmakerjvmtiagent",
         "libstaticjvmtiagent",
-        "libandroid_net_tethering_com_android_net_module_util_jni",
     ],
 }
 
@@ -116,7 +118,7 @@ java_genrule {
     out: ["TetheringTestsLibJarJarRules.txt"],
     cmd: "$(location jarjar-rules-generator) " +
         "$(location :TetheringTestsLatestSdkLib{.jar}) " +
-        "--prefix android.net.tethering " +
+        "--prefix android.net.connectivity " +
         "--excludes $(location :net-tests-jarjar-excludes) " +
         "--output $(out)",
     visibility: ["//visibility:private"],

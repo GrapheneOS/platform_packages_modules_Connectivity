@@ -19,7 +19,7 @@
     <application android:debuggable="true">
         <uses-library android:name="android.test.runner" />
         <service
-            android:name="android.net.tethering.com.android.networkstack.tethering.MockTetheringService"
+            android:name="android.net.connectivity.com.android.networkstack.tethering.MockTetheringService"
             android:permission="android.permission.TETHER_PRIVILEGED"
             android:exported="true">
             <intent-filter>

@@ -16,8 +16,6 @@
 
 package com.android.networkstack.tethering;
 
-import static com.android.networkstack.tethering.util.TetheringUtils.getTetheringJniLibraryName;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -31,7 +29,6 @@ import com.android.net.module.util.BpfBitmap;
 import com.android.testutils.DevSdkIgnoreRunner;
 
 import org.junit.Before;
-import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 

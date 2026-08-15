@@ -82,6 +82,9 @@ cc_library_shared {
         "-Wno-unused-parameter",
         "-Wthread-safety",
     ],
+    header_libs: [
+        "bpf_connectivity_headers",
+    ],
     srcs: [
         "jni/com_android_net_module_util/onload.cpp",
     ],
