@@ -121,8 +121,7 @@ procedure long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset
     return ctx.result;
 }
 
-procedure void update_accecn_counter(struct __sk_buff* skb) {
-    if (!is_l4s_enabled()) return;
+procedure void update_accecn_counter(struct __sk_buff *skb) {
     struct bpf_sock *sk = skb->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
@@ -197,7 +196,6 @@ procedure void update_accecn_counter(struct __sk_buff* skb) {
 }
 
 procedure void do_sockops_accecn(struct bpf_sock_ops *skops) {
-    if (!is_l4s_enabled()) return;
     struct bpf_sock *sk = skops->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
@@ -241,7 +239,6 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
     const bool is_ethernet = !rawip.rawip;
     const int l2_header_size = is_ethernet ? sizeof(struct ethhdr) : 0;
 
-    if (!is_l4s_enabled()) return;
     struct bpf_sock *sk = skb->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
@@ -279,6 +276,7 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
     // if SYN, then set ACE to 111
     if (tcph->syn && !tcph->ack) {
         if (sks->l4s.syn_ace_sent) return;
+        if (!is_l4s_enabled()) return;
         __u16 cur_flags = load_half(skb, tcp_flags_offset);  // load_half() implicitly ntohs()
         __be16 new_flags = htons(cur_flags | 0x01c0);
         __u8 cur_ace = (cur_flags & 0x01c0) >> 6;
