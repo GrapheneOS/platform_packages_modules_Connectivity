@@ -27,16 +27,12 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNI
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 
-import static com.android.net.module.util.NetworkMonitorUtils.isPrivateDnsValidationRequired;
 
-import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.RequiresNoPermission;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.net.ConnectivityManager;
 import android.net.ConnectivitySettingsManager;
@@ -48,8 +44,6 @@ import android.net.Uri;
 import android.net.resolv.aidl.DnsHealthEventParcel;
 import android.net.resolv.aidl.Nat64PrefixEventParcel;
 import android.net.resolv.unstable.ConfigPriority;
-import android.net.resolv.unstable.IDnsResolverUnstable;
-import android.net.resolv.unstable.IDnsResolverUnstableCallback;
 import android.net.resolv.unstable.QueryParamsAssignmentParcel;
 import android.net.resolv.unstable.QueryParamsParcel;
 import android.net.resolv.unstable.ResolverParamsParcel;
@@ -57,7 +51,6 @@ import android.net.shared.PrivateDnsConfig;
 import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.Handler;
-import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
@@ -71,8 +64,6 @@ import android.util.SparseIntArray;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.SharedLog;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -183,23 +174,36 @@ public class DnsConfigService extends BaseDnsConfigService {
     /** Map of userId to active protocol group (protocolType -> configId). */
     private final SparseArray<SparseIntArray> mUserConfigs = new SparseArray<>();
 
-    /** Map of netId to active NetworkResolverParams. */
-    private final SparseArray<NetworkResolverParams> mResolverParamsMap = new SparseArray<>();
+    /** State associated with a specific DNS configuration on a network. */
+    private static class NetworkConfigState {
+        public final int netId;
+        public final int configId;
+        @NonNull public final DnsConfig config;
+        @Nullable public QueryParameters queryParameters;
+        @Nullable public DdrTracker ddrTracker;
+        @Nullable public CancellationSignal activeResolution;
 
-    /** Map of netId to latest LinkProperties received via onLinkPropertiesChanged. */
-    private final SparseArray<LinkProperties> mLinkPropertiesMap = new SparseArray<>();
+        NetworkConfigState(int netId, int configId, @NonNull DnsConfig config) {
+            this.netId = netId;
+            this.configId = configId;
+            this.config = config;
+        }
+    }
 
-    // TODO: Implement the per-network/per-config validation tracking to populate
-    // validatedPrivateDnsServers.
-    /** Map of (netId -> (configId -> resolved QueryParameters)). */
-    private final SparseArray<SparseArray<QueryParameters>> mQueryParameters = new SparseArray<>();
+    /** State associated with a specific network. */
+    private static class NetworkState {
+        public final int netId;
+        @NonNull public final NetworkResolverParams params = new NetworkResolverParams();
+        @Nullable public LinkProperties linkProperties;
+        @NonNull public final SparseArray<NetworkConfigState> configStates = new SparseArray<>();
 
-    /** Map of (netId -> (configId -> resolved DdrTracker)). */
-    private final SparseArray<SparseArray<DdrTracker>> mDdrTrackers = new SparseArray<>();
+        NetworkState(int netId) {
+            this.netId = netId;
+        }
+    }
 
-    /** Map of (netId -> (configId -> active strict mode resolution and DDR signals)). */
-    private final SparseArray<SparseArray<CancellationSignal>> mActiveResolutions =
-            new SparseArray<>();
+    /** Map of netId to active NetworkState. */
+    private final SparseArray<NetworkState> mNetworkStates = new SparseArray<>();
 
     // The configId for cleartext (private DNS mode OFF) is hardcoded to CONFIG_ID_CLEARTEXT.
     // Dynamic config IDs for other configurations start from CONFIG_ID_CLEARTEXT + 1.
@@ -287,9 +291,9 @@ public class DnsConfigService extends BaseDnsConfigService {
         mLog.log("Global settings changed, new configs: " + newConfigs);
         updateUserConfigGroup(USER_ID_DEVICE_WIDE, newConfigs);
 
-        // Update DNS configurations for all connected networks using mLinkPropertiesMap
-        for (int i = 0; i < mLinkPropertiesMap.size(); i++) {
-            final int netId = mLinkPropertiesMap.keyAt(i);
+        // Update DNS configurations for all connected networks
+        for (int i = 0; i < mNetworkStates.size(); i++) {
+            final int netId = mNetworkStates.keyAt(i);
             onPrivateDnsConfigChanged(netId);
         }
 
@@ -389,17 +393,14 @@ public class DnsConfigService extends BaseDnsConfigService {
     public void removeNetwork(@NonNull Network network) {
         // TODO: Move the call to mDnsResolver.destroyNetworkCache from ConnectivityService to here.
         final int netId = network.getNetId();
-        mResolverParamsMap.remove(netId);
-        mLinkPropertiesMap.remove(netId);
-        mQueryParameters.remove(netId);
-        mDdrTrackers.remove(netId);
-        mActiveResolutions.remove(netId);
+        mNetworkStates.remove(netId);
     }
 
     /** Called when capabilities of a network change. */
     @Override
     public void onCapabilitiesChanged(int netId, @NonNull NetworkCapabilities nc) {
-        final NetworkResolverParams params = getOrCreateParams(netId);
+        final NetworkState state = getOrCreateNetworkState(netId);
+        final NetworkResolverParams params = state.params;
         if (updateWithNetworkCapabilities(params, nc) && isComplete(params)) {
             sendDnsConfigurationForNetwork(netId, params);
             // TODO: Call flushVmDnsCache() to clear DNS cache.
@@ -409,8 +410,9 @@ public class DnsConfigService extends BaseDnsConfigService {
     /** Called when LinkProperties of a network change. */
     @Override
     public void onLinkPropertiesChanged(int netId, @NonNull LinkProperties lp) {
-        mLinkPropertiesMap.put(netId, lp);
-        final NetworkResolverParams params = getOrCreateParams(netId);
+        final NetworkState state = getOrCreateNetworkState(netId);
+        state.linkProperties = lp;
+        final NetworkResolverParams params = state.params;
         final SparseIntArray currentGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
         if (updateWithPrivateDnsConfig(params, lp, currentGroup) && isComplete(params)) {
             mLog.log("Setting DNS servers for network " + netId + " to " + lp.getDnsServers());
@@ -471,7 +473,8 @@ public class DnsConfigService extends BaseDnsConfigService {
     public void forceRestartPrivateDnsValidation(int netId) {
         // TODO: Add an AIDL call in IDnsResolver to trigger revalidation of existing configs
         // without resending the entire configuration list.
-        final NetworkResolverParams params = getOrCreateParams(netId);
+        final NetworkState state = getOrCreateNetworkState(netId);
+        final NetworkResolverParams params = state.params;
         if (isComplete(params)) {
             sendDnsConfigurationForNetwork(netId, params);
             flushVmDnsCache();
@@ -489,12 +492,17 @@ public class DnsConfigService extends BaseDnsConfigService {
     /** Called when PrivateDnsConfig was updated for a Network. */
     @VisibleForTesting
     void onPrivateDnsConfigChanged(int netId) {
-        final LinkProperties storedLp = mLinkPropertiesMap.get(netId);
+        final NetworkState netState = mNetworkStates.get(netId);
+        if (netState == null) {
+            mLog.log("onPrivateDnsConfigChanged: no state for netId " + netId);
+            return;
+        }
+        final LinkProperties storedLp = netState.linkProperties;
         if (storedLp == null) {
             mLog.log("onPrivateDnsConfigChanged: no LinkProperties stored for netId " + netId);
             return;
         }
-        final NetworkResolverParams params = getOrCreateParams(netId);
+        final NetworkResolverParams params = netState.params;
         final SparseIntArray currentGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
         if (updateWithPrivateDnsConfig(params, storedLp, currentGroup) && isComplete(params)) {
             sendDnsConfigurationForNetwork(netId, params);
@@ -583,13 +591,14 @@ public class DnsConfigService extends BaseDnsConfigService {
         }
     }
 
-    private NetworkResolverParams getOrCreateParams(int netId) {
-        NetworkResolverParams params = mResolverParamsMap.get(netId);
-        if (params == null) {
-            params = new NetworkResolverParams();
-            mResolverParamsMap.put(netId, params);
+    @NonNull
+    private NetworkState getOrCreateNetworkState(int netId) {
+        NetworkState state = mNetworkStates.get(netId);
+        if (state == null) {
+            state = new NetworkState(netId);
+            mNetworkStates.put(netId, state);
         }
-        return params;
+        return state;
     }
 
     private static boolean updateWithNetworkCapabilities(
