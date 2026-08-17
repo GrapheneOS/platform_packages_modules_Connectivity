@@ -20,12 +20,12 @@
  */
 
 DEFINE_BPF_MAP_NO_NETD(l4s_conn_counter, ARRAY, uint32_t, uint32_t, 1)
-DEFINE_BPF_MAP_NO_NETD(l4s_accecn_enabled_map, ARRAY, uint32_t, bool, 1)
+DEFINE_BPF_MAP_NO_NETD(l4s_accecn_enabled_map, ARRAY, uint32_t, uint8_t, 1)
 
 function bool is_l4s_enabled() {
     const uint32_t zero = 0;
-    bool *enabled = bpf_l4s_accecn_enabled_map_lookup_elem(&zero);
-    return enabled && *enabled;
+    uint8_t *enabled = bpf_l4s_accecn_enabled_map_lookup_elem(&zero);
+    return enabled && (*enabled == L4S_ENABLED);
 }
 
 typedef struct {

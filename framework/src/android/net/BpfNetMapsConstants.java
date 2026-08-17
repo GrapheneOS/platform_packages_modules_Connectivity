@@ -79,6 +79,7 @@ public class BpfNetMapsConstants {
     public static final S32 UID_RULES_CONFIGURATION_KEY = new S32(0);
     public static final S32 CURRENT_STATS_MAP_CONFIGURATION_KEY = new S32(1);
     public static final S32 DATA_SAVER_ENABLED_KEY = new S32(0);
+    public static final S32 L4S_ENABLED_KEY = new S32(0);
 
     public static final short DATA_SAVER_DISABLED = 0;
     public static final short DATA_SAVER_ENABLED = 1;
