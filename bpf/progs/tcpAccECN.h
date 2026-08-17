@@ -126,7 +126,7 @@ procedure void update_accecn_counter(struct __sk_buff* skb) {
     struct bpf_sock *sk = skb->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
-    if (!sks || !sks->l4s.enabled) return;
+    if (!sks || !sks->l4s.enabled || !sks->l4s.syn_ace_sent) return;
 
     void* data = (void*)(long)skb->data;
     void* data_end = (void*)(long)skb->data_end;
@@ -283,7 +283,9 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
         __be16 new_flags = htons(cur_flags | 0x01c0);
         __u8 cur_ace = (cur_flags & 0x01c0) >> 6;
 
-        // connection requesting AccECN by default
+        // Userspace cannot set these flags on SYN (no socket option exists).
+        // If they are already set, the kernel's own TCP stack is requesting
+        // AccECN, so we should just return and let the kernel handle it.
         if (cur_ace == 0b111) return;
 
         if (bpf_l4_csum_replace(skb, tcp_csum_offset, htons(cur_flags), new_flags, 2)) return;
