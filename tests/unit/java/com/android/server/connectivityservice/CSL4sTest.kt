@@ -43,29 +43,35 @@ class CSL4sTest : CSTest() {
         val inOrder = inOrder(bpfNetMaps)
 
         // Verify initialization with default value
-        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(false)
+        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(
+            L4S_DEVELOPER_OPTION_AUTOMATIC
+        )
 
         ConnectivitySettingsManager.setL4sDeveloperOption(context, L4S_DEVELOPER_OPTION_ENABLED)
         assertEquals(
             ConnectivitySettingsManager.getL4sDeveloperOption(context),
             L4S_DEVELOPER_OPTION_ENABLED
         )
-        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(true)
+        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(
+            L4S_DEVELOPER_OPTION_ENABLED
+        )
 
         ConnectivitySettingsManager.setL4sDeveloperOption(context, L4S_DEVELOPER_OPTION_DISABLED)
         assertEquals(
             ConnectivitySettingsManager.getL4sDeveloperOption(context),
             L4S_DEVELOPER_OPTION_DISABLED
         )
-        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(false)
+        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(
+            L4S_DEVELOPER_OPTION_DISABLED
+        )
 
-        // L4S_DEVELOPER_OPTION_AUTOMATIC means the config is decided by ConnectivityService,
-        // the default value is disabled.
         ConnectivitySettingsManager.setL4sDeveloperOption(context, L4S_DEVELOPER_OPTION_AUTOMATIC)
         assertEquals(
             ConnectivitySettingsManager.getL4sDeveloperOption(context),
             L4S_DEVELOPER_OPTION_AUTOMATIC
         )
-        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(false)
+        inOrder.verify(bpfNetMaps, timeout(HANDLER_TIMEOUT_MS)).setL4sEnabled(
+            L4S_DEVELOPER_OPTION_AUTOMATIC
+        )
     }
 }

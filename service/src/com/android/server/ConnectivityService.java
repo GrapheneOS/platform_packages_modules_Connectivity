@@ -82,7 +82,6 @@ import static android.net.ConnectivityManager.TYPE_WIFI_P2P;
 import static android.net.ConnectivityManager.getNetworkTypeName;
 import static android.net.ConnectivityManager.isNetworkTypeValid;
 import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION;
-import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_ENABLED;
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC;
 import static android.net.INetd.LOCAL_NET_ID;
 import static android.net.INetd.PERMISSION_INTERNET;
@@ -4020,7 +4019,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (!mBpfNetMaps.isL4sSupported()) return;
         ensureRunningOnConnectivityServiceThread();
         final int setValue = ConnectivitySettingsUtils.getL4sDeveloperOptionSetting(mContext);
-        mBpfNetMaps.setL4sEnabled((setValue == L4S_DEVELOPER_OPTION_ENABLED));
+        mBpfNetMaps.setL4sEnabled(setValue);
     }
 
     private void handleFreezeNetworkCallbacks(int[] uids, int[] frozenStates) {

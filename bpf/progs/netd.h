@@ -385,6 +385,14 @@ STRUCT_SIZE(SkbIpPacketData, 16 + 16 + 2 + 2 + 1 + 1 + 1 + 1); // 40
 #define CURRENT_STATS_MAP_CONFIGURATION_KEY 1
 // Entry in the data saver enabled map that stores whether data saver is enabled or not.
 #define DATA_SAVER_ENABLED_KEY 0
+// Entry in the l4s enabled map that stores the l4s mode.
+#define L4S_ENABLED_KEY 0
+
+enum L4sMode : uint8_t {
+    L4S_DISABLED = 0,
+    L4S_ENABLED = 1,
+    L4S_AUTOMATIC = 2,
+};
 
 // DROP_IF_SET is set of rules that DROP if rule is globally enabled, and per-uid bit is set
 #define DROP_IF_SET (STANDBY_MATCH | OEM_DENY_1_MATCH | OEM_DENY_2_MATCH | OEM_DENY_3_MATCH)
