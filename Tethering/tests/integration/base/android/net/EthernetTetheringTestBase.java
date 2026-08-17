@@ -146,7 +146,7 @@ public abstract class EthernetTetheringTestBase {
     private static final TetheringManager sTm = sContext.getSystemService(TetheringManager.class);
     private static final PackageManager sPackageManager = sContext.getPackageManager();
     private static final CtsNetUtils sCtsNetUtils = new CtsNetUtils(sContext);
-    private static final List<String> sCallbackErrors =
+    private final List<String> mCallbackErrors =
             Collections.synchronizedList(new ArrayList<>());
 
     // Late initialization in setUp()
@@ -177,7 +177,6 @@ public abstract class EthernetTetheringTestBase {
         assumeTrue(mRunTests);
 
         mTetheredInterfaceRequester = new TetheredInterfaceRequester();
-        sCallbackErrors.clear();
     }
 
     private boolean isEthernetTetheringSupported() throws Exception {
@@ -239,6 +238,12 @@ public abstract class EthernetTetheringTestBase {
 
         maybeStopTapPacketReader(mDownstreamReader);
         mDownstreamReader = null;
+
+        // Check for any callback errors that occurred during the test run BEFORE teardown starts
+        if (mCallbackErrors.size() > 0) {
+            fail("Some callbacks had errors during the test run: " + mCallbackErrors);
+        }
+
         // To avoid flaky which caused by the next test started but the previous interface is not
         // untracked from EthernetTracker yet. Just delete the test interface without explicitly
         // calling TetheringManager#stopTethering could let EthernetTracker untrack the test
@@ -258,6 +263,8 @@ public abstract class EthernetTetheringTestBase {
         if (mTetheredInterfaceRequester != null) {
             mTetheredInterfaceRequester.release();
         }
+        final String downstreamIfaceName = mDownstreamIface != null
+                ? mDownstreamIface.getInterfaceName() : null;
         try {
             if (mRunTests) cleanUp();
         } finally {
@@ -265,8 +272,24 @@ public abstract class EthernetTetheringTestBase {
             mHandlerThread.join();
         }
 
-        if (sCallbackErrors.size() > 0) {
-            fail("Some callbacks had errors: " + sCallbackErrors);
+        if (mCallbackErrors.size() > 0) {
+            final List<String> unexpectedErrors;
+            if (downstreamIfaceName == null) {
+                unexpectedErrors = mCallbackErrors;
+            } else {
+                unexpectedErrors = new ArrayList<>();
+                final String expectedTeardownError = "TetheringEventCallback got error:"
+                        + TetheringManager.TETHER_ERROR_INTERNAL_ERROR
+                        + " on iface " + downstreamIfaceName;
+                for (String error : mCallbackErrors) {
+                    if (!expectedTeardownError.equals(error)) {
+                        unexpectedErrors.add(error);
+                    }
+                }
+            }
+            if (unexpectedErrors.size() > 0) {
+                fail("Some callbacks had unexpected errors: " + unexpectedErrors);
+            }
         }
     }
 
@@ -312,7 +335,7 @@ public abstract class EthernetTetheringTestBase {
     }
 
 
-    protected static final class MyTetheringEventCallback implements TetheringEventCallback {
+    protected final class MyTetheringEventCallback implements TetheringEventCallback {
         private final CountDownLatch mTetheringStartedLatch = new CountDownLatch(1);
         private final CountDownLatch mTetheringStoppedLatch = new CountDownLatch(1);
         private final CountDownLatch mLocalOnlyStartedLatch = new CountDownLatch(1);
@@ -494,12 +517,12 @@ public abstract class EthernetTetheringTestBase {
         }
     }
 
-    private static void addCallbackError(String error) {
+    private void addCallbackError(String error) {
         Log.e(TAG, error);
-        sCallbackErrors.add(error);
+        mCallbackErrors.add(error);
     }
 
-    protected static MyTetheringEventCallback enableTethering(String iface,
+    protected MyTetheringEventCallback enableTethering(String iface,
             TetheringRequest request, Network expectedUpstream) throws Exception {
         // Enable tethering with null expectedUpstream means the test accept any upstream after
         // tethering started.
@@ -560,7 +583,7 @@ public abstract class EthernetTetheringTestBase {
         return callback;
     }
 
-    protected static MyTetheringEventCallback enableEthernetTethering(String iface,
+    protected MyTetheringEventCallback enableEthernetTethering(String iface,
             Network expectedUpstream) throws Exception {
         return enableTethering(iface,
                 new TetheringRequest.Builder(TETHERING_ETHERNET)

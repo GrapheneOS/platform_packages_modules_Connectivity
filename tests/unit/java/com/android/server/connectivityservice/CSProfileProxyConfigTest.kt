@@ -16,8 +16,10 @@
 
 package com.android.server.connectivityservice
 
+import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
 import android.net.ProfileProxyConfig
 import android.net.ProxyInfo
+import android.os.ConditionVariable
 import android.os.UserHandle
 import androidx.test.filters.SmallTest
 import com.android.connectivity.resources.R
@@ -25,12 +27,20 @@ import com.android.server.CSTest
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
+import java.util.concurrent.Executor
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.timeout
+import org.mockito.Mockito.verify
+
+private const val TIMEOUT_MS = 2_000L
 
 @DevSdkIgnoreRunner.MonitorThreadLeak
 @RunWith(DevSdkIgnoreRunner::class)
@@ -39,19 +49,34 @@ class CSProfileProxyConfigTest : CSTest() {
     @get:Rule
     val ignoreRule = DevSdkIgnoreRule()
 
-    init {
-        setFeatureEnabled(FLAG_ENABLE_MULTI_PROXY_SYSTEM, true)
-        doReturn(true).`when`(sysResources).getBoolean(R.bool.config_enable_multi_proxy_system)
-    }
-
-    private val directProxy = ProxyInfo.buildDirectProxy("proxy.example.com", 8080)
-
     @Before
     override fun setUp() {
+        setFeatureEnabled(FLAG_ENABLE_MULTI_PROXY_SYSTEM, true)
+        doReturn(true).`when`(sysResources).getBoolean(R.bool.config_enable_multi_proxy_system)
         super.setUp()
         // Ensure ConnectivityService is idle after startup to avoid it
         // accessing userManager.isManagedProfile while it's being mocked.
         waitForIdle()
+    }
+
+    private val directProxy = ProxyInfo.buildDirectProxy("proxy.example.com", 8080)
+    private val managedUser = UserHandle.of(10)
+    private val profileAppUid = UserHandle.getUid(managedUser.identifier, 10042)
+    private val otherUserAppUid = UserHandle.getUid(0, 10044)
+
+    private fun setupManagedProfile() {
+        doReturn(true).`when`(userManager).isManagedProfile(managedUser.identifier)
+    }
+
+    private fun setProfileProxyConfigAndWait(
+        profile: UserHandle,
+        proxyConfig: ProfileProxyConfig?
+    ) {
+        val cv = ConditionVariable()
+        cm.setProfileProxyConfig(profile, proxyConfig, Runnable::run) {
+            cv.open()
+        }
+        cv.block()
     }
 
     @Test
@@ -115,7 +140,52 @@ class CSProfileProxyConfigTest : CSTest() {
                 .setExcludedUids(intArrayOf(validUid))
                 .build()
 
-        cm.setProfileProxyConfig(managedUser, proxyConfig, null, null)
-        cm.setProfileProxyConfig(managedUser, null, null, null)
+        setProfileProxyConfigAndWait(managedUser, proxyConfig)
+        setProfileProxyConfigAndWait(managedUser, null)
+    }
+
+    @Test
+    @FeatureFlags([Flag(name = FLAG_ENABLE_MULTI_PROXY_SYSTEM, enabled = false)])
+    fun testSetProfileProxyConfig_throwsWhenFlagDisabled() {
+        setupManagedProfile()
+        assertFailsWith<UnsupportedOperationException> {
+            cm.setProfileProxyConfig(managedUser, null, null, null)
+        }
+    }
+
+    @Test
+    fun testProfileProxy_appliedToAppsInProfile() {
+        setupManagedProfile()
+
+        val agent = Agent(TRANSPORT_CELLULAR)
+        agent.connect()
+
+        val proxyConfig = ProfileProxyConfig.Builder()
+                .setDefaultProxy(directProxy)
+                .build()
+        setProfileProxyConfigAndWait(managedUser, proxyConfig)
+
+        // App in profile should get the proxy
+        deps.setCallingUid(profileAppUid)
+        val resolvedProxy = cm.getProxyForNetwork(agent.network)
+        assertEquals(directProxy, resolvedProxy)
+
+        // App in other profile should NOT get it
+        deps.setCallingUid(otherUserAppUid)
+        val otherResolvedProxy = cm.getProxyForNetwork(agent.network)
+        assertNull(otherResolvedProxy)
+
+        deps.unmockCallingUid()
+    }
+
+    @Test
+    fun testSetProfileProxyConfig_listenerCalled() {
+        setupManagedProfile()
+        val executor = Executor { it.run() }
+        val listener = mock(Runnable::class.java)
+
+        cm.setProfileProxyConfig(managedUser, null, executor, listener)
+
+        verify(listener, timeout(TIMEOUT_MS)).run()
     }
 }

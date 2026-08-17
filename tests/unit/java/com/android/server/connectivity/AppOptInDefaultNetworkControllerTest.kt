@@ -904,4 +904,14 @@ class AppOptInDefaultNetworkControllerTest {
         inOrder.verify(deps).logOttSessionDuration(TEST_UID1, expectedDuration)
         inOrder.verifyNoMoreInteractions()
     }
+
+    @Test
+    fun testSatelliteOptInUids_onPackageAddedRemoved_invalidUid() {
+        startAppOptInDefaultNetworkController()
+        onPackageAdded(TEST_PACKAGE1, -1)
+        verify(callback, never()).accept(any())
+
+        onPackageRemoved(TEST_PACKAGE1, -1)
+        verify(callback, never()).accept(any())
+    }
 }

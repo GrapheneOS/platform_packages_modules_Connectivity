@@ -197,7 +197,8 @@ public final class CtsNetUtils {
         // Ensure system default network is WIFI because it's expected in disconnectFromWifi()
         expectNetworkIsSystemDefault(wifiNetwork);
         disconnectFromWifi(wifiNetwork, true /* expectLegacyBroadcast */);
-        connectToWifi(true /* expectLegacyBroadcast */);
+        final Network newWifiNetwork = connectToWifi(true /* expectLegacyBroadcast */);
+        expectNetworkIsSystemDefault(newWifiNetwork);
     }
 
     /**

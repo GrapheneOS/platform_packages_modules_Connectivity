@@ -33,6 +33,7 @@ android_app {
     static_libs: [
         "MultiPacProcessor-impl",
     ],
+    preinstall_allowlist: ":preinstalled-packages-com.android.multipacprocessor.xml",
 }
 
 android_library {
@@ -54,4 +55,9 @@ android_library {
 android_app_certificate {
     name: "com.android.multipacprocessor.certificate",
     certificate: "certs/com.android.multipacprocessor",
+}
+
+filegroup {
+    name: "preinstalled-packages-com.android.multipacprocessor.xml",
+    srcs: ["preinstalled-packages-com.android.multipacprocessor.xml"],
 }
