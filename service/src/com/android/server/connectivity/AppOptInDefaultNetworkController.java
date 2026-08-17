@@ -397,6 +397,7 @@ public class AppOptInDefaultNetworkController {
      */
     public void onPackageAdded(@NonNull final String packageName, final int uid) {
         HandlerUtils.ensureRunningOnHandlerThread(mConnectivityServiceHandler);
+        if (uid < 0) return;
         if (addSatelliteDataOptInUid(getPackageManagerForUid(uid), packageName, uid)) {
             reportAppOptInDefaultNetworkPolicies();
         }
@@ -458,6 +459,7 @@ public class AppOptInDefaultNetworkController {
      */
     public void onPackageRemoved(@NonNull final String packageName, final int uid) {
         HandlerUtils.ensureRunningOnHandlerThread(mConnectivityServiceHandler);
+        if (uid < 0) return;
 
         // Scan for all apps sharing the same uid.
         final PackageManager pmForUser = getPackageManagerForUid(uid);
