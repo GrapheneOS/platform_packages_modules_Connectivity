@@ -97,6 +97,9 @@ import com.android.server.connectivity.NetworkAgentInfo
 import com.android.server.connectivity.NetworkRequestStateStatsMetrics
 import com.android.server.connectivity.PermissionMonitor
 import com.android.server.connectivity.QuicConnectionCloser
+import com.android.server.connectivity.proxy.MultiPacProxyInstalledListener
+import com.android.server.connectivity.proxy.MultiProxyTracker
+import com.android.server.connectivity.proxy.PacCoordinator
 import com.android.testutils.ContentResolverWithFakeSettingsProvider
 import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
@@ -241,6 +244,15 @@ open class CSTest {
         doAnswer { invocation -> globalProxy = invocation.getArgument(0); null }
             .`when`(it).setGlobalProxy(any())
         doAnswer { globalProxy }.`when`(it).getGlobalProxy()
+        doAnswer { globalProxy }.`when`(it).getProxyForUid(anyInt())
+    }
+    val pacCoordinator = mock<PacCoordinator>()
+    val multiProxyTrackerDeps = object : MultiProxyTracker.Dependencies() {
+        override fun makePacCoordinator(
+            context: Context,
+            handler: Handler,
+            listener: MultiPacProxyInstalledListener
+        ): PacCoordinator = pacCoordinator
     }
     val systemConfigManager = makeMockSystemConfigManager()
     val batteryStats = mock<IBatteryStats>()
@@ -428,7 +440,7 @@ open class CSTest {
             connServiceHandler: Handler,
         ): IProxyTracker {
             capturedMultiProxyEnabled = true
-            return proxyTracker
+            return MultiProxyTracker(context, connServiceHandler, multiProxyTrackerDeps)
         }
 
         override fun queryUserAccess(uid: Int, network: Network, cs: ConnectivityService) = true
