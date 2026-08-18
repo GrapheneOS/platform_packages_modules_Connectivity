@@ -25,9 +25,9 @@ import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
 import android.net.NetworkCapabilities.TRANSPORT_VPN
 import android.net.VpnManager
 import android.net.VpnTransportInfo
-import android.net.platform.flags.Flags.FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT
 import android.os.Build
-import com.android.testutils.DevSdkIgnoreRule
+import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
+import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +61,6 @@ private fun makeLp(interfaceName: String) = LinkProperties().also {
 }
 
 @RunWith(DevSdkIgnoreRunner::class)
-@DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
 class CSTcQdiscClsactTest : CSTest() {
     override fun setUp() {
         super.setUp()
@@ -70,7 +69,7 @@ class CSTcQdiscClsactTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCsApplyTcQdiscClsactOnNormalIface() {
         // Adding an interface is triggered when connecting an agent with
         // LinkProperties that contain an interface name.
@@ -88,7 +87,7 @@ class CSTcQdiscClsactTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCsApplyTcQdiscClsactOnNormalIfaceWithoutLinkPropertiesChange() {
         // Adding an interface is triggered when connecting an agent with
         // LinkProperties that contain an interface name.
@@ -105,7 +104,7 @@ class CSTcQdiscClsactTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCsApplyTcQdiscClsactOnClatIface() {
         // The implementation in ConnectivityService should skip adding
         // clsact for "v4-" interfaces.
@@ -122,7 +121,7 @@ class CSTcQdiscClsactTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCsApplyTcQdiscClsactOnVpn() {
         val agent = Agent(nc = vpnNc(), lp = LinkProperties())
         agent.connect()
@@ -136,7 +135,7 @@ class CSTcQdiscClsactTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, false)])
+    @IgnoreAfter(Build.VERSION_CODES.BAKLAVA)
     fun testNetdApplyTcQdiscClsact() {
         val agent = Agent(nc = cellNc(), lp = LinkProperties())
         agent.connect()
