@@ -555,8 +555,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
     static final String BPF_L4S_EGRESS_ETH_PROG =
             BPF_NETD_PATH + "prog_netd_schedcls_egress_accecn_eth";
     @VisibleForTesting
+    static final String BPF_L4S_EGRESS_AUTO_ETH_PROG =
+            BPF_NETD_PATH + "prog_netd_schedcls_egress_accecn_auto_eth";
+    @VisibleForTesting
     static final String BPF_L4S_EGRESS_RAWIP_PROG =
             BPF_NETD_PATH + "prog_netd_schedcls_egress_accecn_rawip";
+    @VisibleForTesting
+    static final String BPF_L4S_EGRESS_AUTO_RAWIP_PROG =
+            BPF_NETD_PATH + "prog_netd_schedcls_egress_accecn_auto_rawip";
 
     // The maximum value for the blocking validation result, in milliseconds.
     public static final int MAX_VALIDATION_IGNORE_AFTER_ROAM_TIME_MS = 10000;
@@ -1663,6 +1669,13 @@ public class ConnectivityService extends IConnectivityManager.Stub
          */
         public boolean useNewDnsProxy() {
             return com.android.tethering.flags.Flags.useNewDnsProxy();
+        }
+
+        /**
+         * Whether to enable L4S in automatic mode.
+         */
+        public boolean l4sAutomaticMode() {
+            return com.android.tethering.flags.Flags.l4sAutomaticMode();
         }
 
         /** Get SystemClock.elapsedRealtime() */
@@ -10872,6 +10885,19 @@ public class ConnectivityService extends IConnectivityManager.Stub
         updateLinkProperties(nai, new LinkProperties(nai.linkProperties), null);
     }
 
+    private String getL4sEgressProgram(@NonNull String iface, @NonNull NetworkAgentInfo nai)
+            throws IOException {
+        final boolean isEthernet = mDeps.isEthernet(iface);
+        final NetworkCapabilities nc = nai.networkCapabilities;
+
+        if (mDeps.l4sAutomaticMode() && nc.hasCapability(NET_CAPABILITY_INTERNET)
+                && nc.hasTransport(TRANSPORT_CELLULAR)) {
+            return isEthernet ? BPF_L4S_EGRESS_AUTO_ETH_PROG : BPF_L4S_EGRESS_AUTO_RAWIP_PROG;
+        } else {
+            return isEthernet ? BPF_L4S_EGRESS_ETH_PROG : BPF_L4S_EGRESS_RAWIP_PROG;
+        }
+    }
+
     private void maybeAttachL4sEgressProgram(@NonNull String iface, @NonNull NetworkAgentInfo nai) {
         if (!mBpfNetMaps.isL4sSupported()) return;
 
@@ -10885,9 +10911,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         try {
-            final String progPath = mDeps.isEthernet(iface)
-                    ? BPF_L4S_EGRESS_ETH_PROG
-                    : BPF_L4S_EGRESS_RAWIP_PROG;
             // tc filter add dev .. egress prio 6 protocol ip bpf object-pinned /sys/fs/bpf/...
             // direct-action
             mDeps.attachBpfProgram(
@@ -10895,7 +10918,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                     false /* ingress */,
                     PRIO_L4S,
                     (short) ETH_P_ALL,
-                    progPath);
+                    getL4sEgressProgram(iface, nai));
         } catch (IOException e) {
             Log.e(TAG, "Failed to attach L4S program to " + iface + ": " + e);
             return;
