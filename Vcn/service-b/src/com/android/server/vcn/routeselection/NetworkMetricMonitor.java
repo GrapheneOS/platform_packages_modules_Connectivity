@@ -74,7 +74,8 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
             @NonNull VcnContext vcnContext,
             @NonNull Network network,
             @NonNull VcnCarrierConfig carrierConfig,
-            @NonNull NetworkMetricMonitorCallback callback) {
+            @NonNull NetworkMetricMonitorCallback callback)
+            throws IllegalAccessException {
         mVcnContext = Objects.requireNonNull(vcnContext, "Missing vcnContext");
         mNetwork = Objects.requireNonNull(network, "Missing network");
         mCallback = Objects.requireNonNull(callback, "Missing callback");
@@ -266,13 +267,6 @@ public abstract class NetworkMetricMonitor implements AutoCloseable {
         // multiple times
         mPenaltyTimeoutIterator = carrierConfig.getNwSelectPenaltyTimeoutMillis().listIterator();
         validate();
-
-        onCarrierConfigUpdated(carrierConfig);
-    }
-
-    /** Called when carrier config has updated */
-    protected void onCarrierConfigUpdated(@NonNull VcnCarrierConfig carrierConfig) {
-        // Subclasses MUST override it if they care
     }
 
     /** Called when LinkProperties have changed */

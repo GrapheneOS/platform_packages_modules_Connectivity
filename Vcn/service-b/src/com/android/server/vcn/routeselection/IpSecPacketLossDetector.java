@@ -209,7 +209,8 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
             @NonNull VcnMetrics vcnMetrics,
             @NonNull VcnCarrierConfig carrierConfig,
             @NonNull NetworkMetricMonitorCallback callback,
-            @NonNull Dependencies deps) {
+            @NonNull Dependencies deps)
+            throws IllegalAccessException {
         super(vcnContext, network, carrierConfig, callback);
 
         Objects.requireNonNull(deps, "Missing deps");
@@ -251,8 +252,10 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
 
                         if (mPowerManager.isDeviceIdleMode()) {
                             mLastIpSecTransformState = null;
-                        } else if (canStart()) {
-                            start();
+                        } else {
+                            if (canStart()) {
+                                start();
+                            }
                         }
                     }
                 };
@@ -270,7 +273,8 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
             @NonNull Network network,
             @NonNull VcnMetrics vcnMetrics,
             @NonNull VcnCarrierConfig carrierConfig,
-            @NonNull NetworkMetricMonitorCallback callback) {
+            @NonNull NetworkMetricMonitorCallback callback)
+            throws IllegalAccessException {
         this(vcnContext, network, vcnMetrics, carrierConfig, callback, new Dependencies());
     }
 
@@ -342,7 +346,9 @@ public class IpSecPacketLossDetector extends NetworkMetricMonitor {
     }
 
     @Override
-    protected void onCarrierConfigUpdated(@NonNull VcnCarrierConfig carrierConfig) {
+    public void setCarrierConfig(@NonNull VcnCarrierConfig carrierConfig) {
+        super.setCarrierConfig(carrierConfig);
+
         // The already scheduled event will not be affected. The followup events will be scheduled
         // with the new interval
         mPollIpSecStateIntervalSec = carrierConfig.getNwSelectIpSecLossDetectPollIntervalSec();

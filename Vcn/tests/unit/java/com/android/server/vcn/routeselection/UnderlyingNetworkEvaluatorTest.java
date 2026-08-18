@@ -57,7 +57,6 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
 
     @Mock private PersistableBundleWrapper mCarrierConfig;
     @Mock private IpSecPacketLossDetector mIpSecPacketLossDetector;
-    @Mock private VcnValidationMonitor mVcnValidationMonitor;
     @Mock private Dependencies mDependencies;
     @Mock private NetworkEvaluatorCallback mEvaluatorCallback;
     @Mock private NetworkMetricMonitor mMetricMonitor;
@@ -72,8 +71,6 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
 
         when(mDependencies.newIpSecPacketLossDetector(any(), any(), any(), any(), any()))
                 .thenReturn(mIpSecPacketLossDetector);
-        when(mDependencies.newVcnValidationMonitor(any(), any(), any(), any()))
-                .thenReturn(mVcnValidationMonitor);
 
         when(mCarrierConfig.getIntArray(
                         eq(KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY), any()))
@@ -224,7 +221,6 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
         mNetworkEvaluator.close();
 
         verify(mIpSecPacketLossDetector).close();
-        verify(mVcnValidationMonitor).close();
         assertNull(mTestLooper.nextMessage());
     }
 
@@ -247,16 +243,6 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
 
         // Verify NetworkMetricMonitor is notified
         verify(mIpSecPacketLossDetector).setCarrierConfig(any());
-        verify(mVcnValidationMonitor).setCarrierConfig(any());
-    }
-
-    @Test
-    public void testOnVcnValidationStatus_notifiesVcnValidationMonitor() throws Exception {
-        mNetworkEvaluator.onVcnValidationStatus(true /* isValidated */);
-        verify(mVcnValidationMonitor).onVcnValidationStatus(true);
-
-        mNetworkEvaluator.onVcnValidationStatus(false /* isValidated */);
-        verify(mVcnValidationMonitor).onVcnValidationStatus(false);
     }
 
     @Test

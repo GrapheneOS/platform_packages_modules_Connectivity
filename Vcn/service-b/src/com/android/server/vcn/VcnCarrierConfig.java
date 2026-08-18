@@ -24,7 +24,6 @@ import static android.net.vcn.VcnManager.KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT
 import static android.net.vcn.VcnManager.KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_DURATION_SEC_INT;
 import static android.net.vcn.VcnManager.KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_POLL_INTERVAL_SEC_INT;
 import static android.net.vcn.VcnManager.KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY;
-import static android.net.vcn.VcnManager.KEY_NETWORK_SELECTION_VCN_VALIDATION_MONITOR_BOOL;
 import static android.net.vcn.util.PersistableBundleUtils.PersistableBundleWrapper;
 
 import static com.android.server.vcn.routeselection.IpSecPacketLossDetector.IPSEC_PACKET_LOSS_PERCENT_THRESHOLD_DEFAULT;
@@ -45,7 +44,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/** VcnCarrierConfig translates a carrier config bundle to VCN info that can be queried */
+/**
+ * VcnCarrierConfig translates a carrier config bundle to VCN info that can be queried
+ */
 @Hide
 public class VcnCarrierConfig {
     private final int mNwSelectIpSecLossDetectPollIntervalSec;
@@ -55,7 +56,6 @@ public class VcnCarrierConfig {
     private final int mNwSelectIpSecLossDetectMaxTimeDiffSec;
     private final int mNwSelectIpSecLossDetectRapidPollIntervalSec;
     private final int mNwSelectIpSecLossDetectRapidDurationSec;
-    private final boolean mNwSelectVcnValidationMonitorEnabled;
 
     private final List<Long> mNwSelectPenaltyTimeoutMillis = new ArrayList<>();
 
@@ -102,10 +102,6 @@ public class VcnCarrierConfig {
                         KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_DURATION_SEC_INT,
                         RAPID_MODE_EXIT_TIMER_SECONDS_DEFAULT);
 
-        mNwSelectVcnValidationMonitorEnabled =
-                getCarrierConfigBoolean(
-                        carrierConfig, KEY_NETWORK_SELECTION_VCN_VALIDATION_MONITOR_BOOL, true);
-
         final int[] penaltyTimeoutMinutes =
                 getCarrierConfigIntArray(
                         carrierConfig,
@@ -122,16 +118,6 @@ public class VcnCarrierConfig {
             int defaultValue) {
         if (carrierConfig != null) {
             return carrierConfig.getInt(key, defaultValue);
-        }
-        return defaultValue;
-    }
-
-    private static boolean getCarrierConfigBoolean(
-            @Nullable PersistableBundleWrapper carrierConfig,
-            @NonNull String key,
-            boolean defaultValue) {
-        if (carrierConfig != null) {
-            return carrierConfig.getBoolean(key, defaultValue);
         }
         return defaultValue;
     }
@@ -172,10 +158,6 @@ public class VcnCarrierConfig {
 
     public int getNwSelectIpSecLossDetectRapidDurationSec() {
         return mNwSelectIpSecLossDetectRapidDurationSec;
-    }
-
-    public boolean isNwSelectVcnValidationMonitorEnabled() {
-        return mNwSelectVcnValidationMonitorEnabled;
     }
 
     // Updated getter to return List<Integer>
