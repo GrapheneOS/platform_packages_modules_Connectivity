@@ -19,19 +19,29 @@
 #include <sys/socket.h>
 #include <jni.h>
 #include <nativehelper/JNIHelp.h>
+#include <nativehelper/JNIPlatformHelp.h>
 #include <nativehelper/ScopedLocalRef.h>
 
 #include "nativehelper/scoped_primitive_array.h"
 #include "nativehelper/scoped_utf_chars.h"
 
 #include <android-base/unique_fd.h>
+#include <android/log.h>
+
 #include "BpfSyscallWrappers.h"
+#include "bpf/BpfRingbuf.h"
 #include "bpf/KernelUtils.h"
+
+#define TAG "bpfmapjni"
 
 namespace android {
 namespace bpf {
 
+static jclass bpfRingbufClass;
+static jmethodID onEventMethodID;
+
 using ::android::base::unique_fd;
+using ::android::base::Result;
 
 static jint com_android_net_module_util_BpfMap_nativeBpfFdGet(JNIEnv *env, jclass clazz,
         jstring path, jint mode, jint keySize, jint valueSize) {
@@ -237,6 +247,124 @@ static const JNINativeMethod gBpfBitmapMethods[] = {
 
 int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* class_name) {
     return jniRegisterNativeMethods(env, class_name, gBpfBitmapMethods, NELEM(gBpfBitmapMethods));
+}
+
+// BpfRingbufWithPointer extends BpfRingbufSized to publicly expose direct
+// access to the mmap'd ring buffer data pointer, buffer size, and underlying
+// file descriptor. This is primarily used by JNI wrappers (e.g. BpfRingbuf.java)
+// and low-level consumers requiring zero-copy buffer access or looper integration.
+class BpfRingbufWithPointer : public BpfRingbufSizedTemplate<BpfRingbufWithPointer> {
+  friend class BpfRingbufSizedTemplate<BpfRingbufWithPointer>;
+
+ public:
+  BpfRingbufWithPointer(const char* path, size_t value_size)
+      : BpfRingbufSizedTemplate(path, value_size) {}
+
+  using BpfRingbufSizedTemplate::dataPtr;
+  using BpfRingbufSizedTemplate::dataSize;
+
+  int getRingFd() const { return mRingFd.get(); }
+
+ protected:
+  explicit BpfRingbufWithPointer(size_t value_size) : BpfRingbufSizedTemplate(value_size) {}
+};
+
+static jlong com_android_net_module_util_BpfRingbuf_nativeInit(JNIEnv *env, jclass clazz,
+                                                               jstring path, jint valueSize) {
+    ScopedUtfChars pathname(env, path);
+
+    auto result = BpfRingbufWithPointer::Create(pathname.c_str(), valueSize);
+    if (!result.ok()) {
+        jniThrowErrnoException(env, "BpfRingbufWithPointer::Create", result.error().code());
+        return 0;
+    }
+
+    return reinterpret_cast<jlong>(result.value().release());
+}
+
+static void com_android_net_module_util_BpfRingbuf_nativeFree(JNIEnv *env, jclass clazz,
+                                                              jlong nativeContext) {
+    delete reinterpret_cast<BpfRingbufWithPointer *>(nativeContext);
+}
+
+// Returns a non-owning java.io.FileDescriptor referencing the underlying ring buffer FD.
+// Ownership of the descriptor remains with the native BpfRingbufWithPointer (unique_fd),
+// which will close it when deleted in nativeFree().
+static jobject com_android_net_module_util_BpfRingbuf_nativeGetFileDescriptor(JNIEnv *env,
+                                                                              jclass clazz,
+                                                                              jlong nativeContext) {
+    return jniCreateFileDescriptor(
+            env, reinterpret_cast<BpfRingbufWithPointer *>(nativeContext)->getRingFd());
+}
+
+static void com_android_net_module_util_BpfRingbuf_nativeConsumeAll(JNIEnv *env, jobject thiz,
+                                                                    jlong nativeContext) {
+    BpfRingbufWithPointer *rb = reinterpret_cast<BpfRingbufWithPointer *>(nativeContext);
+    const uint8_t *dataBase = reinterpret_cast<const uint8_t *>(rb->dataPtr());
+
+    auto callback = [&](const void *data) {
+        if (env->ExceptionCheck()) return;
+
+        uint64_t offset = reinterpret_cast<const uint8_t *>(data) - dataBase;
+        if (offset > INT32_MAX) {
+            jniThrowException(env, "java/lang/IndexOutOfBoundsException",
+                              "ring buffer offset exceeds INT32_MAX");
+            return;
+        }
+        env->CallVoidMethod(thiz, onEventMethodID, static_cast<jint>(offset));
+    };
+
+    auto result = rb->ConsumeAll(callback);
+    if (env->ExceptionCheck()) return;
+
+    if (!result.ok()) {
+        jniThrowErrnoException(env, "ConsumeAll", result.error().code());
+    }
+}
+
+static jobject com_android_net_module_util_BpfRingbuf_nativeGetBuffer(JNIEnv *env, jobject thiz,
+                                                                      jlong nativeContext) {
+    BpfRingbufWithPointer *rb = reinterpret_cast<BpfRingbufWithPointer *>(nativeContext);
+
+    // const_cast because dataPtr is const, but JNI cannot create read-only ByteBuffers.
+    // The buffer we create here is immediately turned into a readonly buffer by the caller.
+    return env->NewDirectByteBuffer(const_cast<void *>(rb->dataPtr()), rb->dataSize());
+}
+
+static jboolean com_android_net_module_util_BpfRingbuf_nativeDiscard(JNIEnv *env, jclass clazz,
+                                                                     jlong nativeContext) {
+    return reinterpret_cast<BpfRingbufWithPointer *>(nativeContext)->discard();
+}
+
+static const JNINativeMethod gBpfRingbufMethods[] = {
+    /* name, signature, funcPtr */
+    {"nativeInit", "(Ljava/lang/String;I)J",
+     (void *)com_android_net_module_util_BpfRingbuf_nativeInit},
+    {"nativeFree", "(J)V", (void *)com_android_net_module_util_BpfRingbuf_nativeFree},
+    {"nativeGetFileDescriptor", "(J)Ljava/io/FileDescriptor;",
+     (void *)com_android_net_module_util_BpfRingbuf_nativeGetFileDescriptor},
+    {"nativeDiscard", "(J)Z", (void *)com_android_net_module_util_BpfRingbuf_nativeDiscard},
+    {"nativeGetBuffer", "(J)Ljava/nio/ByteBuffer;",
+     (void *)com_android_net_module_util_BpfRingbuf_nativeGetBuffer},
+    {"nativeConsumeAll", "(J)V", (void *)com_android_net_module_util_BpfRingbuf_nativeConsumeAll},
+};
+
+int register_com_android_net_module_util_BpfRingbuf(JNIEnv *env, char const *class_name) {
+    jclass clazz = env->FindClass(class_name);
+    if (!clazz) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "%s: could not find %s", __func__, class_name);
+        return JNI_ERR;
+    }
+    bpfRingbufClass = reinterpret_cast<jclass>(env->NewGlobalRef(clazz));
+
+    onEventMethodID = env->GetMethodID(bpfRingbufClass, "onEvent", "(I)V");
+    if (!onEventMethodID) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "%s: could not find %s.%s", __func__,
+                            class_name, "onEvent");
+        return JNI_ERR;
+    }
+
+    return jniRegisterNativeMethods(env, class_name, gBpfRingbufMethods, NELEM(gBpfRingbufMethods));
 }
 
 }; // namespace bpf

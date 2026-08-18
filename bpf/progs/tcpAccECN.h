@@ -20,12 +20,12 @@
  */
 
 DEFINE_BPF_MAP_NO_NETD(l4s_conn_counter, ARRAY, uint32_t, uint32_t, 1)
-DEFINE_BPF_MAP_NO_NETD(l4s_accecn_enabled_map, ARRAY, uint32_t, bool, 1)
+DEFINE_BPF_MAP_NO_NETD(l4s_accecn_enabled_map, ARRAY, uint32_t, uint8_t, 1)
 
 function bool is_l4s_enabled() {
     const uint32_t zero = 0;
-    bool *enabled = bpf_l4s_accecn_enabled_map_lookup_elem(&zero);
-    return enabled && *enabled;
+    uint8_t *enabled = bpf_l4s_accecn_enabled_map_lookup_elem(&zero);
+    return enabled && (*enabled == L4S_ENABLED);
 }
 
 typedef struct {
@@ -121,12 +121,11 @@ global long find_accecn_options_offset(struct __sk_buff *skb, uint64_t offset) {
     return ctx.result;
 }
 
-procedure void update_accecn_counter(struct __sk_buff* skb) {
-    if (!is_l4s_enabled()) return;
+procedure void update_accecn_counter(struct __sk_buff *skb) {
     struct bpf_sock *sk = skb->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
-    if (!sks || !sks->l4s.enabled) return;
+    if (!sks || !sks->l4s.enabled || !sks->l4s.syn_ace_sent) return;
 
     void* data = (void*)(long)skb->data;
     void* data_end = (void*)(long)skb->data_end;
@@ -197,7 +196,6 @@ procedure void update_accecn_counter(struct __sk_buff* skb) {
 }
 
 procedure void do_sockops_accecn(struct bpf_sock_ops *skops) {
-    if (!is_l4s_enabled()) return;
     struct bpf_sock *sk = skops->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
@@ -241,7 +239,6 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
     const bool is_ethernet = !rawip.rawip;
     const int l2_header_size = is_ethernet ? sizeof(struct ethhdr) : 0;
 
-    if (!is_l4s_enabled()) return;
     struct bpf_sock *sk = skb->sk;
     if (!sk) return;
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
@@ -279,11 +276,14 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
     // if SYN, then set ACE to 111
     if (tcph->syn && !tcph->ack) {
         if (sks->l4s.syn_ace_sent) return;
+        if (!is_l4s_enabled()) return;
         __u16 cur_flags = load_half(skb, tcp_flags_offset);  // load_half() implicitly ntohs()
         __be16 new_flags = htons(cur_flags | 0x01c0);
         __u8 cur_ace = (cur_flags & 0x01c0) >> 6;
 
-        // connection requesting AccECN by default
+        // Userspace cannot set these flags on SYN (no socket option exists).
+        // If they are already set, the kernel's own TCP stack is requesting
+        // AccECN, so we should just return and let the kernel handle it.
         if (cur_ace == 0b111) return;
 
         if (bpf_l4_csum_replace(skb, tcp_csum_offset, htons(cur_flags), new_flags, 2)) return;

@@ -26,10 +26,3 @@ flag {
         purpose: PURPOSE_BUGFIX
      }
 }
-
-flag {
-    name: "validation_recovery_strategies"
-    namespace: "vcn"
-    description: "Feature flag for VCN validation recovery strategies"
-    bug: "430371054"
-}

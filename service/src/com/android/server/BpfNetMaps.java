@@ -25,6 +25,7 @@ import static android.net.BpfNetMapsConstants.DATA_SAVER_ENABLED_KEY;
 import static android.net.BpfNetMapsConstants.DATA_SAVER_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.IIF_MATCH;
 import static android.net.BpfNetMapsConstants.INGRESS_DISCARD_MAP_PATH;
+import static android.net.BpfNetMapsConstants.L4S_ENABLED_KEY;
 import static android.net.BpfNetMapsConstants.L4S_ENABLED_MAP_PATH;
 import static android.net.BpfNetMapsConstants.L4S_SOCKOPS_PROGRAM_PATH;
 import static android.net.BpfNetMapsConstants.LOCAL_NET_ACCESS_MAP_PATH;
@@ -42,6 +43,10 @@ import static android.net.ConnectivityManager.BLOCKED_METERED_REASON_MASK;
 import static android.net.ConnectivityManager.BLOCKED_REASON_NONE;
 import static android.net.ConnectivityManager.FIREWALL_RULE_ALLOW;
 import static android.net.ConnectivityManager.FIREWALL_RULE_DENY;
+import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_AUTOMATIC;
+import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_DISABLED;
+import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_ENABLED;
+import static android.net.ConnectivitySettingsManager.L4sDeveloperOption;
 import static android.permission.flags.Flags.accessLocalNetworkPermissionEnabled;
 import static android.system.OsConstants.EINVAL;
 import static android.system.OsConstants.ENODEV;
@@ -118,19 +123,17 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.modules.utils.BackgroundThread;
 import com.android.modules.utils.build.SdkLevel;
+import com.android.net.module.util.Bool;
 import com.android.net.module.util.BpfBoolean;
 import com.android.net.module.util.BpfDump;
 import com.android.net.module.util.BpfMap;
 import com.android.net.module.util.CollectionUtils;
+import com.android.net.module.util.IBlob;
 import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.IBpfMap.ThrowingBiConsumer;
-import com.android.net.module.util.IBlob;
-import com.android.net.module.util.SdkUtil;
-import com.android.net.module.util.SingleWriterBpfMap;
-import com.android.net.module.util.Struct;
-import com.android.net.module.util.Bool;
 import com.android.net.module.util.S32;
 import com.android.net.module.util.S64;
+import com.android.net.module.util.SingleWriterBpfMap;
 import com.android.net.module.util.U32;
 import com.android.net.module.util.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;
@@ -207,7 +210,7 @@ public class BpfNetMaps {
     private static IBpfMap<LocalNetUidHostAllowlistKey, Bool> sLocalNetUidHostAllowlistMap = null;
     @GuardedBy("sLocalNetAccessLock")
     private static IBpfMap<U32, S64> sLocalNetCacheGenerationIdMap = null;
-    private static BpfBoolean sL4sEnabledMap = null;
+    private static IBpfMap<S32, U8> sL4sEnabledMap = null;
     private static BpfBoolean sLoopbackPermissionEnabledBpfBoolean = null;
 
     private static final List<Pair<Integer, String>> PERMISSION_LIST = Arrays.asList(
@@ -325,7 +328,7 @@ public class BpfNetMaps {
      */
     @VisibleForTesting
     public static void setL4sEnabledMapForTest(
-            BpfBoolean l4sEnabledMap) {
+            IBpfMap<S32, U8> l4sEnabledMap) {
         sL4sEnabledMap = l4sEnabledMap;
     }
 
@@ -459,9 +462,10 @@ public class BpfNetMaps {
         }
     }
 
-    private static BpfBoolean getL4sEnabledMap() {
+    private static IBpfMap<S32, U8> getL4sEnabledMap() {
         try {
-            return new BpfBoolean(L4S_ENABLED_MAP_PATH, true /* exclusive */);
+            return SingleWriterBpfMap.getSingleton(
+                    L4S_ENABLED_MAP_PATH, S32.class, U8.class);
         } catch (ErrnoException e) {
             throw new IllegalStateException("Cannot open l4s_accecn_ map", e);
         }
@@ -567,7 +571,8 @@ public class BpfNetMaps {
                 sL4sEnabledMap = getL4sEnabledMap();
             }
             try {
-                sL4sEnabledMap.clear();
+                sL4sEnabledMap.updateEntry(L4S_ENABLED_KEY,
+                        new U8((short) L4S_DEVELOPER_OPTION_DISABLED));
             } catch (ErrnoException e) {
                 throw new IllegalStateException("Failed to initialize l4s_accecn_status map",
                     e);
@@ -1557,13 +1562,18 @@ public class BpfNetMaps {
     /**
      * Set the L4S enabled status.
      *
-     * @param enabled The new status for L4S. Must be true or false.
+     * @param enabled The new status for L4S. Must be one of the
+     *                {@code ConnectivitySettingsManager#L4S_DEVELOPER_OPTION_*} constants.
      */
-    public void setL4sEnabled(boolean enabled) {
+    public void setL4sEnabled(@L4sDeveloperOption int enabled) {
         throwIfL4sNotSupported();
 
+        if (enabled < L4S_DEVELOPER_OPTION_DISABLED || enabled > L4S_DEVELOPER_OPTION_AUTOMATIC) {
+            throw new IllegalArgumentException("Invalid L4S status: " + enabled);
+        }
+
         try {
-            sL4sEnabledMap.set(enabled);
+            sL4sEnabledMap.updateEntry(L4S_ENABLED_KEY, new U8((short) enabled));
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to set L4S enabled: " + enabled, e);
         }
@@ -1574,15 +1584,16 @@ public class BpfNetMaps {
      *
      * @return The current L4S enabled status.
      */
-    public boolean isL4sEnabled() {
+    public int getL4sEnabled() {
         throwIfL4sNotSupported();
 
         try {
-            return sL4sEnabledMap.get();
+            final U8 config = sL4sEnabledMap.getValue(L4S_ENABLED_KEY);
+            return config != null ? config.val : L4S_DEVELOPER_OPTION_DISABLED;
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to get L4S enabled", e);
         }
-        return false;
+        return L4S_DEVELOPER_OPTION_DISABLED;
     }
 
     /**
@@ -2019,7 +2030,14 @@ public class BpfNetMaps {
 
     private void dumpL4sEnabledConfig(final IndentingPrintWriter pw) {
         try {
-            pw.println("sL4sEnabledMap: " + sL4sEnabledMap.get());
+            final short config = sL4sEnabledMap.getValue(L4S_ENABLED_KEY).val;
+            final String configStr = switch (config) {
+                case L4S_DEVELOPER_OPTION_DISABLED -> "false";
+                case L4S_DEVELOPER_OPTION_ENABLED -> "true";
+                case L4S_DEVELOPER_OPTION_AUTOMATIC -> "auto";
+                default -> "unknown(" + config + ")";
+            };
+            pw.println("sL4sEnabledMap: " + configStr);
         } catch (ErrnoException e) {
             pw.println("Failed to read L4S enabled map: " + e);
         }

@@ -423,4 +423,18 @@ public class NearbyManagerTest {
         assertThat(unparceled.getRotationExponent()).isEqualTo(10);
         assertThat(unparceled.getEphemeralIds()).containsExactly(eid);
     }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    @RequiresFlagsEnabled(Flags.FLAG_POWERED_OFF_FINDING_CALLBACKS)
+    public void testPoweredOffFindingCallback_defaultMethods() {
+        PoweredOffFindingCallback callback = new PoweredOffFindingCallback() {
+            @Override
+            public EphemeralIdList onGenerateEphemeralIds(EphemeralIdGenerateParams params) {
+                return null;
+            }
+        };
+        callback.onPoweredOffFindingStarted();
+        callback.onPoweredOffFindingStopped();
+    }
 }

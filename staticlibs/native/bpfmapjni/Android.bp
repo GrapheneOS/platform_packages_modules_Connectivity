@@ -30,6 +30,7 @@ cc_library_shared {
     ],
     shared_libs: [
         "liblog",
+        "libnativehelper",
         "libnativehelper_compat_libc++",
     ],
     whole_static_libs: [
@@ -40,7 +41,7 @@ cc_library_shared {
         "-Werror",
         "-Wno-unused-parameter",
     ],
-    sdk_version: "current",
+    stl: "c++_shared",
     min_sdk_version: "apex_inherit",
     apex_available: [
         "com.android.tethering",

@@ -332,7 +332,7 @@ class L4sTest : TestInterfaceBase() {
         )
         return when {
             dump.contains("sL4sEnabledMap: true") -> true
-            dump.contains("sL4sEnabledMap: false") -> false
+            dump.contains("sL4sEnabledMap: false") || dump.contains("sL4sEnabledMap: auto") -> false
             else -> null
         }
     }

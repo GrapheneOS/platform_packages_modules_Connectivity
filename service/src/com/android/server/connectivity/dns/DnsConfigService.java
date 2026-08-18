@@ -27,7 +27,6 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNI
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -123,20 +122,20 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     /** Mutable helper to track per-network resolver parameters before building parcel. */
     private static class NetworkResolverParams {
-        int sampleValiditySeconds = DNS_RESOLVER_DEFAULT_SAMPLE_VALIDITY_SECONDS;
-        int successThreshold = DNS_RESOLVER_DEFAULT_SUCCESS_THRESHOLD_PERCENT;
-        int minSamples = DNS_RESOLVER_DEFAULT_MIN_SAMPLES;
-        int maxSamples = DNS_RESOLVER_DEFAULT_MAX_SAMPLES;
-        int baseTimeoutMsec = 0;
-        int retryCount = 0;
-        String[] domains = new String[0];
-        String[] interfaceNames = new String[0];
-        int[] transportTypes = new int[0];
-        boolean meteredNetwork = false;
-        String[] cleartextServers = null;
+        public int sampleValiditySeconds = DNS_RESOLVER_DEFAULT_SAMPLE_VALIDITY_SECONDS;
+        public int successThreshold = DNS_RESOLVER_DEFAULT_SUCCESS_THRESHOLD_PERCENT;
+        public int minSamples = DNS_RESOLVER_DEFAULT_MIN_SAMPLES;
+        public int maxSamples = DNS_RESOLVER_DEFAULT_MAX_SAMPLES;
+        public int baseTimeoutMsec = 0;
+        public int retryCount = 0;
+        public String[] domains = new String[0];
+        public String[] interfaceNames = new String[0];
+        public int[] transportTypes = new int[0];
+        public boolean meteredNetwork = false;
+        public String[] cleartextServers = null;
         // TODO: Currently configGroup only supports device-wide configuration.
         // Upgrade to support multi-user configuration.
-        SparseIntArray configGroup = null;
+        public SparseIntArray configGroup = null;
 
         ResolverParamsParcel toParcel() {
             return new ResolverParamsParcel(

@@ -27,6 +27,7 @@ import static android.net.BpfNetMapsConstants.DOZABLE_MATCH;
 import static android.net.BpfNetMapsConstants.HAPPY_BOX_MATCH;
 import static android.net.BpfNetMapsConstants.IIF_MATCH;
 import static android.net.BpfNetMapsConstants.LOCKDOWN_VPN_MATCH;
+import static android.net.BpfNetMapsConstants.L4S_ENABLED_KEY;
 import static android.net.BpfNetMapsConstants.LOW_POWER_STANDBY_MATCH;
 import static android.net.BpfNetMapsConstants.NO_MATCH;
 import static android.net.BpfNetMapsConstants.OEM_DENY_1_MATCH;
@@ -60,6 +61,9 @@ import static android.net.ConnectivityManager.FIREWALL_CHAIN_RESTRICTED;
 import static android.net.ConnectivityManager.FIREWALL_CHAIN_STANDBY;
 import static android.net.ConnectivityManager.FIREWALL_RULE_ALLOW;
 import static android.net.ConnectivityManager.FIREWALL_RULE_DENY;
+import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_AUTOMATIC;
+import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_DISABLED;
+import static android.net.ConnectivitySettingsManager.L4S_DEVELOPER_OPTION_ENABLED;
 import static android.net.INetd.PERMISSION_INTERNET;
 import static android.net.INetd.PERMISSION_NONE;
 import static android.net.InetAddresses.parseNumericAddress;
@@ -131,12 +135,12 @@ import android.util.SparseIntArray;
 import androidx.test.filters.SmallTest;
 
 import com.android.modules.utils.build.SdkLevel;
+import com.android.net.module.util.Bool;
 import com.android.net.module.util.BpfBoolean;
 import com.android.net.module.util.IBpfMap;
-import com.android.net.module.util.SdkUtil;
-import com.android.net.module.util.Bool;
 import com.android.net.module.util.S32;
 import com.android.net.module.util.S64;
+import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.U32;
 import com.android.net.module.util.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;
@@ -247,8 +251,8 @@ public final class BpfNetMapsTest {
             new TestBpfMap<>(IngressDiscardKey.class, S32.class);
     private final IBpfMap<S32, UidPermissionChunk> mUidPermissionChunkMap =
             new TestBpfMap<>(S32.class, UidPermissionChunk.class);
-    private final BpfBoolean mL4sEnabledMap =
-            new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
+    private final IBpfMap<S32, U8> mL4sEnabledMap =
+            new TestBpfMap<>(S32.class, U8.class);
     private final BpfBoolean mLoopbackPermissionEnabledBpfBoolean =
             new BpfBoolean(new TestBpfMap<>(S32.class, Bool.class));
 
@@ -279,6 +283,8 @@ public final class BpfNetMapsTest {
         BpfNetMaps.setDataSaverEnabledMapForTest(mDataSaverEnabledMap);
         BpfNetMaps.setL4sEnabledMapForTest(mL4sEnabledMap);
         mDataSaverEnabledMap.updateEntry(DATA_SAVER_ENABLED_KEY, new U8(DATA_SAVER_DISABLED));
+        mL4sEnabledMap.updateEntry(L4S_ENABLED_KEY,
+                new U8((short) L4S_DEVELOPER_OPTION_DISABLED));
         BpfNetMaps.setIngressDiscardMapForTest(mIngressDiscardMap);
         BpfNetMaps.setUidPermissionChunkMapForTest(mUidPermissionChunkMap);
         BpfNetMaps.setLoopbackPermissionEnabledBpfBooleanForTest(
@@ -2005,15 +2011,22 @@ public final class BpfNetMapsTest {
     @Test
     public void testSetL4SDisabled() {
         assumeTrue(mBpfNetMaps.isL4sSupported());
-        mBpfNetMaps.setL4sEnabled(false);
-        assertFalse(mBpfNetMaps.isL4sEnabled());
+        mBpfNetMaps.setL4sEnabled(L4S_DEVELOPER_OPTION_DISABLED);
+        assertEquals(L4S_DEVELOPER_OPTION_DISABLED, mBpfNetMaps.getL4sEnabled());
     }
 
     @Test
     public void testSetL4SEnabled() {
         assumeTrue(mBpfNetMaps.isL4sSupported());
-        mBpfNetMaps.setL4sEnabled(true);
-        assertTrue(mBpfNetMaps.isL4sEnabled());
+        mBpfNetMaps.setL4sEnabled(L4S_DEVELOPER_OPTION_ENABLED);
+        assertEquals(L4S_DEVELOPER_OPTION_ENABLED, mBpfNetMaps.getL4sEnabled());
+    }
+
+    @Test
+    public void testSetL4SAutomatic() {
+        assumeTrue(mBpfNetMaps.isL4sSupported());
+        mBpfNetMaps.setL4sEnabled(L4S_DEVELOPER_OPTION_AUTOMATIC);
+        assertEquals(L4S_DEVELOPER_OPTION_AUTOMATIC, mBpfNetMaps.getL4sEnabled());
     }
 
     @Test
