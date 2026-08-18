@@ -546,17 +546,6 @@ public class PersistableBundleUtils {
         }
 
         /**
-         * Retrieves the boolean associated with the provided key.
-         *
-         * @param key the string key to query
-         * @param defaultValue the value to return if key does not exist
-         * @return the boolean value, or the default
-         */
-        public boolean getBoolean(String key, boolean defaultValue) {
-            return mBundle.getBoolean(key, defaultValue);
-        }
-
-        /**
          * Returns the value associated with the given key, or null if no mapping of the desired
          * type exists for the given key or a null value is explicitly associated with the key.
          *
