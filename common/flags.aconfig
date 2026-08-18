@@ -70,6 +70,13 @@ flag {
   bug: "463367733"
 }
 
+flag {
+  name: "pans_simplification"
+  namespace: "com_android_tethering"
+  description: "Simplify per-app default network tracking (PANS) by removing request copying."
+  bug: "420509351"
+}
+
 #
 # Tethering flags
 #
