@@ -47,9 +47,10 @@ static const int DROP_UNLESS_DNS = 2;  // internal to our program
 #define TCP_FLAG8_RST 0x04
 
 #define EPERM 1
-#define EINVAL  22
+#define EINVAL 22
 #define ENOSPC 28
 #define EUNATCH 49
+#define EISCONN 106
 
 // For maps netd does not need to access
 #define DEFINE_BPF_MAP_NO_NETD_API(the_map, TYPE, TypeOfKey, TypeOfValue, num_entries, minApi) \
@@ -1508,7 +1509,14 @@ procedure long setsockopt_tcp_android_l4s(struct bpf_sockopt *ctx) {
     SkStorageValue *sks = bpf_sk_storage_get(ctx->sk, 0, 0);
     if (!sks) return bpf_disallow_on_61(EUNATCH);
 
-    sks->l4s.enabled = !!*optval;
+    bool new_l4s = !!*optval;
+
+    // Check for false -> true transition
+    if (!sks->l4s.enabled && new_l4s && ctx->sk->state != BPF_TCP_CLOSE &&
+        ctx->sk->state != BPF_TCP_LISTEN)
+        return bpf_disallow_on_61(EISCONN);
+
+    sks->l4s.enabled = new_l4s;
     WRITE_ONCE(ctx->optlen, -1);
     return BPF_ALLOW;
 }
