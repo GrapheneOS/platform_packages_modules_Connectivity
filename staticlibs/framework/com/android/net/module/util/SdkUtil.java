@@ -80,7 +80,7 @@ public class SdkUtil {
 
     /** Checks if the device is running on a release version of Android 26Q3 or newer */
     public static boolean isAtLeast26Q3() {
-        return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN);
+        return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_1;
     }
 
     /** Checks if the device is running on a release version of Android 26Q4 or newer */
