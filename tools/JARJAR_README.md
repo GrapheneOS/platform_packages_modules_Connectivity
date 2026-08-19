@@ -140,10 +140,11 @@ Here is a summary of how specific components in `packages/modules/Connectivity` 
 
 ### 1. framework-connectivity
 *   **File**: Android.bp in packages/modules/Connectivity/framework (`framework-connectivity-jarjar-rules`)
-*   **Inputs**: `framework-connectivity-pre-jarjar` and `framework-connectivity-t-pre-jarjar`
+*   **Inputs**: `framework-connectivity-pre-jarjar`, `framework-connectivity-t-pre-jarjar`, and
+    `framework-connectivity-b-pre-jarjar`
 *   **Prefix**: `android.net.connectivity`
-*   **Excludes**: Stubs for both connectivity and connectivity-t, hidden API files, and a manual
-    `jarjar-excludes.txt`.
+*   **Excludes**: Stubs for connectivity, connectivity-t, and connectivity-b, hidden API files, and a
+    manual `jarjar-excludes.txt`.
 
 ### 2. framework-tethering
 *   **File**: Android.bp in packages/modules/Connectivity/Tethering/common/TetheringLib (`framework-tethering-jarjar-rules`)
