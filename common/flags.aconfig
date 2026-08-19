@@ -77,6 +77,13 @@ flag {
   bug: "420509351"
 }
 
+flag {
+    name: "l4s_automatic_mode"
+    namespace: "com_android_tethering"
+    description: "Flag for enabling L4S in automatic mode."
+    bug: "547748616"
+}
+
 #
 # Tethering flags
 #
