@@ -97,7 +97,7 @@ class CSEnforceMeteredApnPolicy : CSTest() {
 
     @Test
     fun testEnforceMeteredApnPolicy() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(params.changeEnabled, NETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION)
         doReturn(true).`when`(bpfNetMaps).isUidRestrictedOnMeteredNetworks(Process.myUid())
         doReturn(if (params.hasInternetPermission) PERMISSION_INTERNET else PERMISSION_NONE )

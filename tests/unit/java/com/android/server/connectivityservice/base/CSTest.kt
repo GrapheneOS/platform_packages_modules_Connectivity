@@ -58,6 +58,7 @@ import android.net.connectivity.ConnectivityCompatChanges.ENABLE_MATCH_LOCAL_NET
 import android.net.networkstack.NetworkStackClientBase
 import android.net.platform.flags.Flags.FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT
 import android.os.BatteryStatsManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -141,13 +142,6 @@ internal val LOCAL_IPV4_ADDRESS = InetAddresses.parseNumericAddress("192.0.2.1")
 open class FromS<Type>(val value: Type)
 
 internal const val VERSION_UNMOCKED = -1
-internal const val VERSION_S = 2
-internal const val VERSION_T = 3
-internal const val VERSION_U = 4
-internal const val VERSION_V = 5
-internal const val VERSION_B = 6
-internal const val VERSION_25Q4 = 7
-internal const val VERSION_MAX = VERSION_25Q4
 
 internal const val CALLING_UID_UNMOCKED = Process.INVALID_UID
 
@@ -552,22 +546,46 @@ open class CSTest {
         private val isSdkUnmocked get() = sdkLevel == VERSION_UNMOCKED
 
         fun setBuildSdk(sdkLevel: Int) {
-            require(sdkLevel <= VERSION_MAX) {
-                "setBuildSdk must not be called with Build.VERSION constants but " +
-                        "CsTest.VERSION_* constants"
+            require(sdkLevel >= Build.VERSION_CODES_FULL.S) {
+                "setBuildSdk must be called with a SDK_INT_FULL value"
             }
             visibleOnHandlerThread(csHandler) { this.sdkLevel = sdkLevel }
         }
 
-        override fun isAtLeastS() = if (isSdkUnmocked) super.isAtLeastS() else sdkLevel >= VERSION_S
-        override fun isAtLeastT() = if (isSdkUnmocked) super.isAtLeastT() else sdkLevel >= VERSION_T
-        override fun isAtLeastU() = if (isSdkUnmocked) super.isAtLeastU() else sdkLevel >= VERSION_U
-        override fun isAtLeastV() = if (isSdkUnmocked) super.isAtLeastV() else sdkLevel >= VERSION_V
-        override fun isAtLeastB() = if (isSdkUnmocked) super.isAtLeastB() else sdkLevel >= VERSION_B
+        override fun isAtLeastS() = if (isSdkUnmocked) {
+            super.isAtLeastS()
+        } else {
+            sdkLevel >= Build.VERSION_CODES_FULL.S
+        }
+        override fun isAtLeastT() = if (isSdkUnmocked) {
+            super.isAtLeastT()
+        } else {
+            sdkLevel >= Build.VERSION_CODES_FULL.TIRAMISU
+        }
+        override fun isAtLeastU() = if (isSdkUnmocked) {
+            super.isAtLeastU()
+        } else {
+            sdkLevel >= Build.VERSION_CODES_FULL.UPSIDE_DOWN_CAKE
+        }
+        override fun isAtLeastV() = if (isSdkUnmocked) {
+            super.isAtLeastV()
+        } else {
+            sdkLevel >= Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM
+        }
+        override fun isAtLeastB() = if (isSdkUnmocked) {
+            super.isAtLeastB()
+        } else {
+            sdkLevel >= Build.VERSION_CODES_FULL.BAKLAVA
+        }
         override fun isAtLeast25Q4() = if (isSdkUnmocked) {
             super.isAtLeast25Q4()
         } else {
-            sdkLevel >= VERSION_25Q4
+            sdkLevel >= Build.VERSION_CODES_FULL.BAKLAVA_1
+        }
+        override fun isAtLeast26Q2() = if (isSdkUnmocked) {
+            super.isAtLeast26Q2()
+        } else {
+            sdkLevel >= Build.VERSION_CODES_FULL.CINNAMON_BUN
         }
 
         private var callingUid = CALLING_UID_UNMOCKED
