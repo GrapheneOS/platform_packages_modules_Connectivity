@@ -55,6 +55,9 @@ class CSLocalAgentCreationTests : CSTest() {
     )
 
     companion object {
+        val VERSION_T = Build.VERSION_CODES_FULL.TIRAMISU
+        val VERSION_U = Build.VERSION_CODES_FULL.UPSIDE_DOWN_CAKE
+        val VERSION_V = Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM
         @JvmStatic
         @Parameterized.Parameters
         fun arguments() = listOf(

@@ -78,7 +78,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testNonLocalAgentWithLocalConfig() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
 
         assertFailsWith<IllegalArgumentException> {
             Agent(
@@ -90,7 +90,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testLocalAgent_NullConfig() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         // This is now allowed, and an empty LocalNetworkConfig should be created.
         val agent = Agent(
@@ -105,7 +105,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testStructuralConstraintViolation() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
 
         val cb = TestableNetworkCallback()
@@ -139,7 +139,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testUpdateLocalAgentConfig() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
 
         val cb = TestableNetworkCallback()
@@ -234,7 +234,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testMulticastRoutingConfig() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(NetworkRequest.Builder().clearCapabilities().build(), cb)
         val inOrder = inOrder(multicastRoutingCoordinatorService)
@@ -281,7 +281,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testMulticastRoutingConfig_2LocalNetworks() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         val inOrder = inOrder(multicastRoutingCoordinatorService)
         val lnc = FromS(
                 LocalNetworkConfig.Builder()
@@ -330,7 +330,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testMulticastRoutingConfig_UpstreamNetworkCellToWifi() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(
                 NetworkRequest.Builder().clearCapabilities()
@@ -398,7 +398,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testMulticastRoutingConfig_UpstreamSelectorCellToWifi() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(
@@ -471,7 +471,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testMulticastRoutingConfig_UpstreamSelectorWifiToNull() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(
@@ -549,7 +549,7 @@ class CSLocalAgentTests : CSTest() {
     }
 
     fun doTestUnregisterUpstreamAfterReplacement(sameIfaceName: Boolean) {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(NetworkRequest.Builder().clearCapabilities().build(), cb)
@@ -630,7 +630,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testUnregisterUpstreamAfterReplacement_neverReplaced() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(NetworkRequest.Builder().clearCapabilities().build(), cb)
@@ -684,7 +684,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testUnregisterLocalAgentAfterReplacement() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
 
         val localCb = TestableNetworkCallback()
@@ -750,7 +750,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testDestroyedNetworkAsSelectedUpstream() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         val cb = TestableNetworkCallback()
         cm.registerNetworkCallback(NetworkRequest.Builder().clearCapabilities().build(), cb)
@@ -803,7 +803,7 @@ class CSLocalAgentTests : CSTest() {
 
     @Test
     fun testForwardingRules() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
         // Set up a local agent that should forward its traffic to the best DUN upstream.
         val lnc = FromS(
@@ -942,7 +942,7 @@ class CSLocalAgentTests : CSTest() {
     }
 
     fun doTestLocalNetworkUnwanted(haveUpstream: Boolean) {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(true, ENABLE_MATCH_NON_THREAD_LOCAL_NETWORKS)
 
         val nr = NetworkRequest.Builder().addCapability(NET_CAPABILITY_LOCAL_NETWORK).build()
@@ -1001,7 +1001,7 @@ class CSLocalAgentTests : CSTest() {
             enableMatchLocalNetwork: Boolean,
             expectCallback: Boolean
     ) {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         deps.setChangeIdEnabled(enableMatchLocalNetwork, ENABLE_MATCH_LOCAL_NETWORK)
 
         val requestCb = TestableNetworkCallback()
@@ -1058,25 +1058,25 @@ class CSLocalAgentTests : CSTest() {
     @Test
     fun testNonThreadLocalAgentMatches_disabled() {
         doTestNonThreadLocalAgentMatches(
-                VERSION_V,
+                Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM,
                 enableMatchNonThreadLocalNetworks = false,
                 TRANSPORT_WIFI,
                 expectAvailable = false
         )
         doTestNonThreadLocalAgentMatches(
-                VERSION_V,
+                Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM,
                 enableMatchNonThreadLocalNetworks = false,
                 TRANSPORT_THREAD,
                 expectAvailable = true
         )
         doTestNonThreadLocalAgentMatches(
-                VERSION_B,
+                Build.VERSION_CODES_FULL.BAKLAVA,
                 enableMatchNonThreadLocalNetworks = false,
                 TRANSPORT_WIFI,
                 expectAvailable = false
         )
         doTestNonThreadLocalAgentMatches(
-                VERSION_B,
+                Build.VERSION_CODES_FULL.BAKLAVA,
                 enableMatchNonThreadLocalNetworks = false,
                 TRANSPORT_THREAD,
                 expectAvailable = true
@@ -1086,25 +1086,25 @@ class CSLocalAgentTests : CSTest() {
     @Test
     fun testNonThreadLocalAgentMatches_enabled() {
         doTestNonThreadLocalAgentMatches(
-                VERSION_V,
+                Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM,
                 enableMatchNonThreadLocalNetworks = true,
                 TRANSPORT_WIFI,
                 expectAvailable = true
         )
         doTestNonThreadLocalAgentMatches(
-                VERSION_V,
+                Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM,
                 enableMatchNonThreadLocalNetworks = true,
                 TRANSPORT_THREAD,
                 expectAvailable = true
         )
         doTestNonThreadLocalAgentMatches(
-                VERSION_B,
+                Build.VERSION_CODES_FULL.BAKLAVA,
                 enableMatchNonThreadLocalNetworks = true,
                 TRANSPORT_WIFI,
                 expectAvailable = true
         )
         doTestNonThreadLocalAgentMatches(
-                VERSION_B,
+                Build.VERSION_CODES_FULL.BAKLAVA,
                 enableMatchNonThreadLocalNetworks = true,
                 TRANSPORT_THREAD,
                 expectAvailable = true

@@ -40,7 +40,7 @@ import org.junit.runner.RunWith
 class CSKeepConnectedTest : CSTest() {
     @Test
     fun testKeepConnectedLocalAgent() {
-        deps.setBuildSdk(VERSION_V)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
         val nc = NetworkCapabilities.Builder()
                 .addTransportType(TRANSPORT_THREAD)
                 .addCapability(NET_CAPABILITY_LOCAL_NETWORK)
