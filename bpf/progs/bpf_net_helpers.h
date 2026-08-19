@@ -219,6 +219,10 @@ struct rawip_bool { bool rawip; };
 #define ETHER ((struct rawip_bool){ .rawip = false })
 #define RAWIP ((struct rawip_bool){ .rawip = true })
 
+struct automatic_bool { bool automatic; };
+#define MANUAL ((struct automatic_bool){ .automatic = false })
+#define AUTO ((struct automatic_bool){ .automatic = true })
+
 struct updatetime_bool { bool updatetime; };
 #define NO_UPDATETIME ((struct updatetime_bool){ .updatetime = false })
 #define UPDATETIME ((struct updatetime_bool){ .updatetime = true })

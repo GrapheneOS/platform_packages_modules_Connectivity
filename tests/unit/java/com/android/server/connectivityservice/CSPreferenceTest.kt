@@ -19,19 +19,28 @@ package com.android.server
 import android.Manifest.permission.NETWORK_SETTINGS
 import android.annotation.SuppressLint
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.net.ConnectivityManager.PROFILE_NETWORK_PREFERENCE_ENTERPRISE
+import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED
+import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED
+import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
+import android.net.NetworkCapabilities.NET_CAPABILITY_OEM_PAID
+import android.net.NetworkCapabilities.NET_CAPABILITY_TRUSTED
+import android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
 import android.net.NetworkCapabilities.NET_ENTERPRISE_ID_1
+import android.net.NetworkCapabilities.TRANSPORT_ETHERNET
 import android.net.NetworkCapabilities.TRANSPORT_SATELLITE
 import android.net.NetworkCapabilities.TRANSPORT_TEST
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.NetworkProvider
 import android.net.NetworkScore
 import android.net.OemNetworkPreferences
+import android.net.OemNetworkPreferences.OEM_NETWORK_PREFERENCE_OEM_PAID
 import android.net.OemNetworkPreferences.OEM_NETWORK_PREFERENCE_TEST
 import android.net.ProfileNetworkPreference
 import android.os.Build
@@ -49,6 +58,7 @@ import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkAgent.Event.OnNetworkDestroyed
 import com.android.testutils.TestableNetworkCallback
+import com.android.testutils.TestableNetworkCallback.Event.CapabilitiesChanged
 import com.android.testutils.TestableNetworkCallback.Event.Lost
 import com.android.testutils.TestableNetworkOfferCallback
 import com.android.testutils.TestableNetworkOfferCallback.Event.Needed
@@ -95,6 +105,7 @@ class CSPreferenceTest : CSTest() {
     val handler = Handler(Looper.getMainLooper())
 
     @Test
+    @CSTest.SystemFeature(name = PackageManager.FEATURE_AUTOMOTIVE, supported = true)
     fun testBasicOemPreference() {
         val myAppId = UserHandle.getAppId(Process.myUid())
         doAnswer { invocation ->
@@ -450,5 +461,73 @@ class CSPreferenceTest : CSTest() {
         netdCalls.verify(netd, never()).setNetworkAllowlist(argThat { allowList ->
             allowList.any { it.netId == wifiAgent.network.netId }
         })
+    }
+
+    @Test
+    @CSTest.SystemFeature(name = PackageManager.FEATURE_AUTOMOTIVE, supported = true)
+    fun testMultilayerSwitchesLayerOnSameNetworkAgent() {
+        val myAppId = UserHandle.getAppId(Process.myUid())
+        doAnswer { invocation ->
+            val handle = invocation.getArgument<UserHandle>(2)
+            ApplicationInfo().apply { uid = handle.getUid(myAppId) }
+        }.`when`(packageManager).getApplicationInfoAsUser(
+            eq(context.packageName),
+            eq(0), // flags
+            any<UserHandle>()
+        )
+
+        // Install OEM_NETWORK_PREFERENCE_OEM_PAID preference:
+        // Layer 0: NOT_METERED, Layer 1: OEM_PAID
+        val pr = OemNetworkPreferences.Builder()
+            .addNetworkPreference(
+                context.packageName,
+                OEM_NETWORK_PREFERENCE_OEM_PAID
+            )
+            .build()
+        val cv = ConditionVariable()
+        cm.setOemNetworkPreference(pr, Runnable::run) { cv.open() }
+        cv.block()
+
+        // Register default network callback for our app UID
+        val cb = TestableNetworkCallback()
+        cm.registerDefaultNetworkCallback(cb)
+
+        // Base Layer 1 capabilities: restricted OEM_PAID + INTERNET
+        val oemPaidNc = nc(
+            TRANSPORT_ETHERNET,
+            NET_CAPABILITY_INTERNET,
+            NET_CAPABILITY_TRUSTED,
+            NET_CAPABILITY_NOT_VPN,
+            NET_CAPABILITY_OEM_PAID
+        ).apply {
+            removeCapability(NET_CAPABILITY_NOT_RESTRICTED)
+        }
+
+        // Connect restricted agent (matches Layer 1: createOemPaidNetworkRequest)
+        val testAgent = Agent(nc = oemPaidNc)
+        testAgent.connect()
+        cb.expectAvailableCallbacks(testAgent.network, validated = false)
+
+        // Upgrade agent in-place to satisfy Layer 0 (NOT_METERED, NOT_RESTRICTED, VALIDATED)
+        val unmeteredNc = NetworkCapabilities(oemPaidNc).apply {
+            addCapability(NET_CAPABILITY_NOT_METERED)
+            addCapability(NET_CAPABILITY_NOT_RESTRICTED)
+            addCapability(NET_CAPABILITY_VALIDATED)
+        }
+        testAgent.sendNetworkCapabilities(unmeteredNc)
+        cb.expect<CapabilitiesChanged>(testAgent.network) {
+            it.caps.hasCapability(NET_CAPABILITY_NOT_METERED)
+        }
+
+        // Downgrade agent in-place to fall back to Layer 1 (restore oemPaidNc)
+        testAgent.sendNetworkCapabilities(oemPaidNc)
+        cb.expect<CapabilitiesChanged>(testAgent.network) {
+            !it.caps.hasCapability(NET_CAPABILITY_NOT_METERED) &&
+                    it.caps.hasCapability(NET_CAPABILITY_OEM_PAID)
+        }
+
+        // Disconnect agent
+        testAgent.disconnect()
+        cb.expect<Lost>(testAgent.network)
     }
 }

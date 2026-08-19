@@ -22,10 +22,12 @@
 DEFINE_BPF_MAP_NO_NETD(l4s_conn_counter, ARRAY, uint32_t, uint32_t, 1)
 DEFINE_BPF_MAP_NO_NETD(l4s_accecn_enabled_map, ARRAY, uint32_t, uint8_t, 1)
 
-function bool is_l4s_enabled() {
+function bool is_l4s_enabled(const struct automatic_bool automatic) {
     const uint32_t zero = 0;
     uint8_t *enabled = bpf_l4s_accecn_enabled_map_lookup_elem(&zero);
-    return enabled && (*enabled == L4S_ENABLED);
+    if (!enabled) return false;
+    if (*enabled == L4S_ENABLED) return true;
+    return automatic.automatic && (*enabled == L4S_AUTOMATIC);
 }
 
 typedef struct {
@@ -235,7 +237,8 @@ procedure void do_sockops_accecn(struct bpf_sock_ops *skops) {
     }
 }
 
-function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool rawip) {
+function void do_egress_accecn(struct __sk_buff *skb, const struct rawip_bool rawip,
+                               const struct automatic_bool automatic) {
     const bool is_ethernet = !rawip.rawip;
     const int l2_header_size = is_ethernet ? sizeof(struct ethhdr) : 0;
 
@@ -276,7 +279,7 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
     // if SYN, then set ACE to 111
     if (tcph->syn && !tcph->ack) {
         if (sks->l4s.syn_ace_sent) return;
-        if (!is_l4s_enabled()) return;
+        if (!is_l4s_enabled(automatic)) return;
         __u16 cur_flags = load_half(skb, tcp_flags_offset);  // load_half() implicitly ntohs()
         __be16 new_flags = htons(cur_flags | 0x01c0);
         __u8 cur_ace = (cur_flags & 0x01c0) >> 6;
@@ -312,12 +315,24 @@ function void do_egress_accecn(struct __sk_buff* skb, const struct rawip_bool ra
 
 DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_eth, AID_SYSTEM, 6_1, 7_3)
 (struct __sk_buff* skb) {
-    do_egress_accecn(skb, ETHER);
+    do_egress_accecn(skb, ETHER, MANUAL);
+    return TC_ACT_PIPE;
+}
+
+DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_auto_eth, AID_SYSTEM, 6_1, 7_3)
+(struct __sk_buff *skb) {
+    do_egress_accecn(skb, ETHER, AUTO);
     return TC_ACT_PIPE;
 }
 
 DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_rawip, AID_SYSTEM, 6_1, 7_3)
 (struct __sk_buff* skb) {
-    do_egress_accecn(skb, RAWIP);
+    do_egress_accecn(skb, RAWIP, MANUAL);
+    return TC_ACT_PIPE;
+}
+
+DEFINE_BPF_PROG_KVER_RANGE(schedcls, egress_accecn_auto_rawip, AID_SYSTEM, 6_1, 7_3)
+(struct __sk_buff *skb) {
+    do_egress_accecn(skb, RAWIP, AUTO);
     return TC_ACT_PIPE;
 }

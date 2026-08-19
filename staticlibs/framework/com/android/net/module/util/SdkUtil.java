@@ -78,14 +78,19 @@ public class SdkUtil {
         return Build.VERSION.SDK_INT_FULL <= version;
     }
 
-   /** Checks if the device is running on a release version of Android 26Q3 or newer */
+    /** Checks if the device is running on a release version of Android 26Q3 or newer */
     public static boolean isAtLeast26Q3() {
-        return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN);
+        return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_1;
     }
 
-   /** Checks if the device is running on a release version of Android 26Q4 or newer */
+    /** Checks if the device is running on a release version of Android 26Q4 or newer */
     public static boolean isAtLeast26Q4() {
         return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN_1);
+    }
+
+    /** Checks if the device is running on a release version of Android 27Q1 or newer */
+    public static boolean isAtLeast27Q1() {
+        return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN_2);
     }
 
 }

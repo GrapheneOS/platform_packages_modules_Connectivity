@@ -12732,7 +12732,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         for (final NetworkRequestInfo defaultRequestInfo : mDefaultNetworkRequests) {
             final NetworkReassignment.RequestReassignment reassignment =
                     changes.getReassignment(defaultRequestInfo);
-            if (null == reassignment) {
+            if (null == reassignment || reassignment.mOldNetwork == reassignment.mNewNetwork) {
                 continue;
             }
             // reassignment only contains those instances where the satisfying network changed.
@@ -12752,7 +12752,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         for (final NetworkRequestInfo defaultRequestInfo : mDefaultNetworkRequests) {
             final NetworkReassignment.RequestReassignment reassignment =
                     changes.getReassignment(defaultRequestInfo);
-            if (null == reassignment) {
+            if (null == reassignment || reassignment.mOldNetwork == reassignment.mNewNetwork) {
                 continue;
             }
             mDefaultNetworkRematchMetrics.addEvent(defaultRequestInfo,
@@ -13048,6 +13048,15 @@ public class ConnectivityService extends IConnectivityManager.Stub
             @Nullable final NetworkAgentInfo previousSatisfier,
             @Nullable final NetworkAgentInfo newSatisfier,
             final long now) {
+        if (previousSatisfier == newSatisfier && null != newSatisfier
+                && mNoServiceNetwork != newSatisfier) {
+            // The same network matched a different request in the same NRI. This has no visible
+            // external impact, just update the caches.
+            previousSatisfier.removeRequest(previousRequest.requestId);
+            newSatisfier.addRequest(newRequest);
+            nri.setSatisfier(newSatisfier, newRequest);
+            return;
+        }
         if (null != newSatisfier && mNoServiceNetwork != newSatisfier) {
             if (VDBG) log("rematch for " + newSatisfier.toShortString());
             if (null != previousRequest && null != previousSatisfier) {
@@ -13139,7 +13148,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 // Remove default networking if disallowed for managed default requests.
                 bestNetwork = mNoServiceNetwork;
             }
-            if (nri.getSatisfier() != bestNetwork) {
+            if (nri.getSatisfier() != bestNetwork || nri.mActiveRequest != bestRequest) {
                 // bestNetwork may be null if no network can satisfy this request.
                 changes.addRequestReassignment(new NetworkReassignment.RequestReassignment(
                         nri, nri.mActiveRequest, bestRequest, nri.getSatisfier(), bestNetwork));
@@ -13270,6 +13279,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // before LegacyTypeTracker sends legacy broadcasts
         for (final NetworkReassignment.RequestReassignment event :
                 changes.getRequestReassignments()) {
+            if (event.mOldNetwork == event.mNewNetwork) {
+                continue;
+            }
             if (null != event.mNewNetwork) {
                 notifyNetworkAvailable(event.mNewNetwork, event.mNetworkRequestInfo);
             } else {

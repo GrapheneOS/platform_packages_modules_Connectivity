@@ -192,7 +192,9 @@ static const set<string> MAINLINE_FOR_26Q2_6_1_PLUS = {
 // Provided by *current* mainline module for 26Q2+ devices with [6.1,7.3) kernels
 static const set<string> MAINLINE_FOR_26Q2_ACCECN = {
     NETD "prog_netd_schedcls_egress_accecn_eth",
+    NETD "prog_netd_schedcls_egress_accecn_auto_eth",
     NETD "prog_netd_schedcls_egress_accecn_rawip",
+    NETD "prog_netd_schedcls_egress_accecn_auto_rawip",
 };
 
 static void addAll(set<string>& a, const set<string>& b) {

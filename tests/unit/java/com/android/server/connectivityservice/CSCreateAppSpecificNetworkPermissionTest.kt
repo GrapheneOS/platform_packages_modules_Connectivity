@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 class CSCreateAppSpecificNetworkPermissionTest : CSTest() {
     @Test
     fun testRegisterNetworkAgent() {
-        deps.setBuildSdk(VERSION_25Q4)
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.BAKLAVA_1)
         context.setPermission(
                 android.Manifest.permission.NETWORK_FACTORY,
                 PERMISSION_DENIED

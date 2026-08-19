@@ -105,6 +105,9 @@
       "name": "ServiceConnectivityResourcesTests"
     },
     {
+      "name": "MultiPacProcessorTests"
+    },
+    {
       "name": "libnetworkstats_test"
     },
     {
@@ -171,6 +174,9 @@
     },
     {
       "name": "ServiceConnectivityResourcesTests"
+    },
+    {
+      "name": "MultiPacProcessorTests"
     },
     // Run in addition to mainline-presubmit as mainline-presubmit is not
     // supported in every branch.
