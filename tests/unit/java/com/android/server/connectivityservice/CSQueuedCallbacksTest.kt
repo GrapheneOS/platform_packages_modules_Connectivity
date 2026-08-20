@@ -44,8 +44,10 @@ import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.NetworkPolicyManager.NetworkPolicyCallback
 import android.net.NetworkRequest
 import android.net.ProxyInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.provider.Settings
 import com.android.connectivity.resources.R
 import com.android.server.CALLING_UID_UNMOCKED
 import com.android.server.CSAgentWrapper
@@ -698,7 +700,11 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     private fun setMobileDataPreferredUids(uids: Set<Int>) {
         ConnectivitySettingsManager.setMobileDataPreferredUids(context, uids)
-        waitForIdle()
+        val uri = Uri.withAppendedPath(
+            Settings.Secure.CONTENT_URI,
+            ConnectivitySettingsManager.MOBILE_DATA_PREFERRED_UIDS
+        )
+        expectSettingsObserved(uri)
     }
 }
 
