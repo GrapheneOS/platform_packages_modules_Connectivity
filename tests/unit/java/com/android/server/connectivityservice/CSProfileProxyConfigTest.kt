@@ -16,16 +16,25 @@
 
 package com.android.server.connectivityservice
 
+import android.net.LinkProperties
+import android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
 import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
 import android.net.ProfileProxyConfig
 import android.net.ProxyInfo
 import android.os.ConditionVariable
+import android.os.Handler
+import android.os.Process
 import android.os.UserHandle
 import androidx.test.filters.SmallTest
 import com.android.connectivity.resources.R
+import com.android.server.CSAgentWrapper
 import com.android.server.CSTest
+import com.android.server.defaultLp
+import com.android.server.defaultNc
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
+import com.android.testutils.TestableNetworkCallback
+import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
 import java.util.concurrent.Executor
 import kotlin.test.assertEquals
@@ -66,6 +75,14 @@ class CSProfileProxyConfigTest : CSTest() {
 
     private fun setupManagedProfile() {
         doReturn(true).`when`(userManager).isManagedProfile(managedUser.identifier)
+    }
+
+    private fun makeAgent(transport: Int, lp: LinkProperties = defaultLp()): CSAgentWrapper {
+        return Agent(
+            transport,
+            lp = lp,
+            baseNc = defaultNc().addCapability(NET_CAPABILITY_INTERNET)
+        )
     }
 
     private fun setProfileProxyConfigAndWait(
@@ -157,7 +174,7 @@ class CSProfileProxyConfigTest : CSTest() {
     fun testProfileProxy_appliedToAppsInProfile() {
         setupManagedProfile()
 
-        val agent = Agent(TRANSPORT_CELLULAR)
+        val agent = makeAgent(TRANSPORT_CELLULAR)
         agent.connect()
 
         val proxyConfig = ProfileProxyConfig.Builder()
@@ -167,13 +184,60 @@ class CSProfileProxyConfigTest : CSTest() {
 
         // App in profile should get the proxy
         deps.setCallingUid(profileAppUid)
+        val callback = TestableNetworkCallback()
+        cm.registerDefaultNetworkCallback(callback)
+
+        callback.eventuallyExpect<LinkPropertiesChanged> {
+            it.network == agent.network && it.lp.httpProxy == directProxy
+        }
+
         val resolvedProxy = cm.getProxyForNetwork(agent.network)
         assertEquals(directProxy, resolvedProxy)
 
         // App in other profile should NOT get it
         deps.setCallingUid(otherUserAppUid)
+        val otherCallback = TestableNetworkCallback()
+        cm.registerDefaultNetworkCallback(otherCallback)
+
+        otherCallback.eventuallyExpect<LinkPropertiesChanged> {
+            it.network == agent.network && it.lp.httpProxy == null
+        }
+
         val otherResolvedProxy = cm.getProxyForNetwork(agent.network)
         assertNull(otherResolvedProxy)
+
+        deps.unmockCallingUid()
+    }
+
+    @Test
+    fun testProfileProxy_appliedToRegisterDefaultNetworkCallbackForUid() {
+        setupManagedProfile()
+
+        val agent = makeAgent(TRANSPORT_CELLULAR)
+        agent.connect()
+
+        val proxyConfig = ProfileProxyConfig.Builder()
+                .setDefaultProxy(directProxy)
+                .build()
+        setProfileProxyConfigAndWait(managedUser, proxyConfig)
+
+        // System/privileged caller registers callback on behalf of profileAppUid
+        deps.setCallingUid(Process.SYSTEM_UID)
+
+        val callback = TestableNetworkCallback()
+        cm.registerDefaultNetworkCallbackForUid(
+                profileAppUid, callback, Handler(csHandlerThread.looper))
+
+        callback.eventuallyExpect<LinkPropertiesChanged> {
+            it.network == agent.network && it.lp.httpProxy == directProxy
+        }
+
+        val defaultCallback = TestableNetworkCallback()
+        cm.registerDefaultNetworkCallback(defaultCallback)
+
+        defaultCallback.eventuallyExpect<LinkPropertiesChanged> {
+            it.network == agent.network && it.lp.httpProxy == null
+        }
 
         deps.unmockCallingUid()
     }
