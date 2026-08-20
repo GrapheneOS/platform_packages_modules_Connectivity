@@ -208,6 +208,7 @@ open class CSTest {
         it[FLAG_USE_QUICHE_0_24] = false
         it[FLAG_USE_NEW_DNS_PROXY] = false
         it[FLAG_L4S_AUTOMATIC_MODE] = false
+        it[AutomaticOnOffKeepaliveTracker.AUTOMATIC_ON_OFF_KEEPALIVE_DISABLE_FLAG] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -443,6 +444,7 @@ open class CSTest {
             looper: Looper?
         ) = this@CSTest.localNetEventListener
         override fun initLoopbackEventConsumer() {}
+        override fun getBpfProgramId(attachType: Int) = attachType
 
         override fun makeHandlerThread(tag: String) = csHandlerThread
         override fun makeProxyTracker(

@@ -140,7 +140,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testFrozenWhileNetworkConnects_UpdatesAreReceived() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -187,7 +187,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testFrozenWhileNetworkConnects_SuspendedUnsuspendedWhileFrozen() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -219,7 +219,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testFrozenWhileNetworkConnects_UnsuspendedWhileFrozen_GetResumedCallbackWhenUnfrozen() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -240,7 +240,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testFrozenWhileNetworkConnects_BlockedUnblockedWhileFrozen_SingleCallbackIfFrozen() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -264,7 +264,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testFrozenWhileNetworkConnects_BlockedWhileFrozen_GetLastBlockedCallbackOnlyIfFrozen() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -287,7 +287,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testNetworkCallback_NetworkToggledWhileFrozen_NotSeen() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -307,7 +307,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testNetworkCallback_NetworkAppearedWhileFrozen_ReceiveLatestInfoInOnAvailable() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), cb)
         }
@@ -345,7 +345,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
     @Test
     @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun testNetworkCallback_LocalNetworkAppearedWhileFrozen_ReceiveLatestInfoInOnAvailable() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerNetworkCallback(
                 NetworkRequest.Builder().addCapability(NET_CAPABILITY_LOCAL_NETWORK).build(),
@@ -396,7 +396,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testNetworkRequest_NetworkSwitchesWhileFrozen_ReceiveLastNetworkUpdatesOnly() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.requestNetwork(NetworkRequest.Builder().build(), cb)
         }
@@ -421,7 +421,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
 
     @Test
     fun testNetworkRequest_NetworkSwitchesBackWhileFrozen_ReceiveNoAvailableCallback() {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.requestNetwork(NetworkRequest.Builder().build(), cb)
         }
@@ -461,7 +461,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
         val cellAgent = Agent(TRANSPORT_CELLULAR, baseNc = makeInternetNc()).apply { connect() }
         waitForIdle()
 
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerDefaultNetworkCallback(cb)
         }
@@ -501,7 +501,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
         val cellAgent = Agent(TRANSPORT_CELLULAR, baseNc = makeInternetNc()).apply { connect() }
         waitForIdle()
 
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             cm.registerDefaultNetworkCallback(cb)
         }
@@ -597,7 +597,7 @@ class CSQueuedCallbacksTest(freezingBehavior: FreezingBehavior) : CSTest() {
     }
 
     private fun doTestTransientNetworkDuringFreeze(isRequest: Boolean) {
-        val cb = TestableNetworkCallback(logTag = TAG)
+        val cb = TestableNetworkCallback()
         withCallingUid(TEST_UID) {
             val req = NetworkRequest.Builder().build()
             if (isRequest) {
