@@ -2158,10 +2158,6 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return Flags.connectivityServiceDestroySocket();
         }
 
-        /** Whether the flag for connectivity service modify qdisc clsact is enabled or not. */
-        public boolean flagConnectivityServiceModifyQdiscClsact() {
-            return Flags.connectivityServiceModifyQdiscClsact();
-        }
 
         /**
          * Retrieves the network interface index for a given interface name.
@@ -4624,7 +4620,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     private void maybeClearTcQdiscClsact() {
-        if (!mDeps.flagConnectivityServiceModifyQdiscClsact()) return;
+        if (!mDeps.isAtLeast26Q2()) return;
 
         final Enumeration<NetworkInterface> networkInterfaces;
         try {
@@ -10939,7 +10935,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
     private void maybeModifyQdiscClsact(
             @NonNull String iface, @NonNull NetworkAgentInfo nai, Boolean add) {
-        if (!mDeps.flagConnectivityServiceModifyQdiscClsact()) return;
+        if (!mDeps.isAtLeast26Q2()) return;
         // The clsact attaching of v4- tun interface is triggered by ClatdCoordinator::maybeStartBpf
         // because the clat is started before the v4- interface is added to the network and the
         // clat startup needs to add {in, e}gress filters.

@@ -26,13 +26,13 @@ import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
 import android.net.NetworkCapabilities.TRANSPORT_VPN
 import android.net.VpnManager
 import android.net.VpnTransportInfo
-import android.net.platform.flags.Flags.FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT
 import android.os.Build
 import android.system.OsConstants.ETH_P_ALL
 import com.android.server.ConnectivityService.BPF_L4S_EGRESS_ETH_PROG
 import com.android.server.ConnectivityService.BPF_L4S_EGRESS_RAWIP_PROG
 import com.android.server.ConnectivityService.PRIO_L4S
-import com.android.testutils.DevSdkIgnoreRule
+import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
+import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,7 +80,6 @@ private fun makeLp(interfaceName: String) = LinkProperties().also {
 }
 
 @RunWith(DevSdkIgnoreRunner::class)
-@DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
 class CSL4sEgressProgramTest : CSTest() {
     override fun setUp() {
         super.setUp()
@@ -101,7 +100,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyRawIpL4sEgressProgram() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = cellNc(), lp = lp)
@@ -117,7 +116,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyEthL4sEgressProgram() {
         val lp = makeLp(TEST_CELL_ETH_IFACE)
         val agent = Agent(nc = cellNc(), lp = lp)
@@ -133,7 +132,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyRawIpL4sEgressProgramWithoutLinkPropertiesChange() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = cellNc(), lp = lp)
@@ -150,7 +149,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyEthL4sEgressProgramWithoutLinkPropertiesChange() {
         val lp = makeLp(TEST_CELL_ETH_IFACE)
         val agent = Agent(nc = cellNc(), lp = lp)
@@ -167,7 +166,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyL4sEgressProgramWithLatencyCapability() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = latencyNc(), lp = lp)
@@ -177,7 +176,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyL4sEgressProgramWithUnifiedCommunicationsCapability() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = unifiedCommunicationsNc(), lp = lp)
@@ -187,7 +186,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyL4sEgressProgramWithBandwidthCapability() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = bandwidthNc(), lp = lp)
@@ -197,7 +196,7 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyL4sEgressProgramWithNonL4sCapability() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = nonL4sCapableNc(), lp = lp)
@@ -207,12 +206,36 @@ class CSL4sEgressProgramTest : CSTest() {
     }
 
     @Test
-    @FeatureFlags([Flag(FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, true)])
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
     fun testCSApplyL4sEgressProgramWithVpn() {
         val lp = makeLp(TEST_CELL_IFACE)
         val agent = Agent(nc = vpnNc(), lp = lp)
         agent.connect()
         deps.expectNoAttachBpfProgram()
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreAfter(Build.VERSION_CODES.BAKLAVA)
+    fun testCSDoNotApplyRawIpL4sEgressProgramBeforeC() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = cellNc(), lp = lp)
+        agent.connect()
+
+        deps.expectNoAttachBpfProgram()
+        deps.expectNoRtmQdiscClsactRequest()
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreAfter(Build.VERSION_CODES.BAKLAVA)
+    fun testCSDoNotApplyEthL4sEgressProgramBeforeC() {
+        val lp = makeLp(TEST_CELL_ETH_IFACE)
+        val agent = Agent(nc = cellNc(), lp = lp)
+        agent.connect()
+
+        deps.expectNoAttachBpfProgram()
+        deps.expectNoRtmQdiscClsactRequest()
         agent.disconnect()
     }
 }
