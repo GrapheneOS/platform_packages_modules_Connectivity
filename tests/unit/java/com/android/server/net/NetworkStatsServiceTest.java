@@ -163,13 +163,12 @@ import com.android.internal.util.FileRotator;
 import com.android.internal.util.test.BroadcastInterceptingContext;
 import com.android.net.module.util.ArrayTrackRecord;
 import com.android.net.module.util.BpfDump;
-import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.IBlob;
+import com.android.net.module.util.IBpfMap;
 import com.android.net.module.util.LocationPermissionChecker;
-import com.android.net.module.util.SkDestroyListener;
-import com.android.net.module.util.Struct;
 import com.android.net.module.util.S32;
 import com.android.net.module.util.S64;
+import com.android.net.module.util.SkDestroyListener;
 import com.android.net.module.util.U8;
 import com.android.net.module.util.bpf.CookieTagMapValue;
 import com.android.net.module.util.netlink.InetDiagMessage;
@@ -234,6 +233,12 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
     public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     private static final String TAG = "NetworkStatsServiceTest";
+
+    private static final int PRIMARY_USER = UserHandle.getUserId(Process.myUid());
+    private static final int UID_RED = UserHandle.getUid(PRIMARY_USER, 1001);
+    private static final int UID_BLUE = UserHandle.getUid(PRIMARY_USER, 1002);
+    private static final int UID_GREEN = UserHandle.getUid(PRIMARY_USER, 1003);
+    private static final int UID_VPN = UserHandle.getUid(PRIMARY_USER, 1004);
 
     private static final long TEST_START = 1194220800000L;
 
@@ -380,7 +385,6 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
                 default:
                     return PERMISSION_DENIED;
             }
-
         }
     }
 
@@ -3012,8 +3016,8 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
 
         final String dump = getDump();
         assertDumpContains(dump, "mCookieTagMap: OK");
-        assertDumpContains(dump, "cookie=2002 tag=0x1 uid=1002");
-        assertDumpContains(dump, "cookie=3002 tag=0x2 uid=1002");
+        assertDumpContains(dump, "cookie=" + (1000 + UID_BLUE) + " tag=0x1 uid=" + UID_BLUE);
+        assertDumpContains(dump, "cookie=" + (2000 + UID_BLUE) + " tag=0x2 uid=" + UID_BLUE);
     }
 
     @Test
@@ -3024,13 +3028,13 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         Map<S64, CookieTagMapValue> cookieTagMap = parseBpfRawMap(
                 S64.class, CookieTagMapValue.class, dump);
 
-        final CookieTagMapValue val1 = cookieTagMap.get(new S64(2002));
+        final CookieTagMapValue val1 = cookieTagMap.get(new S64(1000 + UID_BLUE));
         assertEquals(1, val1.tag);
-        assertEquals(1002, val1.uid);
+        assertEquals(UID_BLUE, val1.uid);
 
-        final CookieTagMapValue val2 = cookieTagMap.get(new S64(3002));
+        final CookieTagMapValue val2 = cookieTagMap.get(new S64(2000 + UID_BLUE));
         assertEquals(2, val2.tag);
-        assertEquals(1002, val2.uid);
+        assertEquals(UID_BLUE, val2.uid);
     }
 
     @Test
@@ -3039,7 +3043,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
 
         final String dump = getDump();
         assertDumpContains(dump, "mUidCounterSetMap: OK");
-        assertDumpContains(dump, "uid=1002 set=1");
+        assertDumpContains(dump, "uid=" + UID_BLUE + " set=1");
     }
 
     @Test
@@ -3049,7 +3053,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         final String dump = getDump();
         assertDumpContains(dump, "mAppUidStatsMap: OK");
         assertDumpContains(dump, "uid rxBytes rxPackets txBytes txPackets");
-        assertDumpContains(dump, "1002 10000 10 6000 6");
+        assertDumpContains(dump, UID_BLUE + " 10000 10 6000 6");
     }
 
     private void doTestDumpStatsMap(final String expectedIfaceName) throws ErrnoException {
@@ -3060,8 +3064,10 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         assertDumpContains(dump, "mStatsMapB: OK");
         assertDumpContains(dump,
                 "ifaceIndex ifaceName tag_hex uid_int cnt_set rxBytes rxPackets txBytes txPackets");
-        assertDumpContains(dump, "10 " + expectedIfaceName + " 0x2 1002 0 5000 5 3000 3");
-        assertDumpContains(dump, "10 " + expectedIfaceName + " 0x1 1002 0 5000 5 3000 3");
+        assertDumpContains(dump, "10 " + expectedIfaceName + " 0x2 " + UID_BLUE + " 0 5000 5 "
+                + "3000 3");
+        assertDumpContains(dump, "10 " + expectedIfaceName + " 0x1 " + UID_BLUE + " 0 5000 5 "
+                + "3000 3");
     }
 
     @Test

@@ -210,7 +210,7 @@ open class CSTest {
     // need changes when new details of instrumentation are needed.
     val contentResolver = ContentResolverWithFakeSettingsProvider()
 
-    val PRIMARY_USER = 0
+    val PRIMARY_USER = UserHandle.getUserId(Process.myUid())
     val PRIMARY_USER_INFO = UserInfo(
             PRIMARY_USER,
             "", // name
