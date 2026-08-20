@@ -106,6 +106,7 @@ import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
+import com.android.tethering.flags.Flags.FLAG_L4S_AUTOMATIC_MODE
 import com.android.tethering.flags.Flags.FLAG_MULTI_PRIVATE_DNS_CONFIG
 import com.android.tethering.flags.Flags.FLAG_USE_NEW_DNS_PROXY
 import com.android.tethering.flags.Flags.FLAG_USE_QUICHE_0_24
@@ -204,6 +205,7 @@ open class CSTest {
         it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
         it[FLAG_USE_QUICHE_0_24] = false
         it[FLAG_USE_NEW_DNS_PROXY] = false
+        it[FLAG_L4S_AUTOMATIC_MODE] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -406,6 +408,10 @@ open class CSTest {
         override fun useNewDnsProxy() =
             enabledFeatures[FLAG_USE_NEW_DNS_PROXY]
                 ?: fail("Unmocked FLAG_USE_NEW_DNS_PROXY, " +
+                        " see CSTest.enabledFeatures")
+        override fun l4sAutomaticMode() =
+            enabledFeatures[FLAG_L4S_AUTOMATIC_MODE]
+                ?: fail("Unmocked FLAG_L4S_AUTOMATIC_MODE, " +
                         " see CSTest.enabledFeatures")
         override fun getBpfNetMaps(
             context: Context,

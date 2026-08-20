@@ -28,12 +28,15 @@ import android.net.VpnManager
 import android.net.VpnTransportInfo
 import android.os.Build
 import android.system.OsConstants.ETH_P_ALL
+import com.android.server.ConnectivityService.BPF_L4S_EGRESS_AUTO_ETH_PROG
+import com.android.server.ConnectivityService.BPF_L4S_EGRESS_AUTO_RAWIP_PROG
 import com.android.server.ConnectivityService.BPF_L4S_EGRESS_ETH_PROG
 import com.android.server.ConnectivityService.BPF_L4S_EGRESS_RAWIP_PROG
 import com.android.server.ConnectivityService.PRIO_L4S
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
+import com.android.tethering.flags.Flags.FLAG_L4S_AUTOMATIC_MODE
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -88,8 +91,17 @@ class CSL4sEgressProgramTest : CSTest() {
         deps.ethIntfIfname.add(TEST_CELL_ETH_IFACE)
     }
 
-    private fun expectAttachL4sEgressProgram(ifIndex: Int, isEth: Boolean) {
-        val progPath = if (isEth) BPF_L4S_EGRESS_ETH_PROG else BPF_L4S_EGRESS_RAWIP_PROG
+    private fun expectAttachL4sEgressProgram(
+        ifIndex: Int,
+        isEth: Boolean,
+        isAuto: Boolean = false
+    ) {
+        val progPath = when {
+            isEth && isAuto -> BPF_L4S_EGRESS_AUTO_ETH_PROG
+            isEth -> BPF_L4S_EGRESS_ETH_PROG
+            isAuto -> BPF_L4S_EGRESS_AUTO_RAWIP_PROG
+            else -> BPF_L4S_EGRESS_RAWIP_PROG
+        }
         deps.expectAttachBpfProgram(
             ifIndex,
             false /* ingress */,
@@ -236,6 +248,91 @@ class CSL4sEgressProgramTest : CSTest() {
 
         deps.expectNoAttachBpfProgram()
         deps.expectNoRtmQdiscClsactRequest()
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyRawIpL4sEgressProgramInAutomaticMode() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = cellNc(), lp = lp)
+        agent.connect()
+
+        expectAttachL4sEgressProgram(TEST_CELL_IFACE_INDEX, isEth = false, isAuto = true)
+        agent.sendLinkProperties(LinkProperties())
+
+        deps.expectRtmQdiscClsactRequest(TEST_CELL_IFACE_INDEX, add = false)
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyEthL4sEgressProgramInAutomaticMode() {
+        val lp = makeLp(TEST_CELL_ETH_IFACE)
+        val agent = Agent(nc = cellNc(), lp = lp)
+        agent.connect()
+
+        expectAttachL4sEgressProgram(TEST_CELL_ETH_IFACE_INDEX, isEth = true, isAuto = true)
+        agent.sendLinkProperties(LinkProperties())
+
+        deps.expectRtmQdiscClsactRequest(TEST_CELL_ETH_IFACE_INDEX, add = false)
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyL4sEgressProgramInAutomaticModeWithLatencyCapability() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = latencyNc(), lp = lp)
+        agent.connect()
+        expectAttachL4sEgressProgram(TEST_CELL_IFACE_INDEX, isEth = false, isAuto = false)
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyL4sEgressProgramInAutomaticModeWithUnifiedCommunicationsCapability() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = unifiedCommunicationsNc(), lp = lp)
+        agent.connect()
+        expectAttachL4sEgressProgram(TEST_CELL_IFACE_INDEX, isEth = false, isAuto = false)
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyL4sEgressProgramInAutomaticModeWithBandwidthCapability() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = bandwidthNc(), lp = lp)
+        agent.connect()
+        expectAttachL4sEgressProgram(TEST_CELL_IFACE_INDEX, isEth = false, isAuto = false)
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyL4sEgressProgramInAutomaticModeWithNonL4sCapability() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = nonL4sCapableNc(), lp = lp)
+        agent.connect()
+        deps.expectNoAttachBpfProgram()
+        agent.disconnect()
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.BAKLAVA)
+    @FeatureFlags([Flag(FLAG_L4S_AUTOMATIC_MODE, true)])
+    fun testCSApplyL4sEgressProgramInAutomaticModeWithVpn() {
+        val lp = makeLp(TEST_CELL_IFACE)
+        val agent = Agent(nc = vpnNc(), lp = lp)
+        agent.connect()
+        deps.expectNoAttachBpfProgram()
         agent.disconnect()
     }
 }
