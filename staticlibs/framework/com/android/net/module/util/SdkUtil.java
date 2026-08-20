@@ -55,7 +55,8 @@ public class SdkUtil {
         }
     }
 
-    /** Checks if the device is running on a release version of Android 25Q4 or newer */
+    /** Checks if the device is running on a release version of Android 16 QPR2 / 25Q4 or newer */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.BAKLAVA)
     public static boolean isAtLeast25Q4() {
         return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1;
     }
@@ -64,31 +65,33 @@ public class SdkUtil {
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
     @SuppressLint("AndroidFrameworkCompatChange")
     public static boolean isAtLeast26Q2() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN;
+        return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN;
+    }
+
+    /** Checks if the device is running on a release version of Android 17 QPR1 / 26Q3 or newer */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
+    public static boolean isAtLeast26Q3() {
+        return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_1;
     }
 
     /**
      * Checks if the full SDK version is at most the given version.
      */
-    public static boolean isFullSdkVersionAtMost(int version) {
-        if (version == Build.VERSION.SDK_INT_FULL && !Objects.equals(Build.VERSION.CODENAME,
-                "REL")) {
+    public static boolean isFullSdkVersionAtMost(int vers) {
+        if (vers == Build.VERSION.SDK_INT_FULL && !Objects.equals(Build.VERSION.CODENAME, "REL")) {
             return false;
         }
-        return Build.VERSION.SDK_INT_FULL <= version;
+        return Build.VERSION.SDK_INT_FULL <= vers;
     }
 
-    /** Checks if the device is running on a release version of Android 26Q3 or newer */
-    public static boolean isAtLeast26Q3() {
-        return Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_1;
-    }
-
-    /** Checks if the device is running on a release version of Android 26Q4 or newer */
+    /** Checks if the device is running on a release version of Android 17 QPR2 / 26Q4 or newer */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
     public static boolean isAtLeast26Q4() {
         return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN_1);
     }
 
-    /** Checks if the device is running on a release version of Android 27Q1 or newer */
+    /** Checks if the device is running on a release version of Android 17 QPR3 / 27Q1 or newer */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.CINNAMON_BUN)
     public static boolean isAtLeast27Q1() {
         return !isFullSdkVersionAtMost(Build.VERSION_CODES_FULL.CINNAMON_BUN_2);
     }

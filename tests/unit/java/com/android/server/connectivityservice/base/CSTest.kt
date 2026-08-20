@@ -56,7 +56,6 @@ import android.net.ProxyInfo
 import android.net.Uri
 import android.net.connectivity.ConnectivityCompatChanges.ENABLE_MATCH_LOCAL_NETWORK
 import android.net.networkstack.NetworkStackClientBase
-import android.net.platform.flags.Flags.FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT
 import android.os.BatteryStatsManager
 import android.os.Build
 import android.os.Bundle
@@ -101,10 +100,13 @@ import com.android.server.connectivity.QuicConnectionCloser
 import com.android.server.connectivity.proxy.MultiPacProxyInstalledListener
 import com.android.server.connectivity.proxy.MultiProxyTracker
 import com.android.server.connectivity.proxy.PacCoordinator
+import com.android.server.connectivity.TcpMetricsLogger
 import com.android.testutils.ContentResolverWithFakeSettingsProvider
+import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
+import com.android.tethering.flags.Flags.FLAG_L4S_AUTOMATIC_MODE
 import com.android.tethering.flags.Flags.FLAG_MULTI_PRIVATE_DNS_CONFIG
 import com.android.tethering.flags.Flags.FLAG_USE_NEW_DNS_PROXY
 import com.android.tethering.flags.Flags.FLAG_USE_QUICHE_0_24
@@ -171,6 +173,9 @@ open class CSTest {
     @get:Rule
     val testNameRule = TestName()
 
+    @get:Rule
+    val devSdkIgnoreRule = DevSdkIgnoreRule()
+
     companion object {
         val CSTestExecutor = Executors.newSingleThreadExecutor()
     }
@@ -196,11 +201,11 @@ open class CSTest {
         it[ConnectivityFlags.QUEUE_NETWORK_AGENT_EVENTS_AFTER_B] = true
         it[FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER] = true
         it[ConnectivityFlags.CLOSE_QUIC_CONNECTION] = true
-        it[FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT] = false
         it[FLAG_ENABLE_MULTI_PROXY_SYSTEM] = false
         it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
         it[FLAG_USE_QUICHE_0_24] = false
         it[FLAG_USE_NEW_DNS_PROXY] = false
+        it[FLAG_L4S_AUTOMATIC_MODE] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -209,7 +214,7 @@ open class CSTest {
     // need changes when new details of instrumentation are needed.
     val contentResolver = ContentResolverWithFakeSettingsProvider()
 
-    val PRIMARY_USER = 0
+    val PRIMARY_USER = UserHandle.getUserId(Process.myUid())
     val PRIMARY_USER_INFO = UserInfo(
             PRIMARY_USER,
             "", // name
@@ -229,7 +234,7 @@ open class CSTest {
     val interfaceTracker = mock<InterfaceTracker>()
     val bpfNetMaps = mock<BpfNetMaps>().also {
         doReturn(PERMISSION_INTERNET).`when`(it).getNetPermForUid(anyInt())
-        doReturn(true).`when`(it).isL4sSupported()
+        doAnswer { deps.isAtLeast26Q2() }.`when`(it).isL4sSupported()
     }
     val clatCoordinator = mock<ClatCoordinator>()
     val networkRequestStateStatsMetrics = mock<NetworkRequestStateStatsMetrics>()
@@ -404,6 +409,10 @@ open class CSTest {
             enabledFeatures[FLAG_USE_NEW_DNS_PROXY]
                 ?: fail("Unmocked FLAG_USE_NEW_DNS_PROXY, " +
                         " see CSTest.enabledFeatures")
+        override fun l4sAutomaticMode() =
+            enabledFeatures[FLAG_L4S_AUTOMATIC_MODE]
+                ?: fail("Unmocked FLAG_L4S_AUTOMATIC_MODE, " +
+                        " see CSTest.enabledFeatures")
         override fun getBpfNetMaps(
             context: Context,
             netd: INetd,
@@ -465,6 +474,9 @@ open class CSTest {
                 listener: BiConsumer<Int, Int>,
                 handler: Handler
         ) = if (SdkLevel.isAtLeastT()) mock<CarrierPrivilegeAuthenticator>() else null
+        override fun makeTcpMetricsLogger(
+                handler: Handler
+        ) = mock<TcpMetricsLogger>()
         var appOptInDefaultNetworkPoliciesUpdate =
                 Consumer<List<AppOptInDefaultNetworkPolicy>> { _ -> }
         override fun makeAppOptInDefaultNetworkController(
@@ -686,11 +698,6 @@ open class CSTest {
                 enabledFeatures[FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER]
                         ?: fail("Unmocked FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER," +
                                 " see CSTest.enabledFeatures")
-
-        override fun flagConnectivityServiceModifyQdiscClsact() =
-                enabledFeatures[FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT]
-                        ?: fail("Unmocked FLAG_CONNECTIVITY_SERVICE_MODIFY_QDISC_CLSACT, " +
-                                " see CSTest.enableFeatures")
 
         internal val ifnameToIndexMap = HashMap<String, Int>()
         override fun if_nametoindex(ifname: String): Int =

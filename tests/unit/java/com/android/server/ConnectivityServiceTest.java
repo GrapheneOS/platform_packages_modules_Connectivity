@@ -550,9 +550,38 @@ public class ConnectivityServiceTest {
     // Set a non-zero value to verify the flow to set tcp init rwnd value.
     private static final int TEST_TCP_INIT_RWND = 60;
 
+    private static final int PRIMARY_USER = UserHandle.getUserId(Process.myUid());
+    private static final int SECONDARY_USER = PRIMARY_USER + 10;
+    private static final int TERTIARY_USER = PRIMARY_USER + 11;
+    private static final int TEST_WORK_PROFILE_USER_ID = PRIMARY_USER + 2;
+    private static final int RESTRICTED_USER = PRIMARY_USER + 3;
+
+    private static final UidRange PRIMARY_UIDRANGE =
+            UidRange.createForUser(UserHandle.of(PRIMARY_USER));
+    private static final UidRange SYSTEM_UIDRANGE =
+            UidRange.createForUser(UserHandle.SYSTEM);
+    private static final UidRange RESTRICTED_USER_UIDRANGE =
+            UidRange.createForUser(UserHandle.of(RESTRICTED_USER));
+    private static final Set<UidRange> LOCKDOWN_VPN_UIDRANGES =
+            new ArraySet<>(Arrays.asList(SYSTEM_UIDRANGE, PRIMARY_UIDRANGE));
+
+    private static final int APP1_UID = UserHandle.getUid(PRIMARY_USER, 10100);
+    private static final int APP2_UID = UserHandle.getUid(PRIMARY_USER, 10101);
+    private static final int VPN_UID = UserHandle.getUid(PRIMARY_USER, 10043);
+    private static final UserInfo PRIMARY_USER_INFO = new UserInfo(PRIMARY_USER, "",
+            UserInfo.FLAG_PRIMARY);
+    private static final UserHandle PRIMARY_USER_HANDLE = new UserHandle(PRIMARY_USER);
+    private static final UserHandle SECONDARY_USER_HANDLE = new UserHandle(SECONDARY_USER);
+    private static final UserHandle TERTIARY_USER_HANDLE = new UserHandle(TERTIARY_USER);
+
+    private static final UserInfo RESTRICTED_USER_INFO = new UserInfo(RESTRICTED_USER, "",
+            UserInfo.FLAG_RESTRICTED);
+    static {
+        RESTRICTED_USER_INFO.restrictedProfileParentId = PRIMARY_USER;
+    }
+
     // Used for testing the per-work-profile default network.
     private static final int TEST_APP_ID = 103;
-    private static final int TEST_WORK_PROFILE_USER_ID = 2;
     private static final int TEST_WORK_PROFILE_APP_UID =
             UserHandle.getUid(TEST_WORK_PROFILE_USER_ID, TEST_APP_ID);
     private static final int TEST_APP_ID_2 = 104;
@@ -963,10 +992,10 @@ public class ConnectivityServiceTest {
         return appUid + (firstSdkSandboxUid - Process.FIRST_APPLICATION_UID);
     }
 
-    // Create the list of ranges for the primary user (User 0), excluding excludedUids.
+    // Create the list of ranges for the primary user, excluding excludedUids.
     private static List<Range<Integer>> intRangesPrimaryExcludingUids(List<Integer> excludedUids) {
         final List<Integer> excludedUidsList = new ArrayList<>(excludedUids);
-        // Uid 0 is always excluded
+        // Root uid is always excluded
         if (!excludedUidsList.contains(0)) {
             excludedUidsList.add(0);
         }
@@ -1678,7 +1707,7 @@ public class ConnectivityServiceTest {
         private void startPlatformVpn() {
             mSessionKey = UUID.randomUUID().toString();
             // Assuming no disallowed applications
-            final Set<Range<Integer>> ranges = UidRange.toIntRanges(Set.of(PRIMARY_UIDRANGE));
+            final Set<Range<Integer>> ranges = UidRange.toIntRanges(LOCKDOWN_VPN_UIDRANGES);
             mCm.setVpnDefaultForUids(mSessionKey, ranges);
             // Wait for vpn network preference updates.
             waitForIdle();
@@ -1710,7 +1739,7 @@ public class ConnectivityServiceTest {
     }
 
     private UidRangeParcel[] toUidRangeStableParcels(final @NonNull Set<UidRange> ranges) {
-        return ranges.stream().map(
+        return ranges.stream().sorted(Comparator.comparingInt(r -> r.start)).map(
                 r -> new UidRangeParcel(r.start, r.stop)).toArray(UidRangeParcel[]::new);
     }
 
@@ -1844,29 +1873,6 @@ public class ConnectivityServiceTest {
         } finally {
             mServiceContext.setPermission(permission, pid, uid, null);
         }
-    }
-
-    private static final int PRIMARY_USER = 0;
-    private static final int SECONDARY_USER = 10;
-    private static final int TERTIARY_USER = 11;
-    private static final UidRange PRIMARY_UIDRANGE =
-            UidRange.createForUser(UserHandle.of(PRIMARY_USER));
-    private static final int APP1_UID = UserHandle.getUid(PRIMARY_USER, 10100);
-    private static final int APP2_UID = UserHandle.getUid(PRIMARY_USER, 10101);
-    private static final int VPN_UID = UserHandle.getUid(PRIMARY_USER, 10043);
-    private static final UserInfo PRIMARY_USER_INFO = new UserInfo(PRIMARY_USER, "",
-            UserInfo.FLAG_PRIMARY);
-    private static final UserHandle PRIMARY_USER_HANDLE = new UserHandle(PRIMARY_USER);
-    private static final UserHandle SECONDARY_USER_HANDLE = new UserHandle(SECONDARY_USER);
-    private static final UserHandle TERTIARY_USER_HANDLE = new UserHandle(TERTIARY_USER);
-
-    private static final int RESTRICTED_USER = 1;
-    private static final UidRange RESTRICTED_USER_UIDRANGE =
-            UidRange.createForUser(UserHandle.of(RESTRICTED_USER));
-    private static final UserInfo RESTRICTED_USER_INFO = new UserInfo(RESTRICTED_USER, "",
-            UserInfo.FLAG_RESTRICTED);
-    static {
-        RESTRICTED_USER_INFO.restrictedProfileParentId = PRIMARY_USER;
     }
 
     @Before
@@ -10603,8 +10609,10 @@ public class ConnectivityServiceTest {
         lp.setInterfaceName(VPN_IFNAME);
         final int myUid = Process.myUid();
         final Set<UidRange> ranges = new ArraySet<>();
-        ranges.add(new UidRange(0, myUid - 1));
-        ranges.add(new UidRange(myUid + 1, UserHandle.PER_USER_RANGE - 1));
+        final int userStart = UserHandle.getUid(PRIMARY_USER, 0);
+        final int userEnd = UserHandle.getUid(PRIMARY_USER, UserHandle.PER_USER_RANGE - 1);
+        ranges.add(new UidRange(userStart, myUid - 1));
+        ranges.add(new UidRange(myUid + 1, userEnd));
         mMockVpn.setUnderlyingNetworks(new Network[] { mWiFiAgent.getNetwork() });
         mMockVpn.establish(lp, myUid, ranges);
 
@@ -10639,9 +10647,9 @@ public class ConnectivityServiceTest {
         // The legacy lockdown VPN only supports userId 0, and must have an underlying network.
         assertNotNull(underlying);
         mMockVpn.setVpnType(VpnManager.TYPE_VPN_LEGACY);
-        // The legacy lockdown VPN only supports userId 0.
-        final Set<UidRange> ranges = Collections.singleton(PRIMARY_UIDRANGE);
-        mMockVpn.registerAgent(ranges);
+        // The legacy lockdown VPN only supports userId 0, but on HSUM also include
+        // PRIMARY_UIDRANGE.
+        mMockVpn.registerAgent(LOCKDOWN_VPN_UIDRANGES);
         mMockVpn.setUnderlyingNetworks(new Network[]{underlying});
         mMockVpn.connect(true);
     }
@@ -10664,9 +10672,8 @@ public class ConnectivityServiceTest {
 
         // Init lockdown state to simulate LockdownVpnTracker behavior.
         mCm.setLegacyLockdownVpnEnabled(true);
-        final List<Range<Integer>> ranges =
-                intRangesPrimaryExcludingUids(Collections.EMPTY_LIST /* excludedeUids */);
-        mCm.setRequireVpnForUids(true /* requireVpn */, ranges);
+        mCm.setRequireVpnForUids(true /* requireVpn */,
+                UidRange.toIntRanges(LOCKDOWN_VPN_UIDRANGES));
 
         // Bring up a network.
         final LinkProperties cellLp = new LinkProperties();
@@ -13157,6 +13164,8 @@ public class ConnectivityServiceTest {
         assertTrue(getTestTransportInfo(mWiFiAgent).locationRedacted);
     }
 
+    private static final int TEST_CONNECTION_OWNER_APP_ID = 42;
+
     private void setupConnectionOwnerUid(int vpnOwnerUid, @VpnManager.VpnType int vpnType)
             throws Exception {
         final Set<UidRange> vpnRange = Collections.singleton(PRIMARY_UIDRANGE);
@@ -13164,7 +13173,9 @@ public class ConnectivityServiceTest {
         mMockVpn.establish(new LinkProperties(), vpnOwnerUid, vpnRange);
         assertVpnUidRangesUpdated(true, vpnRange, vpnOwnerUid);
 
-        mDeps.setConnectionOwnerUid(42);
+        final int connectionOwnerUid = UserHandle.getUid(PRIMARY_USER,
+                TEST_CONNECTION_OWNER_APP_ID);
+        mDeps.setConnectionOwnerUid(connectionOwnerUid);
     }
 
     private void setupConnectionOwnerUidAsVpnApp(int vpnOwnerUid, @VpnManager.VpnType int vpnType)
@@ -13205,7 +13216,8 @@ public class ConnectivityServiceTest {
         final int myUid = Process.myUid();
         setupConnectionOwnerUidAsVpnApp(myUid, VpnManager.TYPE_VPN_SERVICE);
 
-        assertEquals(42, mService.getConnectionOwnerUid(getTestConnectionInfo()));
+        final int expectedUid = UserHandle.getUid(PRIMARY_USER, TEST_CONNECTION_OWNER_APP_ID);
+        assertEquals(expectedUid, mService.getConnectionOwnerUid(getTestConnectionInfo()));
     }
 
     @Test
@@ -13214,7 +13226,8 @@ public class ConnectivityServiceTest {
         setupConnectionOwnerUid(myUid, VpnManager.TYPE_VPN_SERVICE);
         mServiceContext.setPermission(NETWORK_STACK, PERMISSION_GRANTED);
 
-        assertEquals(42, mService.getConnectionOwnerUid(getTestConnectionInfo()));
+        final int expectedUid = UserHandle.getUid(PRIMARY_USER, TEST_CONNECTION_OWNER_APP_ID);
+        assertEquals(expectedUid, mService.getConnectionOwnerUid(getTestConnectionInfo()));
     }
 
     @Test
@@ -13225,7 +13238,8 @@ public class ConnectivityServiceTest {
         mServiceContext.setPermission(
                 NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK, PERMISSION_GRANTED);
 
-        assertEquals(42, mService.getConnectionOwnerUid(getTestConnectionInfo()));
+        final int expectedUid = UserHandle.getUid(PRIMARY_USER, TEST_CONNECTION_OWNER_APP_ID);
+        assertEquals(expectedUid, mService.getConnectionOwnerUid(getTestConnectionInfo()));
     }
 
     private static PackageInfo buildPackageInfo(boolean hasSystemPermission, int uid) {
@@ -13240,8 +13254,7 @@ public class ConnectivityServiceTest {
         }
         packageInfo.applicationInfo = new ApplicationInfo();
         packageInfo.applicationInfo.privateFlags = 0;
-        packageInfo.applicationInfo.uid = UserHandle.getUid(UserHandle.USER_SYSTEM,
-                UserHandle.getAppId(uid));
+        packageInfo.applicationInfo.uid = uid;
         return packageInfo;
     }
 
@@ -13899,7 +13912,7 @@ public class ConnectivityServiceTest {
 
         // Update to new range which is old range minus APP1, i.e. only APP2
         final ExpectedBroadcast b2 = expectProxyChangeAction();
-        final Set<UidRange> newRanges = new HashSet<>(asList(
+        final Set<UidRange> newRanges = new ArraySet<>(asList(
                 new UidRange(vpnRange.start, APP1_UID - 1),
                 new UidRange(APP1_UID + 1, vpnRange.stop)));
         mMockVpn.setUids(newRanges);
@@ -14830,11 +14843,12 @@ public class ConnectivityServiceTest {
         mCm.registerDefaultNetworkCallback(mDefaultNetworkCallback);
         registerDefaultNetworkCallbackAsUid(mProfileDefaultNetworkCallback,
                 TEST_WORK_PROFILE_APP_UID);
-        registerDefaultNetworkCallbackAsUid(mTestPackageDefaultNetworkCallback, TEST_PACKAGE_UID);
+        registerDefaultNetworkCallbackAsUid(mTestPackageDefaultNetworkCallback,
+                PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID));
         registerDefaultNetworkCallbackAsUid(mProfileDefaultNetworkCallbackAsAppUid2,
                 TEST_WORK_PROFILE_APP_UID_2);
         registerDefaultNetworkCallbackAsUid(mTestPackageDefaultNetworkCallback2,
-                TEST_PACKAGE_UID2);
+                PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID2));
         // TODO: test using ConnectivityManager#registerDefaultNetworkCallbackAsUid as well.
         mServiceContext.setPermission(NETWORK_SETTINGS, PERMISSION_DENIED);
     }
@@ -15537,17 +15551,16 @@ public class ConnectivityServiceTest {
                 OEM_NETWORK_PREFERENCE_OEM_PAID;
 
         // Arrange users
-        final int secondUser = 10;
-        final UserHandle secondUserHandle = new UserHandle(secondUser);
-        doReturn(asList(PRIMARY_USER_HANDLE, secondUserHandle)).when(mUserManager)
+        doReturn(asList(PRIMARY_USER_HANDLE, SECONDARY_USER_HANDLE)).when(mUserManager)
                 .getUserHandles(anyBoolean());
 
         // Arrange PackageManager mocks
-        final int secondUserTestPackageUid = UserHandle.getUid(secondUser, TEST_PACKAGE_UID);
+        final int primaryUserTestPackageUid = PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
+        final int secondUserTestPackageUid = SECONDARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
         final UidRangeParcel[] uidRanges =
                 toUidRangeStableParcels(
-                        uidRangesForUids(TEST_PACKAGE_UID, secondUserTestPackageUid));
-        mockGetApplicationInfo(TEST_PACKAGE_NAME, secondUserTestPackageUid, secondUserHandle);
+                        uidRangesForUids(primaryUserTestPackageUid, secondUserTestPackageUid));
+        mockGetApplicationInfo(TEST_PACKAGE_NAME, secondUserTestPackageUid, SECONDARY_USER_HANDLE);
         setupSetOemNetworkPreferenceForPreferenceTest(networkPref, uidRanges, TEST_PACKAGE_NAME);
 
         // Verify the starting state. No networks should be connected.
@@ -15578,18 +15591,17 @@ public class ConnectivityServiceTest {
                 OEM_NETWORK_PREFERENCE_OEM_PAID;
 
         // Arrange users
-        final int secondUser = 10;
-        final UserHandle secondUserHandle = new UserHandle(secondUser);
         doReturn(asList(PRIMARY_USER_HANDLE)).when(mUserManager).getUserHandles(anyBoolean());
 
         // Arrange PackageManager mocks
-        final int secondUserTestPackageUid = UserHandle.getUid(secondUser, TEST_PACKAGE_UID);
+        final int primaryUserTestPackageUid = PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
+        final int secondUserTestPackageUid = SECONDARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
         final UidRangeParcel[] uidRangesSingleUser =
-                toUidRangeStableParcels(uidRangesForUids(TEST_PACKAGE_UID));
+                toUidRangeStableParcels(uidRangesForUids(primaryUserTestPackageUid));
         final UidRangeParcel[] uidRangesBothUsers =
                 toUidRangeStableParcels(
-                        uidRangesForUids(TEST_PACKAGE_UID, secondUserTestPackageUid));
-        mockGetApplicationInfo(TEST_PACKAGE_NAME, secondUserTestPackageUid, secondUserHandle);
+                        uidRangesForUids(primaryUserTestPackageUid, secondUserTestPackageUid));
+        mockGetApplicationInfo(TEST_PACKAGE_NAME, secondUserTestPackageUid, SECONDARY_USER_HANDLE);
         setupSetOemNetworkPreferenceForPreferenceTest(
                 networkPref, uidRangesSingleUser, TEST_PACKAGE_NAME);
 
@@ -15607,10 +15619,10 @@ public class ConnectivityServiceTest {
                 false /* shouldDestroyNetwork */);
 
         // Send a broadcast indicating a user was added.
-        doReturn(asList(PRIMARY_USER_HANDLE, secondUserHandle)).when(mUserManager)
+        doReturn(asList(PRIMARY_USER_HANDLE, SECONDARY_USER_HANDLE)).when(mUserManager)
                 .getUserHandles(anyBoolean());
         final Intent addedIntent = new Intent(ACTION_USER_ADDED);
-        addedIntent.putExtra(Intent.EXTRA_USER, UserHandle.of(secondUser));
+        addedIntent.putExtra(Intent.EXTRA_USER, SECONDARY_USER_HANDLE);
         processBroadcast(addedIntent);
 
         // Test that we correctly add values for all users and remove for the single user.
@@ -15622,7 +15634,7 @@ public class ConnectivityServiceTest {
         // Send a broadcast indicating a user was removed.
         doReturn(asList(PRIMARY_USER_HANDLE)).when(mUserManager).getUserHandles(anyBoolean());
         final Intent removedIntent = new Intent(ACTION_USER_REMOVED);
-        removedIntent.putExtra(Intent.EXTRA_USER, UserHandle.of(secondUser));
+        removedIntent.putExtra(Intent.EXTRA_USER, SECONDARY_USER_HANDLE);
         processBroadcast(removedIntent);
 
         // Test that we correctly add values for the single user and remove for the all users.
@@ -18446,11 +18458,12 @@ public class ConnectivityServiceTest {
         cellNetworkCallback.assertNoCallback();
 
         registerDefaultNetworkCallbacks();
+        final int testPackageUid = PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
         mWiFiAgent = new TestNetworkAgentWrapper(TRANSPORT_WIFI);
         mWiFiAgent.connect(true);
         mDefaultNetworkCallback.expectAvailableThenValidatedCallbacks(mWiFiAgent);
         mTestPackageDefaultNetworkCallback.expectAvailableThenValidatedCallbacks(mWiFiAgent);
-        assertEquals(mWiFiAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mWiFiAgent.getNetwork(), mCm.getActiveNetworkForUid(testPackageUid));
 
         final int wifiNetId = mWiFiAgent.getNetwork().netId;
         inorder.verify(mMockNetd, times(1)).networkCreate(nativeNetworkConfigPhysical(
@@ -18463,7 +18476,7 @@ public class ConnectivityServiceTest {
 
         // Set MOBILE_DATA_PREFERRED_UIDS setting and verify that wifi net id and uid ranges send to
         // netd.
-        final Set<Integer> uids = Set.of(PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID));
+        final Set<Integer> uids = Set.of(testPackageUid);
         final UidRangeParcel[] uidRanges = toUidRangeStableParcels(uidRangesForUids(uids));
         final NativeUidRangeConfig wifiConfig = new NativeUidRangeConfig(wifiNetId, uidRanges,
                 PREFERENCE_ORDER_MOBILE_DATA_PREFERERRED);
@@ -18478,7 +18491,7 @@ public class ConnectivityServiceTest {
         cellNetworkCallback.expectAvailableThenValidatedCallbacks(mCellAgent);
         mDefaultNetworkCallback.assertNoCallback();
         mTestPackageDefaultNetworkCallback.expectAvailableThenValidatedCallbacks(mCellAgent);
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(testPackageUid));
 
         final int cellNetId = mCellAgent.getNetwork().netId;
         final NativeUidRangeConfig cellConfig = new NativeUidRangeConfig(cellNetId, uidRanges,
@@ -18495,7 +18508,7 @@ public class ConnectivityServiceTest {
         cellNetworkCallback.expect(LOST, mCellAgent);
         mTestPackageDefaultNetworkCallback.expect(LOST, mCellAgent);
         mTestPackageDefaultNetworkCallback.expectAvailableCallbacksValidated(mWiFiAgent);
-        assertEquals(mWiFiAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mWiFiAgent.getNetwork(), mCm.getActiveNetworkForUid(testPackageUid));
         inorder.verify(mMockNetd, times(1)).networkAddUidRangesParcel(wifiConfig);
         inorder.verify(mMockNetd, never()).networkRemoveUidRangesParcel(any());
         inorder.verify(mMockNetd).networkDestroy(cellNetId);
@@ -18507,7 +18520,7 @@ public class ConnectivityServiceTest {
         cellNetworkCallback.expectAvailableThenValidatedCallbacks(mCellAgent);
         mDefaultNetworkCallback.assertNoCallback();
         mTestPackageDefaultNetworkCallback.expectAvailableThenValidatedCallbacks(mCellAgent);
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(testPackageUid));
 
         final int cellNetId2 = mCellAgent.getNetwork().netId;
         final NativeUidRangeConfig cellConfig2 = new NativeUidRangeConfig(cellNetId2, uidRanges,
@@ -18523,7 +18536,7 @@ public class ConnectivityServiceTest {
         mDefaultNetworkCallback.expect(LOST, mWiFiAgent);
         mDefaultNetworkCallback.expectAvailableCallbacksValidated(mCellAgent);
         mTestPackageDefaultNetworkCallback.assertNoCallback();
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(testPackageUid));
         waitForIdle();
         inorder.verify(mMockNetd, never()).networkAddUidRangesParcel(any());
         inorder.verify(mMockNetd, never()).networkRemoveUidRangesParcel(any());
@@ -18668,6 +18681,7 @@ public class ConnectivityServiceTest {
     @Test
     public void testNetworkCallbackAndActiveNetworkForUid_AllNetworkPreferencesEnabled()
             throws Exception {
+        final int primaryUserTestPackageUid = PRIMARY_USER_HANDLE.getUid(TEST_PACKAGE_UID);
         // File a request for cell to ensure it doesn't go down.
         final TestNetworkCallback cellNetworkCallback = new TestNetworkCallback();
         final NetworkRequest cellRequest = new NetworkRequest.Builder()
@@ -18684,12 +18698,14 @@ public class ConnectivityServiceTest {
         mTestPackageDefaultNetworkCallback.expectAvailableThenValidatedCallbacks(mWiFiAgent);
         assertEquals(mWiFiAgent.getNetwork(),
                 mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
-        assertEquals(mWiFiAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mWiFiAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
 
         // Set MOBILE_DATA_PREFERRED_UIDS setting with TEST_WORK_PROFILE_APP_UID and
-        // TEST_PACKAGE_UID. Both mProfileDefaultNetworkCallback and
+        // primaryUserTestPackageUid. Both mProfileDefaultNetworkCallback and
         // mTestPackageDefaultNetworkCallback should receive callback with cell network.
-        setAndUpdateMobileDataPreferredUids(Set.of(TEST_WORK_PROFILE_APP_UID, TEST_PACKAGE_UID));
+        setAndUpdateMobileDataPreferredUids(
+                Set.of(TEST_WORK_PROFILE_APP_UID, primaryUserTestPackageUid));
         mCellAgent = new TestNetworkAgentWrapper(TRANSPORT_CELLULAR);
         mCellAgent.connect(true);
         cellNetworkCallback.expectAvailableThenValidatedCallbacks(mCellAgent);
@@ -18698,7 +18714,8 @@ public class ConnectivityServiceTest {
         mTestPackageDefaultNetworkCallback.expectAvailableThenValidatedCallbacks(mCellAgent);
         assertEquals(mCellAgent.getNetwork(),
                 mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
 
         // Set user profile network preference with test profile. mProfileDefaultNetworkCallback
         // should receive callback with higher priority network preference (enterprise network).
@@ -18713,20 +18730,23 @@ public class ConnectivityServiceTest {
         assertNoCallbacks(mDefaultNetworkCallback, mTestPackageDefaultNetworkCallback);
         mProfileDefaultNetworkCallback.expectAvailableCallbacksValidated(workAgent);
         assertEquals(workAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
 
-        // Set oem network preference with TEST_PACKAGE_UID. mTestPackageDefaultNetworkCallback
-        // should receive callback with higher priority network preference (current default network)
-        // and the others should have no callbacks.
+        // Set oem network preference with primaryUserTestPackageUid.
+        // mTestPackageDefaultNetworkCallback should receive callback with higher priority network
+        // preference (current default network) and the others should have no callbacks.
         @OemNetworkPreferences.OemNetworkPreference final int networkPref =
                 OEM_NETWORK_PREFERENCE_OEM_PAID;
-        final int[] uids1 = new int[] { TEST_PACKAGE_UID };
+        final int[] uids1 = new int[] { primaryUserTestPackageUid };
         final UidRangeParcel[] uidRanges1 = toUidRangeStableParcels(uidRangesForUids(uids1));
         setupSetOemNetworkPreferenceForPreferenceTest(networkPref, uidRanges1, TEST_PACKAGE_NAME);
         assertNoCallbacks(mDefaultNetworkCallback, mProfileDefaultNetworkCallback);
         mTestPackageDefaultNetworkCallback.expectAvailableCallbacksValidated(mWiFiAgent);
-        assertEquals(mWiFiAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
-        assertEquals(workAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
+        assertEquals(mWiFiAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
+        assertEquals(workAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
 
         // Set oem network preference with TEST_WORK_PROFILE_APP_UID. Both
         // mProfileDefaultNetworkCallback and mTestPackageDefaultNetworkCallback should receive
@@ -18741,7 +18761,8 @@ public class ConnectivityServiceTest {
         mTestPackageDefaultNetworkCallback.expectAvailableCallbacksValidated(mCellAgent);
         assertEquals(mWiFiAgent.getNetwork(),
                 mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
 
         // Remove oem network preference, mProfileDefaultNetworkCallback should receive callback
         // with current highest priority network preference (enterprise network) and the others
@@ -18753,7 +18774,8 @@ public class ConnectivityServiceTest {
         assertNoCallbacks(mDefaultNetworkCallback, mTestPackageDefaultNetworkCallback);
         mProfileDefaultNetworkCallback.expectAvailableCallbacksValidated(workAgent);
         assertEquals(workAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
 
         // Remove user profile network preference.
         mCm.setProfileNetworkPreference(testHandle, PROFILE_NETWORK_PREFERENCE_DEFAULT,
@@ -18763,7 +18785,8 @@ public class ConnectivityServiceTest {
         mProfileDefaultNetworkCallback.expectAvailableCallbacksValidated(mCellAgent);
         assertEquals(mCellAgent.getNetwork(),
                 mCm.getActiveNetworkForUid(TEST_WORK_PROFILE_APP_UID));
-        assertEquals(mCellAgent.getNetwork(), mCm.getActiveNetworkForUid(TEST_PACKAGE_UID));
+        assertEquals(mCellAgent.getNetwork(),
+                mCm.getActiveNetworkForUid(primaryUserTestPackageUid));
 
         // Disconnect wifi
         mWiFiAgent.disconnect();

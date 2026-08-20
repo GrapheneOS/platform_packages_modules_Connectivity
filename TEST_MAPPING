@@ -325,6 +325,17 @@
   ],
   "hsum-presubmit": [
     {
+      "name": "ConnectivityCoverageTests",
+      "options": [
+        {
+          "exclude-annotation": "com.android.testutils.NetworkStackModuleTest"
+        },
+        {
+          "exclude-annotation": "com.android.testutils.SkipPresubmit"
+        }
+      ]
+    },
+    {
       "name": "CtsNetTestCases",
       "options": [
         {
