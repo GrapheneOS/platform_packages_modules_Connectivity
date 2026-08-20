@@ -101,6 +101,7 @@ import com.android.server.connectivity.QuicConnectionCloser
 import com.android.server.connectivity.proxy.MultiPacProxyInstalledListener
 import com.android.server.connectivity.proxy.MultiProxyTracker
 import com.android.server.connectivity.proxy.PacCoordinator
+import com.android.server.connectivity.TcpMetricsLogger
 import com.android.testutils.ContentResolverWithFakeSettingsProvider
 import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
@@ -465,6 +466,9 @@ open class CSTest {
                 listener: BiConsumer<Int, Int>,
                 handler: Handler
         ) = if (SdkLevel.isAtLeastT()) mock<CarrierPrivilegeAuthenticator>() else null
+        override fun makeTcpMetricsLogger(
+                handler: Handler
+        ) = mock<TcpMetricsLogger>()
         var appOptInDefaultNetworkPoliciesUpdate =
                 Consumer<List<AppOptInDefaultNetworkPolicy>> { _ -> }
         override fun makeAppOptInDefaultNetworkController(

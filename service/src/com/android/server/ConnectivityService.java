@@ -433,6 +433,7 @@ import com.android.server.connectivity.ProfileNetworkPreferenceInfo;
 import com.android.server.connectivity.ProxyTracker;
 import com.android.server.connectivity.QosCallbackTracker;
 import com.android.server.connectivity.QuicConnectionCloser;
+import com.android.server.connectivity.TcpMetricsLogger;
 import com.android.server.connectivity.UidRangeUtils;
 import com.android.server.connectivity.VpnNetworkPreferenceInfo;
 import com.android.server.connectivity.dns.BaseDnsConfigService;
@@ -1139,6 +1140,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
     private final NetworkNotificationManager mNotifier;
     private final LingerMonitor mLingerMonitor;
     private final AppOptInDefaultNetworkController mAppOptInDefaultNetworkController;
+    private final TcpMetricsLogger mTcpMetricsLogger;
     private final SatelliteCoarseUsageMetricsCollector mSatelliteCoarseUsageMetricsCollector;
 
     private final L2capNetworkProvider mL2capNetworkProvider;
@@ -1634,6 +1636,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return SdkLevel.isAtLeastB();
         }
 
+        public boolean isAtLeastC() {
+            return SdkLevel.isAtLeastC();
+        }
+
         public boolean isAtLeast25Q4() {
             return SdkUtil.isAtLeast25Q4();
         }
@@ -1852,6 +1858,16 @@ public class ConnectivityService extends IConnectivityManager.Stub
             return new AppOptInDefaultNetworkController(context,
                     handleUpdateAppOptInDefaultNetworkPoliciesCallback,
                     connectivityServiceInternalHandler);
+        }
+
+        /**
+         * @see TcpMetricsLogger
+         */
+        @NonNull
+        @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+        public TcpMetricsLogger makeTcpMetricsLogger(
+                @NonNull final Handler handler) {
+            return new TcpMetricsLogger(handler);
         }
 
         /**
@@ -2370,6 +2386,12 @@ public class ConnectivityService extends IConnectivityManager.Stub
         } else {
             mSatelliteCoarseUsageMetricsCollector = null;
             mDefaultNetworkRematchMetrics = null;
+        }
+
+        if (mDeps.isAtLeastC() && mBpfNetMaps.isL4sSupported()) {
+            mTcpMetricsLogger = mDeps.makeTcpMetricsLogger(mHandler);
+        } else {
+            mTcpMetricsLogger = null;
         }
 
         if (mDeps.flagConnectivityServiceDestroySocket()) {
@@ -4711,6 +4733,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         if (mAppOptInDefaultNetworkController != null) {
             mAppOptInDefaultNetworkController.start();
+        }
+
+        if (mTcpMetricsLogger != null && mDeps.isAtLeastC()) {
+            mTcpMetricsLogger.start();
         }
 
         if (mCarrierPrivilegeAuthenticator != null && SdkLevel.isAtLeastT()) {
