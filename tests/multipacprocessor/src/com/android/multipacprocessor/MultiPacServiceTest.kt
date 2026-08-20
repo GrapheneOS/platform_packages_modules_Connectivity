@@ -228,7 +228,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testStopPacProcessor() {
-        val pacKey = PacKey(Uri.parse(PAC_URL_1), null)
+        val pacKey = PacKey(Uri.parse(PAC_URL_1), makeNetwork(1))
 
         service.startPacProcessor(pacKey, PAC_SCRIPT_1, callback1)
         verify(callback1, timeout(HANDLER_TIMEOUT_MS)).onPacProcessorStarted()
@@ -243,7 +243,7 @@ class MultiPacServiceTest {
     @Test
     @Throws(RemoteException::class)
     fun testStopPacProcessor_nonExistent() {
-        val pacKey = PacKey(Uri.parse("http://example.com/non_existent"), null)
+        val pacKey = PacKey(Uri.parse("http://example.com/non_existent"), makeNetwork(1))
 
         // Stopping a non-existent PacProcessor should be a no-op without throwing an exception.
         service.stopPacProcessor(pacKey)
