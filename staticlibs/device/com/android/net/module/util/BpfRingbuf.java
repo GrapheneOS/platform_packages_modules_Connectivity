@@ -193,6 +193,6 @@ public class BpfRingbuf<T extends IBlob> {
     private static native void nativeFree(long nativeContext);
     private static native FileDescriptor nativeGetFileDescriptor(long nativeContext);
     private static native boolean nativeDiscard(long nativeContext);
-    private native ByteBuffer nativeGetBuffer(long nativeContext);
+    private static native ByteBuffer nativeGetBuffer(long nativeContext);
     private native void nativeConsumeAll(long nativeContext) throws ErrnoException;
 }

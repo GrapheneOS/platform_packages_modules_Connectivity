@@ -252,7 +252,7 @@ int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* clas
 
 // BpfRingbufWithPointer extends BpfRingbufSized to publicly expose direct
 // access to the mmap'd ring buffer data pointer, buffer size, and underlying
-// file descriptor. This is primarily used by JNI wrappers (e.g. BpfRingbuf.java)
+// file descriptor. This is used by JNI wrappers in BpfRingbuf.java
 // and low-level consumers requiring zero-copy buffer access or looper integration.
 class BpfRingbufWithPointer : public BpfRingbufSizedTemplate<BpfRingbufWithPointer> {
   friend class BpfRingbufSizedTemplate<BpfRingbufWithPointer>;
@@ -323,7 +323,7 @@ static void com_android_net_module_util_BpfRingbuf_nativeConsumeAll(JNIEnv *env,
     }
 }
 
-static jobject com_android_net_module_util_BpfRingbuf_nativeGetBuffer(JNIEnv *env, jobject thiz,
+static jobject com_android_net_module_util_BpfRingbuf_nativeGetBuffer(JNIEnv *env, jclass clazz,
                                                                       jlong nativeContext) {
     BpfRingbufWithPointer *rb = reinterpret_cast<BpfRingbufWithPointer *>(nativeContext);
 
