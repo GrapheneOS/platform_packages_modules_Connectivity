@@ -54,7 +54,7 @@ class ElfObject {
   public:
     const char * const path;
 
-    ElfObject(const char* elfPath) : base(MAP_FAILED), size(0), eh(nullptr), path(elfPath) {
+    ElfObject(const char* elfPath, bool sameDevice = true) : base(MAP_FAILED), size(0), eh(nullptr), path(elfPath) {
         unique_fd fd(open(path, O_RDONLY | O_CLOEXEC));
         if (fd < 0) {
             ALOGE("open(%s) failed: %s", path, strerror(errno));
@@ -66,19 +66,21 @@ class ElfObject {
             abort();
         }
 
-        static const dev_t self_dev = []() {
-            struct stat self_st;
-            if (stat("/proc/self/exe", &self_st) < 0) {
-                ALOGE("stat(/proc/self/exe) failed: %s", strerror(errno));
+        if (sameDevice) {
+            static const dev_t self_dev = []() {
+                struct stat self_st;
+                if (stat("/proc/self/exe", &self_st) < 0) {
+                    ALOGE("stat(/proc/self/exe) failed: %s", strerror(errno));
+                    abort();
+                }
+                return self_st.st_dev;
+            }();
+
+            if (st.st_dev != self_dev) {
+                ALOGE("file %s is on device %llu, while we are on device %llu",
+                      path, (unsigned long long)st.st_dev, (unsigned long long)self_dev);
                 abort();
             }
-            return self_st.st_dev;
-        }();
-
-        if (st.st_dev != self_dev) {
-            ALOGE("file %s is on device %llu, while we are on device %llu",
-                  path, (unsigned long long)st.st_dev, (unsigned long long)self_dev);
-            abort();
         }
 
         size = static_cast<size_t>(st.st_size);
