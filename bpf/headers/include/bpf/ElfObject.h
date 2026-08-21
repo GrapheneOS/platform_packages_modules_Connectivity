@@ -207,6 +207,21 @@ class ElfObject {
 
         return true;
     }
+
+    const char* getSymNameByIdx(unsigned index) const {
+        if (index >= symtab.size()) return nullptr;
+        return getStr(symtab[index].st_name);
+    }
+
+    // sym.st_value is an Elf64_Addr (u64), however we don't need to support huge ELF objects
+    int getSymOffsetByName(const char *name) const {
+        for (const auto& sym : symtab) {
+            const char* s = getStr(sym.st_name);
+            if (!s) continue;
+            if (!strcmp(s, name)) return sym.st_value;
+        }
+        return -1;  // not found
+    }
 };
 
 }  // namespace bpf
