@@ -1679,7 +1679,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         /**
          * Whether to enable L4S in automatic mode.
          */
-        public boolean l4sAutomaticMode() {
+        public boolean l4sEnableAutomaticModeFlag() {
             return com.android.tethering.flags.Flags.l4sAutomaticMode();
         }
 
@@ -10959,7 +10959,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         final boolean isEthernet = mDeps.isEthernet(iface);
         final NetworkCapabilities nc = nai.networkCapabilities;
 
-        if (mDeps.l4sAutomaticMode() && nc.hasCapability(NET_CAPABILITY_INTERNET)
+        if (mDeps.l4sEnableAutomaticModeFlag() && nc.hasCapability(NET_CAPABILITY_INTERNET)
                 && nc.hasTransport(TRANSPORT_CELLULAR)) {
             return isEthernet ? BPF_L4S_EGRESS_AUTO_ETH_PROG : BPF_L4S_EGRESS_AUTO_RAWIP_PROG;
         } else {
