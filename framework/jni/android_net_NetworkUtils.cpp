@@ -302,10 +302,19 @@ static const JNINativeMethod gNetworkUtilMethods[] = {
 };
 // clang-format on
 
-int register_android_net_NetworkUtils(JNIEnv* env)
-{
-    return jniRegisterNativeMethods(env, NETUTILS_PKG_NAME, gNetworkUtilMethods,
-                                    NELEM(gNetworkUtilMethods));
+extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
+    JNIEnv *env;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        ALOGE("GetEnv failed");
+        return JNI_ERR;
+    }
+
+    if (jniRegisterNativeMethods(env, NETUTILS_PKG_NAME, gNetworkUtilMethods,
+                                 NELEM(gNetworkUtilMethods)) < 0) {
+        return JNI_ERR;
+    }
+
+    return JNI_VERSION_1_6;
 }
 
 }; // namespace android

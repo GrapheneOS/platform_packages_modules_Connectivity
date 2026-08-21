@@ -295,7 +295,6 @@ cc_library_shared {
     ],
     srcs: [
         "jni/android_net_NetworkUtils.cpp",
-        "jni/onload.cpp",
     ],
     shared_libs: [
         "libandroid",
