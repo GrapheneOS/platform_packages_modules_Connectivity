@@ -1904,6 +1904,42 @@ public final class BpfNetMapsTest {
 
     @Test
     @IgnoreUpTo(Build.VERSION_CODES.S_V2)
+    public void testSetChunkPermListForUidsDeletesEmptyChunk() throws Exception {
+        final S32 chunkKey = new S32(getChunkId(TEST_UID_1));
+        assertFalse(mUidPermissionChunkMap.containsKey(chunkKey));
+
+        // Grant permission to TEST_UID_1 and TEST_UID_2 (both in the same chunk).
+        final SparseIntArray permissionsUids = new SparseIntArray();
+        permissionsUids.put(TEST_UID_1, PERMISSION_BIT_ACCESS_LOCAL_NETWORK);
+        permissionsUids.put(TEST_UID_2, PERMISSION_BIT_NO_INTERNET);
+        mBpfNetMaps.setChunkPermListForUids(permissionsUids);
+
+        // Chunk entry should be present in the map.
+        assertTrue(mUidPermissionChunkMap.containsKey(chunkKey));
+
+        // Revoke permission for TEST_UID_1 only.
+        final SparseIntArray revokeUid1 = new SparseIntArray();
+        revokeUid1.put(TEST_UID_1, PERMISSION_BIT_NONE);
+        mBpfNetMaps.setChunkPermListForUids(revokeUid1);
+
+        // Chunk entry should still exist because TEST_UID_2 still has permissions in the chunk.
+        assertTrue(mUidPermissionChunkMap.containsKey(chunkKey));
+        assertEquals(PERMISSION_BIT_NONE, mBpfNetMaps.getChunkPermForUid(TEST_UID_1));
+        assertEquals(PERMISSION_BIT_NO_INTERNET, mBpfNetMaps.getChunkPermForUid(TEST_UID_2));
+
+        // Revoke permission for TEST_UID_2 so the chunk is completely empty.
+        final SparseIntArray revokeUid2 = new SparseIntArray();
+        revokeUid2.put(TEST_UID_2, PERMISSION_BIT_NONE);
+        mBpfNetMaps.setChunkPermListForUids(revokeUid2);
+
+        // Chunk entry should be deleted from the map since the chunk is now empty.
+        assertFalse(mUidPermissionChunkMap.containsKey(chunkKey));
+        assertEquals(PERMISSION_BIT_NONE, mBpfNetMaps.getChunkPermForUid(TEST_UID_1));
+        assertEquals(PERMISSION_BIT_NONE, mBpfNetMaps.getChunkPermForUid(TEST_UID_2));
+    }
+
+    @Test
+    @IgnoreUpTo(Build.VERSION_CODES.S_V2)
     public void testSetPermListForUidsConvertUnintalledPermission() throws Exception {
         SparseIntArray permissionsUids = new SparseIntArray();
         permissionsUids.put(TEST_UID_2, TRAFFIC_PERMISSION_UNINSTALLED);
