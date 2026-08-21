@@ -99,9 +99,14 @@ public class BpfRingbuf<T extends IBlob> {
         mRecycleBlob = recycleBlob;
 
         mNativeContext = nativeInit(path, IBlob.getSize(typeClass));
-        mFd = nativeGetFileDescriptor(mNativeContext);
-        mBuffer = nativeGetBuffer(mNativeContext).asReadOnlyBuffer();
-        mBuffer.order(ByteOrder.nativeOrder());
+        try {
+            mFd = nativeGetFileDescriptor(mNativeContext);
+            mBuffer = nativeGetBuffer(mNativeContext).asReadOnlyBuffer();
+            mBuffer.order(ByteOrder.nativeOrder());
+        } catch (Throwable t) {
+            nativeFree(mNativeContext);
+            throw t;
+        }
     }
 
     /** Start listening to events on the Handler's looper thread. */
