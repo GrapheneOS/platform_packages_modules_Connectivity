@@ -133,7 +133,17 @@ public class PacCoordinator {
      */
     public void stopServingPacScript(ProxyInfo proxy, Network network) {
         ensureRunningOnHandlerThread();
-        throw new UnsupportedOperationException("not implemented");
+
+        PacKey pacKey = new PacKey(proxy.getPacFileUrl(), network);
+
+        PacData removedEntry = mPacData.remove(pacKey);
+        if (removedEntry != null && mMultiPacService != null) {
+            try {
+                mMultiPacService.stopPacProcessor(pacKey);
+            } catch (RemoteException e) {
+                Log.e(TAG, "Unable to stop a PacProcessor for PAC key: " + pacKey, e);
+            }
+        }
     }
 
     private void ensureRunningOnHandlerThread() {
@@ -293,6 +303,9 @@ public class PacCoordinator {
         ensureRunningOnHandlerThread();
         PacData entry = mPacData.get(pacKey);
         if (entry == null) {
+            // This situation can happen when stopServingPacScript() is called while PAC script is
+            // being downloaded. In this case, there's nothing to be done after the script is
+            // downloaded.
             return;
         }
         if (entry.getState() != PacData.State.DOWNLOADING_SCRIPT) {
