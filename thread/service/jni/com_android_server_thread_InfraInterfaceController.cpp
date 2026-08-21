@@ -38,6 +38,7 @@
 
 #include "jni.h"
 #include "nativehelper/JNIHelp.h"
+#include "nativehelper/jni_macros.h"
 #include "nativehelper/scoped_utf_chars.h"
 
 namespace android {
@@ -76,8 +77,9 @@ com_android_server_thread_InfraInterfaceController_createFilteredIcmp6Socket(JNI
 
 static const JNINativeMethod gMethods[] = {
     /* name, signature, funcPtr */
-    {"nativeCreateFilteredIcmp6Socket", "()I",
-     (void *)com_android_server_thread_InfraInterfaceController_createFilteredIcmp6Socket},
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeCreateFilteredIcmp6Socket",
+            com_android_server_thread_InfraInterfaceController_createFilteredIcmp6Socket),
 };
 
 int register_com_android_server_thread_InfraInterfaceController(JNIEnv *env) {

@@ -21,6 +21,7 @@
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/JNIPlatformHelp.h>
 #include <nativehelper/ScopedLocalRef.h>
+#include <nativehelper/jni_macros.h>
 
 #include "nativehelper/scoped_primitive_array.h"
 #include "nativehelper/scoped_utf_chars.h"
@@ -218,19 +219,19 @@ static jint com_android_net_module_util_BpfBitmap_nativeSet(jint fd, jint index,
  */
 static const JNINativeMethod gBpfMapMethods[] = {
     /* name, signature, funcPtr */
-    { "nativeBpfFdGet", "(Ljava/lang/String;III)I",
-        (void*) com_android_net_module_util_BpfMap_nativeBpfFdGet },
-    { "nativeWriteToMapEntry", "(I[B[BI)Z",
-        (void*) com_android_net_module_util_BpfMap_nativeWriteToMapEntry },
-    { "nativeDeleteMapEntry", "(I[B)Z",
-        (void*) com_android_net_module_util_BpfMap_nativeDeleteMapEntry },
-    { "nativeGetNextMapKey", "(I[B[B)Z",
-        (void*) com_android_net_module_util_BpfMap_nativeGetNextMapKey },
-    { "nativeFindMapEntry", "(I[B[B)Z",
-        (void*) com_android_net_module_util_BpfMap_nativeFindMapEntry },
-    { "nativeSynchronizeKernelRCU", "()I",
-        (void*) com_android_net_module_util_BpfMap_nativeSynchronizeKernelRCU },
-
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeBpfFdGet", com_android_net_module_util_BpfMap_nativeBpfFdGet),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeWriteToMapEntry", com_android_net_module_util_BpfMap_nativeWriteToMapEntry),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeDeleteMapEntry", com_android_net_module_util_BpfMap_nativeDeleteMapEntry),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeGetNextMapKey", com_android_net_module_util_BpfMap_nativeGetNextMapKey),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeFindMapEntry", com_android_net_module_util_BpfMap_nativeFindMapEntry),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeSynchronizeKernelRCU",
+            com_android_net_module_util_BpfMap_nativeSynchronizeKernelRCU),
 };
 
 int register_com_android_net_module_util_BpfMap(JNIEnv* env, char const* class_name) {
@@ -239,10 +240,10 @@ int register_com_android_net_module_util_BpfMap(JNIEnv* env, char const* class_n
 
 static const JNINativeMethod gBpfBitmapMethods[] = {
     /* name, signature, funcPtr */
-    // CriticalNative
-    { "nativeGet", "(II)I", (void*)com_android_net_module_util_BpfBitmap_nativeGet },
-    // CriticalNative
-    { "nativeSet", "(IIZ)I", (void*)com_android_net_module_util_BpfBitmap_nativeSet },
+    MAKE_JNI_CRITICAL_NATIVE_METHOD_AUTOSIG(
+            "nativeGet", com_android_net_module_util_BpfBitmap_nativeGet),
+    MAKE_JNI_CRITICAL_NATIVE_METHOD_AUTOSIG(
+            "nativeSet", com_android_net_module_util_BpfBitmap_nativeSet),
 };
 
 int register_com_android_net_module_util_BpfBitmap(JNIEnv* env, char const* class_name) {
@@ -338,15 +339,20 @@ static jboolean com_android_net_module_util_BpfRingbuf_nativeDiscard(JNIEnv *env
 
 static const JNINativeMethod gBpfRingbufMethods[] = {
     /* name, signature, funcPtr */
-    {"nativeInit", "(Ljava/lang/String;I)J",
-     (void *)com_android_net_module_util_BpfRingbuf_nativeInit},
-    {"nativeFree", "(J)V", (void *)com_android_net_module_util_BpfRingbuf_nativeFree},
-    {"nativeGetFileDescriptor", "(J)Ljava/io/FileDescriptor;",
-     (void *)com_android_net_module_util_BpfRingbuf_nativeGetFileDescriptor},
-    {"nativeDiscard", "(J)Z", (void *)com_android_net_module_util_BpfRingbuf_nativeDiscard},
-    {"nativeGetBuffer", "(J)Ljava/nio/ByteBuffer;",
-     (void *)com_android_net_module_util_BpfRingbuf_nativeGetBuffer},
-    {"nativeConsumeAll", "(J)V", (void *)com_android_net_module_util_BpfRingbuf_nativeConsumeAll},
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeInit", com_android_net_module_util_BpfRingbuf_nativeInit),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeFree", com_android_net_module_util_BpfRingbuf_nativeFree),
+    MAKE_JNI_NATIVE_METHOD(
+            "nativeGetFileDescriptor", "(J)Ljava/io/FileDescriptor;",
+            com_android_net_module_util_BpfRingbuf_nativeGetFileDescriptor),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeDiscard", com_android_net_module_util_BpfRingbuf_nativeDiscard),
+    MAKE_JNI_NATIVE_METHOD(
+            "nativeGetBuffer", "(J)Ljava/nio/ByteBuffer;",
+            com_android_net_module_util_BpfRingbuf_nativeGetBuffer),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "nativeConsumeAll", com_android_net_module_util_BpfRingbuf_nativeConsumeAll),
 };
 
 int register_com_android_net_module_util_BpfRingbuf(JNIEnv *env, char const *class_name) {

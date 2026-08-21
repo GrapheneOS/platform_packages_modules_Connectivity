@@ -40,6 +40,7 @@
 #include <private/android_filesystem_config.h>
 
 #include "libclat/clatutils.h"
+#include "nativehelper/jni_macros.h"
 #include "nativehelper/scoped_utf_chars.h"
 
 // Sync from system/netd/server/NetdConstants.h
@@ -534,31 +535,44 @@ static jlong com_android_server_connectivity_ClatCoordinator_getSocketCookie(
  */
 static const JNINativeMethod gMethods[] = {
         /* name, signature, funcPtr */
-        {"native_selectIpv4Address", "(Ljava/lang/String;I)Ljava/lang/String;",
-         (void*)com_android_server_connectivity_ClatCoordinator_selectIpv4Address},
-        {"native_generateIpv6Address",
-         "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;",
-         (void*)com_android_server_connectivity_ClatCoordinator_generateIpv6Address},
-        {"native_createTunInterface", "(Ljava/lang/String;)I",
-         (void*)com_android_server_connectivity_ClatCoordinator_createTunInterface},
-        {"native_detectMtu", "(Ljava/lang/String;II)I",
-         (void*)com_android_server_connectivity_ClatCoordinator_detectMtu},
-        {"native_openPacketSocket", "()I",
-         (void*)com_android_server_connectivity_ClatCoordinator_openPacketSocket},
-        {"native_openRawSocket6", "(I)I",
-         (void*)com_android_server_connectivity_ClatCoordinator_openRawSocket6},
-        {"native_addAnycastSetsockopt", "(Ljava/io/FileDescriptor;Ljava/lang/String;I)V",
-         (void*)com_android_server_connectivity_ClatCoordinator_addAnycastSetsockopt},
-        {"native_configurePacketSocket", "(Ljava/io/FileDescriptor;Ljava/lang/String;I)V",
-         (void*)com_android_server_connectivity_ClatCoordinator_configurePacketSocket},
-        {"native_startClatd",
-         "(Ljava/io/FileDescriptor;Ljava/io/FileDescriptor;Ljava/io/FileDescriptor;Ljava/lang/"
-         "String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
-         (void*)com_android_server_connectivity_ClatCoordinator_startClatd},
-        {"native_stopClatd", "(I)V",
-         (void*)com_android_server_connectivity_ClatCoordinator_stopClatd},
-        {"native_getSocketCookie", "(Ljava/io/FileDescriptor;)J",
-         (void*)com_android_server_connectivity_ClatCoordinator_getSocketCookie},
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_selectIpv4Address",
+                com_android_server_connectivity_ClatCoordinator_selectIpv4Address),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_generateIpv6Address",
+                com_android_server_connectivity_ClatCoordinator_generateIpv6Address),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_createTunInterface",
+                com_android_server_connectivity_ClatCoordinator_createTunInterface),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_detectMtu",
+                com_android_server_connectivity_ClatCoordinator_detectMtu),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_openPacketSocket",
+                com_android_server_connectivity_ClatCoordinator_openPacketSocket),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_openRawSocket6",
+                com_android_server_connectivity_ClatCoordinator_openRawSocket6),
+        MAKE_JNI_NATIVE_METHOD(
+                "native_addAnycastSetsockopt",
+                "(Ljava/io/FileDescriptor;Ljava/lang/String;I)V",
+                com_android_server_connectivity_ClatCoordinator_addAnycastSetsockopt),
+        MAKE_JNI_NATIVE_METHOD(
+                "native_configurePacketSocket",
+                "(Ljava/io/FileDescriptor;Ljava/lang/String;I)V",
+                com_android_server_connectivity_ClatCoordinator_configurePacketSocket),
+        MAKE_JNI_NATIVE_METHOD(
+                "native_startClatd",
+                "(Ljava/io/FileDescriptor;Ljava/io/FileDescriptor;Ljava/io/FileDescriptor;Ljava/lang/"
+                "String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+                com_android_server_connectivity_ClatCoordinator_startClatd),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "native_stopClatd",
+                com_android_server_connectivity_ClatCoordinator_stopClatd),
+        MAKE_JNI_NATIVE_METHOD(
+                "native_getSocketCookie",
+                "(Ljava/io/FileDescriptor;)J",
+                com_android_server_connectivity_ClatCoordinator_getSocketCookie),
 };
 
 int register_com_android_server_connectivity_ClatCoordinator(JNIEnv* env) {
