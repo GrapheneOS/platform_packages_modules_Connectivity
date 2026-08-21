@@ -23,6 +23,7 @@
 #include <linux/ipv6.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/ScopedLocalRef.h>
+#include <nativehelper/jni_macros.h>
 #include <nativehelper/scoped_utf_chars.h>
 #include <net/if.h>
 #include <netinet/ether.h>
@@ -188,16 +189,21 @@ static jobjectArray com_android_net_module_util_getBpfCounterNames(JNIEnv *env, 
  */
 static const JNINativeMethod gMethods[] = {
     /* name, signature, funcPtr */
-    { "native_getProgramIdFromCgroup", "(ILjava/lang/String;)I",
-        (void*) com_android_net_module_util_BpfUtil_getProgramIdFromCgroup },
-    { "setupNaSocket", "(Ljava/io/FileDescriptor;)V",
-        (void*) com_android_net_module_util_setupNaSocket },
-    { "setupNsSocket", "(Ljava/io/FileDescriptor;)V",
-        (void*) com_android_net_module_util_setupNsSocket },
-    { "setupRaSocket", "(Ljava/io/FileDescriptor;I)V",
-        (void*) com_android_net_module_util_setupRaSocket },
-    { "getBpfCounterNames", "()[Ljava/lang/String;",
-        (void*) com_android_net_module_util_getBpfCounterNames },
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "native_getProgramIdFromCgroup",
+            com_android_net_module_util_BpfUtil_getProgramIdFromCgroup),
+    MAKE_JNI_NATIVE_METHOD(
+            "setupNaSocket", "(Ljava/io/FileDescriptor;)V",
+            com_android_net_module_util_setupNaSocket),
+    MAKE_JNI_NATIVE_METHOD(
+            "setupNsSocket", "(Ljava/io/FileDescriptor;)V",
+            com_android_net_module_util_setupNsSocket),
+    MAKE_JNI_NATIVE_METHOD(
+            "setupRaSocket", "(Ljava/io/FileDescriptor;I)V",
+            com_android_net_module_util_setupRaSocket),
+    MAKE_JNI_NATIVE_METHOD(
+            "getBpfCounterNames", "()[Ljava/lang/String;",
+            com_android_net_module_util_getBpfCounterNames),
 };
 
 int register_com_android_net_module_util_BpfUtils(JNIEnv* env, char const* class_name) {
