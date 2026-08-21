@@ -32,6 +32,7 @@ import android.net.resolv.unstable.IDnsResolverUnstable
 import android.net.resolv.unstable.QueryParamsAssignmentParcel
 import android.net.resolv.unstable.QueryParamsParcel
 import android.net.resolv.unstable.ResolverParamsParcel
+import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.provider.Settings
@@ -40,7 +41,7 @@ import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
 import com.android.internal.util.test.FakeSettingsProvider
 import com.android.server.connectivity.dns.DnsConfigService.CONFIG_ID_CLEARTEXT
-import com.android.testutils.waitForIdle
+import com.android.testutils.postAndWait
 import java.net.InetAddress
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -55,14 +56,16 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.eq
-import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
+import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
 
 private const val TEST_NETID = 100
 private const val TEST_IFACENAME = "wlan0"
+private const val TEST_TIMEOUT_MS = 10_000L
 private val TEST_SERVERS = arrayOf("8.8.8.8", "8.8.4.4")
 
 @RunWith(AndroidTestingRunner::class)
@@ -76,6 +79,7 @@ class DnsConfigServiceTest {
     private val binder = mock(IBinder::class.java)
     private val deps = mock(DnsConfigService.Dependencies::class.java)
     private val handlerThread = HandlerThread("DnsConfigServiceTest")
+    private val handler by lazy { Handler(handlerThread.looper) }
 
     @Before
     fun setUp() {
@@ -103,7 +107,6 @@ class DnsConfigServiceTest {
             deps,
         )
         service.initializeDnsResolverUnstable(mockDnsResolver, "", false)
-        handlerThread.waitForIdle(200)
         return service
     }
 
@@ -126,7 +129,7 @@ class DnsConfigServiceTest {
     fun testGetPrivateDnsConfig_offMode() {
         setPrivateDnsMode(context, PRIVATE_DNS_MODE_OFF)
         val service = createService()
-        val cfg = service.getPrivateDnsConfig()
+        val cfg = handler.postAndWait { service.getPrivateDnsConfig() }
         assertNotNull(cfg)
         assertEquals(PRIVATE_DNS_MODE_OFF, cfg.mode)
     }
@@ -135,7 +138,7 @@ class DnsConfigServiceTest {
     fun testGetPrivateDnsConfig_automaticMode() {
         setPrivateDnsMode(context, PRIVATE_DNS_MODE_OPPORTUNISTIC)
         val service = createService()
-        val cfg = service.getPrivateDnsConfig()
+        val cfg = handler.postAndWait { service.getPrivateDnsConfig() }
         assertNotNull(cfg)
         assertEquals(PRIVATE_DNS_MODE_OPPORTUNISTIC, cfg.mode)
     }
@@ -145,7 +148,7 @@ class DnsConfigServiceTest {
         setPrivateDnsMode(context, PRIVATE_DNS_MODE_PROVIDER_HOSTNAME)
         setPrivateDnsHostname(context, "strict.example.com")
         val service = createService()
-        val cfg = service.getPrivateDnsConfig()
+        val cfg = handler.postAndWait { service.getPrivateDnsConfig() }
         assertNotNull(cfg)
         assertEquals(PRIVATE_DNS_MODE_PROVIDER_HOSTNAME, cfg.mode)
         assertEquals("strict.example.com", cfg.hostname)
@@ -168,23 +171,26 @@ class DnsConfigServiceTest {
             setTransportTypes(intArrayOf(TRANSPORT_WIFI))
         }
 
-        service.onCapabilitiesChanged(TEST_NETID, nc)
-        service.onLinkPropertiesChanged(TEST_NETID, lp)
+        handler.post {
+            service.onCapabilitiesChanged(TEST_NETID, nc)
+            service.onLinkPropertiesChanged(TEST_NETID, lp)
+        }
 
         val resolverParamsCaptor = ArgumentCaptor.forClass(ResolverParamsParcel::class.java)
         val queryParamsListCaptor = ArgumentCaptor.forClass(Array<QueryParamsParcel>::class.java)
         val assignmentsCaptor =
             ArgumentCaptor.forClass(Array<QueryParamsAssignmentParcel>::class.java)
 
-        verify(mockDnsResolverUnstable).setQueryParamsListForNetwork(
+        verify(mockDnsResolverUnstable, timeout(TEST_TIMEOUT_MS)).setQueryParamsListForNetwork(
             eq(TEST_NETID),
             resolverParamsCaptor.capture(),
             queryParamsListCaptor.capture()
         )
-        verify(mockDnsResolverUnstable).setQueryParamsAssignmentsForNetwork(
-            eq(TEST_NETID),
-            assignmentsCaptor.capture()
-        )
+        verify(mockDnsResolverUnstable, timeout(TEST_TIMEOUT_MS))
+            .setQueryParamsAssignmentsForNetwork(
+                eq(TEST_NETID),
+                assignmentsCaptor.capture()
+            )
 
         val resolverParams = resolverParamsCaptor.value
         assertArrayEquals(arrayOf(TEST_IFACENAME), resolverParams.interfaceNames)
@@ -246,40 +252,41 @@ class DnsConfigServiceTest {
         val nc = NetworkCapabilities().apply {
             setTransportTypes(intArrayOf(TRANSPORT_WIFI))
         }
+        val inOrder = Mockito.inOrder(mockDnsResolverUnstable)
 
-        service.onCapabilitiesChanged(TEST_NETID, nc)
+        handler.post { service.onCapabilitiesChanged(TEST_NETID, nc) }
         // 1. Calling onPrivateDnsConfigChanged before onLinkPropertiesChanged
         // should NOT send config.
-        service.onPrivateDnsConfigChanged(TEST_NETID)
-        verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
+        handler.postAndWait { service.onPrivateDnsConfigChanged(TEST_NETID) }
+        inOrder.verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
             anyInt(),
             any(),
             any(),
         )
 
         // 2. Calling onLinkPropertiesChanged stores storedLp and triggers config send.
-        service.onLinkPropertiesChanged(TEST_NETID, storedLp)
-        verify(mockDnsResolverUnstable).setQueryParamsListForNetwork(eq(TEST_NETID), any(), any())
+        handler.post { service.onLinkPropertiesChanged(TEST_NETID, storedLp) }
+        inOrder.verify(mockDnsResolverUnstable, timeout(TEST_TIMEOUT_MS))
+            .setQueryParamsListForNetwork(eq(TEST_NETID), any(), any())
 
         // 3. Modifying storedLp and calling onPrivateDnsConfigChanged(netId)
         // should use storedLp (which has TEST_SERVERS and TEST_IFACENAME).
-        clearInvocations(mockDnsResolverUnstable)
         storedLp.addDnsServer(InetAddress.getByName(TEST_SERVERS[1]))
-        service.onPrivateDnsConfigChanged(TEST_NETID)
+        handler.post { service.onPrivateDnsConfigChanged(TEST_NETID) }
         val resolverParamsCaptor = ArgumentCaptor.forClass(ResolverParamsParcel::class.java)
-        verify(mockDnsResolverUnstable).setQueryParamsListForNetwork(
-            eq(TEST_NETID),
-            resolverParamsCaptor.capture(),
-            any()
-        )
+        inOrder.verify(mockDnsResolverUnstable, timeout(TEST_TIMEOUT_MS))
+            .setQueryParamsListForNetwork(
+                eq(TEST_NETID),
+                resolverParamsCaptor.capture(),
+                any()
+            )
         assertArrayEquals(arrayOf(TEST_IFACENAME), resolverParamsCaptor.value.interfaceNames)
 
         // 4. Calling removeNetwork removes stored LinkProperties so subsequent
         // onPrivateDnsConfigChanged does not send config.
-        clearInvocations(mockDnsResolverUnstable)
-        service.removeNetwork(network)
-        service.onPrivateDnsConfigChanged(TEST_NETID)
-        verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
+        handler.post { service.removeNetwork(network) }
+        handler.postAndWait { service.onPrivateDnsConfigChanged(TEST_NETID) }
+        inOrder.verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
             anyInt(),
             any(),
             any(),

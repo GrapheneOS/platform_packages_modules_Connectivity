@@ -16,6 +16,7 @@
 
 #include <jni.h>
 #include <nativehelper/JNIHelp.h>
+#include <nativehelper/jni_macros.h>
 #include <nativehelper/scoped_utf_chars.h>
 #include <tcutils/tcutils.h>
 
@@ -115,18 +116,23 @@ static jboolean com_android_net_module_util_TcUtils_isBpfProgramUsable(JNIEnv *e
  */
 static const JNINativeMethod gMethods[] = {
     /* name, signature, funcPtr */
-    {"isEthernet", "(Ljava/lang/String;)Z",
-     (void *)com_android_net_module_util_TcUtils_isEthernet},
-    {"tcFilterAddDevBpf", "(IZSSLjava/lang/String;)V",
-     (void *)com_android_net_module_util_TcUtils_tcFilterAddDevBpf},
-    {"tcFilterAddDevIngressPolice", "(ISSILjava/lang/String;)V",
-     (void *)com_android_net_module_util_TcUtils_tcFilterAddDevIngressPolice},
-    {"tcFilterDelDev", "(IZSS)V",
-     (void *)com_android_net_module_util_TcUtils_tcFilterDelDev},
-    {"tcQdiscAddDevClsact", "(I)V",
-     (void *)com_android_net_module_util_TcUtils_tcQdiscAddDevClsact},
-    {"isBpfProgramUsable", "(Ljava/lang/String;)Z",
-     (void *)com_android_net_module_util_TcUtils_isBpfProgramUsable},
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "isEthernet", com_android_net_module_util_TcUtils_isEthernet),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "tcFilterAddDevBpf",
+            com_android_net_module_util_TcUtils_tcFilterAddDevBpf),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "tcFilterAddDevIngressPolice",
+            com_android_net_module_util_TcUtils_tcFilterAddDevIngressPolice),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "tcFilterDelDev",
+            com_android_net_module_util_TcUtils_tcFilterDelDev),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "tcQdiscAddDevClsact",
+            com_android_net_module_util_TcUtils_tcQdiscAddDevClsact),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+            "isBpfProgramUsable",
+            com_android_net_module_util_TcUtils_isBpfProgramUsable),
 };
 
 int register_com_android_net_module_util_TcUtils(JNIEnv *env,

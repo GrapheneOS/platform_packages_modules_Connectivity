@@ -272,4 +272,34 @@ class PacCoordinatorTest {
             timeout(HANDLER_TIMEOUT_MS)
         ).startPacProcessor(eq(pacKey), eq(PAC_SCRIPT), any())
     }
+
+    @Test
+    fun testStopServingPacScript() {
+        val (pacConnection, _) = startServingPacScript()
+
+        val pacBinder = mock(IBinder::class.java)
+        val multiPacService = mock(IMultiPacService::class.java)
+
+        doReturn(multiPacService).`when`(pacBinder).queryLocalInterface(anyString())
+
+        mHandler.post {
+            pacConnection.onServiceConnected(
+                ComponentName(
+                    PAC_PROCESSOR_PACKAGE_NAME,
+                    "com.android.multipacprocessor.MultiPacService"
+                ),
+                pacBinder
+            )
+        }
+
+        mHandler.post {
+            mPacCoordinator.stopServingPacScript(PAC_PROXY_INFO, NETWORK)
+        }
+
+        val pacKey = PacKey(PAC_URL.toUri(), NETWORK)
+        verify(
+            multiPacService,
+            timeout(HANDLER_TIMEOUT_MS)
+        ).stopPacProcessor(eq(pacKey))
+    }
 }

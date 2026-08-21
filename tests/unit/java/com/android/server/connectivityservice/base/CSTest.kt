@@ -409,7 +409,7 @@ open class CSTest {
             enabledFeatures[FLAG_USE_NEW_DNS_PROXY]
                 ?: fail("Unmocked FLAG_USE_NEW_DNS_PROXY, " +
                         " see CSTest.enabledFeatures")
-        override fun l4sAutomaticMode() =
+        override fun l4sEnableAutomaticModeFlag() =
             enabledFeatures[FLAG_L4S_AUTOMATIC_MODE]
                 ?: fail("Unmocked FLAG_L4S_AUTOMATIC_MODE, " +
                         " see CSTest.enabledFeatures")

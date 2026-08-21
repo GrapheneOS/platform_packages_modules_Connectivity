@@ -24,6 +24,8 @@ import android.os.Handler;
 import android.system.ErrnoException;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -99,9 +101,14 @@ public class BpfRingbuf<T extends IBlob> {
         mRecycleBlob = recycleBlob;
 
         mNativeContext = nativeInit(path, IBlob.getSize(typeClass));
-        mFd = nativeGetFileDescriptor(mNativeContext);
-        mBuffer = nativeGetBuffer(mNativeContext).asReadOnlyBuffer();
-        mBuffer.order(ByteOrder.nativeOrder());
+        try {
+            mFd = nativeGetFileDescriptor(mNativeContext);
+            mBuffer = nativeGetBuffer(mNativeContext).asReadOnlyBuffer();
+            mBuffer.order(ByteOrder.nativeOrder());
+        } catch (Throwable t) {
+            nativeFree(mNativeContext);
+            throw t;
+        }
     }
 
     /** Start listening to events on the Handler's looper thread. */
@@ -111,17 +118,17 @@ public class BpfRingbuf<T extends IBlob> {
             throw new IllegalStateException("already closed");
         }
         if (mStarted) return;
+        mStarted = true;
         mHandler.getLooper().getQueue().addOnFileDescriptorEventListener(mFd,
-                EVENT_INPUT,
+                EVENT_INPUT | EVENT_ERROR,
                 (fd, events) -> {
                     if ((events & EVENT_ERROR) != 0) {
                         stop();
                         return 0;
                     }
                     consumeAll();
-                    return EVENT_INPUT;
+                    return mStarted ? (EVENT_INPUT | EVENT_ERROR) : 0;
                 });
-        mStarted = true;
     }
 
     /** Stop listening to events on the looper thread. */
@@ -137,6 +144,7 @@ public class BpfRingbuf<T extends IBlob> {
             nativeConsumeAll(mNativeContext);
         } catch (ErrnoException e) {
             Log.e(TAG, "Failed to consume ringbuf events", e);
+            throw new IllegalStateException("Failed to consume ringbuf events", e);
         }
     }
 
@@ -165,7 +173,13 @@ public class BpfRingbuf<T extends IBlob> {
         return nativeDiscard(mNativeContext);
     }
 
-    /** Closes the BpfRingbuf, stops listeners, and cleans up native mappings. */
+    /**
+     * Closes the BpfRingbuf, stops listeners, and cleans up native mappings.
+     *
+     * This method is for test code only; production code has no reason to use
+     * dynamic BpfRingbuf objects.
+     */
+    @VisibleForTesting
     public void close() {
         ensureRunningOnHandlerThread();
         if (mClosed) return;
@@ -188,6 +202,6 @@ public class BpfRingbuf<T extends IBlob> {
     private static native void nativeFree(long nativeContext);
     private static native FileDescriptor nativeGetFileDescriptor(long nativeContext);
     private static native boolean nativeDiscard(long nativeContext);
-    private native ByteBuffer nativeGetBuffer(long nativeContext);
+    private static native ByteBuffer nativeGetBuffer(long nativeContext);
     private native void nativeConsumeAll(long nativeContext) throws ErrnoException;
 }

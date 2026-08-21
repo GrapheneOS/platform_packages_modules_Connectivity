@@ -43,7 +43,6 @@ import static android.net.TetheringManager.TETHER_ERROR_TETHER_IFACE_ERROR;
 import static android.net.TetheringManager.TETHER_ERROR_UNTETHER_IFACE_ERROR;
 import static android.net.TetheringManager.TetheringRequest.checkStaticAddressConfiguration;
 import static android.net.dhcp.IDhcpServer.STATUS_SUCCESS;
-import static android.net.platform.flags.Flags.connectivityServiceModifyQdiscClsact;
 import static android.net.util.NetworkConstants.asByte;
 import static android.system.OsConstants.RT_SCOPE_UNIVERSE;
 
@@ -101,6 +100,7 @@ import com.android.net.module.util.IIpv4PrefixRequest;
 import com.android.net.module.util.InterfaceParams;
 import com.android.net.module.util.NetdUtils;
 import com.android.net.module.util.RoutingCoordinatorManager;
+import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SharedLog;
 import com.android.net.module.util.SyncStateMachine;
 import com.android.net.module.util.ip.InterfaceController;
@@ -234,11 +234,6 @@ public class IpServer extends SyncStateMachine {
         public boolean isTetheringFeatureNotChickenedOut(@NonNull Context context,
                 @NonNull String name) {
             return DeviceConfigUtils.isTetheringFeatureNotChickenedOut(context, name);
-        }
-
-        /** Whether the flag for connectivity service modify qdisc clsact is enabled or not. */
-        public boolean isConnectivityServiceModifyQdiscClsactEnabled() {
-            return connectivityServiceModifyQdiscClsact();
         }
 
         private static final int KEEP_CONNECTED_LOCAL_NETWORK = 3;
@@ -1203,7 +1198,7 @@ public class IpServer extends SyncStateMachine {
     }
 
     private void maybeModifyQdiscClsact(boolean add) {
-        if (!mDeps.isConnectivityServiceModifyQdiscClsactEnabled()) return;
+        if (!SdkUtil.isAtLeast26Q2()) return;
 
         final int ifIndex = Os.if_nametoindex(mIfaceName);
         if (ifIndex == 0) {

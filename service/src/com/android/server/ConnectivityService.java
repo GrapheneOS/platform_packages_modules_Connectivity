@@ -1679,7 +1679,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         /**
          * Whether to enable L4S in automatic mode.
          */
-        public boolean l4sAutomaticMode() {
+        public boolean l4sEnableAutomaticModeFlag() {
             return com.android.tethering.flags.Flags.l4sAutomaticMode();
         }
 
@@ -3251,7 +3251,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         final int uid = mDeps.getCallingUid();
         NetworkAgentInfo nai = getNetworkAgentInfoForUid(uid);
         if (nai == null) return null;
-        return linkPropertiesRestrictedForCallerPermissions(nai.linkProperties,
+        return sanitizeLinkPropertiesForCallerAndUid(nai.linkProperties,
                 Binder.getCallingPid(), uid);
     }
 
@@ -3261,7 +3261,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         NetworkAgentInfo nai = mLegacyTypeTracker.getNetworkForType(networkType);
         final LinkProperties lp = getLinkProperties(nai);
         if (lp == null) return null;
-        return linkPropertiesRestrictedForCallerPermissions(
+        return sanitizeLinkPropertiesForCallerAndUid(
                 lp, Binder.getCallingPid(), mDeps.getCallingUid());
     }
 
@@ -3271,7 +3271,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         enforceAccessPermission();
         final LinkProperties lp = getLinkProperties(getNetworkAgentInfoForNetwork(network));
         if (lp == null) return null;
-        return linkPropertiesRestrictedForCallerPermissions(
+        return sanitizeLinkPropertiesForCallerAndUid(
                 lp, Binder.getCallingPid(), mDeps.getCallingUid());
     }
 
@@ -3295,7 +3295,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         if (!hasAccessPermission(-1 /* pid */, uid)) {
             return null;
         }
-        return linkPropertiesRestrictedForCallerPermissions(lp, -1 /* callerPid */, uid);
+        return sanitizeLinkPropertiesForCallerAndUid(lp, -1 /* callerPid */, uid);
     }
 
     private NetworkCapabilities getNetworkCapabilitiesInternal(Network network) {
@@ -3566,10 +3566,37 @@ public class ConnectivityService extends IConnectivityManager.Stub
     }
 
     @NonNull
-    private LinkProperties linkPropertiesRestrictedForCallerPermissions(
-            LinkProperties lp, int callerPid, int callerUid) {
+    private LinkProperties sanitizeLinkPropertiesForCallerAndUid(
+            @Nullable LinkProperties lp, int callerPid, int callerUid) {
+        return sanitizeLinkPropertiesForCallerAndUid(
+                lp, callerPid, callerUid, callerUid /* asUid */);
+    }
+
+    /**
+     * Sanitizes {@link LinkProperties} for parceling to a recipient and applies UID-specific
+     * configurations (such as profile proxy overrides).
+     *
+     * <p>Note the distinction between {@code callerUid} and {@code asUid}:
+     * <ul>
+     *   <li>{@code callerPid} and {@code callerUid} represent the identity of the process that is
+     *       receiving the {@link LinkProperties} object. These are used for security/permission
+     *       checks (e.g. {@code NETWORK_SETTINGS}) to determine whether sensitive fields like
+     *       captive portal data should be redacted.</li>
+     *   <li>{@code asUid} represents the persona/app whose network connectivity is being observed.
+     *       This is used for policy resolution (e.g. looking up enterprise profile proxy overrides
+     *       via {@link IProxyTracker#getProxyForUid}).</li>
+     * </ul>
+     * For direct getter calls (e.g. {@link #getLinkProperties}), {@code callerUid} and
+     * {@code asUid} are identical. For delegated callbacks (e.g. callbacks registered via
+     * {@link ConnectivityManager#registerDefaultNetworkCallbackForUid}), {@code callerUid} is the
+     * privileged registering process (e.g. {@code SYSTEM_UID}) while {@code asUid} is the target
+     * app UID being monitored.
+     */
+    @NonNull
+    private LinkProperties sanitizeLinkPropertiesForCallerAndUid(
+            @Nullable LinkProperties lp, int callerPid, int callerUid, int asUid) {
         if (lp == null) return new LinkProperties();
-        // Note : here it would be nice to check ACCESS_NETWORK_STATE and return null, but
+        // Note : here it would be nice to check ACCESS_NETWORK_STATE and return null, but
         // this would be expensive (one more permission check every time any LP callback is
         // sent) and possibly dangerous : apps normally can't lose ACCESS_NETWORK_STATE, if
         // it happens for some reason (e.g. the package is uninstalled while CS is trying to
@@ -3578,19 +3605,30 @@ public class ConnectivityService extends IConnectivityManager.Stub
         // Only do a permission check if sanitization is needed, to avoid unnecessary binder calls.
         final boolean needsSanitization =
                 (lp.getCaptivePortalApiUrl() != null || lp.getCaptivePortalData() != null);
+
+        final LinkProperties newLp;
         if (!needsSanitization) {
-            return new LinkProperties(lp);
+            newLp = new LinkProperties(lp);
+        } else if (hasSettingsPermission(callerPid, callerUid)) {
+            newLp = new LinkProperties(lp, true /* parcelSensitiveFields */);
+        } else {
+            newLp = new LinkProperties(lp);
+            // Sensitive fields would not be parceled anyway, but sanitize for consistency
+            // before the object gets parceled.
+            newLp.setCaptivePortalApiUrl(null);
+            newLp.setCaptivePortalData(null);
         }
 
-        if (hasSettingsPermission(callerPid, callerUid)) {
-            return new LinkProperties(lp, true /* parcelSensitiveFields */);
+        // The policy proxy override takes precedence over the per-network configuration.
+        // It is typically set by enterprise policy to restrict profile traffic.
+        // Note: Guarded by mMultiProxyEnabled to ensure legacy ProxyTracker does not inject
+        // the global proxy into LinkProperties for non-default networks.
+        final ProxyInfo overrideProxy = mMultiProxyEnabled
+                ? mProxyTracker.getProxyForUid(asUid)
+                : null;
+        if (overrideProxy != null) {
+            newLp.setHttpProxy(overrideProxy);
         }
-
-        final LinkProperties newLp = new LinkProperties(lp);
-        // Sensitive fields would not be parceled anyway, but sanitize for consistency before the
-        // object gets parceled.
-        newLp.setCaptivePortalApiUrl(null);
-        newLp.setCaptivePortalData(null);
         return newLp;
     }
 
@@ -10921,7 +10959,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
         final boolean isEthernet = mDeps.isEthernet(iface);
         final NetworkCapabilities nc = nai.networkCapabilities;
 
-        if (mDeps.l4sAutomaticMode() && nc.hasCapability(NET_CAPABILITY_INTERNET)
+        if (mDeps.l4sEnableAutomaticModeFlag() && nc.hasCapability(NET_CAPABILITY_INTERNET)
                 && nc.hasTransport(TRANSPORT_CELLULAR)) {
             return isEthernet ? BPF_L4S_EGRESS_AUTO_ETH_PROG : BPF_L4S_EGRESS_AUTO_RAWIP_PROG;
         } else {
@@ -12643,8 +12681,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                                 nri.mPid, nri.mUid, nrForCallback.getRequestorPackageName(),
                                 nri.mCallingAttributionTag);
                 putParcelable(bundle, nc);
-                putParcelable(bundle, linkPropertiesRestrictedForCallerPermissions(
-                        networkAgent.linkProperties, nri.mPid, nri.mUid));
+                putParcelable(bundle, sanitizeLinkPropertiesForCallerAndUid(
+                        networkAgent.linkProperties, nri.mPid, nri.mUid, nri.mAsUid));
                 // The local network info is often null, so can't use the static putParcelable
                 // method here.
                 bundle.putParcelable(LocalNetworkInfo.class.getSimpleName(),
@@ -12662,8 +12700,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 break;
             }
             case CALLBACK_IP_CHANGED: {
-                putParcelable(bundle, linkPropertiesRestrictedForCallerPermissions(
-                        networkAgent.linkProperties, nri.mPid, nri.mUid));
+                putParcelable(bundle, sanitizeLinkPropertiesForCallerAndUid(
+                        networkAgent.linkProperties, nri.mPid, nri.mUid, nri.mAsUid));
                 break;
             }
             case CALLBACK_PROXY_CHANGED: {

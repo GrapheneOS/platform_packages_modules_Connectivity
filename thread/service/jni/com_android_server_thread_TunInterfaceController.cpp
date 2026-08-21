@@ -33,6 +33,7 @@
 
 #include "jni.h"
 #include "nativehelper/JNIHelp.h"
+#include "nativehelper/jni_macros.h"
 #include "nativehelper/scoped_utf_chars.h"
 
 namespace android {
@@ -107,12 +108,12 @@ static void com_android_server_thread_TunInterfaceController_setInterfaceUp(
 
 static const JNINativeMethod gMethods[] = {
         /* name, signature, funcPtr */
-        {"nativeCreateTunInterface",
-         "(Ljava/lang/String;I)I",
-         (void*)com_android_server_thread_TunInterfaceController_createTunInterface},
-        {"nativeSetInterfaceUp",
-         "(Ljava/lang/String;Z)V",
-         (void*)com_android_server_thread_TunInterfaceController_setInterfaceUp},
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "nativeCreateTunInterface",
+                com_android_server_thread_TunInterfaceController_createTunInterface),
+        MAKE_JNI_NATIVE_METHOD_AUTOSIG(
+                "nativeSetInterfaceUp",
+                com_android_server_thread_TunInterfaceController_setInterfaceUp),
 };
 
 int register_com_android_server_thread_TunInterfaceController(JNIEnv* env) {

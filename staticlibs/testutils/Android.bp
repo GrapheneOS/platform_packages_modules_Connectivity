@@ -19,6 +19,7 @@ package {
 
 java_library {
     name: "net-tests-utils",
+    test_only: true,
     srcs: [
         "devicetests/**/*.java",
         "devicetests/**/*.kt",
