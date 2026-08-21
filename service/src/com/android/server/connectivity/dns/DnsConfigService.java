@@ -322,27 +322,30 @@ public class DnsConfigService extends BaseDnsConfigService {
         mNetworkStates.remove(netId);
     }
 
-    @NonNull
-    private DnsNetworkState getOrCreateNetworkState(int netId) {
-        DnsNetworkState state = mNetworkStates.get(netId);
-        if (state == null) {
-            state = new DnsNetworkState(netId, mNetworkStateCallback, mLog);
-            mNetworkStates.put(netId, state);
-        }
-        return state;
-    }
-
     /** Called when capabilities of a network change. */
     @Override
     public void onCapabilitiesChanged(int netId, @NonNull NetworkCapabilities nc) {
-        final DnsNetworkState state = getOrCreateNetworkState(netId);
-        state.handleNetworkCapabilitiesChange(nc);
+        // TODO: use a separate method called on network creation instead of relying on
+        //  onCapabilitiesChanged being the first method called on network creation
+        DnsNetworkState networkState = mNetworkStates.get(netId);
+        final boolean isNewNetwork = networkState == null;
+        if (isNewNetwork) {
+            networkState = new DnsNetworkState(
+                    netId, mNetworkStateCallback, mLog);
+            mNetworkStates.put(netId, networkState);
+        }
+
+        networkState.handleNetworkCapabilitiesChange(nc);
     }
 
     /** Called when LinkProperties of a network change. */
     @Override
     public void onLinkPropertiesChanged(int netId, @NonNull LinkProperties lp) {
-        final DnsNetworkState state = getOrCreateNetworkState(netId);
+        final DnsNetworkState state = mNetworkStates.get(netId);
+        if (state == null) {
+            mLog.w("Ignoring LinkProperties change for unknown netId=" + netId);
+            return;
+        }
         final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
         state.handleLinkPropertiesChange(lp, deviceWideGroup);
     }
@@ -399,7 +402,11 @@ public class DnsConfigService extends BaseDnsConfigService {
     public void forceRestartPrivateDnsValidation(int netId) {
         // TODO: Add an AIDL call in IDnsResolver to trigger revalidation of existing configs
         // without resending the entire configuration list.
-        final DnsNetworkState state = getOrCreateNetworkState(netId);
+        final DnsNetworkState state = mNetworkStates.get(netId);
+        if (state == null) {
+            mLog.w("Ignoring forceRestartPrivateDnsValidation for unknown netId=" + netId);
+            return;
+        }
         final NetworkResolverParams params = state.params;
         if (params.isComplete()) {
             sendDnsConfigurationForNetwork(netId, params);

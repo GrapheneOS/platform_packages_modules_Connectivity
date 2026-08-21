@@ -23,6 +23,7 @@ import android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAM
 import android.net.ConnectivitySettingsManager.setPrivateDnsHostname
 import android.net.ConnectivitySettingsManager.setPrivateDnsMode
 import android.net.IDnsResolver
+import android.net.InetAddresses.parseNumericAddress
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -287,6 +288,59 @@ class DnsConfigServiceTest {
         handler.post { service.removeNetwork(network) }
         handler.postAndWait { service.onPrivateDnsConfigChanged(TEST_NETID) }
         inOrder.verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
+            anyInt(),
+            any(),
+            any(),
+        )
+    }
+
+    @Test
+    fun testOnCapabilitiesChanged_initializesNetworkState() {
+        val service = createService()
+        val lp = LinkProperties().apply {
+            interfaceName = TEST_IFACENAME
+            for (server in TEST_SERVERS) {
+                addDnsServer(parseNumericAddress(server))
+            }
+        }
+        val nc = NetworkCapabilities().apply {
+            transportTypes = intArrayOf(TRANSPORT_WIFI)
+        }
+
+        handler.post {
+            service.onCapabilitiesChanged(TEST_NETID, nc)
+            service.onLinkPropertiesChanged(TEST_NETID, lp)
+        }
+        verify(mockDnsResolverUnstable, timeout(TEST_TIMEOUT_MS))
+            .setQueryParamsListForNetwork(eq(TEST_NETID), any(), any())
+    }
+
+    @Test
+    fun testOnLinkPropertiesChanged_unknownNetwork_ignored() {
+        val service = createService()
+        val lp = LinkProperties().apply {
+            interfaceName = TEST_IFACENAME
+            for (server in TEST_SERVERS) {
+                addDnsServer(InetAddress.getByName(server))
+            }
+        }
+
+        handler.postAndWait { service.onLinkPropertiesChanged(TEST_NETID, lp) }
+
+        verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
+            anyInt(),
+            any(),
+            any(),
+        )
+    }
+
+    @Test
+    fun testForceRestartPrivateDnsValidation_unknownNetwork_ignored() {
+        val service = createService()
+
+        handler.postAndWait { service.forceRestartPrivateDnsValidation(TEST_NETID) }
+
+        verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
             anyInt(),
             any(),
             any(),
