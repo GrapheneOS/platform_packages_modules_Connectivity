@@ -40,7 +40,6 @@ cc_library_shared {
     ],
     srcs: [
         "jni/android_net_TrafficStats.cpp",
-        "jni/onload.cpp",
     ],
     shared_libs: [
         "libandroid",

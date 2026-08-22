@@ -13,69 +13,60 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#define LOG_TAG "CommonConnectivityJni"
-
 #include <dlfcn.h>
+#include <stdlib.h>
 #include <sys/timerfd.h>
 
 #include <android/binder_ibinder_jni.h>
-#include <android/log.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/ScopedUtfChars.h>
 
 #define MSEC_PER_SEC 1000
 #define NSEC_PER_MSEC 1000000
-#define LIBBINDER_NDK_PATH "libbinder_ndk.so"
 
 namespace android {
 
 static jint createTimerFd(JNIEnv *env, jclass clazz) {
-    int tfd;
-    // For safety, the file descriptor should have O_NONBLOCK(TFD_NONBLOCK) set
-    // using fcntl during creation. This ensures that, in the worst-case
-    // scenario, an EAGAIN error is returned when reading.
-    tfd = timerfd_create(CLOCK_BOOTTIME, TFD_NONBLOCK);
-    if (tfd == -1) {
-        jniThrowErrnoException(env, "createTimerFd", tfd);
-    }
+    // For safety, the file descriptor should have O_NONBLOCK set during creation.
+    // This ensures that, in the worst-case scenario, an EAGAIN error is returned when reading.
+    int tfd = timerfd_create(CLOCK_BOOTTIME, TFD_NONBLOCK);
+    if (tfd == -1) jniThrowErrnoException(env, "createTimerFd", errno);
     return tfd;
 }
 
-static void setTimerFdTime(JNIEnv *env, jclass clazz, jint tfd,
-                           jlong milliseconds) {
-    struct itimerspec new_value;
-    new_value.it_value.tv_sec = milliseconds / MSEC_PER_SEC;
-    new_value.it_value.tv_nsec = (milliseconds % MSEC_PER_SEC) * NSEC_PER_MSEC;
-    // Set the interval time to 0 because it's designed for repeated timer
-    // expirations after the initial expiration, which doesn't fit the current
-    // usage.
-    new_value.it_interval.tv_sec = 0;
-    new_value.it_interval.tv_nsec = 0;
+static void setTimerFdTime(JNIEnv *env, jclass clazz, jint tfd, jlong milliseconds) {
+    struct itimerspec new_value = {
+        // Set the interval time to 0 because it's designed for repeated timer expirations
+        // after the initial expiration, which doesn't fit the current usage.
+        .it_interval = {
+            .tv_sec = 0,
+            .tv_nsec = 0,
+        },
+        .it_value = {
+            .tv_sec = static_cast<time_t>(milliseconds / MSEC_PER_SEC),
+            .tv_nsec = static_cast<long>((milliseconds % MSEC_PER_SEC) * NSEC_PER_MSEC),
+        },
+    };
 
     int ret = timerfd_settime(tfd, 0, &new_value, NULL);
-    if (ret == -1) {
-        jniThrowErrnoException(env, "setTimerFdTime", ret);
-    }
+    if (ret == -1) jniThrowErrnoException(env, "setTimerFdTime", errno);
 }
 
 using waitForServiceFunc = AIBinder *(*)(const char *instance);
+static waitForServiceFunc waitForServiceFn = nullptr;
 
-static jobject ServiceManagerWrapper_waitForService(JNIEnv *env, jobject clazz,
-                                                    jstring serviceName) {
-    // AServiceManager_waitForService system APIs currently only callable via
-    // dlsym(): b/376759605. When built with sdk_version current, the NDK stubs
-    // for "sdk" variants only include NDK APIs, excluding #systemapi APIs.
-    // TODO: AServiceManager_waitForService requires SDK version 31.
-    // Remove this after dropping mainline support for R.
-    auto waitForService = (waitForServiceFunc)dlsym(RTLD_DEFAULT, "AServiceManager_waitForService");
-    if (waitForService == nullptr) {
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
-                            "Failed to look up AServiceManager_waitForService");
-        return nullptr;
-    }
+static jobject waitForService(JNIEnv *env, jclass clazz, jstring serviceName) {
+    if (!serviceName) return nullptr;
 
     ScopedUtfChars name(env, serviceName);
-    return AIBinder_toJavaBinder(env, waitForService(name.c_str()));
+    if (!name.c_str()) return nullptr;
+
+    AIBinder* binder = waitForServiceFn(name.c_str());
+    if (!binder) return nullptr;
+
+    jobject javaBinder = AIBinder_toJavaBinder(env, binder);
+    AIBinder_decStrong(binder);
+    return javaBinder;
 }
 
 //------------------------------------------------------------------------------
@@ -85,13 +76,17 @@ static jobject ServiceManagerWrapper_waitForService(JNIEnv *env, jobject clazz,
  */
 static const JNINativeMethod gMethods[] = {
     /* name, signature, funcPtr */
-    {"createTimerFd", "()I", (void *)createTimerFd},
-    {"setTimerFdTime", "(IJ)V", (void *)setTimerFdTime},
-    {"waitForService", "(Ljava/lang/String;)Landroid/os/IBinder;",
-     (void *)ServiceManagerWrapper_waitForService},
+    {"createTimerFd", "()I", (void*)createTimerFd},
+    {"setTimerFdTime", "(IJ)V", (void*)setTimerFdTime},
+    {"waitForService", "(Ljava/lang/String;)Landroid/os/IBinder;", (void*)waitForService},
 };
 
 int register_CommonConnectivityJni(JNIEnv *env, char const *class_name) {
+    // TODO: b/376759605: system APIs currently only callable via dlsym().  When built with
+    // sdk_version current, NDK stubs for "sdk" variants only include NDK (not #systemapi) APIs.
+    waitForServiceFn = (waitForServiceFunc)dlsym(RTLD_DEFAULT, "AServiceManager_waitForService");
+    if (!waitForServiceFn) abort();  // cannot happen on S+ (and we don't support R any more)
+
     return jniRegisterNativeMethods(env, class_name, gMethods, NELEM(gMethods));
 }
 

@@ -40,9 +40,7 @@ namespace bpf {
 
 using base::unique_fd;
 
-static jint com_android_net_module_util_BpfUtil_getProgramIdFromCgroup(JNIEnv *env,
-        jclass clazz, jint type, jstring cgroupPath) {
-
+static jint getProgramIdFromCgroup(JNIEnv *env, jclass clazz, jint type, jstring cgroupPath) {
     ScopedUtfChars dirPath(env, cgroupPath);
     unique_fd cg_fd(open(dirPath.c_str(), O_DIRECTORY | O_RDONLY | O_CLOEXEC));
     if (cg_fd == -1) {
@@ -66,8 +64,7 @@ static void throwSocketException(JNIEnv *env, const char* msg, int error) {
     jniThrowExceptionFmt(env, "java/net/SocketException", "%s: %s", msg, strerror(error));
 }
 
-static void com_android_net_module_util_setupIcmpFilter(JNIEnv *env, jobject javaFd,
-        uint32_t type) {
+static void setupIcmpFilter(JNIEnv *env, jobject javaFd, uint32_t type) {
     sock_filter filter_code[] = {
         // Check header is ICMPv6.
         BPF_LOAD_IPV6_U8(nexthdr),
@@ -86,23 +83,20 @@ static void com_android_net_module_util_setupIcmpFilter(JNIEnv *env, jobject jav
     };
 
     int fd = AFileDescriptor_getFd(env, javaFd);
-    if (setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &filter, sizeof(filter)) != 0) {
+    if (setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &filter, sizeof(filter))) {
         throwSocketException(env, "setsockopt(SO_ATTACH_FILTER)", errno);
     }
 }
 
-static void com_android_net_module_util_setupNaSocket(JNIEnv *env, jclass clazz,
-        jobject javaFd) {
-    com_android_net_module_util_setupIcmpFilter(env, javaFd, ND_NEIGHBOR_ADVERT);
+static void setupNaSocket(JNIEnv *env, jclass clazz, jobject javaFd) {
+    setupIcmpFilter(env, javaFd, ND_NEIGHBOR_ADVERT);
 }
 
-static void com_android_net_module_util_setupNsSocket(JNIEnv *env, jclass clazz,
-        jobject javaFd) {
-    com_android_net_module_util_setupIcmpFilter(env, javaFd, ND_NEIGHBOR_SOLICIT);
+static void setupNsSocket(JNIEnv *env, jclass clazz, jobject javaFd) {
+    setupIcmpFilter(env, javaFd, ND_NEIGHBOR_SOLICIT);
 }
 
-static void com_android_net_module_util_setupRaSocket(JNIEnv *env, jclass clazz,
-        jobject javaFd, jint ifIndex) {
+static void setupRaSocket(JNIEnv *env, jclass clazz, jobject javaFd, jint ifIndex) {
     static const int kLinkLocalHopLimit = 255;
 
     int fd = AFileDescriptor_getFd(env, javaFd);
@@ -112,15 +106,18 @@ static void com_android_net_module_util_setupRaSocket(JNIEnv *env, jclass clazz,
     ICMP6_FILTER_SETBLOCKALL(&rs_only);
     ICMP6_FILTER_SETPASS(ND_ROUTER_SOLICIT, &rs_only);
     socklen_t len = sizeof(rs_only);
-    if (setsockopt(fd, IPPROTO_ICMPV6, ICMP6_FILTER, &rs_only, len) != 0) {
+    if (setsockopt(fd, IPPROTO_ICMPV6, ICMP6_FILTER, &rs_only, len)) {
         throwSocketException(env, "setsockopt(ICMP6_FILTER)", errno);
         return;
     }
 
+    // Most/all of the rest of these options can be set via Java code, but
+    // because we're here on account of setting an icmp6_filter go ahead
+    // and do it all natively for now.
     // Set the multicast hoplimit to 255 (link-local only).
     int hops = kLinkLocalHopLimit;
     len = sizeof(hops);
-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_HOPS, &hops, len) != 0) {
+    if (setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_HOPS, &hops, len)) {
         throwSocketException(env, "setsockopt(IPV6_MULTICAST_HOPS)", errno);
         return;
     }
@@ -128,7 +125,7 @@ static void com_android_net_module_util_setupRaSocket(JNIEnv *env, jclass clazz,
     // Set the unicast hoplimit to 255 (link-local only).
     hops = kLinkLocalHopLimit;
     len = sizeof(hops);
-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &hops, len) != 0) {
+    if (setsockopt(fd, IPPROTO_IPV6, IPV6_UNICAST_HOPS, &hops, len)) {
         throwSocketException(env, "setsockopt(IPV6_UNICAST_HOPS)", errno);
         return;
     }
@@ -136,18 +133,22 @@ static void com_android_net_module_util_setupRaSocket(JNIEnv *env, jclass clazz,
     // Explicitly disable multicast loopback.
     int off = 0;
     len = sizeof(off);
-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, &off, len) != 0) {
+    if (setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, &off, len)) {
         throwSocketException(env, "setsockopt(IPV6_MULTICAST_LOOP)", errno);
         return;
     }
 
     // Specify the IPv6 interface to use for outbound multicast.
     len = sizeof(ifIndex);
-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_IF, &ifIndex, len) != 0) {
+    if (setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_IF, &ifIndex, len)) {
         throwSocketException(env, "setsockopt(IPV6_MULTICAST_IF)", errno);
         return;
     }
 
+    // Additional options to be considered:
+    //     - IPV6_TCLASS
+    //     - IPV6_RECVPKTINFO
+    //     - IPV6_RECVHOPLIMIT
     // Bind to [::].
     const struct sockaddr_in6 sin6 = {
             .sin6_family = AF_INET6,
@@ -158,7 +159,7 @@ static void com_android_net_module_util_setupRaSocket(JNIEnv *env, jclass clazz,
     };
     auto sa = reinterpret_cast<const struct sockaddr *>(&sin6);
     len = sizeof(sin6);
-    if (bind(fd, sa, len) != 0) {
+    if (bind(fd, sa, len)) {
         throwSocketException(env, "bind(IN6ADDR_ANY)", errno);
         return;
     }
@@ -169,13 +170,13 @@ static void com_android_net_module_util_setupRaSocket(JNIEnv *env, jclass clazz,
         .ipv6mr_interface = ifIndex,
     };
     len = sizeof(all_rtrs);
-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_JOIN_GROUP, &all_rtrs, len) != 0) {
+    if (setsockopt(fd, IPPROTO_IPV6, IPV6_JOIN_GROUP, &all_rtrs, len)) {
         throwSocketException(env, "setsockopt(IPV6_JOIN_GROUP)", errno);
         return;
     }
 }
 
-static jobjectArray com_android_net_module_util_getBpfCounterNames(JNIEnv *env, jclass clazz) {
+static jobjectArray getBpfCounterNames(JNIEnv *env, jclass clazz) {
     size_t size = BPF_TETHER_ERR__MAX;
     jobjectArray ret = env->NewObjectArray(size, env->FindClass("java/lang/String"), nullptr);
     for (size_t i = 0; i < size; i++) {
@@ -184,32 +185,16 @@ static jobjectArray com_android_net_module_util_getBpfCounterNames(JNIEnv *env, 
     return ret;
 }
 
-/*
- * JNI registration.
- */
 static const JNINativeMethod gMethods[] = {
-    /* name, signature, funcPtr */
-    MAKE_JNI_NATIVE_METHOD_AUTOSIG(
-            "native_getProgramIdFromCgroup",
-            com_android_net_module_util_BpfUtil_getProgramIdFromCgroup),
-    MAKE_JNI_NATIVE_METHOD(
-            "setupNaSocket", "(Ljava/io/FileDescriptor;)V",
-            com_android_net_module_util_setupNaSocket),
-    MAKE_JNI_NATIVE_METHOD(
-            "setupNsSocket", "(Ljava/io/FileDescriptor;)V",
-            com_android_net_module_util_setupNsSocket),
-    MAKE_JNI_NATIVE_METHOD(
-            "setupRaSocket", "(Ljava/io/FileDescriptor;I)V",
-            com_android_net_module_util_setupRaSocket),
-    MAKE_JNI_NATIVE_METHOD(
-            "getBpfCounterNames", "()[Ljava/lang/String;",
-            com_android_net_module_util_getBpfCounterNames),
+    MAKE_JNI_NATIVE_METHOD_AUTOSIG("native_getProgramIdFromCgroup", getProgramIdFromCgroup),
+    MAKE_JNI_NATIVE_METHOD("setupNaSocket", "(Ljava/io/FileDescriptor;)V", setupNaSocket),
+    MAKE_JNI_NATIVE_METHOD("setupNsSocket", "(Ljava/io/FileDescriptor;)V", setupNsSocket),
+    MAKE_JNI_NATIVE_METHOD("setupRaSocket", "(Ljava/io/FileDescriptor;I)V", setupRaSocket),
+    MAKE_JNI_NATIVE_METHOD("getBpfCounterNames", "()[Ljava/lang/String;", getBpfCounterNames),
 };
 
 int register_com_android_net_module_util_BpfUtils(JNIEnv* env, char const* class_name) {
-    return jniRegisterNativeMethods(env,
-            class_name,
-            gMethods, NELEM(gMethods));
+    return jniRegisterNativeMethods(env, class_name, gMethods, NELEM(gMethods));
 }
 
 }; // namespace bpf
