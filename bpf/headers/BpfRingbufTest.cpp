@@ -161,5 +161,62 @@ TEST_F(BpfRingbufTest, InvalidPath) {
               HasError(WithCode(ENOENT)));
 }
 
+TEST_F(BpfRingbufTest, RingbufSized) {
+  auto result = BpfRingbufSized::Create(mRingbufPath.c_str(), sizeof(uint64_t));
+  ASSERT_RESULT_OK(result);
+
+  RunProgram();
+
+  uint64_t output = 0;
+  int run_count = 0;
+  auto callback = [&](const void* value) {
+    output = *reinterpret_cast<const uint64_t*>(value);
+    run_count++;
+  };
+
+  EXPECT_THAT(result.value()->ConsumeAll(callback), HasValue(1));
+  EXPECT_EQ(output, TEST_RINGBUF_MAGIC_NUM);
+  EXPECT_EQ(run_count, 1);
+}
+
+class TestCustomRingbuf : public BpfRingbufSizedTemplate<TestCustomRingbuf> {
+  friend class BpfRingbufSizedTemplate<TestCustomRingbuf>;
+ public:
+  TestCustomRingbuf(const char* path, size_t value_size)
+      : BpfRingbufSizedTemplate(path, value_size) {}
+
+  using BpfRingbufSizedTemplate::dataPtr;
+  using BpfRingbufSizedTemplate::dataSize;
+
+  int getRingFd() const { return mRingFd.get(); }
+  bool isCustom() const { return true; }
+
+ protected:
+  explicit TestCustomRingbuf(size_t value_size) : BpfRingbufSizedTemplate(value_size) {}
+};
+
+TEST_F(BpfRingbufTest, CustomRingbufDerived) {
+  auto result = TestCustomRingbuf::Create(mRingbufPath.c_str(), sizeof(uint64_t));
+  ASSERT_RESULT_OK(result);
+
+  EXPECT_TRUE(result.value()->isCustom());
+  EXPECT_NE(result.value()->dataPtr(), nullptr);
+  EXPECT_GT(result.value()->dataSize(), 0u);
+  EXPECT_GE(result.value()->getRingFd(), 0);
+
+  RunProgram();
+
+  uint64_t output = 0;
+  int run_count = 0;
+  auto callback = [&](const void* value) {
+    output = *reinterpret_cast<const uint64_t*>(value);
+    run_count++;
+  };
+
+  EXPECT_THAT(result.value()->ConsumeAll(callback), HasValue(1));
+  EXPECT_EQ(output, TEST_RINGBUF_MAGIC_NUM);
+  EXPECT_EQ(run_count, 1);
+}
+
 }  // namespace bpf
 }  // namespace android
