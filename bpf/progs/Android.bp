@@ -118,14 +118,14 @@ cc_genrule {
 bpf {
     name: "clatd.o",
     srcs: ["clatd.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
 }
 
 bpf {
     name: "clatd@funcs.o",
     srcs: ["clatd@funcs.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
     cflags: ["-DBPF_USE_FUNCS"],
 }
@@ -133,14 +133,14 @@ bpf {
 bpf {
     name: "dscpPolicy.o",
     srcs: ["dscpPolicy.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
 }
 
 bpf {
     name: "dscpPolicy@funcs.o",
     srcs: ["dscpPolicy@funcs.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
     cflags: ["-DBPF_USE_FUNCS"],
 }
@@ -148,14 +148,14 @@ bpf {
 bpf {
     name: "netd.o",
     srcs: ["netd.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
 }
 
 bpf {
     name: "netd@funcs.o",
     srcs: ["netd@funcs.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
     cflags: ["-DBPF_USE_FUNCS"],
 }
@@ -163,14 +163,14 @@ bpf {
 bpf {
     name: "offload.o",
     srcs: ["offload.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
 }
 
 bpf {
     name: "offload@funcs.o",
     srcs: ["offload@funcs.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
     cflags: ["-DBPF_USE_FUNCS"],
 }
@@ -178,14 +178,14 @@ bpf {
 bpf {
     name: "test.o",
     srcs: ["test.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
 }
 
 bpf {
     name: "test@funcs.o",
     srcs: ["test@funcs.c"],
-    include_dirs: ["packages/modules/Connectivity/bpf/progs/include"],
+    local_include_dirs: ["include"],
     sub_dir: "mainline",
     cflags: ["-DBPF_USE_FUNCS"],
 }
