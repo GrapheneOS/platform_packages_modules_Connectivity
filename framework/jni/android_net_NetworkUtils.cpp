@@ -40,6 +40,10 @@ constexpr int MAXPACKETSIZE = 8 * 1024;
 
 static jclass class_Network = nullptr;
 static jmethodID method_fromNetworkHandle = nullptr;
+static jclass class_DnsResponse = nullptr;
+static jmethodID ctor_DnsResponse = nullptr;
+static jclass class_TcpRepairWindow = nullptr;
+static jmethodID ctor_TcpRepairWindow = nullptr;
 
 static inline jclass FindClassOrDie(JNIEnv* env, const char* class_name) {
     jclass clazz = env->FindClass(class_name);
@@ -167,10 +171,7 @@ static jobject android_net_utils_resNetworkResult(JNIEnv *env, jclass clazz, job
         env->SetByteArrayRegion(answer, 0, res, reinterpret_cast<jbyte*>(buf));
     }
 
-    jclass class_DnsResponse = env->FindClass("android/net/DnsResolver$DnsResponse");
-    jmethodID ctor = env->GetMethodID(class_DnsResponse, "<init>", "([BI)V");
-
-    return env->NewObject(class_DnsResponse, ctor, answer, rcode);
+    return env->NewObject(class_DnsResponse, ctor_DnsResponse, answer, rcode);
 }
 
 static void android_net_utils_resNetworkCancel(JNIEnv *env, jclass clazz, jobject javaFd) {
@@ -218,12 +219,8 @@ static jobject android_net_utils_getTcpRepairWindow(JNIEnv *env, jclass clazz, j
         return NULL;
     }
 
-    jclass class_TcpRepairWindow = env->FindClass(
-        "android/net/connectivity/android/net/TcpRepairWindow");
-    jmethodID ctor = env->GetMethodID(class_TcpRepairWindow, "<init>", "(IIIIII)V");
-
-    return env->NewObject(class_TcpRepairWindow, ctor, trw.snd_wl1, trw.snd_wnd, trw.max_window,
-            trw.rcv_wnd, trw.rcv_wup, tcpinfo.tcpi_rcv_wscale);
+    return env->NewObject(class_TcpRepairWindow, ctor_TcpRepairWindow, trw.snd_wl1, trw.snd_wnd,
+            trw.max_window, trw.rcv_wnd, trw.rcv_wup, tcpinfo.tcpi_rcv_wscale);
 }
 
 static void android_net_utils_setsockoptBytes(JNIEnv *env, jclass clazz, jobject javaFd,
@@ -303,6 +300,17 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
             "(J)Landroid/net/Network;");
     LOG_ALWAYS_FATAL_IF(method_fromNetworkHandle == nullptr,
             "Unable to find static method fromNetworkHandle in android/net/Network");
+
+    class_DnsResponse = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/net/DnsResolver$DnsResponse"));
+    ctor_DnsResponse = env->GetMethodID(class_DnsResponse, "<init>", "([BI)V");
+    LOG_ALWAYS_FATAL_IF(ctor_DnsResponse == nullptr,
+            "Unable to find constructor in android/net/DnsResolver$DnsResponse");
+
+    class_TcpRepairWindow = MakeGlobalRefOrDie(
+            env, FindClassOrDie(env, "android/net/connectivity/android/net/TcpRepairWindow"));
+    ctor_TcpRepairWindow = env->GetMethodID(class_TcpRepairWindow, "<init>", "(IIIIII)V");
+    LOG_ALWAYS_FATAL_IF(ctor_TcpRepairWindow == nullptr,
+            "Unable to find constructor in android/net/connectivity/android/net/TcpRepairWindow");
 
     return JNI_VERSION_1_6;
 }
