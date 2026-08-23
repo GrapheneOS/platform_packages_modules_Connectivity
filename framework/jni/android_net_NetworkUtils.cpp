@@ -101,8 +101,8 @@ static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jcla
     return (jlong) network;
 }
 
-static jboolean android_net_utils_bindProcessToNetworkForHostResolution(JNIEnv *env, jclass clazz,
-        jint netId, jlong netHandle)
+static jboolean android_net_utils_bindProcessToNetworkForHostResolutionHandle(JNIEnv *env, jclass clazz,
+        jlong netHandle)
 {
     return (jboolean) !android_setprocdns(netHandle);
 }
@@ -284,7 +284,7 @@ static const JNINativeMethod gNetworkUtilMethods[] = {
     /* name, signature, funcPtr */
     { "bindProcessToNetworkHandle", "(J)Z", (void*) android_net_utils_bindProcessToNetworkHandle },
     { "getBoundNetworkHandleForProcess", "()J", (void*) android_net_utils_getBoundNetworkHandleForProcess },
-    { "bindProcessToNetworkForHostResolution", "(I)Z", (void*) android_net_utils_bindProcessToNetworkForHostResolution },
+    { "bindProcessToNetworkForHostResolutionHandle", "(J)Z", (void*) android_net_utils_bindProcessToNetworkForHostResolutionHandle },
     { "bindSocketToNetworkHandle", "(Ljava/io/FileDescriptor;J)I", (void*) android_net_utils_bindSocketToNetworkHandle },
     { "attachDropAllBPFFilter", "(Ljava/io/FileDescriptor;)V", (void*) android_net_utils_attachDropAllBPFFilter },
     { "detachBPFFilter", "(Ljava/io/FileDescriptor;)V", (void*) android_net_utils_detachBPFFilter },
