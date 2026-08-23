@@ -85,6 +85,8 @@ public class NetworkUtils {
         return netHandle == 0L ? NETID_UNSET : Network.fromNetworkHandle(netHandle).getNetId();
     }
 
+    private static native boolean bindProcessToNetworkForHostResolutionHandle(long netHandle);
+
     /**
      * Binds host resolutions performed by this process to the network designated by {@code netId}.
      * {@link #bindProcessToNetwork} takes precedence over this setting.  Passing NETID_UNSET clears
@@ -93,7 +95,9 @@ public class NetworkUtils {
      * @deprecated This is strictly for legacy usage to support startUsingNetworkFeature().
      */
     @Deprecated
-    public native static boolean bindProcessToNetworkForHostResolution(int netId);
+    public static boolean bindProcessToNetworkForHostResolution(int netId) {
+        return bindProcessToNetworkForHostResolutionHandle(new Network(netId).getNetworkHandle());
+    }
 
     private static native int bindSocketToNetworkHandle(FileDescriptor fd, long netHandle);
 
