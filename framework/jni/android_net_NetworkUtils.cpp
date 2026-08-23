@@ -111,7 +111,8 @@ static jboolean android_net_utils_bindProcessToNetworkForHostResolutionHandle(JN
 
 static jint android_net_utils_bindSocketToNetworkHandle(JNIEnv *env, jclass clazz, jobject javaFd,
                                                   jlong netHandle) {
-    return android_setsocknetwork(netHandle, AFileDescriptor_getFd(env, javaFd));
+    int res = android_setsocknetwork(netHandle, AFileDescriptor_getFd(env, javaFd));
+    return res == 0 ? 0 : -errno;
 }
 
 static jobject android_net_utils_resNetworkQuery(JNIEnv *env, jclass clazz, jlong netHandle,
