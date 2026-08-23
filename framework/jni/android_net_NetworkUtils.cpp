@@ -154,7 +154,7 @@ static jobject android_net_utils_resNetworkSend(JNIEnv *env, jclass clazz, jlong
 static jobject android_net_utils_resNetworkResult(JNIEnv *env, jclass clazz, jobject javaFd) {
     int fd = AFileDescriptor_getFd(env, javaFd);
     int rcode;
-    uint8_t buf[MAXPACKETSIZE] = {0};
+    uint8_t buf[MAXPACKETSIZE];
 
     int res = android_res_nresult(fd, &rcode, buf, MAXPACKETSIZE);
     jniSetFileDescriptorOfFD(env, javaFd, -1);
