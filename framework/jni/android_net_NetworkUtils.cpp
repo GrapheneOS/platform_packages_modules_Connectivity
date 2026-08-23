@@ -30,8 +30,6 @@
 #include <nativehelper/ScopedUtfChars.h>
 #include <utils/Log.h>
 
-#include "jni.h"
-
 #define NETUTILS_PKG_NAME "android/net/NetworkUtils"
 
 namespace android {
