@@ -38,8 +38,8 @@ namespace android {
 
 constexpr int MAXPACKETSIZE = 8 * 1024;
 
-static volatile jclass class_Network = 0;
-static volatile jmethodID method_fromNetworkHandle = 0;
+static jclass class_Network = nullptr;
+static jmethodID method_fromNetworkHandle = nullptr;
 
 static inline jclass FindClassOrDie(JNIEnv* env, const char* class_name) {
     jclass clazz = env->FindClass(class_name);
@@ -186,12 +186,6 @@ static jobject android_net_utils_getDnsNetwork(JNIEnv *env, jclass clazz) {
         return nullptr;
     }
 
-    if (method_fromNetworkHandle == 0) {
-        // This may be called multiple times concurrently but that is fine
-        class_Network = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/net/Network"));
-        method_fromNetworkHandle = env->GetStaticMethodID(class_Network, "fromNetworkHandle",
-                "(J)Landroid/net/Network;");
-    }
     return env->CallStaticObjectMethod(class_Network, method_fromNetworkHandle,
             static_cast<jlong>(dnsNetHandle));
 }
@@ -303,6 +297,12 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
                                  NELEM(gNetworkUtilMethods)) < 0) {
         return JNI_ERR;
     }
+
+    class_Network = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/net/Network"));
+    method_fromNetworkHandle = env->GetStaticMethodID(class_Network, "fromNetworkHandle",
+            "(J)Landroid/net/Network;");
+    LOG_ALWAYS_FATAL_IF(method_fromNetworkHandle == nullptr,
+            "Unable to find static method fromNetworkHandle in android/net/Network");
 
     return JNI_VERSION_1_6;
 }
