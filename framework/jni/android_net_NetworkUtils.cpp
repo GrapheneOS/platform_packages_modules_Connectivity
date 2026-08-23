@@ -37,8 +37,6 @@
 namespace android {
 
 constexpr int MAXPACKETSIZE = 8 * 1024;
-// FrameworkListener limits the size of commands to 4096 bytes.
-constexpr int MAXCMDSIZE = 4096;
 
 static volatile jclass class_Network = 0;
 static volatile jmethodID method_fromNetworkHandle = 0;
@@ -112,15 +110,6 @@ static jint android_net_utils_bindSocketToNetworkHandle(JNIEnv *env, jclass claz
     return android_setsocknetwork(netHandle, AFileDescriptor_getFd(env, javaFd));
 }
 
-static bool checkLenAndCopy(JNIEnv* env, const jbyteArray& addr, int len, void* dst)
-{
-    if (env->GetArrayLength(addr) != len) {
-        return false;
-    }
-    env->GetByteArrayRegion(addr, 0, len, reinterpret_cast<jbyte*>(dst));
-    return true;
-}
-
 static jobject android_net_utils_resNetworkQuery(JNIEnv *env, jclass clazz, jlong netHandle,
         jstring dname, jint ns_class, jint ns_type, jint flags) {
     const jsize javaCharsCount = env->GetStringLength(dname);
@@ -144,10 +133,11 @@ static jobject android_net_utils_resNetworkQuery(JNIEnv *env, jclass clazz, jlon
 
 static jobject android_net_utils_resNetworkSend(JNIEnv *env, jclass clazz, jlong netHandle,
         jbyteArray msg, jint msgLen, jint flags) {
-    uint8_t data[MAXCMDSIZE];
-
-    checkLenAndCopy(env, msg, msgLen, data);
-    int fd = android_res_nsend(netHandle, data, msgLen, flags);
+    ScopedByteArrayRO data(env, msg);
+    if (data.get() == nullptr) {
+        return nullptr;
+    }
+    int fd = android_res_nsend(netHandle, reinterpret_cast<const uint8_t*>(data.get()), msgLen, flags);
 
     if (fd < 0) {
         jniThrowErrnoException(env, "resNetworkSend", -fd);
