@@ -28,6 +28,7 @@
 #include <bpf/KernelUtils.h>
 #include <nativehelper/JNIPlatformHelp.h>
 #include <nativehelper/ScopedPrimitiveArray.h>
+#include <nativehelper/ScopedUtfChars.h>
 #include <utils/Log.h>
 
 #include "jni.h"
@@ -116,16 +117,11 @@ static jint android_net_utils_bindSocketToNetworkHandle(JNIEnv *env, jclass claz
 
 static jobject android_net_utils_resNetworkQuery(JNIEnv *env, jclass clazz, jlong netHandle,
         jstring dname, jint ns_class, jint ns_type, jint flags) {
-    const jsize javaCharsCount = env->GetStringLength(dname);
-    const jsize byteCountUTF8 = env->GetStringUTFLength(dname);
-
-    // Only allow dname which could be simply formatted to UTF8.
-    // In native layer, res_mkquery would re-format the input char array to packet.
-    char queryname[byteCountUTF8 + 1];
-    memset(queryname, 0, (byteCountUTF8 + 1) * sizeof(char));
-
-    env->GetStringUTFRegion(dname, 0, javaCharsCount, queryname);
-    int fd = android_res_nquery(netHandle, queryname, ns_class, ns_type, flags);
+    ScopedUtfChars queryname(env, dname);
+    if (queryname.c_str() == nullptr) {
+        return nullptr;
+    }
+    int fd = android_res_nquery(netHandle, queryname.c_str(), ns_class, ns_type, flags);
 
     if (fd < 0) {
         jniThrowErrnoException(env, "resNetworkQuery", -fd);
