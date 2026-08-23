@@ -23,7 +23,6 @@
 #include <netinet/in.h>
 #include <string.h>
 
-#include <DnsProxydProtocol.h> // NETID_USE_LOCAL_NAMESERVERS
 #include <bpf/BpfClassic.h>
 #include <bpf/KernelUtils.h>
 #include <nativehelper/JNIPlatformHelp.h>
