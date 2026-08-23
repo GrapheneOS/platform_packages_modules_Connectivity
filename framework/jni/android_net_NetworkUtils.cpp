@@ -47,25 +47,25 @@ static jmethodID ctor_TcpRepairWindow = nullptr;
 
 static inline jclass FindClassOrDie(JNIEnv* env, const char* class_name) {
     jclass clazz = env->FindClass(class_name);
-    LOG_ALWAYS_FATAL_IF(clazz == NULL, "Unable to find class %s", class_name);
+    LOG_ALWAYS_FATAL_IF(clazz == nullptr, "Unable to find class %s", class_name);
     return clazz;
 }
 
 template <typename T>
 static inline T MakeGlobalRefOrDie(JNIEnv* env, T in) {
     jobject res = env->NewGlobalRef(in);
-    LOG_ALWAYS_FATAL_IF(res == NULL, "Unable to create global reference.");
+    LOG_ALWAYS_FATAL_IF(res == nullptr, "Unable to create global reference.");
     return static_cast<T>(res);
 }
 
 static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd)
 {
-    static struct sock_filter filter_code[] = {
+    static const sock_filter filter_code[] = {
         BPF_REJECT,
     };
-    static const struct sock_fprog filter = {
+    static const sock_fprog filter = {
         sizeof(filter_code) / sizeof(filter_code[0]),
-        filter_code,
+        const_cast<sock_filter*>(filter_code),
     };
 
     int fd = AFileDescriptor_getFd(env, javaFd);
@@ -187,23 +187,23 @@ static jobject android_net_utils_getDnsNetwork(JNIEnv *env, jclass clazz) {
 }
 
 static jobject android_net_utils_getTcpRepairWindow(JNIEnv *env, jclass clazz, jobject javaFd) {
-    if (javaFd == NULL) {
-        jniThrowNullPointerException(env, NULL);
-        return NULL;
+    if (javaFd == nullptr) {
+        jniThrowNullPointerException(env, nullptr);
+        return nullptr;
     }
 
     int fd = AFileDescriptor_getFd(env, javaFd);
-    struct tcp_repair_window trw = {};
+    tcp_repair_window trw = {};
     socklen_t size = sizeof(trw);
 
     // Obtain the parameters of the TCP repair window.
     int rc = getsockopt(fd, IPPROTO_TCP, TCP_REPAIR_WINDOW, &trw, &size);
     if (rc == -1) {
         jniThrowErrnoException(env, "getsockopt : TCP_REPAIR_WINDOW", errno);
-        return NULL;
+        return nullptr;
     }
 
-    struct tcp_info tcpinfo = {};
+    tcp_info tcpinfo = {};
     socklen_t tcpinfo_size = sizeof(tcp_info);
 
     // Obtain the window scale from the tcp info structure. This contains a scale factor that
@@ -211,7 +211,7 @@ static jobject android_net_utils_getTcpRepairWindow(JNIEnv *env, jclass clazz, j
     rc = getsockopt(fd, IPPROTO_TCP, TCP_INFO, &tcpinfo, &tcpinfo_size);
     if (rc == -1) {
         jniThrowErrnoException(env, "getsockopt : TCP_INFO", errno);
-        return NULL;
+        return nullptr;
     }
 
     return env->NewObject(class_TcpRepairWindow, ctor_TcpRepairWindow, trw.snd_wl1, trw.snd_wnd,
