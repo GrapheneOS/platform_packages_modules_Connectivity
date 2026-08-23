@@ -56,8 +56,7 @@ static inline T MakeGlobalRefOrDie(JNIEnv* env, T in) {
     return static_cast<T>(res);
 }
 
-static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd)
-{
+static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd) {
     static const sock_filter filter_code[] = {
         BPF_REJECT,
     };
@@ -73,8 +72,7 @@ static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, 
     }
 }
 
-static void android_net_utils_detachBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd)
-{
+static void android_net_utils_detachBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd) {
     int optval_ignored = 0;
     int fd = AFileDescriptor_getFd(env, javaFd);
     if (setsockopt(fd, SOL_SOCKET, SO_DETACH_FILTER, &optval_ignored, sizeof(optval_ignored)) !=
@@ -85,13 +83,11 @@ static void android_net_utils_detachBPFFilter(JNIEnv *env, jclass clazz, jobject
 }
 
 static jboolean android_net_utils_bindProcessToNetworkHandle(JNIEnv *env, jclass clazz,
-        jlong netHandle)
-{
+        jlong netHandle) {
     return (jboolean) !android_setprocnetwork(netHandle);
 }
 
-static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jclass clazz)
-{
+static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jclass clazz) {
     net_handle_t network;
     if (android_getprocnetwork(&network) != 0) {
         jniThrowExceptionFmt(env, "java/lang/IllegalStateException",
@@ -102,8 +98,7 @@ static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jcla
 }
 
 static jboolean android_net_utils_bindProcessToNetworkForHostResolutionHandle(JNIEnv *env, jclass clazz,
-        jlong netHandle)
-{
+        jlong netHandle) {
     return (jboolean) !android_setprocdns(netHandle);
 }
 
