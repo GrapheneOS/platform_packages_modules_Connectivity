@@ -177,8 +177,8 @@ static void android_net_utils_resNetworkCancel(JNIEnv *env, jclass clazz, jobjec
 
 static jobject android_net_utils_getDnsNetwork(JNIEnv *env, jclass clazz) {
     net_handle_t dnsNetHandle = NETWORK_UNSPECIFIED;
-    if (int res = android_getprocdns(&dnsNetHandle) < 0) {
-        jniThrowErrnoException(env, "getDnsNetwork", -res);
+    if (android_getprocdns(&dnsNetHandle) != 0) {
+        jniThrowErrnoException(env, "getDnsNetwork", errno);
         return nullptr;
     }
 
