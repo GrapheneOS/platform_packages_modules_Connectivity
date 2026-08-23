@@ -245,9 +245,11 @@ static jlong android_net_utils_getSocketCookie(JNIEnv *env, jclass clazz,
     if (getsockopt(sock, SOL_SOCKET, SO_COOKIE, &cookie, &cookie_len)) {
         // Failure is almost certainly either EBADF or ENOTSOCK
         jniThrowErrnoException(env, "getSocketCookie", errno);
+        return 0;
     } else if (cookie_len != sizeof(cookie)) {
         // This probably cannot actually happen, but...
         jniThrowErrnoException(env, "getSocketCookie", 523); // EBADCOOKIE
+        return 0;
     }
     return static_cast<jlong>(cookie);
 }
