@@ -130,6 +130,10 @@ static jobject android_net_utils_resNetworkSend(JNIEnv *env, jclass clazz, jlong
     if (data.get() == nullptr) {
         return nullptr;
     }
+    if (msgLen < 0 || (size_t)msgLen > data.size()) {
+        jniThrowErrnoException(env, "resNetworkSend", EINVAL);
+        return nullptr;
+    }
     int fd = android_res_nsend(netHandle, reinterpret_cast<const uint8_t*>(data.get()), msgLen, flags);
 
     if (fd < 0) {
