@@ -53,7 +53,7 @@ public class HttpsRecord {
     private final DnsHttpsRecord mRecord;
     private final List<InetAddress> mIpHints;
 
-    public static final String DEFAULT_ALPN_ID = DnsHttpsRecord.DEFAULT_HTTPS_ALPN_ID;
+    public static final String DEFAULT_ALPN_ID = "http/1.1";
 
     /**
      * Used by the platform to construct a {@link HttpsRecord}.

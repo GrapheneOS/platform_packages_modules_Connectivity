@@ -36,11 +36,10 @@ import android.net.NetworkRequest;
 import android.net.NetworkTemplate;
 import android.os.Handler;
 import android.os.Process;
+import android.util.IndentingPrintWriter;
 import android.util.Log;
 
 import androidx.annotation.VisibleForTesting;
-
-import com.android.internal.util.IndentingPrintWriter;
 import com.android.modules.utils.BackgroundThread;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.net.module.util.FrameworkConnectivityStatsLog;

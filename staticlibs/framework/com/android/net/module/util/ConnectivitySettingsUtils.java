@@ -31,9 +31,12 @@ import android.text.TextUtils;
 @Hide
 public class ConnectivitySettingsUtils {
     public static final String TAG = ConnectivitySettingsUtils.class.getSimpleName();
-    public static final int PRIVATE_DNS_MODE_OFF = 1;
-    public static final int PRIVATE_DNS_MODE_OPPORTUNISTIC = 2;
-    public static final int PRIVATE_DNS_MODE_PROVIDER_HOSTNAME = 3;
+    public static final int PRIVATE_DNS_MODE_OFF =
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_OFF;
+    public static final int PRIVATE_DNS_MODE_OPPORTUNISTIC =
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC;
+    public static final int PRIVATE_DNS_MODE_PROVIDER_HOSTNAME =
+            ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME;
 
     public static final String PRIVATE_DNS_DEFAULT_MODE = "private_dns_default_mode";
     public static final String PRIVATE_DNS_MODE = "private_dns_mode";

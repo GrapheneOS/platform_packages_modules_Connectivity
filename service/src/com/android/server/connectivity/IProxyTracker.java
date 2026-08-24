@@ -25,8 +25,7 @@ import android.net.ProfileProxyConfig;
 import android.net.ProxyInfo;
 import android.os.IBinder;
 import android.os.UserHandle;
-
-import com.android.internal.util.IndentingPrintWriter;
+import android.util.IndentingPrintWriter;
 
 /**
  * Interface for tracking global and per-network proxies.

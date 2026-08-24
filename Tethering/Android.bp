@@ -57,9 +57,6 @@ java_defaults {
         ":framework-connectivity-shared-srcs",
         ":services-tethering-shared-srcs",
     ],
-    exclude_srcs: [
-        ":framework-connectivity-api-shared-srcs",
-    ],
     static_libs: [
         "androidx.annotation_annotation",
         "com.android.net.flags-aconfig-java-deprecated",
@@ -85,13 +82,9 @@ java_defaults {
     ],
     defaults: ["TetheringExternalLibs"],
     libs: [
-        "android.net.platform.flags-aconfig-java-export",
-        "com.android.tethering.flags-aconfig-java",
         "framework-annotations-lib",
         "framework-connectivity-pre-jarjar",
         "framework-tethering.impl",
-        "modules-utils-build",
-        "statslog-framework-connectivity",
     ],
     manifest: "AndroidManifestBase.xml",
     lint: {
