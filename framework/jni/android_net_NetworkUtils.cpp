@@ -223,6 +223,7 @@ static void android_net_utils_setsockoptBytes(JNIEnv *env, jclass clazz, jobject
         jint level, jint option, jbyteArray javaBytes) {
     int sock = AFileDescriptor_getFd(env, javaFd);
     ScopedByteArrayRO value(env, javaBytes);
+    if (value.get() == nullptr) return;
     if (setsockopt(sock, level, option, value.get(), value.size()) != 0) {
         jniThrowErrnoException(env, "setsockoptBytes", errno);
     }
