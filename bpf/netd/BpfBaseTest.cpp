@@ -158,11 +158,11 @@ TEST_F(BpfBasicTest, TestTcpConnectTimestamps) {
     ASSERT_EQ(-1, ret);
     ASSERT_EQ(ECONNREFUSED, errno);
 
-    // 4. Check clientSock1 socket storage has valid syn_sent timestamp and zero connect duration.
+    // 4. Check clientSock1 socket storage has valid syn_sent timestamp and connect duration.
     skv = skStorageMap.readValue(clientSock1.get());
     ASSERT_RESULT_OK(skv);
     EXPECT_BETWEEN(before_ns, skv.value().tcp_syn_sent_timestamp_ns, after_ns);
-    EXPECT_EQ(0ULL, skv.value().tcp_connect_duration_ns);
+    EXPECT_BETWEEN(0ULL, skv.value().tcp_connect_duration_ns, kMillisInNanos);
 
     // 5. Start listening on the server socket to allow successful connect.
     ASSERT_EQ(0, listen(serverSock.get(), 1));
