@@ -28,7 +28,6 @@ import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_
 import static android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -45,10 +44,8 @@ import android.net.resolv.aidl.Nat64PrefixEventParcel;
 import android.net.resolv.unstable.ConfigPriority;
 import android.net.resolv.unstable.QueryParamsAssignmentParcel;
 import android.net.resolv.unstable.QueryParamsParcel;
-import android.net.resolv.unstable.ResolverParamsParcel;
 import android.net.shared.PrivateDnsConfig;
 import android.os.Binder;
-import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
@@ -63,11 +60,7 @@ import android.util.SparseIntArray;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.SharedLog;
 
-import java.net.InetAddress;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -119,90 +112,24 @@ public class DnsConfigService extends BaseDnsConfigService {
         }
     }
 
-
-    /** Mutable helper to track per-network resolver parameters before building parcel. */
-    private static class NetworkResolverParams {
-        public int sampleValiditySeconds = DNS_RESOLVER_DEFAULT_SAMPLE_VALIDITY_SECONDS;
-        public int successThreshold = DNS_RESOLVER_DEFAULT_SUCCESS_THRESHOLD_PERCENT;
-        public int minSamples = DNS_RESOLVER_DEFAULT_MIN_SAMPLES;
-        public int maxSamples = DNS_RESOLVER_DEFAULT_MAX_SAMPLES;
-        public int baseTimeoutMsec = 0;
-        public int retryCount = 0;
-        public String[] domains = new String[0];
-        public String[] interfaceNames = new String[0];
-        public int[] transportTypes = new int[0];
-        public boolean meteredNetwork = false;
-        public String[] cleartextServers = null;
-        // TODO: Currently configGroup only supports device-wide configuration.
-        // Upgrade to support multi-user configuration.
-        public SparseIntArray configGroup = null;
-
-        ResolverParamsParcel toParcel() {
-            return new ResolverParamsParcel(
-                    sampleValiditySeconds,
-                    successThreshold,
-                    minSamples,
-                    maxSamples,
-                    baseTimeoutMsec,
-                    retryCount,
-                    domains,
-                    interfaceNames,
-                    transportTypes,
-                    meteredNetwork);
-        }
-    }
-
-    /** Parameters to use for querying on a network. */
-    private static class QueryParameters {
-        @NonNull public final DnsConfig config;
-        @NonNull public final List<InetAddress> serverAddresses;
-
-        /** Constructs a new QueryParameters. */
-        QueryParameters(DnsConfig config, List<InetAddress> serverAddresses) {
-            this.config = config;
-            this.serverAddresses = serverAddresses;
-        }
-    }
-
-    /** Helper class for tracking Discovery of Designated Resolvers (DDR). */
-    private static class DdrTracker {}
-
     /** Map of configId to DnsConfig. */
     private final SparseArray<DnsConfig> mConfigs = new SparseArray<>();
 
     /** Map of userId to active protocol group (protocolType -> configId). */
     private final SparseArray<SparseIntArray> mUserConfigs = new SparseArray<>();
 
-    /** State associated with a specific DNS configuration on a network. */
-    private static class NetworkConfigState {
-        public final int netId;
-        public final int configId;
-        @NonNull public final DnsConfig config;
-        @Nullable public QueryParameters queryParameters;
-        @Nullable public DdrTracker ddrTracker;
-        @Nullable public CancellationSignal activeResolution;
-
-        NetworkConfigState(int netId, int configId, @NonNull DnsConfig config) {
-            this.netId = netId;
-            this.configId = configId;
-            this.config = config;
+    private class StateCallback implements DnsNetworkState.NetworkStateCallback {
+        @Override
+        public void notifyNetworkConfigUpdated(int netId, NetworkResolverParams params) {
+            sendDnsConfigurationForNetwork(netId, params);
+            flushVmDnsCache();
         }
     }
 
-    /** State associated with a specific network. */
-    private static class NetworkState {
-        public final int netId;
-        @NonNull public final NetworkResolverParams params = new NetworkResolverParams();
-        @Nullable public LinkProperties linkProperties;
-        @NonNull public final SparseArray<NetworkConfigState> configStates = new SparseArray<>();
-
-        NetworkState(int netId) {
-            this.netId = netId;
-        }
-    }
+    private final DnsNetworkState.NetworkStateCallback mNetworkStateCallback = new StateCallback();
 
     /** Map of netId to active NetworkState. */
-    private final SparseArray<NetworkState> mNetworkStates = new SparseArray<>();
+    private final SparseArray<DnsNetworkState> mNetworkStates = new SparseArray<>();
 
     // The configId for cleartext (private DNS mode OFF) is hardcoded to CONFIG_ID_CLEARTEXT.
     // Dynamic config IDs for other configurations start from CONFIG_ID_CLEARTEXT + 1.
@@ -395,29 +322,29 @@ public class DnsConfigService extends BaseDnsConfigService {
         mNetworkStates.remove(netId);
     }
 
+    @NonNull
+    private DnsNetworkState getOrCreateNetworkState(int netId) {
+        DnsNetworkState state = mNetworkStates.get(netId);
+        if (state == null) {
+            state = new DnsNetworkState(netId, mNetworkStateCallback, mLog);
+            mNetworkStates.put(netId, state);
+        }
+        return state;
+    }
+
     /** Called when capabilities of a network change. */
     @Override
     public void onCapabilitiesChanged(int netId, @NonNull NetworkCapabilities nc) {
-        final NetworkState state = getOrCreateNetworkState(netId);
-        final NetworkResolverParams params = state.params;
-        if (updateWithNetworkCapabilities(params, nc) && isComplete(params)) {
-            sendDnsConfigurationForNetwork(netId, params);
-            // TODO: Call flushVmDnsCache() to clear DNS cache.
-        }
+        final DnsNetworkState state = getOrCreateNetworkState(netId);
+        state.handleNetworkCapabilitiesChange(nc);
     }
 
     /** Called when LinkProperties of a network change. */
     @Override
     public void onLinkPropertiesChanged(int netId, @NonNull LinkProperties lp) {
-        final NetworkState state = getOrCreateNetworkState(netId);
-        state.linkProperties = lp;
-        final NetworkResolverParams params = state.params;
-        final SparseIntArray currentGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
-        if (updateWithPrivateDnsConfig(params, lp, currentGroup) && isComplete(params)) {
-            mLog.log("Setting DNS servers for network " + netId + " to " + lp.getDnsServers());
-            sendDnsConfigurationForNetwork(netId, params);
-            flushVmDnsCache();
-        }
+        final DnsNetworkState state = getOrCreateNetworkState(netId);
+        final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
+        state.handleLinkPropertiesChange(lp, deviceWideGroup);
     }
 
     /**
@@ -438,7 +365,7 @@ public class DnsConfigService extends BaseDnsConfigService {
                 || (group.size() == 1 && group.keyAt(0) == DnsConfig.PROTO_CLEARTEXT)) {
             lp.setUsePrivateDns(false);
             lp.setPrivateDnsServerName(null);
-            lp.setValidatedPrivateDnsServers(Collections.EMPTY_LIST);
+            lp.setValidatedPrivateDnsServers(List.of());
             return;
         }
 
@@ -447,7 +374,7 @@ public class DnsConfigService extends BaseDnsConfigService {
         if (dotConfigId == -1 && dohConfigId == -1) {
             lp.setUsePrivateDns(false);
             lp.setPrivateDnsServerName(null);
-            lp.setValidatedPrivateDnsServers(Collections.EMPTY_LIST);
+            lp.setValidatedPrivateDnsServers(List.of());
             return;
         }
         DnsConfig dotConfig = (dotConfigId != -1) ? mConfigs.get(dotConfigId) : null;
@@ -464,7 +391,7 @@ public class DnsConfigService extends BaseDnsConfigService {
         lp.setPrivateDnsServerName(strictMode ? dotConfig.serverName : null);
         // TODO: Implement the per-network/per-config validation tracking to populate
         // validatedPrivateDnsServers.
-        lp.setValidatedPrivateDnsServers(Collections.EMPTY_LIST);
+        lp.setValidatedPrivateDnsServers(List.of());
     }
 
     /** Forces a restart of the private DNS validation for the given network. */
@@ -472,9 +399,9 @@ public class DnsConfigService extends BaseDnsConfigService {
     public void forceRestartPrivateDnsValidation(int netId) {
         // TODO: Add an AIDL call in IDnsResolver to trigger revalidation of existing configs
         // without resending the entire configuration list.
-        final NetworkState state = getOrCreateNetworkState(netId);
+        final DnsNetworkState state = getOrCreateNetworkState(netId);
         final NetworkResolverParams params = state.params;
-        if (isComplete(params)) {
+        if (params.isComplete()) {
             sendDnsConfigurationForNetwork(netId, params);
             flushVmDnsCache();
         }
@@ -491,7 +418,7 @@ public class DnsConfigService extends BaseDnsConfigService {
     /** Called when PrivateDnsConfig was updated for a Network. */
     @VisibleForTesting
     void onPrivateDnsConfigChanged(int netId) {
-        final NetworkState netState = mNetworkStates.get(netId);
+        final DnsNetworkState netState = mNetworkStates.get(netId);
         if (netState == null) {
             mLog.log("onPrivateDnsConfigChanged: no state for netId " + netId);
             return;
@@ -503,7 +430,7 @@ public class DnsConfigService extends BaseDnsConfigService {
         }
         final NetworkResolverParams params = netState.params;
         final SparseIntArray currentGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
-        if (updateWithPrivateDnsConfig(params, storedLp, currentGroup) && isComplete(params)) {
+        if (params.updateWithPrivateDnsConfig(storedLp, currentGroup) && params.isComplete()) {
             sendDnsConfigurationForNetwork(netId, params);
             flushVmDnsCache();
         }
@@ -590,73 +517,6 @@ public class DnsConfigService extends BaseDnsConfigService {
         }
     }
 
-    @NonNull
-    private NetworkState getOrCreateNetworkState(int netId) {
-        NetworkState state = mNetworkStates.get(netId);
-        if (state == null) {
-            state = new NetworkState(netId);
-            mNetworkStates.put(netId, state);
-        }
-        return state;
-    }
-
-    private static boolean updateWithNetworkCapabilities(
-            @NonNull NetworkResolverParams params, @NonNull NetworkCapabilities nc) {
-        int[] transportTypes = nc.getTransportTypes();
-        boolean meteredNetwork = nc.isMetered();
-        boolean identical =
-                Arrays.equals(params.transportTypes, transportTypes)
-                        && params.meteredNetwork == meteredNetwork;
-        params.transportTypes = transportTypes;
-        params.meteredNetwork = meteredNetwork;
-        return !identical;
-    }
-
-    private static boolean updateWithLinkProperties(
-            @NonNull NetworkResolverParams params, @NonNull LinkProperties lp) {
-        final String[] servers = makeStrings(lp.getDnsServers());
-        final String[] domains = getDomainStrings(lp.getDomains());
-        final String[] interfaceNames = lp.getAllInterfaceNames().toArray(new String[0]);
-
-        final boolean identical =
-                Arrays.equals(params.cleartextServers, servers)
-                        && Arrays.equals(params.domains, domains)
-                        && Arrays.equals(params.interfaceNames, interfaceNames);
-
-        params.cleartextServers = servers;
-        params.domains = domains;
-        params.interfaceNames = interfaceNames;
-
-        return !identical;
-    }
-
-    private static boolean isGroupIdentical(SparseIntArray a, SparseIntArray b) {
-        if (a == b) return true;
-        if (a == null || b == null || a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) {
-            if (a.keyAt(i) != b.keyAt(i) || a.valueAt(i) != b.valueAt(i)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean updateWithPrivateDnsConfig(
-            @NonNull NetworkResolverParams params,
-            @NonNull LinkProperties lp,
-            @Nullable SparseIntArray currentGroup) {
-        final boolean lpChanged = updateWithLinkProperties(params, lp);
-        final boolean groupChanged = !isGroupIdentical(params.configGroup, currentGroup);
-        params.configGroup = (currentGroup != null) ? currentGroup.clone() : null;
-        return lpChanged || groupChanged;
-    }
-
-    private static boolean isComplete(@NonNull NetworkResolverParams params) {
-        return params.transportTypes != null
-                && params.transportTypes.length > 0
-                && params.cleartextServers != null;
-    }
-
     void flushVmDnsCache() {
         final Intent intent = new Intent(ConnectivityManager.ACTION_CLEAR_DNS_CACHE);
         intent.addFlags(Intent.FLAG_RECEIVER_REPLACE_PENDING);
@@ -719,18 +579,5 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     private int getIntSetting(String which, int dflt) {
         return Settings.Global.getInt(mContext.getContentResolver(), which, dflt);
-    }
-
-    private static String[] makeStrings(Collection<InetAddress> addrs) {
-        String[] result = new String[addrs.size()];
-        int i = 0;
-        for (InetAddress addr : addrs) {
-            result[i++] = addr.getHostAddress();
-        }
-        return result;
-    }
-
-    private static String[] getDomainStrings(String domains) {
-        return (TextUtils.isEmpty(domains)) ? new String[0] : domains.split(" ");
     }
 }
