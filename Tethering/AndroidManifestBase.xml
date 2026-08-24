@@ -24,6 +24,6 @@
         android:label="Tethering"
         android:defaultToDeviceProtectedStorage="true"
         android:directBootAware="true"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config">
     </application>
 </manifest>

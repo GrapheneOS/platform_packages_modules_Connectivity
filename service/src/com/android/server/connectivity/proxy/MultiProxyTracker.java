@@ -28,9 +28,9 @@ import android.net.commercial.PacKey;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
+import android.util.IndentingPrintWriter;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.IndentingPrintWriter;
 import com.android.net.module.util.HandlerUtils;
 import com.android.server.connectivity.IProxyTracker;
 

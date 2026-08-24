@@ -23,47 +23,46 @@
 #include <netinet/in.h>
 #include <string.h>
 
-#include <DnsProxydProtocol.h> // NETID_USE_LOCAL_NAMESERVERS
 #include <bpf/BpfClassic.h>
 #include <bpf/KernelUtils.h>
 #include <nativehelper/JNIPlatformHelp.h>
 #include <nativehelper/ScopedPrimitiveArray.h>
+#include <nativehelper/ScopedUtfChars.h>
 #include <utils/Log.h>
-
-#include "jni.h"
 
 #define NETUTILS_PKG_NAME "android/net/NetworkUtils"
 
 namespace android {
 
 constexpr int MAXPACKETSIZE = 8 * 1024;
-// FrameworkListener limits the size of commands to 4096 bytes.
-constexpr int MAXCMDSIZE = 4096;
 
-static volatile jclass class_Network = 0;
-static volatile jmethodID method_fromNetworkHandle = 0;
+static jclass class_Network = nullptr;
+static jmethodID method_fromNetworkHandle = nullptr;
+static jclass class_DnsResponse = nullptr;
+static jmethodID ctor_DnsResponse = nullptr;
+static jclass class_TcpRepairWindow = nullptr;
+static jmethodID ctor_TcpRepairWindow = nullptr;
 
 static inline jclass FindClassOrDie(JNIEnv* env, const char* class_name) {
     jclass clazz = env->FindClass(class_name);
-    LOG_ALWAYS_FATAL_IF(clazz == NULL, "Unable to find class %s", class_name);
+    LOG_ALWAYS_FATAL_IF(clazz == nullptr, "Unable to find class %s", class_name);
     return clazz;
 }
 
 template <typename T>
 static inline T MakeGlobalRefOrDie(JNIEnv* env, T in) {
     jobject res = env->NewGlobalRef(in);
-    LOG_ALWAYS_FATAL_IF(res == NULL, "Unable to create global reference.");
+    LOG_ALWAYS_FATAL_IF(res == nullptr, "Unable to create global reference.");
     return static_cast<T>(res);
 }
 
-static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd)
-{
-    static struct sock_filter filter_code[] = {
+static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd) {
+    static const sock_filter filter_code[] = {
         BPF_REJECT,
     };
-    static const struct sock_fprog filter = {
+    static const sock_fprog filter = {
         sizeof(filter_code) / sizeof(filter_code[0]),
-        filter_code,
+        const_cast<sock_filter*>(filter_code),
     };
 
     int fd = AFileDescriptor_getFd(env, javaFd);
@@ -73,8 +72,7 @@ static void android_net_utils_attachDropAllBPFFilter(JNIEnv *env, jclass clazz, 
     }
 }
 
-static void android_net_utils_detachBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd)
-{
+static void android_net_utils_detachBPFFilter(JNIEnv *env, jclass clazz, jobject javaFd) {
     int optval_ignored = 0;
     int fd = AFileDescriptor_getFd(env, javaFd);
     if (setsockopt(fd, SOL_SOCKET, SO_DETACH_FILTER, &optval_ignored, sizeof(optval_ignored)) !=
@@ -85,13 +83,11 @@ static void android_net_utils_detachBPFFilter(JNIEnv *env, jclass clazz, jobject
 }
 
 static jboolean android_net_utils_bindProcessToNetworkHandle(JNIEnv *env, jclass clazz,
-        jlong netHandle)
-{
+        jlong netHandle) {
     return (jboolean) !android_setprocnetwork(netHandle);
 }
 
-static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jclass clazz)
-{
+static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jclass clazz) {
     net_handle_t network;
     if (android_getprocnetwork(&network) != 0) {
         jniThrowExceptionFmt(env, "java/lang/IllegalStateException",
@@ -102,37 +98,23 @@ static jlong android_net_utils_getBoundNetworkHandleForProcess(JNIEnv *env, jcla
 }
 
 static jboolean android_net_utils_bindProcessToNetworkForHostResolutionHandle(JNIEnv *env, jclass clazz,
-        jlong netHandle)
-{
+        jlong netHandle) {
     return (jboolean) !android_setprocdns(netHandle);
 }
 
 static jint android_net_utils_bindSocketToNetworkHandle(JNIEnv *env, jclass clazz, jobject javaFd,
                                                   jlong netHandle) {
-    return android_setsocknetwork(netHandle, AFileDescriptor_getFd(env, javaFd));
-}
-
-static bool checkLenAndCopy(JNIEnv* env, const jbyteArray& addr, int len, void* dst)
-{
-    if (env->GetArrayLength(addr) != len) {
-        return false;
-    }
-    env->GetByteArrayRegion(addr, 0, len, reinterpret_cast<jbyte*>(dst));
-    return true;
+    int res = android_setsocknetwork(netHandle, AFileDescriptor_getFd(env, javaFd));
+    return res == 0 ? 0 : -errno;
 }
 
 static jobject android_net_utils_resNetworkQuery(JNIEnv *env, jclass clazz, jlong netHandle,
         jstring dname, jint ns_class, jint ns_type, jint flags) {
-    const jsize javaCharsCount = env->GetStringLength(dname);
-    const jsize byteCountUTF8 = env->GetStringUTFLength(dname);
-
-    // Only allow dname which could be simply formatted to UTF8.
-    // In native layer, res_mkquery would re-format the input char array to packet.
-    char queryname[byteCountUTF8 + 1];
-    memset(queryname, 0, (byteCountUTF8 + 1) * sizeof(char));
-
-    env->GetStringUTFRegion(dname, 0, javaCharsCount, queryname);
-    int fd = android_res_nquery(netHandle, queryname, ns_class, ns_type, flags);
+    ScopedUtfChars queryname(env, dname);
+    if (queryname.c_str() == nullptr) {
+        return nullptr;
+    }
+    int fd = android_res_nquery(netHandle, queryname.c_str(), ns_class, ns_type, flags);
 
     if (fd < 0) {
         jniThrowErrnoException(env, "resNetworkQuery", -fd);
@@ -144,10 +126,15 @@ static jobject android_net_utils_resNetworkQuery(JNIEnv *env, jclass clazz, jlon
 
 static jobject android_net_utils_resNetworkSend(JNIEnv *env, jclass clazz, jlong netHandle,
         jbyteArray msg, jint msgLen, jint flags) {
-    uint8_t data[MAXCMDSIZE];
-
-    checkLenAndCopy(env, msg, msgLen, data);
-    int fd = android_res_nsend(netHandle, data, msgLen, flags);
+    ScopedByteArrayRO data(env, msg);
+    if (data.get() == nullptr) {
+        return nullptr;
+    }
+    if (msgLen < 0 || (size_t)msgLen > data.size()) {
+        jniThrowErrnoException(env, "resNetworkSend", EINVAL);
+        return nullptr;
+    }
+    int fd = android_res_nsend(netHandle, reinterpret_cast<const uint8_t*>(data.get()), msgLen, flags);
 
     if (fd < 0) {
         jniThrowErrnoException(env, "resNetworkSend", -fd);
@@ -160,7 +147,7 @@ static jobject android_net_utils_resNetworkSend(JNIEnv *env, jclass clazz, jlong
 static jobject android_net_utils_resNetworkResult(JNIEnv *env, jclass clazz, jobject javaFd) {
     int fd = AFileDescriptor_getFd(env, javaFd);
     int rcode;
-    uint8_t buf[MAXPACKETSIZE] = {0};
+    uint8_t buf[MAXPACKETSIZE];
 
     int res = android_res_nresult(fd, &rcode, buf, MAXPACKETSIZE);
     jniSetFileDescriptorOfFD(env, javaFd, -1);
@@ -177,10 +164,7 @@ static jobject android_net_utils_resNetworkResult(JNIEnv *env, jclass clazz, job
         env->SetByteArrayRegion(answer, 0, res, reinterpret_cast<jbyte*>(buf));
     }
 
-    jclass class_DnsResponse = env->FindClass("android/net/DnsResolver$DnsResponse");
-    jmethodID ctor = env->GetMethodID(class_DnsResponse, "<init>", "([BI)V");
-
-    return env->NewObject(class_DnsResponse, ctor, answer, rcode);
+    return env->NewObject(class_DnsResponse, ctor_DnsResponse, answer, rcode);
 }
 
 static void android_net_utils_resNetworkCancel(JNIEnv *env, jclass clazz, jobject javaFd) {
@@ -191,39 +175,33 @@ static void android_net_utils_resNetworkCancel(JNIEnv *env, jclass clazz, jobjec
 
 static jobject android_net_utils_getDnsNetwork(JNIEnv *env, jclass clazz) {
     net_handle_t dnsNetHandle = NETWORK_UNSPECIFIED;
-    if (int res = android_getprocdns(&dnsNetHandle) < 0) {
-        jniThrowErrnoException(env, "getDnsNetwork", -res);
+    if (android_getprocdns(&dnsNetHandle) != 0) {
+        jniThrowErrnoException(env, "getDnsNetwork", errno);
         return nullptr;
     }
 
-    if (method_fromNetworkHandle == 0) {
-        // This may be called multiple times concurrently but that is fine
-        class_Network = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/net/Network"));
-        method_fromNetworkHandle = env->GetStaticMethodID(class_Network, "fromNetworkHandle",
-                "(J)Landroid/net/Network;");
-    }
     return env->CallStaticObjectMethod(class_Network, method_fromNetworkHandle,
             static_cast<jlong>(dnsNetHandle));
 }
 
 static jobject android_net_utils_getTcpRepairWindow(JNIEnv *env, jclass clazz, jobject javaFd) {
-    if (javaFd == NULL) {
-        jniThrowNullPointerException(env, NULL);
-        return NULL;
+    if (javaFd == nullptr) {
+        jniThrowNullPointerException(env, nullptr);
+        return nullptr;
     }
 
     int fd = AFileDescriptor_getFd(env, javaFd);
-    struct tcp_repair_window trw = {};
+    tcp_repair_window trw = {};
     socklen_t size = sizeof(trw);
 
     // Obtain the parameters of the TCP repair window.
     int rc = getsockopt(fd, IPPROTO_TCP, TCP_REPAIR_WINDOW, &trw, &size);
     if (rc == -1) {
         jniThrowErrnoException(env, "getsockopt : TCP_REPAIR_WINDOW", errno);
-        return NULL;
+        return nullptr;
     }
 
-    struct tcp_info tcpinfo = {};
+    tcp_info tcpinfo = {};
     socklen_t tcpinfo_size = sizeof(tcp_info);
 
     // Obtain the window scale from the tcp info structure. This contains a scale factor that
@@ -231,21 +209,18 @@ static jobject android_net_utils_getTcpRepairWindow(JNIEnv *env, jclass clazz, j
     rc = getsockopt(fd, IPPROTO_TCP, TCP_INFO, &tcpinfo, &tcpinfo_size);
     if (rc == -1) {
         jniThrowErrnoException(env, "getsockopt : TCP_INFO", errno);
-        return NULL;
+        return nullptr;
     }
 
-    jclass class_TcpRepairWindow = env->FindClass(
-        "android/net/connectivity/android/net/TcpRepairWindow");
-    jmethodID ctor = env->GetMethodID(class_TcpRepairWindow, "<init>", "(IIIIII)V");
-
-    return env->NewObject(class_TcpRepairWindow, ctor, trw.snd_wl1, trw.snd_wnd, trw.max_window,
-            trw.rcv_wnd, trw.rcv_wup, tcpinfo.tcpi_rcv_wscale);
+    return env->NewObject(class_TcpRepairWindow, ctor_TcpRepairWindow, trw.snd_wl1, trw.snd_wnd,
+            trw.max_window, trw.rcv_wnd, trw.rcv_wup, tcpinfo.tcpi_rcv_wscale);
 }
 
 static void android_net_utils_setsockoptBytes(JNIEnv *env, jclass clazz, jobject javaFd,
         jint level, jint option, jbyteArray javaBytes) {
     int sock = AFileDescriptor_getFd(env, javaFd);
     ScopedByteArrayRO value(env, javaBytes);
+    if (value.get() == nullptr) return;
     if (setsockopt(sock, level, option, value.get(), value.size()) != 0) {
         jniThrowErrnoException(env, "setsockoptBytes", errno);
     }
@@ -267,9 +242,11 @@ static jlong android_net_utils_getSocketCookie(JNIEnv *env, jclass clazz,
     if (getsockopt(sock, SOL_SOCKET, SO_COOKIE, &cookie, &cookie_len)) {
         // Failure is almost certainly either EBADF or ENOTSOCK
         jniThrowErrnoException(env, "getSocketCookie", errno);
+        return 0;
     } else if (cookie_len != sizeof(cookie)) {
         // This probably cannot actually happen, but...
         jniThrowErrnoException(env, "getSocketCookie", 523); // EBADCOOKIE
+        return 0;
     }
     return static_cast<jlong>(cookie);
 }
@@ -313,6 +290,23 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void*) {
                                  NELEM(gNetworkUtilMethods)) < 0) {
         return JNI_ERR;
     }
+
+    class_Network = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/net/Network"));
+    method_fromNetworkHandle = env->GetStaticMethodID(class_Network, "fromNetworkHandle",
+            "(J)Landroid/net/Network;");
+    LOG_ALWAYS_FATAL_IF(method_fromNetworkHandle == nullptr,
+            "Unable to find static method fromNetworkHandle in android/net/Network");
+
+    class_DnsResponse = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/net/DnsResolver$DnsResponse"));
+    ctor_DnsResponse = env->GetMethodID(class_DnsResponse, "<init>", "([BI)V");
+    LOG_ALWAYS_FATAL_IF(ctor_DnsResponse == nullptr,
+            "Unable to find constructor in android/net/DnsResolver$DnsResponse");
+
+    class_TcpRepairWindow = MakeGlobalRefOrDie(
+            env, FindClassOrDie(env, "android/net/connectivity/android/net/TcpRepairWindow"));
+    ctor_TcpRepairWindow = env->GetMethodID(class_TcpRepairWindow, "<init>", "(IIIIII)V");
+    LOG_ALWAYS_FATAL_IF(ctor_TcpRepairWindow == nullptr,
+            "Unable to find constructor in android/net/connectivity/android/net/TcpRepairWindow");
 
     return JNI_VERSION_1_6;
 }

@@ -337,6 +337,7 @@ import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.LocalLog;
 import android.util.Log;
 import android.util.Pair;
@@ -350,7 +351,6 @@ import androidx.annotation.ChecksSdkIntAtLeast;
 import com.android.connectivity.resources.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.IndentingPrintWriter;
 import com.android.internal.util.MessageUtils;
 import com.android.metrics.ConnectionDurationForTransports;
 import com.android.metrics.ConnectionDurationPerTransports;
@@ -10421,25 +10421,11 @@ public class ConnectivityService extends IConnectivityManager.Stub
         return mDefaultRequest.mSatisfier;
     }
 
+    @Nullable
     private NetworkAgentInfo getDefaultNetworkForUid(final int uid) {
-        NetworkRequestInfo highestPriorityNri = mDefaultRequest;
-        for (final NetworkRequestInfo nri : mDefaultNetworkRequests) {
-            // Currently, all network requests will have the same uids therefore checking the first
-            // one is sufficient. If/when uids are tracked at the nri level, this can change.
-            final Set<UidRange> uids = nri.mRequests.get(0).networkCapabilities.getUidRanges();
-            if (null == uids) {
-                continue;
-            }
-            for (final UidRange range : uids) {
-                if (range.contains(uid)) {
-                    if (nri.hasHigherOrderThan(highestPriorityNri)) {
-                        highestPriorityNri = nri;
-                    }
-                }
-            }
-        }
-        if (!highestPriorityNri.isBeingSatisfied()) return null;
-        return highestPriorityNri.getSatisfier();
+        final NetworkRequestInfo nri = getDefaultRequestTrackingUid(uid);
+        if (!nri.isBeingSatisfied()) return null;
+        return nri.getSatisfier();
     }
 
     @Nullable

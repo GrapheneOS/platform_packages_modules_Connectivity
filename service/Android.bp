@@ -216,6 +216,7 @@ java_library {
         "connectivity_native_aidl_interface-lateststable-java",
         "dnsresolver_aidl_interface-V18-java",
         "dnsresolver_unstable_aidl_interface-java",
+        "modules-utils-locallog",
         "modules-utils-shell-command-handler",
         "net-utils-service-connectivity",
         "netd-client",

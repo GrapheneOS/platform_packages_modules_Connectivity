@@ -401,9 +401,8 @@ java_library {
         "framework-annotations-lib",
         "framework-configinfrastructure.stubs.module_lib",
         "framework-connectivity.stubs.module_lib",
-    ],
-    static_libs: [
-        "net-utils-framework-common",
+        "framework-connectivity-t.stubs.module_lib",
+        "framework-location.stubs.module_lib",
     ],
     lint: {
         strict_updatability_linting: true,
@@ -452,7 +451,6 @@ java_library {
     ],
     exclude_srcs: [
         ":net-utils-framework-connectivity-srcs",
-        ":net-utils-framework-common-srcs",
     ],
     libs: [
         "net-utils-framework-connectivity",
@@ -603,6 +601,7 @@ java_library {
 filegroup {
     name: "net-utils-framework-connectivity-srcs",
     srcs: [
+        ":net-utils-framework-common-srcs",
         "device/com/android/net/module/util/BpfBitmap.java",
         "device/com/android/net/module/util/BpfDump.java",
         "device/com/android/net/module/util/BpfMap.java",
@@ -620,7 +619,6 @@ filegroup {
         "device/com/android/net/module/util/U32.java",
         "device/com/android/net/module/util/U8.java",
         "device/com/android/net/module/util/TcUtils.java",
-        "framework/com/android/net/module/util/HexDump.java",
     ],
     visibility: ["//visibility:private"],
 }
