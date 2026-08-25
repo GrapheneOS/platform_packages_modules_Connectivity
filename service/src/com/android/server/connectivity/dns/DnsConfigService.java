@@ -63,6 +63,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.net.module.util.SharedLog;
 import com.android.tethering.flags.Flags;
 
+import java.io.PrintWriter;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
@@ -681,5 +682,13 @@ public class DnsConfigService extends BaseDnsConfigService {
             }
         }
         return false;
+    }
+
+    /**
+     * Dump the log contents to a {@link PrintWriter}.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("DnsConfigService state:");
+        mLog.dump(null, pw, null);
     }
 }

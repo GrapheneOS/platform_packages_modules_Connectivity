@@ -53,6 +53,8 @@ import androidx.test.filters.SmallTest
 import com.android.internal.util.test.FakeSettingsProvider
 import com.android.server.connectivity.dns.DnsConfigService.CONFIG_ID_CLEARTEXT
 import com.android.testutils.postAndWait
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.net.InetAddress
 import java.util.concurrent.Executor
 import org.junit.After
@@ -184,6 +186,15 @@ class DnsConfigServiceTest {
         service.onLinkPropertiesChanged(TEST_NETID, lp)
         service.updatePrivateDnsStatus(TEST_NETID, lp, 1000)
         service.forceRestartPrivateDnsValidation(TEST_NETID)
+    }
+
+    @Test
+    fun testDump_doesNotCrash() {
+        val service = createService()
+        val sw = StringWriter()
+        val pw = PrintWriter(sw)
+        service.dump(pw)
+        assertTrue(sw.toString().contains("DnsConfigService state:"))
     }
 
     @Test
