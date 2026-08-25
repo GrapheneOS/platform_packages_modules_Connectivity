@@ -5206,6 +5206,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         pw.println();
         mProxyTracker.dump(pw);
+        if (mDnsManager instanceof DnsConfigService) {
+            pw.println();
+            ((DnsConfigService) mDnsManager).dump(pw);
+        }
     }
 
     private void dumpNetworks(IndentingPrintWriter pw) {
