@@ -396,6 +396,8 @@ static jint com_android_server_connectivity_ClatCoordinator_startClatd(
     std::string progname("clatd-");
     progname += ifaceStr.c_str();
 
+    // The command-line arguments must match the arguments expected by clatd's main().
+    // LINT.IfChange(clatd_args)
     // clang-format off
     const char* args[] = {progname.c_str(),
                           ifaceStr.c_str(),
@@ -407,6 +409,7 @@ static jint com_android_server_connectivity_ClatCoordinator_startClatd(
                           sockWriteStr,
                           nullptr};
     // clang-format on
+    // LINT.ThenChange(../../clatd/main.c:clatd_args)
 
     // 3. register vfork requirement
     posix_spawnattr_t attr;
