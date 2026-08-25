@@ -3011,6 +3011,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @Nullable
     public NetworkInfo getNetworkInfoForUid(Network network, int uid, boolean ignoreBlocked) {
         enforceAccessPermission();
+        if (uid != mDeps.getCallingUid()) {
+            enforceNetworkStackPermission(mContext);
+        }
         final NetworkAgentInfo nai = getNetworkAgentInfoForNetwork(network);
         if (nai == null) return null;
         return getFilteredNetworkInfo(nai, uid, ignoreBlocked);
@@ -5206,6 +5209,10 @@ public class ConnectivityService extends IConnectivityManager.Stub
 
         pw.println();
         mProxyTracker.dump(pw);
+        if (mDnsManager instanceof DnsConfigService) {
+            pw.println();
+            ((DnsConfigService) mDnsManager).dump(pw);
+        }
     }
 
     private void dumpNetworks(IndentingPrintWriter pw) {

@@ -51,6 +51,9 @@ static const int DROP_UNLESS_DNS = 2;  // internal to our program
 #define ENOSPC 28
 #define EUNATCH 49
 #define EISCONN 106
+#define ETIMEDOUT 110
+#define ECONNREFUSED 111
+#define EINPROGRESS 115
 
 // For maps netd does not need to access
 #define DEFINE_BPF_MAP_NO_NETD_API(the_map, TYPE, TypeOfKey, TypeOfValue, num_entries, minApi) \
@@ -198,6 +201,26 @@ function bool isnt_root_netns(const void* const ctx, const struct kver_uint kver
 
 #include "tcpAccECN.h"
 
+function void emit_tcp_connect_event(struct bpf_sock *sk, SkStorageValue *sks, int16_t error) {
+    TcpConnectEvent *event = bpf_tcp_metrics_ringbuf_reserve();
+    if (!event) return;
+
+    event->uid = sks->uid;
+    event->latencyMs = sks->tcp_connect_duration_ns / 1000000ULL;
+    event->fwmark = sk->mark;
+    event->port = ntohs(sk->dst_port);
+    event->error = error;
+    if (sk->family == AF_INET6) {
+        __builtin_memcpy(&event->daddr, sk->dst_ip6, sizeof(sk->dst_ip6));
+    } else {
+        event->daddr.s6_addr32[0] = 0;
+        event->daddr.s6_addr32[1] = 0;
+        event->daddr.s6_addr32[2] = htonl(0x0000ffff);
+        event->daddr.s6_addr32[3] = sk->dst_ip4;
+    }
+    bpf_tcp_metrics_ringbuf_submit(event);
+}
+
 procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
     struct bpf_sock *sk = skops->sk;
     if (!sk) return;
@@ -206,29 +229,53 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
     switch (skops->op) {
         case BPF_SOCK_OPS_TCP_CONNECT_CB:
             sks->tcp_syn_sent_timestamp_ns = bpf_ktime_get_boot_ns();
+            sks->tcp_connect_duration_ns = 0;
+            bpf_sock_ops_cb_flags_set(
+                skops,
+                skops->bpf_sock_ops_cb_flags | BPF_SOCK_OPS_STATE_CB_FLAG
+            );
             break;
         case BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB:
-            if (sks->tcp_syn_sent_timestamp_ns) {
+        case BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB:
+            if (sks->tcp_syn_sent_timestamp_ns && !sks->tcp_connect_duration_ns) {
                 sks->tcp_connect_duration_ns =
                     bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
-                TcpConnectEvent *event = bpf_tcp_metrics_ringbuf_reserve();
-                if (!event) break;
-
-                event->uid = sks->uid;
-                event->latencyMs = sks->tcp_connect_duration_ns / 1000000ULL;
-                event->fwmark = sk->mark;
-                event->port = ntohs(sk->dst_port);
-                if (sk->family == AF_INET6) {
-                    __builtin_memcpy(&event->daddr, sk->dst_ip6, sizeof(sk->dst_ip6));
-                } else {
-                    event->daddr.s6_addr32[0] = 0;
-                    event->daddr.s6_addr32[1] = 0;
-                    event->daddr.s6_addr32[2] = htonl(0x0000ffff);
-                    event->daddr.s6_addr32[3] = sk->dst_ip4;
-                }
-                bpf_tcp_metrics_ringbuf_submit(event);
+                emit_tcp_connect_event(sk, sks, 0);
             }
             break;
+        case BPF_SOCK_OPS_STATE_CB: {
+            uint32_t old_state = skops->args[0];
+            uint32_t new_state = skops->args[1];
+
+            if ((old_state == BPF_TCP_SYN_SENT || old_state == BPF_TCP_SYN_RECV) &&
+                new_state == BPF_TCP_CLOSE) {
+                if (sks->tcp_syn_sent_timestamp_ns && !sks->tcp_connect_duration_ns) {
+                    sks->tcp_connect_duration_ns =
+                        bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
+                    int16_t err;
+                    if (skops->segs_in > 0) {
+                        // One or more TCP segments were received, yet the connection is not
+                        // established.
+                        // Assume that the segment was a RST, though technically they could be
+                        // out-of window segments that were dropped.
+                        err = ECONNREFUSED;
+                    } else if (skops->total_retrans > 0) {
+                        // ETIMEDOUT can only occur if total_retrans is > 0.
+                        // - If the app-specified send timeout fires before the connection
+                        //   completes, connect immediately returns EINPROGRESS, but the
+                        //   connection is not yet closed
+                        // - The system TCP timeout is always high enough that there will be
+                        //   a retransmit.
+                        err = ETIMEDOUT;
+                    } else {
+                        // For backwards compatibility with legacy TCP connection logging code.
+                        err = EINPROGRESS;
+                    }
+                    emit_tcp_connect_event(sk, sks, err);
+                }
+            }
+            break;
+        }
     }
 }
 

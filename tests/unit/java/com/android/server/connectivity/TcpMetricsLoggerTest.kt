@@ -16,13 +16,19 @@
 
 package com.android.server.connectivity
 
+import android.net.metrics.INetdEventListener
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.android.net.module.util.BpfRingbuf
+import com.android.net.module.util.SdkUtil
 import com.android.net.module.util.TcpConnectEvent
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
+import java.net.InetAddress
+import java.util.function.Consumer
+import org.junit.Assert.assertThrows
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,8 +43,6 @@ import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
-import java.net.InetAddress
-import java.util.function.Consumer
 
 private const val TIMEOUT_MS = 2000L
 
@@ -52,6 +56,7 @@ class TcpMetricsLoggerTest {
     @Suppress("UNCHECKED_CAST")
     private val ringbuf = mock(BpfRingbuf::class.java) as BpfRingbuf<TcpConnectEvent>
     private val handler = Handler(Looper.getMainLooper())
+    private val netdEventListener = mock(INetdEventListener::class.java)
 
     @Captor
     private lateinit var callbackCaptor: ArgumentCaptor<Consumer<TcpConnectEvent>>
@@ -61,6 +66,7 @@ class TcpMetricsLoggerTest {
     @Before
     fun setup() {
         doReturn(ringbuf).`when`(deps).makeRingbuf(any(), any(), any())
+        doReturn(netdEventListener).`when`(deps).getNetdEventListener()
         tcpMetricsLogger = TcpMetricsLogger(handler, deps)
     }
 
@@ -69,6 +75,7 @@ class TcpMetricsLoggerTest {
         verify(deps).makeRingbuf(eq(handler), any(), callbackCaptor.capture())
 
         tcpMetricsLogger.start()
+        verify(deps).getNetdEventListener()
         verify(ringbuf, timeout(TIMEOUT_MS)).start()
 
         tcpMetricsLogger.stop()
@@ -76,19 +83,42 @@ class TcpMetricsLoggerTest {
     }
 
     @Test
+    fun testStart_nullNetdEventListener_throwsIllegalStateException() {
+        doReturn(null).`when`(deps).getNetdEventListener()
+        assertThrows(IllegalStateException::class.java) {
+            tcpMetricsLogger.start()
+        }
+    }
+
+    @Test
     fun testOnTcpConnectEvent() {
+        assumeTrue(SdkUtil.isAtLeast26Q4())
+
         verify(deps).makeRingbuf(eq(handler), any(), callbackCaptor.capture())
         val callback = callbackCaptor.value
+
+        tcpMetricsLogger.start()
+        verify(deps).getNetdEventListener()
+        verify(ringbuf, timeout(TIMEOUT_MS)).start()
 
         val event = TcpConnectEvent().apply {
             daddr = InetAddress.getByName("2001:db8::1")
             uid = 10001L
             latencyMs = 42L
-            fwmark = 0x1234L
+            fwmark = 0xc0010065L // netId = 101
             port = 443
+            error = 110
         }
 
-        // Currently onTcpConnectEvent just logs, so we verify it runs without crash.
         callback.accept(event)
+
+        verify(netdEventListener).onConnectEvent(
+            eq(101), // netId
+            eq(110), // error
+            eq(42), // latencyMs
+            eq("2001:db8::1"), // ipAddr
+            eq(443), // port
+            eq(10001) // uid
+        )
     }
 }

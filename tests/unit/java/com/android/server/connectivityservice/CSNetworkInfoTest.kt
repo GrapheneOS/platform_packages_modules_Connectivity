@@ -16,17 +16,23 @@
 
 package com.android.server
 
+import android.Manifest.permission.NETWORK_STACK
+import android.content.pm.PackageManager.PERMISSION_DENIED
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.INetd.PERMISSION_INTERNET
 import android.net.INetd.PERMISSION_NONE
 import android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.NetworkInfo.DetailedState.BLOCKED
 import android.net.NetworkInfo.DetailedState.CONNECTED
+import android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK
 import android.net.connectivity.ConnectivityCompatChanges.NETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION
 import android.os.Build
+import android.os.Process
 import androidx.test.filters.SmallTest
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
+import com.android.testutils.assertThrows
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.junit.Test
@@ -38,7 +44,7 @@ import org.mockito.Mockito.doReturn
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-class CSActiveNetworkInfoTest : CSTest() {
+class CSNetworkInfoTest : CSTest() {
 
     fun doTestGetActiveNetworkInfo(
             changeEnabled: Boolean,
@@ -82,5 +88,34 @@ class CSActiveNetworkInfoTest : CSTest() {
                 permissions = PERMISSION_NONE,
                 expectBlocked = false
         )
+    }
+
+    @Test
+    fun testGetNetworkInfoForUidPermission() {
+        val myUid = Process.myUid()
+        val otherUid = myUid + 1
+
+        // By default, the service has access permission.
+        context.setPermission(NETWORK_STACK, PERMISSION_DENIED)
+        context.setPermission(PERMISSION_MAINLINE_NETWORK_STACK, PERMISSION_DENIED)
+
+        // When uid == callingUid, no NETWORK_STACK permission is required.
+        deps.setCallingUid(myUid)
+        service.getNetworkInfoForUid(null, myUid, false)
+
+        // When uid != callingUid and NETWORK_STACK permission is denied,
+        // SecurityException is thrown.
+        deps.setCallingUid(otherUid)
+        assertThrows(SecurityException::class.java) {
+            service.getNetworkInfoForUid(null, myUid, false)
+        }
+
+        // When uid != callingUid and NETWORK_STACK permission is granted,
+        // no exception is thrown.
+        context.setPermission(NETWORK_STACK, PERMISSION_GRANTED)
+        service.getNetworkInfoForUid(null, myUid, false)
+
+        // Restore calling UID.
+        deps.setCallingUid(CALLING_UID_UNMOCKED)
     }
 }

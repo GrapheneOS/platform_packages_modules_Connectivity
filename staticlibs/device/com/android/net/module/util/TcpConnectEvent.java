@@ -35,7 +35,10 @@ public class TcpConnectEvent extends Struct {
     @Field(order = 3, type = Type.U32)
     public long fwmark;
 
-    @Field(order = 4, type = Type.U16, padding = 2)
+    @Field(order = 4, type = Type.U16)
     public int port;
+
+    @Field(order = 5, type = Type.S16)
+    public short error;
 }
-// LINT.ThenChange(../../../../../../bpf/progs/netd.h)
+// LINT.ThenChange(../../../../../../../bpf/progs/netd.h)

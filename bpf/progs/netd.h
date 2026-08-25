@@ -166,16 +166,12 @@ typedef struct {
 STRUCT_SIZE(LoopbackAccessEvent, 4 + 4 + 4);
 
 typedef struct {
-    // TODO: This sockops program only reports successful connections. Evaluate using some other
-    // type of BPF program (e.g., tracepoint on sys_exit_connect, or kprobe on tcp_v6_connect) to
-    // get connect() errors. These are not present in the ConnectEvent public API or in the
-    // INetdEventCallback, but they are in the low-level INetdEventListener interface.
     struct in6_addr daddr;
     uint32_t uid;
     uint32_t latencyMs;
     uint32_t fwmark;
     uint16_t port;
-    uint8_t padding[2];
+    int16_t error;
 } TcpConnectEvent;
 STRUCT_SIZE(TcpConnectEvent, 16 + 4 + 4 + 4 + 2 + 2); // 32
 
@@ -221,6 +217,7 @@ ASSERT_STRING_EQUAL(XT_BPF_DENYLIST_PROG_PATH,  BPF_NETD_PATH "prog_netd_skfilte
 #define CGROUP_UDP6_SENDMSG_PROG_PATH BPF_NETD_PATH "prog_netd_sendmsg6_udp6_sendmsg"
 #define CGROUP_GETSOCKOPT_PROG_PATH BPF_NETD_PATH "prog_netd_getsockopt_prog"
 #define CGROUP_SETSOCKOPT_PROG_PATH BPF_NETD_PATH "prog_netd_setsockopt_prog"
+#define CGROUP_SOCKOPS_PROG_PATH BPF_NETD_PATH "prog_netd_sockops_accecn_option"
 
 #define TC_BPF_INGRESS_ACCOUNT_PROG_NAME "prog_netd_schedact_ingress_account"
 #define TC_BPF_INGRESS_ACCOUNT_PROG_PATH BPF_NETD_PATH TC_BPF_INGRESS_ACCOUNT_PROG_NAME
@@ -258,7 +255,6 @@ ASSERT_STRING_EQUAL(XT_BPF_DENYLIST_PROG_PATH,  BPF_NETD_PATH "prog_netd_skfilte
 
 #define L4S_EGRESS_ETHER_PROG_PATH    BPF_NETD_PATH "prog_netd_schedcls_egress_accecn_eth"
 #define L4S_EGRESS_RAWIP_PROG_PATH    BPF_NETD_PATH "prog_netd_schedcls_egress_accecn_rawip"
-#define L4S_OPTIONS_SOCKOPS_PROG_PATH BPF_NETD_PATH "prog_netd_sockops_accecn_option"
 
 #define L4S_CONN_COUNTER_MAP_PATH        BPF_NETD_PATH "map_netd_l4s_conn_counter"
 #define L4S_ACCECN_ENABLED_MAP_PATH   BPF_NETD_PATH "map_netd_l4s_accecn_enabled_map"
