@@ -193,7 +193,7 @@ static Result<void> initPrograms(const char* cg2_path) {
 
     if (isAtLeast26Q2) {
         if (isAtLeastKernelVersion(6, 1)) {
-            RETURN_IF_NOT_OK(attachProgramToCgroup(L4S_OPTIONS_SOCKOPS_PROG_PATH,
+            RETURN_IF_NOT_OK(attachProgramToCgroup(CGROUP_SOCKOPS_PROG_PATH,
                                         cg_fd, BPF_CGROUP_SOCK_OPS));
         }
     }
