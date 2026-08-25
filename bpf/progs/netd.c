@@ -53,7 +53,7 @@ static const int DROP_UNLESS_DNS = 2;  // internal to our program
 #define EISCONN 106
 #define ETIMEDOUT 110
 #define ECONNREFUSED 111
-#define ECANCELED 125
+#define EINPROGRESS 115
 
 // For maps netd does not need to access
 #define DEFINE_BPF_MAP_NO_NETD_API(the_map, TYPE, TypeOfKey, TypeOfValue, num_entries, minApi) \
@@ -254,11 +254,22 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
                         bpf_ktime_get_boot_ns() - sks->tcp_syn_sent_timestamp_ns;
                     int16_t err;
                     if (skops->segs_in > 0) {
+                        // One or more TCP segments were received, yet the connection is not
+                        // established.
+                        // Assume that the segment was a RST, though technically they could be
+                        // out-of window segments that were dropped.
                         err = ECONNREFUSED;
                     } else if (skops->total_retrans > 0) {
+                        // ETIMEDOUT can only occur if total_retrans is > 0.
+                        // - If the app-specified send timeout fires before the connection
+                        //   completes, connect immediately returns EINPROGRESS, but the
+                        //   connection is not yet closed
+                        // - The system TCP timeout is always high enough that there will be
+                        //   a retransmit.
                         err = ETIMEDOUT;
                     } else {
-                        err = ECANCELED;
+                        // For backwards compatibility with legacy TCP connection logging code.
+                        err = EINPROGRESS;
                     }
                     emit_tcp_connect_event(sk, sks, err);
                 }
