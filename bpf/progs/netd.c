@@ -244,8 +244,8 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
             }
             break;
         case BPF_SOCK_OPS_STATE_CB: {
-            uint32_t old_state = skops->args[1];
-            uint32_t new_state = skops->args[2];
+            uint32_t old_state = skops->args[0];
+            uint32_t new_state = skops->args[1];
 
             if ((old_state == BPF_TCP_SYN_SENT || old_state == BPF_TCP_SYN_RECV) &&
                 new_state == BPF_TCP_CLOSE) {
