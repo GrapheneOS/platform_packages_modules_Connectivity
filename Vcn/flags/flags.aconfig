@@ -26,3 +26,13 @@ flag {
         purpose: PURPOSE_BUGFIX
      }
 }
+
+flag {
+    name: "validation_recoveries"
+    namespace: "vcn"
+    description: "Attempt to recover VCN validation (with MOBIKE and network switch)."
+    bug: "430371054"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
