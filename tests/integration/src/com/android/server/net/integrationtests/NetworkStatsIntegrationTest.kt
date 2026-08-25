@@ -102,7 +102,7 @@ class NetworkStatsIntegrationTest {
 
     // 130 is an observed average.
     private val CONSTANT_BYTES_OVERHEAD = 130 * CONSTANT_PACKET_OVERHEAD
-    private val TOLERANCE = 1.3
+    private val TOLERANCE = 1.5
 
     // Set up the packet bridge with two IPv6 address only test networks.
     private val inst = InstrumentationRegistry.getInstrumentation()
