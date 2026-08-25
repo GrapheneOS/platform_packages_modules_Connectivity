@@ -185,8 +185,7 @@ static const set<string> MAINLINE_FOR_26Q2_PLUS = {
 
 // Provided by *current* mainline module for 26Q2+ devices with 6.1+ kernels
 static const set<string> MAINLINE_FOR_26Q2_6_1_PLUS = {
-    // TODO: rename this since a) it does more than AccECN and b) in 7.3+ it no longer does AccECN.
-    NETD "prog_netd_sockops_accecn_option",
+    NETD "prog_netd_sockops_prog",
 };
 
 // Provided by *current* mainline module for 26Q2+ devices with [6.1,7.3) kernels

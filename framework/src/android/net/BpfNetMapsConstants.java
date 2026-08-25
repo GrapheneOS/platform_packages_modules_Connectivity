@@ -76,7 +76,7 @@ public class BpfNetMapsConstants {
             "/sys/fs/bpf/netd_shared/map_netd_tcp_metrics_ringbuf";
 
     public static final String L4S_SOCKOPS_PROGRAM_PATH =
-            "/sys/fs/bpf/netd_shared/prog_netd_sockops_accecn_option";
+            "/sys/fs/bpf/netd_shared/prog_netd_sockops_prog";
 
     public static final S32 UID_RULES_CONFIGURATION_KEY = new S32(0);
     public static final S32 CURRENT_STATS_MAP_CONFIGURATION_KEY = new S32(1);
