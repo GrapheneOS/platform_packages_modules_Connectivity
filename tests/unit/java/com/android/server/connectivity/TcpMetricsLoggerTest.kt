@@ -86,6 +86,7 @@ class TcpMetricsLoggerTest {
             latencyMs = 42L
             fwmark = 0x1234L
             port = 443
+            error = 0
         }
 
         // Currently onTcpConnectEvent just logs, so we verify it runs without crash.
