@@ -18,9 +18,11 @@ package com.android.server.connectivity.dns
 
 import android.content.Context
 import android.database.ContentObserver
+import android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE
 import android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_OFF
 import android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_OPPORTUNISTIC
 import android.net.ConnectivitySettingsManager.PRIVATE_DNS_MODE_PROVIDER_HOSTNAME
+import android.net.ConnectivitySettingsManager.PRIVATE_DNS_SPECIFIER
 import android.net.ConnectivitySettingsManager.setPrivateDnsHostname
 import android.net.ConnectivitySettingsManager.setPrivateDnsMode
 import android.net.DnsResolver
@@ -51,7 +53,9 @@ import android.test.mock.MockContentResolver
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
 import com.android.internal.util.test.FakeSettingsProvider
+import com.android.net.module.util.ArrayTrackRecord
 import com.android.server.connectivity.dns.DnsConfigService.CONFIG_ID_CLEARTEXT
+import com.android.server.connectivity.dns.DnsConfigService.getPrivateDnsSettingsUris
 import com.android.testutils.postAndWait
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -120,6 +124,7 @@ private val TLS_QUERY_PARAMS = QueryParamsParcel(
 class DnsConfigServiceTest {
     private val contentResolver = MockContentResolver()
     private val contentObservers = mutableListOf<Pair<Uri, ContentObserver>>()
+    private val settingChanges = ArrayTrackRecord<Uri>().newReadHead()
     private val context = mock(Context::class.java)
     private val callbacks = mock(DnsConfigService.Callbacks::class.java)
     private val mockDnsResolver = mock(IDnsResolver::class.java)
@@ -143,6 +148,7 @@ class DnsConfigServiceTest {
             contentObservers.filter { it.first == uri }.forEach {
                 it.second.dispatchChange(false, uri)
             }
+            settingChanges.add(uri)
         }
         contentResolver.addProvider(Settings.AUTHORITY, settingsProvider)
         doReturn(contentResolver).`when`(context).contentResolver
@@ -170,6 +176,10 @@ class DnsConfigServiceTest {
             deps,
         )
         service.initializeDnsResolverUnstable(mockDnsResolver, "", false)
+        getPrivateDnsSettingsUris().forEach {
+            verify(deps, timeout(TEST_TIMEOUT_MS))
+                .registerContentObserver(any(), eq(it), anyBoolean(), any())
+        }
         return service
     }
 
@@ -297,9 +307,9 @@ class DnsConfigServiceTest {
         val inOrder = Mockito.inOrder(mockDnsResolverUnstable)
 
         handler.post { service.onCapabilitiesChanged(TEST_NETID, TEST_CAPABILITIES) }
-        // 1. Calling onPrivateDnsConfigChanged before onLinkPropertiesChanged
-        // should NOT send config.
-        handler.postAndWait { service.onPrivateDnsConfigChanged(TEST_NETID) }
+        // 1. Changing settings before onLinkPropertiesChanged should NOT send config.
+        setPrivateDnsMode(context, PRIVATE_DNS_MODE_OFF)
+        verifyGlobalSettingChanged(PRIVATE_DNS_MODE)
         inOrder.verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
             anyInt(),
             any(),
@@ -315,18 +325,19 @@ class DnsConfigServiceTest {
         verifySetQueryParamsList(inOrder)
         verifySetQueryParamsAssignments(inOrder)
 
-        // 3. Modifying storedLp and calling onPrivateDnsConfigChanged(netId)
+        // 3. Changing settings (exercising handleGlobalSettingsChanged via SettingsObserver)
         // should use storedLp (which has TEST_CLEARTEXT_SERVERS and TEST_IFACENAME).
-        storedLp.addDnsServer(parseNumericAddress(TEST_CLEARTEXT_SERVERS[1]))
-        handler.post { service.onPrivateDnsConfigChanged(TEST_NETID) }
+        setPrivateDnsMode(context, PRIVATE_DNS_MODE_OPPORTUNISTIC)
+        verifyGlobalSettingChanged(PRIVATE_DNS_MODE)
         val (resolverParams, _) = verifySetQueryParamsList(inOrder)
         verifySetQueryParamsAssignments(inOrder)
         assertArrayEquals(arrayOf(TEST_IFACENAME), resolverParams.interfaceNames)
 
         // 4. Calling removeNetwork removes stored LinkProperties so subsequent
-        // onPrivateDnsConfigChanged does not send config.
+        // settings changes do not send config.
         handler.post { service.removeNetwork(network) }
-        handler.postAndWait { service.onPrivateDnsConfigChanged(TEST_NETID) }
+        setPrivateDnsMode(context, PRIVATE_DNS_MODE_OFF)
+        verifyGlobalSettingChanged(PRIVATE_DNS_MODE)
         inOrder.verify(mockDnsResolverUnstable, never()).setQueryParamsListForNetwork(
             anyInt(),
             any(),
@@ -549,6 +560,8 @@ class DnsConfigServiceTest {
     ): Pair<DnsConfigService, DualStackQueries> {
         setPrivateDnsMode(context, PRIVATE_DNS_MODE_PROVIDER_HOSTNAME)
         setPrivateDnsHostname(context, TEST_HOSTNAME)
+        verifyGlobalSettingChanged(PRIVATE_DNS_MODE)
+        verifyGlobalSettingChanged(PRIVATE_DNS_SPECIFIER)
 
         val service = createService()
 
@@ -692,6 +705,10 @@ class DnsConfigServiceTest {
             any(),
             any(),
         )
+    }
+
+    private fun verifyGlobalSettingChanged(setting: String) {
+        assertEquals(Settings.Global.getUriFor(setting), settingChanges.poll(TEST_TIMEOUT_MS))
     }
 }
 

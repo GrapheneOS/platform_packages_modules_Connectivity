@@ -107,13 +107,10 @@ class NetworkResolverParams {
         return true;
     }
 
-    boolean updateWithPrivateDnsConfig(
-            @NonNull LinkProperties lp,
-            @Nullable SparseIntArray currentGroup) {
-        final boolean lpChanged = updateWithLinkProperties(lp);
+    boolean updateWithConfigGroup(@Nullable SparseIntArray currentGroup) {
         final boolean groupChanged = !isGroupIdentical(configGroup, currentGroup);
         configGroup = (currentGroup != null) ? currentGroup.clone() : null;
-        return lpChanged || groupChanged;
+        return groupChanged;
     }
 
     boolean isComplete() {
