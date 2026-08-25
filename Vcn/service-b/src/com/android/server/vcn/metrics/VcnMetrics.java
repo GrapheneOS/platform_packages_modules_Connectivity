@@ -189,13 +189,14 @@ public class VcnMetrics {
     }
 
     /** Log an atom when VCN network is connected. */
-    public void logVcnNetworkConnected(int networkId) {
+    public void logVcnNetworkConnected(int networkId, @TransportMask int underlyingNetwork) {
         VcnStatsLog.write(
                 VcnStatsLog.VCN_NETWORK_STATE_CHANGED,
                 mGatewayConnectionId,
                 networkId,
                 true /* isConnected */,
-                false /* isValidated */);
+                false /* isValidated - deprecated */,
+                underlyingNetwork);
     }
 
     /**
@@ -208,27 +209,8 @@ public class VcnMetrics {
                 mGatewayConnectionId,
                 networkId,
                 false /* isConnected */,
-                false /* isValidated */);
-    }
-
-    /** Log an atom when VCN network has been validated. */
-    public void logVcnNetworkValidated(int networkId) {
-        VcnStatsLog.write(
-                VcnStatsLog.VCN_NETWORK_STATE_CHANGED,
-                mGatewayConnectionId,
-                networkId,
-                true /* isConnected */,
-                true /* isValidated */);
-    }
-
-    /** Log an atom when VCN network has been not validated. */
-    public void logVcnNetworkNotValidated(int networkId) {
-        VcnStatsLog.write(
-                VcnStatsLog.VCN_NETWORK_STATE_CHANGED,
-                mGatewayConnectionId,
-                networkId,
-                true /* isConnected */,
-                false /* isValidated */);
+                false /* isValidated - deprecated */,
+                VcnMetrics.TRANSPORT_MASK_NONE);
     }
 
     /** Log an atom when VCN network validation status changes. */

@@ -579,6 +579,10 @@ public class VcnGatewayConnectionConnectedStateTest extends VcnGatewayConnection
                         any());
         verify(mNetworkAgent).register();
         verify(mNetworkAgent).markConnected();
+        verify(mVcnMetrics)
+                .logVcnNetworkConnected(
+                        anyInt(),
+                        eq(VcnMetrics.TRANSPORT_MASK_CELLULAR));
 
         verify(mIpSecSvc)
                 .addAddressToTunnelInterface(
