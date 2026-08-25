@@ -213,12 +213,13 @@ public class DnsConfigService extends BaseDnsConfigService {
 
     private class StateCallback implements DnsNetworkState.NetworkStateCallback {
         @Override
-        public void notifyNetworkResolverParamsUpdated(int netId, NetworkResolverParams params) {
-            sendDnsConfigurationForNetwork(netId, params);
+        public void notifyNetworkResolverParamsUpdated(@NonNull DnsNetworkState netState) {
+            sendDnsConfigurationForNetwork(netState);
         }
 
         @Override
         public void notifyQueryParametersUpdated(DnsNetworkState netState, int configId) {
+            sendDnsConfigurationForNetwork(netState);
             final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
             if (isConfigUsedDeviceWide(configId, deviceWideGroup)) {
                 final PrivateDnsConfig resolvedCfg =
@@ -337,7 +338,7 @@ public class DnsConfigService extends BaseDnsConfigService {
             final DnsNetworkState netState = mNetworkStates.valueAt(i);
             netState.updateConfigStatesForNetwork(getConfigsForNetwork(netState.netId));
             if (netState.params.updateWithConfigGroup(deviceWideGroup)) {
-                sendDnsConfigurationForNetwork(netState.netId, netState.params);
+                sendDnsConfigurationForNetwork(netState);
             }
         }
 
@@ -599,8 +600,7 @@ public class DnsConfigService extends BaseDnsConfigService {
             mLog.w("Ignoring forceRestartPrivateDnsValidation for unknown netId=" + netId);
             return;
         }
-        final NetworkResolverParams params = state.params;
-        sendDnsConfigurationForNetwork(netId, params);
+        sendDnsConfigurationForNetwork(state);
     }
 
     /** Gets the active PrivateDnsConfig for the default user on the given network. */
@@ -612,7 +612,8 @@ public class DnsConfigService extends BaseDnsConfigService {
         return toPrivateDnsConfig(group, mConfigs, mNetworkStates.get(netId));
     }
 
-    private void sendDnsConfigurationForNetwork(int netId, NetworkResolverParams params) {
+    private void sendDnsConfigurationForNetwork(@NonNull DnsNetworkState netState) {
+        final NetworkResolverParams params = netState.params;
         if (!params.isComplete()) {
             return;
         }
@@ -655,9 +656,8 @@ public class DnsConfigService extends BaseDnsConfigService {
             }
 
             if (configId != CONFIG_ID_CLEARTEXT) {
-                final DnsNetworkState netState = mNetworkStates.get(netId);
                 final DnsNetworkState.NetworkConfigState cState =
-                        (netState != null) ? netState.configStates.get(configId) : null;
+                        netState.configStates.get(configId);
                 final DnsNetworkState.QueryParameters
                         qp = (cState != null) ? cState.queryParameters : null;
                 final List<String> tlsServersList = new ArrayList<>();
@@ -689,21 +689,21 @@ public class DnsConfigService extends BaseDnsConfigService {
 
         mLog.log(
                 "sendDnsConfigurationForNetwork("
-                        + netId
+                        + netState.netId
                         + ", configs count="
                         + queryParamsList.size()
                         + ", cleartext addrs=" + Arrays.toString(cleartextIps));
         try {
             if (mUnstableService != null) {
                 mUnstableService.setQueryParamsListForNetwork(
-                        netId,
+                        netState.netId,
                         params.toParcel(),
                         queryParamsList.toArray(new QueryParamsParcel[0]));
                 mUnstableService.setQueryParamsAssignmentsForNetwork(
-                        netId, assignmentList.toArray(new QueryParamsAssignmentParcel[0]));
+                        netState.netId, assignmentList.toArray(new QueryParamsAssignmentParcel[0]));
             }
         } catch (RemoteException | ServiceSpecificException e) {
-            mLog.e("Error setting DNS query parameters for network " + netId + ": " + e);
+            mLog.e("Error setting DNS query parameters for network " + netState.netId + ": " + e);
         }
         flushVmDnsCache();
     }

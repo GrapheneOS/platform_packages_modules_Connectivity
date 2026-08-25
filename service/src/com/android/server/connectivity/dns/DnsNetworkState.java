@@ -65,7 +65,7 @@ class DnsNetworkState {
     }
 
     interface NetworkStateCallback {
-        void notifyNetworkResolverParamsUpdated(int netId, NetworkResolverParams params);
+        void notifyNetworkResolverParamsUpdated(@NonNull DnsNetworkState netState);
 
         void notifyQueryParametersUpdated(DnsNetworkState netState, int configId);
     }
@@ -138,11 +138,6 @@ class DnsNetworkState {
                 return;
             }
             queryParameters = new QueryParameters(config, results);
-
-            if (params.isComplete()) {
-                mCb.notifyNetworkResolverParamsUpdated(netId, params);
-            }
-
             mCb.notifyQueryParametersUpdated(DnsNetworkState.this, configId);
         }
     }
@@ -187,7 +182,7 @@ class DnsNetworkState {
             return;
         }
 
-        mCb.notifyNetworkResolverParamsUpdated(netId, params);
+        mCb.notifyNetworkResolverParamsUpdated(this);
 
         // Strict mode resolution needs to be restarted if resolver parameters like cleartext DNS
         // servers changed
@@ -200,7 +195,7 @@ class DnsNetworkState {
     void handleNetworkCapabilitiesChange(NetworkCapabilities nc) {
         final boolean capChanged = params.updateWithNetworkCapabilities(nc);
         if (capChanged) {
-            mCb.notifyNetworkResolverParamsUpdated(netId, params);
+            mCb.notifyNetworkResolverParamsUpdated(this);
         }
     }
 
