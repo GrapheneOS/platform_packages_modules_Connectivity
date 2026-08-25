@@ -319,4 +319,18 @@ public class DadProxyTest {
 
         receivePacketAndExpectNotForwarded(ns, mUpstreamPacketReader, out, mTetheredPacketReader);
     }
+
+    @Test
+    public void testPacketWithIpv4MappedIpv6DestinationDoesNotCrash() throws Exception {
+        ByteBuffer ns = createDadPacket(NeighborPacketForwarder.ICMPV6_NEIGHBOR_SOLICITATION);
+        byte[] v4MappedDst = InetAddresses.parseNumericAddress("::ffff:192.0.2.1").getAddress();
+        ns.position(ETH_HEADER_LEN + 24);
+        ns.put(v4MappedDst);
+        ns.rewind();
+
+        ByteBuffer out = copy(ns);
+        updateSrcMac(ns, mUpstreamParams);
+
+        receivePacketAndExpectNotForwarded(ns, mTetheredPacketReader, out, mUpstreamPacketReader);
+    }
 }
