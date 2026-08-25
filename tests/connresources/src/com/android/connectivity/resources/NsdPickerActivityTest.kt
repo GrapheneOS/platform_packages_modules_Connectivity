@@ -76,6 +76,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.argThat
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 
@@ -323,7 +324,9 @@ class NsdPickerActivityTest {
         otherServiceReceiver.onServiceFound(serviceInfo)
         onServiceInList(otherServiceName).check(matches(isDisplayed()))
         onServiceInList(otherServiceName).perform(click())
-        verify(otherConnector).notifyServiceSelected(argThat { it.serviceName == otherServiceName })
+        verify(otherConnector, timeout(TEST_TIMEOUT_MS)).notifyServiceSelected(
+            argThat { it.serviceName == otherServiceName }
+        )
     }
 
     @Test
