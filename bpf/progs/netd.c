@@ -279,7 +279,7 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
     }
 }
 
-DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 7_3)
+DEFINE_BPF_PROG_KVER_RANGE(sockops, prog, AID_SYSTEM, 6_1, 7_3)
 (struct bpf_sock_ops *skops) {
     if (isnt_root_netns(skops, KVER_6_1)) return 1;
     do_sockops_accecn(skops);
@@ -287,7 +287,7 @@ DEFINE_BPF_PROG_KVER_RANGE(sockops, accecn_option, AID_SYSTEM, 6_1, 7_3)
     return 1;
 }
 
-DEFINE_BPF_PROG_KVER(sockops, accecn_option, AID_SYSTEM, 7_3)
+DEFINE_BPF_PROG_KVER(sockops, prog, AID_SYSTEM, 7_3)
 (struct bpf_sock_ops *skops) {
     if (isnt_root_netns(skops, KVER_7_3)) return 1;
     do_sockops_tcp_metrics(skops);
