@@ -2145,7 +2145,7 @@ public class NsdServiceTest {
         connector.notifyServiceSelected(serviceInfoCaptor.getValue());
         waitForIdle();
         // Discovery callbacks do not have the full service info
-        verify(listener).onServiceFound(argThat(info ->
+        verify(listener, timeout(TIMEOUT_MS)).onServiceFound(argThat(info ->
                 info.getServiceName().equals(SERVICE_NAME)
                         && info.getNetwork().equals(TEST_NETWORK)
                         && info.getInterfaceIndex() == 0
