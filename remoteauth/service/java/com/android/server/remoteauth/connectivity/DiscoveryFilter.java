@@ -27,7 +27,7 @@ import java.lang.annotation.RetentionPolicy;
  * Filter for device discovery.
  *
  * <p>Callers can use this class to provide a discovery filter to the {@link
- * ConnectivityManager.startDiscovery} method. A device is discovered if it matches at least one of
+ * ConnectivityManager#startDiscovery} method. A device is discovered if it matches at least one of
  * the filter criteria (device type, name or peer address).
  */
 public final class DiscoveryFilter {

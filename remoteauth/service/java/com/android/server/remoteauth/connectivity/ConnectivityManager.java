@@ -72,7 +72,7 @@ public interface ConnectivityManager {
     /**
      * Initiates a connection with the peer device.
      *
-     * @param connectionInfo of the device discovered using {@link startDiscovery}.
+     * @param connectionInfo of the device discovered using {@link #startDiscovery}.
      * @param eventListener to listen for events from the underlying transport.
      * @return {@link Connection} object or null connection is not established.
      * @throws ConnectionException in case connection cannot be established.

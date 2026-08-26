@@ -73,7 +73,7 @@ public final class IpSecAlgorithm implements Parcelable {
      * device is rebooted. {@link IllegalArgumentException} will be thrown if this algorithm is
      * requested on an unsupported device.
      *
-     * <p>@see {@link #getSupportedAlgorithms()}
+     * @see #getSupportedAlgorithms()
      */
     // This algorithm may be available on devices released before Android 12, and is guaranteed
     // to be available on devices first shipped with Android 12 or later.
@@ -139,7 +139,7 @@ public final class IpSecAlgorithm implements Parcelable {
      * device is rebooted. {@link IllegalArgumentException} will be thrown if this algorithm is
      * requested on an unsupported device.
      *
-     * <p>@see {@link #getSupportedAlgorithms()}
+     * @see #getSupportedAlgorithms()
      */
     // This algorithm may be available on devices released before Android 12, and is guaranteed
     // to be available on devices first shipped with Android 12 or later.
@@ -158,7 +158,7 @@ public final class IpSecAlgorithm implements Parcelable {
      * device is rebooted. {@link IllegalArgumentException} will be thrown if this algorithm is
      * requested on an unsupported device.
      *
-     * <p>@see {@link #getSupportedAlgorithms()}
+     * @see #getSupportedAlgorithms()
      */
     // This algorithm may be available on devices released before Android 12, and is guaranteed
     // to be available on devices first shipped with Android 12 or later.
@@ -194,7 +194,7 @@ public final class IpSecAlgorithm implements Parcelable {
      * device is rebooted. {@link IllegalArgumentException} will be thrown if this algorithm is
      * requested on an unsupported device.
      *
-     * <p>@see {@link #getSupportedAlgorithms()}
+     * @see #getSupportedAlgorithms()
      */
     // This algorithm may be available on devices released before Android 12, and is guaranteed
     // to be available on devices first shipped with Android 12 or later.
@@ -252,7 +252,7 @@ public final class IpSecAlgorithm implements Parcelable {
      * defined as constants in this class.
      *
      * <p>For algorithms that produce an integrity check value, the truncation length is a required
-     * parameter. See {@link #IpSecAlgorithm(String algorithm, byte[] key, int truncLenBits)}
+     * parameter. See {@link #IpSecAlgorithm(String, byte[], int)}
      *
      * @param algorithm name of the algorithm.
      * @param key key padded to a multiple of 8 bits.

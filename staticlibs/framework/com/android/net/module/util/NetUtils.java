@@ -46,7 +46,7 @@ public final class NetUtils {
     /**
      * Find the route from a Collection of routes that best matches a given address.
      * May return null if no routes are applicable, or the best route is not a route of
-     * {@link RouteInfo.RTN_UNICAST} type.
+     * {@link RouteInfo#RTN_UNICAST} type.
      *
      * @param routes a Collection of RouteInfos to chose from
      * @param dest the InetAddress your trying to get to
