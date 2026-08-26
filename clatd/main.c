@@ -216,6 +216,8 @@ int main(int argc, char **argv) {
   // Gid:    1029    1029    1029    1029
   // Groups: 1001 1002 1003 1004 1005 1006 1007 1008 1009 1010 1018 1021 1023 1024 1032 1065 3001 3002 3003 3005 3006 3007 3009 3010 3011 3012
 
+  // The command-line arguments must match the arguments passed by ClatCoordinator.
+  // LINT.IfChange(clatd_args)
   if (argc != 8) {
     logmsg(ANDROID_LOG_FATAL, "incorrect arguments, expect: "
            "uplink_interface plat_prefix IPv4_addr IPv6_addr tun_fd read_sock_fd write_sock_fd");
@@ -229,6 +231,7 @@ int main(int argc, char **argv) {
   const char* const tunfd_str = argv[5];
   const char* const read_sock_str = argv[6];
   const char* const write_sock_str = argv[7];
+  // LINT.ThenChange(../service/jni/com_android_server_connectivity_ClatCoordinator.cpp:clatd_args)
 
   struct tun_data tunnel;
 
