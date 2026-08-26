@@ -31,6 +31,9 @@ cc_test {
     header_libs: [
         "bpf_headers",
     ],
+    generated_headers: [
+        "bpf_source_hash_h",
+    ],
     version_script: ":connectivity_mainline_test_map",
     stl: "libc++_static",
     static_libs: [

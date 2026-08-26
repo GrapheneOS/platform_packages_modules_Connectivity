@@ -81,6 +81,7 @@ apex {
         "Tethering",
     ],
     prebuilts: [
+        "bpf_source_hash",
         "current_sdkinfo",
         "netbpfload.31rc",
         "netbpfload.33rc",
@@ -102,6 +103,13 @@ apex {
         "Android-Apache-2.0",
         "opensourcerequest",
     ],
+}
+
+prebuilt_root {
+    name: "bpf_source_hash",
+    src: ":bpf_source_hash_gen",
+    filename: "bpf_source_hash",
+    installable: false,
 }
 
 apex_key {

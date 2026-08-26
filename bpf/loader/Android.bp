@@ -18,6 +18,21 @@ package {
     default_team: "trendy_team_fwk_core_networking",
 }
 
+// Sources in this directory contributing to the BPF source hash.
+// MUST be kept in sync with all source files in this directory.
+filegroup {
+    name: "bpf_loader_sources",
+    srcs: [
+        "Android.bp",
+        "NetBpfLoad.cpp",
+        "netbpfload.31rc",
+        "netbpfload.33rc",
+        "netbpfload.35rc",
+        "netbpfload.rc",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 install_symlink {
     name: "source_apex_version",
 
