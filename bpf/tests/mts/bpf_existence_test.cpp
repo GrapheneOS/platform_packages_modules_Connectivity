@@ -186,8 +186,8 @@ static const set<string> MAINLINE_FOR_26Q2_PLUS = {
     NETD "map_netd_test_ringbuf",
 };
 
-// Provided by *current* mainline module for 26Q2+ devices with 6.1+ kernels
-static const set<string> MAINLINE_FOR_26Q2_6_1_PLUS = {
+// Provided by *current* mainline module for 26Q2+ devices with 5.15+ kernels
+static const set<string> MAINLINE_FOR_26Q2_5_15_PLUS = {
     NETD "prog_netd_sockops_prog",
 };
 
@@ -252,8 +252,8 @@ TEST_F(BpfExistenceTest, TestPrograms) {
 
     DO_EXPECT(isAtLeast26Q2, MAINLINE_FOR_26Q2_PLUS);
 
-    // Sockops program is currently only attached on 6.1+. kernels.
-    DO_EXPECT(isAtLeast26Q2 && isAtLeastKernelVersion(6, 1), MAINLINE_FOR_26Q2_6_1_PLUS);
+    // Sockops program is currently loaded on 5.15+ kernels.
+    DO_EXPECT(isAtLeast26Q2 && isAtLeastKernelVersion(5, 15), MAINLINE_FOR_26Q2_5_15_PLUS);
 
     // Note that 26Q2 maxes out at 6.18, but 27Q2 will presumably support a new 7.3 LTS
     // while 7.0+ kernels implement native accecn support and thus shouldn't need bpf
