@@ -62,14 +62,6 @@ flag {
 }
 
 flag {
-    name: "l4s_developer_option"
-    namespace: "com_android_tethering"
-    description: "Flag for supporting L4S global status API."
-    bug: "452488983"
-    is_exported: true
-}
-
-flag {
   name: "enable_multi_proxy_system"
   is_exported: true
   namespace: "com_android_tethering"
