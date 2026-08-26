@@ -796,6 +796,12 @@ static int doLoad(char** argv, char * const envp[]) {
         return 7;
     }
 
+    // 27Q2 bumps the kernel requirement up to 6.1
+    if (isAtLeast27Q2 && !isAtLeastKernelVersion(6, 1)) {
+        ALOGE("Android 27Q2 requires kernel 6.1.");
+        return 7;
+    }
+
     // Technically already required by U, but only enforce on V+
     // see also: //system/netd/tests/kernel_test.cpp TestKernel64Bit
     if (isAtLeastV && isKernel32Bit() && isAtLeastKernelVersion(5, 16)) {

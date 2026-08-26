@@ -52,15 +52,15 @@ static constexpr unsigned minSupportedKernelVer =
 #ifdef __ANDROID_APEX__  // Mainline code (incl. NetBpfLoad) in APEX shouldn't (yet) assume anything
         KVER(0, 0, 0);
 #elif __ANDROID_API__ >= 10000 // tip of dev tree - we'll need to bump this manually as time advances
-        KVER(5, 10, 0);
-#elif __ANDROID_API__ >= 41 // Android ~21 - 30Q2: G -- note: 6.12 likely min for 29Q4-ish
-        KVER(6, 12, 0);
-#elif __ANDROID_API__ >= 40 // Android ~20 - 29Q2: F -- note: 6.6 likely min for 28Q4-ish
-        KVER(6, 6, 0);
-#elif __ANDROID_API__ >= 39 // Android ~19 - 28Q2: E -- note: 6.1 likely min for 27Q4-ish
-        KVER(6, 1, 0);
-#elif __ANDROID_API__ >= 38 // Android ~18 - 27Q2: D -- note: 5.15 is min for 26Q3 [37.1]
         KVER(5, 15, 0);
+#elif __ANDROID_API__ >= 41 // Android ~21 - 30Q2: G
+        KVER(6, 18, 0);
+#elif __ANDROID_API__ >= 40 // Android ~20 - 29Q2: F
+        KVER(6, 12, 0);
+#elif __ANDROID_API__ >= 39 // Android ~19 - 28Q2: E
+        KVER(6, 6, 0);
+#elif __ANDROID_API__ >= 38 // Android ~18 - 27Q2: D
+        KVER(6, 1, 0);
 #elif __ANDROID_API__ >= 37 // Android 17 - 26Q2: C -- note: 5.10 is min for 25Q4 [36.1] (even 25Q3)
         KVER(5, 10, 0);
 #elif __ANDROID_API__ >= 36 // Android 16 - 25Q2: Baklava
