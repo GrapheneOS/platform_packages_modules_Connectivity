@@ -43,9 +43,21 @@ apex {
             native_shared_libs: [
                 "libnetd_resolv",
                 "libnetd_updatable",
-                "libresolvrs_doh_ffi",
-                "libresolvrs_doh_ffi_q24",
-            ],
+            ] + select((release_flag("RELEASE_FORCE_USE_QUICHE_0_17"), release_flag("RELEASE_FORCE_USE_QUICHE_0_24")), {
+                (false, false): [
+                    "libresolvrs_doh_ffi",
+                    "libresolvrs_doh_ffi_q24",
+                ],
+                (true, false): [
+                    "libresolvrs_doh_ffi",
+                ],
+                (false, true): [
+                    "libresolvrs_doh_ffi_q24",
+                ],
+                (true, true): [
+                    "error_cannot_force_both_quiche_versions_simultaneously",
+                ],
+            }),
         },
         both: {
             jni_libs: [
