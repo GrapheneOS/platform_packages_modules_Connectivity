@@ -291,8 +291,10 @@ class IPSockAddr {
 
     // Implicit conversion to sockaddr_storage.
     operator sockaddr_storage() const noexcept {
-        sockaddr_storage ss;
-        ss.ss_family = mData.family;
+        // Zero-initialize the entire 128-byte sockaddr_storage buffer to ensure trailing padding
+        // and unused fields (sin_zero, sin6_flowinfo) do not contain uninitialized memory, which
+        // would trigger undefined behavior when read across FFI boundaries (e.g. in Rust).
+        sockaddr_storage ss = { .ss_family = static_cast<sa_family_t>(mData.family) };
         switch (mData.family) {
             case AF_INET:
                 reinterpret_cast<sockaddr_in*>(&ss)->sin_addr = mData.ip.v4;

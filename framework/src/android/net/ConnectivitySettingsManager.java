@@ -20,7 +20,6 @@ import static android.net.ConnectivityManager.MULTIPATH_PREFERENCE_HANDOVER;
 import static android.net.ConnectivityManager.MULTIPATH_PREFERENCE_PERFORMANCE;
 import static android.net.ConnectivityManager.MULTIPATH_PREFERENCE_RELIABILITY;
 
-import static com.android.tethering.flags.Flags.FLAG_L4S_DEVELOPER_OPTION;
 import static com.android.net.module.util.ConnectivitySettingsUtils.getNetworkLegacyGlobalAvoidBadWifiSetting;
 import static com.android.net.module.util.ConnectivitySettingsUtils.getNetworkAvoidBadWifiSetting;
 import static com.android.net.module.util.ConnectivitySettingsUtils.getPrivateDnsModeAsString;
@@ -337,17 +336,14 @@ public class ConnectivitySettingsManager {
     /**
      * L4S developer option is disabled.
      */
-    @FlaggedApi(FLAG_L4S_DEVELOPER_OPTION)
     public static final int L4S_DEVELOPER_OPTION_DISABLED = 0;
     /**
      * L4S developer option is enabled.
      */
-    @FlaggedApi(FLAG_L4S_DEVELOPER_OPTION)
     public static final int L4S_DEVELOPER_OPTION_ENABLED = 1;
     /**
      * The system will automatically determine the L4S developer option configuration.
      */
-    @FlaggedApi(FLAG_L4S_DEVELOPER_OPTION)
     public static final int L4S_DEVELOPER_OPTION_AUTOMATIC = 2;
 
     /**
@@ -1330,7 +1326,6 @@ public class ConnectivitySettingsManager {
      * @throws IllegalArgumentException if the provided {@code value} is invalid.
      *
      */
-    @FlaggedApi(FLAG_L4S_DEVELOPER_OPTION)
     public static void setL4sDeveloperOption(
             @NonNull Context context, @L4sDeveloperOption int value) {
         ConnectivitySettingsUtils.setL4sDeveloperOptionSetting(context, value);
@@ -1344,7 +1339,6 @@ public class ConnectivitySettingsManager {
      * @param context The {@link Context} to query the setting.
      * @return the value must be one of the {@code @L4sDeveloperOption} constants.
      */
-    @FlaggedApi(FLAG_L4S_DEVELOPER_OPTION)
     @L4sDeveloperOption
     public static int getL4sDeveloperOption(@NonNull Context context) {
         return ConnectivitySettingsUtils.getL4sDeveloperOptionSetting(context);

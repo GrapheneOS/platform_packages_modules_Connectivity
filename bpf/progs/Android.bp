@@ -22,6 +22,37 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Sources in this directory contributing to the BPF source hash.
+// MUST be kept in sync with all source files in this directory.
+filegroup {
+    name: "bpf_progs_sources",
+    srcs: [
+        "Android.bp",
+        "bpf_net_helpers.h",
+        "clat_mark.h",
+        "clatd.c",
+        "clatd.h",
+        "clatd@funcs.c",
+        "dscpPolicy.c",
+        "dscpPolicy.h",
+        "dscpPolicy@funcs.c",
+        "include/bpf_helpers.h",
+        "include/bpf_map_def.h",
+        "include/internal_net_api.h",
+        "netd.c",
+        "netd.h",
+        "netd@funcs.c",
+        "offload.c",
+        "offload.h",
+        "offload@funcs.c",
+        "tcpAccECN.h",
+        "test.c",
+        "test@funcs.c",
+        "verify_btf.py",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 cc_library_headers {
     name: "bpf_connectivity_headers",
     vendor_available: false,

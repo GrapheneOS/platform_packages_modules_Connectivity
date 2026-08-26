@@ -18,6 +18,21 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Sources in this directory contributing to the BPF source hash.
+// MUST be kept in sync with all source files in this directory.
+filegroup {
+    name: "bpf_netd_sources",
+    srcs: [
+        "Android.bp",
+        "BpfHandler.cpp",
+        "BpfHandler.h",
+        "NetdUpdatable.cpp",
+        "include/NetdUpdatablePublic.h",
+        "libnetd_updatable.map.txt",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 cc_library {
     name: "libnetd_updatable",
     version_script: "libnetd_updatable.map.txt",

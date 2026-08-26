@@ -25,6 +25,9 @@
 #include <bpf/BpfUtils.h>
 #undef __ANDROID_APEX__
 
+#include <android-base/file.h>
+#include <android-base/strings.h>
+#include <bpf_source_hash.h>
 #include <gtest/gtest.h>
 
 using std::find;
@@ -183,10 +186,9 @@ static const set<string> MAINLINE_FOR_26Q2_PLUS = {
     NETD "map_netd_test_ringbuf",
 };
 
-// Provided by *current* mainline module for 26Q2+ devices with 6.1+ kernels
-static const set<string> MAINLINE_FOR_26Q2_6_1_PLUS = {
-    // TODO: rename this since a) it does more than AccECN and b) in 7.3+ it no longer does AccECN.
-    NETD "prog_netd_sockops_accecn_option",
+// Provided by *current* mainline module for 26Q2+ devices with 5.15+ kernels
+static const set<string> MAINLINE_FOR_26Q2_5_15_PLUS = {
+    NETD "prog_netd_sockops_prog",
 };
 
 // Provided by *current* mainline module for 26Q2+ devices with [6.1,7.3) kernels
@@ -250,8 +252,8 @@ TEST_F(BpfExistenceTest, TestPrograms) {
 
     DO_EXPECT(isAtLeast26Q2, MAINLINE_FOR_26Q2_PLUS);
 
-    // Sockops program is currently only attached on 6.1+. kernels.
-    DO_EXPECT(isAtLeast26Q2 && isAtLeastKernelVersion(6, 1), MAINLINE_FOR_26Q2_6_1_PLUS);
+    // Sockops program is currently loaded on 5.15+ kernels.
+    DO_EXPECT(isAtLeast26Q2 && isAtLeastKernelVersion(5, 15), MAINLINE_FOR_26Q2_5_15_PLUS);
 
     // Note that 26Q2 maxes out at 6.18, but 27Q2 will presumably support a new 7.3 LTS
     // while 7.0+ kernels implement native accecn support and thus shouldn't need bpf
@@ -272,3 +274,16 @@ TEST_F(BpfExistenceTest, TestPrograms) {
         }
     }
 }
+
+TEST_F(BpfExistenceTest, TestBpfSourceHash) {
+    ASSERT_TRUE(isAtLeastS);
+
+    string hash;
+    bool rd = android::base::ReadFileToString("/apex/com.android.tethering/bpf_source_hash", &hash);
+    ASSERT_TRUE(rd) << "Failed to read bpf_source_hash from Tethering APEX";
+    hash = android::base::Trim(hash);
+    EXPECT_EQ(hash, BPF_SOURCE_HASH)
+        << "BPF source hash in Tethering APEX (" << hash
+        << ") does not match expected hash (" << BPF_SOURCE_HASH << ")";
+}
+

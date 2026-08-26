@@ -66,6 +66,7 @@ import com.android.tethering.flags.Flags;
 import java.io.PrintWriter;
 import java.net.InetAddress;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -142,7 +143,6 @@ public class DnsConfigService extends BaseDnsConfigService {
         @Override
         public void notifyNetworkResolverParamsUpdated(int netId, NetworkResolverParams params) {
             sendDnsConfigurationForNetwork(netId, params);
-            flushVmDnsCache();
         }
 
         @Override
@@ -481,10 +481,7 @@ public class DnsConfigService extends BaseDnsConfigService {
             return;
         }
         final NetworkResolverParams params = state.params;
-        if (params.isComplete()) {
-            sendDnsConfigurationForNetwork(netId, params);
-            flushVmDnsCache();
-        }
+        sendDnsConfigurationForNetwork(netId, params);
     }
 
     /** Gets the active PrivateDnsConfig for the default user on the given network. */
@@ -513,13 +510,15 @@ public class DnsConfigService extends BaseDnsConfigService {
         }
         final NetworkResolverParams params = netState.params;
         final SparseIntArray currentGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
-        if (params.updateWithPrivateDnsConfig(storedLp, currentGroup) && params.isComplete()) {
+        if (params.updateWithPrivateDnsConfig(storedLp, currentGroup)) {
             sendDnsConfigurationForNetwork(netId, params);
-            flushVmDnsCache();
         }
     }
 
     private void sendDnsConfigurationForNetwork(int netId, NetworkResolverParams params) {
+        if (!params.isComplete()) {
+            return;
+        }
         updateParametersSettings();
         params.sampleValiditySeconds = mSampleValidity;
         params.successThreshold = mSuccessThreshold;
@@ -596,7 +595,7 @@ public class DnsConfigService extends BaseDnsConfigService {
                         + netId
                         + ", configs count="
                         + queryParamsList.size()
-                        + ")");
+                        + ", cleartext addrs=" + Arrays.toString(cleartextIps));
         try {
             if (mUnstableService != null) {
                 mUnstableService.setQueryParamsListForNetwork(
@@ -609,9 +608,10 @@ public class DnsConfigService extends BaseDnsConfigService {
         } catch (RemoteException | ServiceSpecificException e) {
             mLog.e("Error setting DNS query parameters for network " + netId + ": " + e);
         }
+        flushVmDnsCache();
     }
 
-    void flushVmDnsCache() {
+    private void flushVmDnsCache() {
         final Intent intent = new Intent(ConnectivityManager.ACTION_CLEAR_DNS_CACHE);
         intent.addFlags(Intent.FLAG_RECEIVER_REPLACE_PENDING);
         intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);

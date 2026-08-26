@@ -17,6 +17,24 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Sources in this directory contributing to the BPF source hash.
+// MUST be kept in sync with all source files in this directory.
+filegroup {
+    name: "bpf_headers_sources",
+    srcs: [
+        "Android.bp",
+        "include/bpf/BpfClassic.h",
+        "include/bpf/BpfMap.h",
+        "include/bpf/BpfRingbuf.h",
+        "include/bpf/BpfUtils.h",
+        "include/bpf/ElfObject.h",
+        "include/bpf/KernelUtils.h",
+        "include/bpf/RingbufEventPoller.h",
+        "include/bpf/WaitForProgsLoaded.h",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 cc_library_headers {
     name: "bpf_headers",
     vendor_available: true,

@@ -58,7 +58,6 @@ import org.mockito.ArgumentMatchers.argThat
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
@@ -156,30 +155,12 @@ class DnsNetworkStateTest {
     }
 
     @Test
-    fun testHandleLinkPropertiesChange_incompleteParams_noCallback() {
+    fun testHandleLinkPropertiesChange_triggersCallback() {
         val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
 
-        // Capabilities have not been set yet, so params.isComplete() is false
         state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
 
         assertEquals(testLinkProperties, state.linkProperties)
-        assertFalse(state.params.isComplete())
-        verify(callback, never()).notifyNetworkResolverParamsUpdated(anyInt(), any())
-    }
-
-    @Test
-    fun testHandleLinkPropertiesChange_completeParams_triggersCallback() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
-
-        // Set capabilities first
-        state.handleNetworkCapabilitiesChange(testCapabilities)
-        verify(callback, never()).notifyNetworkResolverParamsUpdated(anyInt(), any())
-
-        // Set link properties to make params complete
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
-
-        assertEquals(testLinkProperties, state.linkProperties)
-        assertTrue(state.params.isComplete())
         verify(callback).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
     }
 
@@ -187,7 +168,6 @@ class DnsNetworkStateTest {
     fun testHandleLinkPropertiesChange_unchanged_noCallback() {
         val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
 
-        state.handleNetworkCapabilitiesChange(testCapabilities)
         state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
         verify(
             callback,
@@ -222,34 +202,14 @@ class DnsNetworkStateTest {
     }
 
     @Test
-    fun testHandleNetworkCapabilitiesChange_incompleteParams_noCallback() {
-        // LinkProperties have not been set yet, so params.isComplete() is false
+    fun testHandleNetworkCapabilitiesChange_triggersCallback() {
         state.handleNetworkCapabilitiesChange(testCapabilities)
 
-        assertFalse(state.params.isComplete())
-        verify(callback, never()).notifyNetworkResolverParamsUpdated(anyInt(), any())
-    }
-
-    @Test
-    fun testHandleNetworkCapabilitiesChange_completeParams_triggersCallback() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
-
-        // Set LinkProperties first (cleartext servers set)
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
-        verify(callback, never()).notifyNetworkResolverParamsUpdated(anyInt(), any())
-
-        // Set capabilities to complete params
-        state.handleNetworkCapabilitiesChange(testCapabilities)
-
-        assertTrue(state.params.isComplete())
         verify(callback).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
     }
 
     @Test
     fun testHandleNetworkCapabilitiesChange_unchanged_noCallback() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
-
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
         state.handleNetworkCapabilitiesChange(testCapabilities)
         verify(
             callback,
@@ -263,9 +223,6 @@ class DnsNetworkStateTest {
 
     @Test
     fun testHandleNetworkCapabilitiesChange_capabilitiesChange_triggersCallback() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
-
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
         state.handleNetworkCapabilitiesChange(testCapabilities)
         verify(
             callback,
@@ -292,7 +249,7 @@ class DnsNetworkStateTest {
         state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
         verify(
             callback,
-            times(1)
+            times(2)
         ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
 
         val configs = SparseArray<DnsConfig>().apply {
@@ -331,10 +288,10 @@ class DnsNetworkStateTest {
             dot1State.queryParameters?.serverAddresses
         )
 
-        // Verify callbacks were fired
+        // Verify callbacks were fired (1 from nc, 1 from lp, 1 from resolution complete)
         verify(
             callback,
-            times(2)
+            times(3)
         ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
         verify(callback).notifyQueryParametersUpdated(eq(state), eq(CONFIG_ID_DOT_1))
     }

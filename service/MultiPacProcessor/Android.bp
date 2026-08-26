@@ -30,6 +30,16 @@ android_app {
     ],
     manifest: "AndroidManifest.xml",
     package_name: "com.android.multipacprocessor",
+    // These libraries are only needed so that R8 has the right references to optimize the code.
+    // Notably, this includes the post-jarjar framework-connectivity target, since R8 runs after
+    // JarJar.
+    libs: [
+        "framework-annotations-lib",
+        "framework-connectivity-post-jarjar",
+    ],
+    optimize: {
+        ignore_warnings: false,
+    },
     static_libs: [
         "MultiPacProcessor-impl",
     ],

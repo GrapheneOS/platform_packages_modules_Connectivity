@@ -547,7 +547,7 @@ public class VpnTest {
         StructPollfd pollfd = new StructPollfd();
         pollfd.events = (short) POLLIN;  // "error: possible loss of precision"
         pollfd.fd = s;
-        int ret = Os.poll(new StructPollfd[] { pollfd }, SOCKET_TIMEOUT_MS);
+        int ret = Os.poll(new StructPollfd[] { pollfd }, TIMEOUT_MS);
         assertEquals("Expected reply after sending ping", 1, ret);
 
         byte[] reply = new byte[LENGTH];

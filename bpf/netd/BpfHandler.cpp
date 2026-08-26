@@ -45,6 +45,7 @@ using bpf::isAtLeastU;
 using bpf::isAtLeastV;
 using bpf::isAtLeast25Q2;
 using bpf::isAtLeast26Q2;
+using bpf::isAtLeast26Q4;
 using bpf::isKernel64Bit;
 using bpf::isUser;
 using bpf::isUserspace64bit;
@@ -191,11 +192,9 @@ static Result<void> initPrograms(const char* cg2_path) {
         }
     }
 
-    if (isAtLeast26Q2) {
-        if (isAtLeastKernelVersion(6, 1)) {
-            RETURN_IF_NOT_OK(attachProgramToCgroup(CGROUP_SOCKOPS_PROG_PATH,
-                                        cg_fd, BPF_CGROUP_SOCK_OPS));
-        }
+    if (isAtLeast26Q4 || (isAtLeast26Q2 && isAtLeastKernelVersion(6, 1))) {
+        RETURN_IF_NOT_OK(attachProgramToCgroup(CGROUP_SOCKOPS_PROG_PATH,
+                                    cg_fd, BPF_CGROUP_SOCK_OPS));
     }
 
     if (isAtLeastKernelVersion(4, 19)) {
@@ -235,10 +234,8 @@ static Result<void> initPrograms(const char* cg2_path) {
         }
     }
 
-    if (isAtLeast26Q2) {
-        if (isAtLeastKernelVersion(6, 1)) {
-            if (queryProgram(cg_fd, BPF_CGROUP_SOCK_OPS) <= 0) abort();
-        }
+    if (isAtLeast26Q4 || (isAtLeast26Q2 && isAtLeastKernelVersion(6, 1))) {
+        if (queryProgram(cg_fd, BPF_CGROUP_SOCK_OPS) <= 0) abort();
     }
 
     return {};

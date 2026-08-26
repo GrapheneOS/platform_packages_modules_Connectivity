@@ -1983,10 +1983,6 @@ public class VcnGatewayConnection extends StateMachine {
                                         clearFailedAttemptCounterAndSafeModeAlarm();
                                         mNetworkAgent.logAndUpdateValidationStatus(
                                                 mVcnMetrics, VcnMetrics.VALIDATION_STATUS_VALID);
-                                        // TODO(b/460182066): Remove the old method of logging
-                                        // validation status once new method is fully rolled out.
-                                        mVcnMetrics.logVcnNetworkValidated(
-                                                mNetworkAgent.getIdentityHashCode());
                                         break;
                                     case NetworkAgent.VALIDATION_STATUS_NOT_VALID:
                                         // Trigger re-validation of underlying networks; if it
@@ -2003,10 +1999,6 @@ public class VcnGatewayConnection extends StateMachine {
                                         mNetworkAgent.logAndUpdateValidationStatus(
                                                 mVcnMetrics,
                                                 VcnMetrics.VALIDATION_STATUS_NOT_VALID);
-                                        // TODO(b/460182066): Remove the old method of logging
-                                        // validation status once new method is fully rolled out.
-                                        mVcnMetrics.logVcnNetworkNotValidated(
-                                                mNetworkAgent.getIdentityHashCode());
                                         break;
                                     default:
                                         logWtf(
@@ -2019,7 +2011,8 @@ public class VcnGatewayConnection extends StateMachine {
 
             agent.register();
             agent.markConnected();
-            mVcnMetrics.logVcnNetworkConnected(agent.getIdentityHashCode());
+            mVcnMetrics.logVcnNetworkConnected(
+                    agent.getIdentityHashCode(), getTransportMask(mUnderlying));
             // Log that we're now pending for first validation since initial connection.
             agent.logAndUpdateValidationStatus(mVcnMetrics, VcnMetrics.VALIDATION_STATUS_PENDING);
 
@@ -2106,6 +2099,18 @@ public class VcnGatewayConnection extends StateMachine {
                 logInfo("Adding address to tunnel failed for token " + token, e);
                 sessionLost(token, e);
             }
+        }
+
+        @VcnMetrics.TransportMask
+        protected int getTransportMask(UnderlyingNetworkRecord network) {
+            if (network == null) {
+                return VcnMetrics.TRANSPORT_MASK_NONE;
+            }
+            int transportMask = 0;
+            for (int transport : network.networkCapabilities.getTransportTypes()) {
+                transportMask |= 1 << transport;
+            }
+            return transportMask;
         }
     }
 
@@ -2305,17 +2310,6 @@ public class VcnGatewayConnection extends StateMachine {
             }
         }
 
-        @VcnMetrics.TransportMask
-        private int getTransportMask(UnderlyingNetworkRecord network) {
-            if (network == null) {
-                return VcnMetrics.TRANSPORT_MASK_NONE;
-            }
-            int transportMask = 0;
-            for (int transport : network.networkCapabilities.getTransportTypes()) {
-                transportMask |= 1 << transport;
-            }
-            return transportMask;
-        }
 
         private void handleDataStallSuspected(Network networkWithDataStall) {
             if (mUnderlying != null
