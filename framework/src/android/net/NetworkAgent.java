@@ -1099,7 +1099,7 @@ public abstract class NetworkAgent {
      * </ul>
      *
      * @param underlyingNetworks the new list of underlying networks.
-     * @see {@link VpnService.Builder#setUnderlyingNetworks(Network[])}
+     * @see VpnService.Builder#setUnderlyingNetworks(Network[])
      */
     public void setUnderlyingNetworks(
             @SuppressLint("NullableCollection") @Nullable List<Network> underlyingNetworks) {

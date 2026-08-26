@@ -32,7 +32,7 @@ import java.util.List;
  *
  * <p>Instances of this class are created from a raw DNS response byte array. The parsing
  * logic within this class focuses on locating and interpreting DNS records of
- * {@link DnsResolver.TYPE_HTTPS}.
+ * {@link DnsResolver#TYPE_HTTPS}.
  *
  * <p>See RFC 9460 for more details.
  */

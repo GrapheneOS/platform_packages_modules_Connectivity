@@ -86,8 +86,8 @@ public final class EthernetPortState implements Parcelable {
     }
 
     /**
-     * Returns role of this ethernet interface, one of {@link EthernetManager.ROLE_SERVER},
-     * {@link EthernetManager.ROLE_CLIENT}, or {@link EthernetManager.ROLE_NONE}.
+     * Returns role of this ethernet interface, one of {@link EthernetManager#ROLE_SERVER},
+     * {@link EthernetManager#ROLE_CLIENT}, or {@link EthernetManager#ROLE_NONE}.
      */
     @Role
     public int getRole() {
@@ -96,8 +96,8 @@ public final class EthernetPortState implements Parcelable {
 
 
     /**
-     * Returns state of this ethernet interface, one of {@link EthernetManager.STATE_LINK_UP},
-     * {@link EthernetManager.STATE_LINK_DOWN}, or {@link EthernetManager.STATE_ABSENT}.
+     * Returns state of this ethernet interface, one of {@link EthernetManager#STATE_LINK_UP},
+     * {@link EthernetManager#STATE_LINK_DOWN}, or {@link EthernetManager#STATE_ABSENT}.
      */
     @InterfaceState
     public int getState() {

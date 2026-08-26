@@ -86,7 +86,7 @@ public final class ConnectivityCompatChanges {
     /**
      * Apps targeting Android V or higher receive network callbacks from local networks as default
      *
-     * Apps targeting lower than {@link android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM} need
+     * Apps targeting lower than {@link android.os.Build.VERSION_CODES#VANILLA_ICE_CREAM} need
      * to add {@link android.net.NetworkCapabilities#NET_CAPABILITY_LOCAL_NETWORK} to the
      * {@link android.net.NetworkCapabilities} of the {@link android.net.NetworkRequest} to receive
      * {@link android.net.ConnectivityManager.NetworkCallback} from local networks.

@@ -241,7 +241,7 @@ public class NetworkStatsFactory {
      *
      * @param limitUid the UID to limit this query to
      * @param limitIfaces the interfaces to limit this query to. Use {@link
-     *     NetworkStats.INTERFACES_ALL} to select all interfaces
+     *     NetworkStats#INTERFACES_ALL} to select all interfaces
      * @param limitTag the tags to limit this query to
      * @return the NetworkStats instance containing network statistics at the present time.
      */

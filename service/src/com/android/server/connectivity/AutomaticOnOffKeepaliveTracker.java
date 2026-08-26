@@ -860,7 +860,7 @@ public class AutomaticOnOffKeepaliveTracker {
 
     /**
      * Temporarily use low TCP polling timer for testing.
-     * The value works when the time set is more than {@link System.currentTimeMillis()}.
+     * The value works when the time set is more than {@link System#currentTimeMillis()}.
      */
     public void handleSetTestLowTcpPollingTimer(long timeMs) {
         Log.d(TAG, "handleSetTestLowTcpPollingTimer: " + timeMs);
