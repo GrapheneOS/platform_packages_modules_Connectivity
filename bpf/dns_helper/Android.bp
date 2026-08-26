@@ -18,6 +18,20 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Sources in this directory contributing to the BPF source hash.
+// MUST be kept in sync with all source files in this directory.
+filegroup {
+    name: "bpf_dns_helper_sources",
+    srcs: [
+        "Android.bp",
+        "DnsBpfHelper.cpp",
+        "DnsBpfHelper.h",
+        "DnsHelper.cpp",
+        "include/DnsHelperPublic.h",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 cc_library {
     name: "libdns_helper",
     defaults: ["netd_defaults"],

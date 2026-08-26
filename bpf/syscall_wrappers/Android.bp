@@ -17,6 +17,17 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
+// Sources in this directory contributing to the BPF source hash.
+// MUST be kept in sync with all source files in this directory.
+filegroup {
+    name: "bpf_syscall_wrappers_sources",
+    srcs: [
+        "Android.bp",
+        "include/BpfSyscallWrappers.h",
+    ],
+    visibility: ["//packages/modules/Connectivity:__subpackages__"],
+}
+
 cc_library_headers {
     name: "bpf_syscall_wrappers",
     vendor_available: true,

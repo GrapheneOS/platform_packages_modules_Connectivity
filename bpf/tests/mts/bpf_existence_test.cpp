@@ -25,6 +25,9 @@
 #include <bpf/BpfUtils.h>
 #undef __ANDROID_APEX__
 
+#include <android-base/file.h>
+#include <android-base/strings.h>
+#include <bpf_source_hash.h>
 #include <gtest/gtest.h>
 
 using std::find;
@@ -271,3 +274,16 @@ TEST_F(BpfExistenceTest, TestPrograms) {
         }
     }
 }
+
+TEST_F(BpfExistenceTest, TestBpfSourceHash) {
+    ASSERT_TRUE(isAtLeastS);
+
+    string hash;
+    bool rd = android::base::ReadFileToString("/apex/com.android.tethering/bpf_source_hash", &hash);
+    ASSERT_TRUE(rd) << "Failed to read bpf_source_hash from Tethering APEX";
+    hash = android::base::Trim(hash);
+    EXPECT_EQ(hash, BPF_SOURCE_HASH)
+        << "BPF source hash in Tethering APEX (" << hash
+        << ") does not match expected hash (" << BPF_SOURCE_HASH << ")";
+}
+
