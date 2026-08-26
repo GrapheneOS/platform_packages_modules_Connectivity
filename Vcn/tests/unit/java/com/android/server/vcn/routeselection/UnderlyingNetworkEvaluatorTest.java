@@ -16,6 +16,7 @@
 
 package com.android.server.vcn.routeselection;
 
+import static android.net.vcn.Flags.FLAG_VALIDATION_RECOVERIES;
 import static android.net.vcn.VcnManager.KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY;
 import static android.net.vcn.util.PersistableBundleUtils.PersistableBundleWrapper;
 
@@ -35,6 +36,8 @@ import static org.mockito.Mockito.when;
 
 import android.net.IpSecTransform;
 import android.net.vcn.VcnGatewayConnectionConfig;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -44,6 +47,7 @@ import com.android.server.vcn.routeselection.UnderlyingNetworkEvaluator.Dependen
 import com.android.server.vcn.routeselection.UnderlyingNetworkEvaluator.NetworkEvaluatorCallback;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -52,11 +56,15 @@ import org.mockito.Mock;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
+@EnableFlags(FLAG_VALIDATION_RECOVERIES)
 public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final int PENALTY_TIMEOUT_MIN = 10;
 
     @Mock private PersistableBundleWrapper mCarrierConfig;
     @Mock private IpSecPacketLossDetector mIpSecPacketLossDetector;
+    @Mock private VcnValidationMonitor mVcnValidationMonitor;
     @Mock private Dependencies mDependencies;
     @Mock private NetworkEvaluatorCallback mEvaluatorCallback;
     @Mock private NetworkMetricMonitor mMetricMonitor;
@@ -71,6 +79,8 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
 
         when(mDependencies.newIpSecPacketLossDetector(any(), any(), any(), any(), any()))
                 .thenReturn(mIpSecPacketLossDetector);
+        when(mDependencies.newVcnValidationMonitor(any(), any(), any(), any()))
+                .thenReturn(mVcnValidationMonitor);
 
         when(mCarrierConfig.getIntArray(
                         eq(KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY), any()))
@@ -221,6 +231,7 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
         mNetworkEvaluator.close();
 
         verify(mIpSecPacketLossDetector).close();
+        verify(mVcnValidationMonitor).close();
         assertNull(mTestLooper.nextMessage());
     }
 
@@ -243,6 +254,16 @@ public class UnderlyingNetworkEvaluatorTest extends NetworkEvaluationTestBase {
 
         // Verify NetworkMetricMonitor is notified
         verify(mIpSecPacketLossDetector).setCarrierConfig(any());
+        verify(mVcnValidationMonitor).setCarrierConfig(any());
+    }
+
+    @Test
+    public void testOnVcnValidationStatus_notifiesVcnValidationMonitor() throws Exception {
+        mNetworkEvaluator.onVcnValidationStatus(true /* isValidated */);
+        verify(mVcnValidationMonitor).onVcnValidationStatus(true);
+
+        mNetworkEvaluator.onVcnValidationStatus(false /* isValidated */);
+        verify(mVcnValidationMonitor).onVcnValidationStatus(false);
     }
 
     @Test

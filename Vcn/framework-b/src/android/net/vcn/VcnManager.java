@@ -222,6 +222,15 @@ public class VcnManager {
     public static final String KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY =
             CC_KEY_PREFIX + "key_network_selection_penalty_timeout_min_int_array";
 
+    /**
+     * Key for enabling/disabling network selection based on VCN validation status change.
+     *
+     * <p>Defaults to true.
+     */
+    @Hide
+    public static final String KEY_NETWORK_SELECTION_VCN_VALIDATION_MONITOR_BOOL =
+            CC_KEY_PREFIX + "key_network_selection_vcn_validation_monitor_bool";
+
     // TODO: Add separate signal strength thresholds for 2.4 GHz and 5GHz
 
     /**
@@ -260,8 +269,15 @@ public class VcnManager {
             CC_KEY_PREFIX + "key_tunnel_aggregation_sa_count_max_int";
 
     /**
-     * List of Carrier Config options to extract from Carrier Config bundles.
+     * Key for enabling/disabling MOBIKE to recover VCN from validation failure.
+     *
+     * <p>Defaults to true.
      */
+    @Hide
+    public static final String KEY_VCN_VALIDATION_FAILURE_RECOVERY_WITH_MOBIKE_BOOL =
+            CC_KEY_PREFIX + "key_vcn_validation_failure_recovery_with_mobike_bool";
+
+    /** List of Carrier Config options to extract from Carrier Config bundles. */
     @Hide
     @NonNull
     public static final String[] VCN_RELATED_CARRIER_CONFIG_KEYS =
@@ -276,9 +292,11 @@ public class VcnManager {
                 KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_POLL_INTERVAL_SEC_INT,
                 KEY_NETWORK_SELECTION_IPSEC_LOSS_DETECT_RAPID_DURATION_SEC_INT,
                 KEY_NETWORK_SELECTION_PENALTY_TIMEOUT_MIN_INT_ARRAY,
+                KEY_NETWORK_SELECTION_VCN_VALIDATION_MONITOR_BOOL,
                 KEY_RESTRICTED_TRANSPORTS_INT_ARRAY,
                 KEY_SAFE_MODE_TIMEOUT_SEC_INT,
                 KEY_TUNNEL_AGGREGATION_SA_COUNT_MAX_INT,
+                KEY_VCN_VALIDATION_FAILURE_RECOVERY_WITH_MOBIKE_BOOL,
             };
 
     private static final Map<
