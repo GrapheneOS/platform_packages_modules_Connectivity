@@ -162,7 +162,7 @@ class DnsNetworkState {
     /**
      * Update NetworkConfigStates to reflect all configs that apply to the network.
      */
-    void updateConfigStatesForNetwork(SparseArray<DnsConfig> newConfigs) {
+    void updateConfigStatesForNetwork(@NonNull SparseArray<DnsConfig> newConfigs) {
         // All configs in newConfigs apply to all networks, so make sure there is a configStates
         // entry for all newConfigs
         for (int i = configStates.size() - 1; i >= 0; i--) {
@@ -187,10 +187,7 @@ class DnsNetworkState {
             return;
         }
 
-        if (params.isComplete()) {
-            mLog.log("Setting DNS servers for network " + netId + " to " + lp.getDnsServers());
-            mCb.notifyNetworkResolverParamsUpdated(netId, params);
-        }
+        mCb.notifyNetworkResolverParamsUpdated(netId, params);
 
         for (int i = 0; i < configStates.size(); i++) {
             NetworkConfigState cState = configStates.valueAt(i);
@@ -200,10 +197,8 @@ class DnsNetworkState {
 
     void handleNetworkCapabilitiesChange(NetworkCapabilities nc) {
         final boolean capChanged = params.updateWithNetworkCapabilities(nc);
-
-        if (capChanged && params.isComplete()) {
+        if (capChanged) {
             mCb.notifyNetworkResolverParamsUpdated(netId, params);
-            // TODO: Call flushVmDnsCache() to clear DNS cache.
         }
     }
 
