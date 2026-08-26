@@ -28,6 +28,7 @@ android_test_helper_app {
         "modules-utils-build_system",
         "net-tests-utils",
     ],
+    resource_zips: [":connectivity-module-version-as-resource-zip"],
     lint: {
         strict_updatability_linting: true,
     },
