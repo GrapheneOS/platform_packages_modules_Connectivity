@@ -38,3 +38,22 @@ android\.nearby\..+
 # This is required since android.net.http contains api classes and hidden classes.
 # TODO: Remove this after hidden classes are moved to different package
 android\.net\.http\..+
+
+# Exclude VCN aconfig flags so SetFlagsRule reflection works properly:
+# 1. When SetFlagsRule performs reflection, it can only reference the original
+#    class path (android.net.vcn.Flags), not the jarjared path.
+# 2. Because SetFlagsRule performs a write operation, functional code (such as
+#    framework-connectivity-b and service-connectivity-b) must reference the
+#    exact same un-jarjared Flags class for flag mutations to take effect.
+android\.net\.vcn\.(Custom|Fake)?FeatureFlags.*
+android\.net\.vcn\.Flags.*
+
+# IVcnManagementService is referenced by ShadowServiceManager in Robolectric.
+# While framework-connectivity-b.impl is jarjared, Robolectric's source code
+# is external and references the un-jarjared package name (android.net.vcn.*),
+# requiring IVcnManagementService to remain un-jarjared.
+android\.net\.vcn\.IVcnManagementService(\$.+)?
+
+
+
+

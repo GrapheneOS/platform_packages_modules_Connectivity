@@ -189,6 +189,7 @@ java_defaults {
         // stubs in framework
         "framework-connectivity-pre-jarjar",
         "framework-connectivity-t-pre-jarjar",
+        "framework-connectivity-b-pre-jarjar",
         "framework-tethering.impl",
         "framework",
 
@@ -199,7 +200,10 @@ java_defaults {
     // sends hundreds of warning lines flooding the useful warnings.
     kotlincflags: ["-Xsuppress-warning=DEPRECATION"],
     // TODO: add "-Xwarning-level=CheckResult:error" when Kotlin 2.2.0 is out
-    defaults_visibility: ["//packages/modules/Connectivity/tests:__subpackages__"],
+    defaults_visibility: [
+        "//packages/modules/Connectivity/tests:__subpackages__",
+        "//packages/modules/Connectivity/Vcn/tests:__subpackages__",
+    ],
 }
 
 // Defaults for tests that want to run in mainline-presubmit.

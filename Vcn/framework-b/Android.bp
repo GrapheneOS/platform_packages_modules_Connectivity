@@ -111,6 +111,7 @@ java_sdk_library {
     ],
 
     impl_library_visibility: [
+        "//packages/modules/Connectivity/service", // For R8 only
         // Using for test only
         "//cts/tests/netlegacy22.api",
 
@@ -141,10 +142,7 @@ java_sdk_library {
 
     aconfig_declarations: ["android.net.vcn.flags-aconfig-java"],
 
-    // TODO: b/375213246 Use the connectivity jarjar rule generator to create the
-    // jarjar rules. In the end state, use "framework-connectivity-jarjar-rules"
-    // after VCN code is moved to the Connectivity folder
-    jarjar_rules: "framework-vcn-jarjar-rules.txt",
+    jarjar_rules: ":framework-connectivity-jarjar-rules",
 }
 
 java_library {

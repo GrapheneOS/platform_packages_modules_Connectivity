@@ -205,6 +205,7 @@ java_sdk_library {
         trace_references_from: [
             "service-connectivity",
             "framework-connectivity-t",
+            "framework-connectivity-b",
         ],
         optimize: false,
         obfuscate: false,
@@ -334,8 +335,10 @@ java_genrule {
         ":connectivity-hiddenapi-files",
         ":framework-connectivity-pre-jarjar{.jar}",
         ":framework-connectivity-t-pre-jarjar{.jar}",
+        ":framework-connectivity-b-pre-jarjar{.jar}",
         ":framework-connectivity.stubs.module_lib{.jar}",
         ":framework-connectivity-t.stubs.module_lib{.jar}",
+        ":framework-connectivity-b.stubs.module_lib{.jar}",
         "jarjar-excludes.txt",
     ],
     tools: [
@@ -345,9 +348,11 @@ java_genrule {
     cmd: "$(location jarjar-rules-generator) " +
         "$(location :framework-connectivity-pre-jarjar{.jar}) " +
         "$(location :framework-connectivity-t-pre-jarjar{.jar}) " +
+        "$(location :framework-connectivity-b-pre-jarjar{.jar}) " +
         "--prefix android.net.connectivity " +
         "--apistubs $(location :framework-connectivity.stubs.module_lib{.jar}) " +
         "--apistubs $(location :framework-connectivity-t.stubs.module_lib{.jar}) " +
+        "--apistubs $(location :framework-connectivity-b.stubs.module_lib{.jar}) " +
         // Make a ":"-separated list. There will be an extra ":" but empty items are ignored.
         "--unsupportedapi $$(printf ':%s' $(locations :connectivity-hiddenapi-files)) " +
         "--excludes $(location jarjar-excludes.txt) " +
@@ -357,6 +362,7 @@ java_genrule {
         "//packages/modules/Connectivity/framework-t:__subpackages__",
         "//packages/modules/Connectivity/service",
         "//packages/modules/Connectivity/Tethering",
+        "//packages/modules/Connectivity/Vcn:__subpackages__",
     ],
 }
 
