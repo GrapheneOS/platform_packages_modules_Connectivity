@@ -12709,8 +12709,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 break;
             }
             case CALLBACK_PROXY_CHANGED: {
-                bundle.putParcelable(ProxyInfo.class.getSimpleName(),
-                        networkAgent.linkProperties.getHttpProxy());
+                final ProxyInfo proxy = getProxyForUidAndNai(nri.mAsUid, networkAgent);
+                bundle.putParcelable(ProxyInfo.class.getSimpleName(), proxy);
                 break;
             }
             case CALLBACK_BLK_CHANGED: {
@@ -15885,8 +15885,56 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
     }
 
+    @Nullable
+    private ProxyInfo getProxyForUidAndNai(int uid, @Nullable NetworkAgentInfo nai) {
+        final ProxyInfo policyProxy = mProxyTracker.getProxyForUid(uid);
+        if (policyProxy != null) {
+            return policyProxy;
+        }
+        return nai != null ? nai.linkProperties.getHttpProxy() : null;
+    }
+
     private void handleSetProfileProxyConfig(@NonNull ProfileProxyConfigParams params) {
+        if (!mMultiProxyEnabled) {
+            throw new IllegalStateException("Multi-proxy feature is disabled");
+        }
+
+        // TODO: Handle global proxy interaction when MultiProxyTracker tracks global proxy state
+        // on the handler thread.
+
+        // 1. Snapshot effective proxy for all active (nri, nai) pairs in this profile before
+        // applying the new config.
+        final Map<Pair<NetworkRequestInfo, NetworkAgentInfo>, ProxyInfo> oldProxies =
+                new ArrayMap<>();
+        forEachNetworkAgentInfo(nai -> {
+            for (int i = 0; i < nai.numNetworkRequests(); i++) {
+                final NetworkRequest nr = nai.requestAt(i);
+                final NetworkRequestInfo nri = mNetworkRequests.get(nr);
+                // PendingIntent requests only receive CALLBACK_AVAILABLE and do not support
+                // live proxy/LinkProperties update callbacks.
+                if (nri.mPendingIntent == null
+                        && UserHandle.getUserHandleForUid(nri.mAsUid).equals(params.mProfile)) {
+                    oldProxies.put(new Pair<>(nri, nai), getProxyForUidAndNai(nri.mAsUid, nai));
+                }
+            }
+        });
+
+        // 2. Apply the new profile configuration
         mProxyTracker.setProfileProxyConfig(params.mProfile, params.mProxyConfig);
+
+        // 3. Notify only requests whose effective proxy changed
+        for (final Map.Entry<Pair<NetworkRequestInfo, NetworkAgentInfo>, ProxyInfo> entry
+                : oldProxies.entrySet()) {
+            final NetworkRequestInfo nri = entry.getKey().first;
+            final NetworkAgentInfo nai = entry.getKey().second;
+            final ProxyInfo oldProxy = entry.getValue();
+            final ProxyInfo newProxy = getProxyForUidAndNai(nri.mAsUid, nai);
+            if (!Objects.equals(oldProxy, newProxy)) {
+                callCallbackForRequest(nri, nai, CALLBACK_PROXY_CHANGED, 0);
+                callCallbackForRequest(nri, nai, CALLBACK_IP_CHANGED, 0);
+            }
+        }
+
         if (null != params.mListener) {
             try {
                 params.mListener.onComplete();
@@ -15894,6 +15942,9 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 loge("Listener for setProfileProxyConfig has died");
             }
         }
+
+        // TODO(b/542076953): Disable Local Network Protection (LNP) rules when a profile proxy is
+        // active for the UID.
     }
 
     private Set<UidRange> getUidListToBeAppliedForNetworkPreference(
