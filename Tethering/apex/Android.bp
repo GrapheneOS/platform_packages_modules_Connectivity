@@ -216,8 +216,8 @@ systemserverclasspath_fragment {
     apex_available: ["com.android.tethering"],
 }
 
-// Extract the version number of the module from the manifest.json, and zip it as a raw resource for
-// usage in android_test "resource_zips" build rules.
+// Extract the version number of the module from manifest.json or the branch configuration, and zip
+// it as a raw resource for usage in android_test "resource_zips" build rules.
 // The manifest.json is updated with new module versions in release branches when versions are cut.
 java_genrule {
     name: "connectivity-module-version-as-resource-zip",
@@ -229,7 +229,15 @@ java_genrule {
 
     cmd: "mkdir -p $(genDir)/res/raw && " +
         // The manifest has a line with '"version": 361099999'. Grep for the line, then for the int.
-        "grep -Eo '\"version\": *[0-9]+' $(in) | grep -Eo '[0-9]+' > " +
-        "$(genDir)/res/raw/target_module_version && " +
+        "v=$$(grep -Eo '\"version\": *[0-9]+' $(in) | grep -Eo '[0-9]+') && " +
+        // If the result is empty, fail to build.
+        "test -n \"$$v\" && " +
+        // If the result is 0, fetch the version from RELEASE_DEFAULT_UPDATABLE_MODULE_VERSION.
+        "if [ \"$$v\" = \"0\" ]; then v=" +
+        select(release_flag("RELEASE_DEFAULT_UPDATABLE_MODULE_VERSION"), {
+            any @ version: version,
+        }) + "; fi && " +
+        "test -n \"$$v\" && " +
+        "echo \"$$v\" > $(genDir)/res/raw/target_module_version && " +
         "$(location soong_zip) -o $(out) -C $(genDir)/res -D $(genDir)/res",
 }
