@@ -187,10 +187,67 @@ TEST_F(BpfBasicTest, TestTcpConnectTimestamps) {
     EXPECT_BETWEEN(before_ns, skv.value().tcp_syn_sent_timestamp_ns, after_ns);
     EXPECT_BETWEEN(0ULL, skv.value().tcp_connect_duration_ns, kMillisInNanos);
 
-    // 10. Server sockets aren't in the map, only client sockets are.
+    // 10. Check accepted server socket storage.
     skv = skStorageMap.readValue(acceptedSock.get());
-    EXPECT_FALSE(skv.ok());
-    EXPECT_EQ(ENOENT, skv.error().code());
+    ASSERT_RESULT_OK(skv);
+    EXPECT_NE(0ULL, skv.value().cookie);
+    EXPECT_EQ(0U, skv.value().uid);
+    EXPECT_EQ(0ULL, skv.value().tcp_syn_sent_timestamp_ns);
+    EXPECT_EQ(0ULL, skv.value().tcp_connect_duration_ns);
+    EXPECT_TRUE(skv.value().l4s.enabled);
+}
+
+TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
+    IGNORE_BEFORE_26Q2;
+    REQUIRE_KERNEL_6_1;
+
+    BpfMapRO<int, SkStorageValue> skStorageMap(BPF_NETD_PATH "map_netd_sk_storage");
+    ASSERT_TRUE(skStorageMap.isValid());
+
+    // Server socket listening on IPv6 loopback.
+    unique_fd serverSock(socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0));
+    ASSERT_NE(-1, serverSock.get());
+
+    struct sockaddr_in6 addr = {
+        .sin6_family = AF_INET6,
+        .sin6_port = 0,
+        .sin6_addr = in6addr_loopback,
+    };
+    ASSERT_EQ(0, bind(serverSock.get(), (struct sockaddr *)&addr, sizeof(addr)));
+    socklen_t len = sizeof(addr);
+    ASSERT_EQ(0, getsockname(serverSock.get(), (struct sockaddr *)&addr, &len));
+    ASSERT_EQ(0, listen(serverSock.get(), 10));
+
+    // Connect client 1.
+    unique_fd client1(socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0));
+    ASSERT_NE(-1, client1.get());
+    ASSERT_EQ(0, connect(client1.get(), (struct sockaddr *)&addr, sizeof(addr)));
+    unique_fd accepted1(accept(serverSock.get(), nullptr, nullptr));
+    ASSERT_NE(-1, accepted1.get());
+
+    // Connect client 2.
+    unique_fd client2(socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0));
+    ASSERT_NE(-1, client2.get());
+    ASSERT_EQ(0, connect(client2.get(), (struct sockaddr *)&addr, sizeof(addr)));
+    unique_fd accepted2(accept(serverSock.get(), nullptr, nullptr));
+    ASSERT_NE(-1, accepted2.get());
+
+    Result<SkStorageValue> acc1Skv = skStorageMap.readValue(accepted1.get());
+    ASSERT_RESULT_OK(acc1Skv);
+    EXPECT_NE(0ULL, acc1Skv.value().cookie);
+    EXPECT_EQ(0ULL, acc1Skv.value().tcp_syn_sent_timestamp_ns);
+    EXPECT_EQ(0ULL, acc1Skv.value().tcp_connect_duration_ns);
+    EXPECT_TRUE(acc1Skv.value().l4s.enabled);
+
+    Result<SkStorageValue> acc2Skv = skStorageMap.readValue(accepted2.get());
+    ASSERT_RESULT_OK(acc2Skv);
+    EXPECT_NE(0ULL, acc2Skv.value().cookie);
+    EXPECT_EQ(0ULL, acc2Skv.value().tcp_syn_sent_timestamp_ns);
+    EXPECT_EQ(0ULL, acc2Skv.value().tcp_connect_duration_ns);
+    EXPECT_TRUE(acc2Skv.value().l4s.enabled);
+
+    // Each accepted connection must have its own unique cookie.
+    EXPECT_NE(acc1Skv.value().cookie, acc2Skv.value().cookie);
 }
 }
 }
