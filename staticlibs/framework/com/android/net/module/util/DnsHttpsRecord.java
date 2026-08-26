@@ -33,6 +33,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.DnsResolver;
+import android.net.dns.HttpsRecord;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -89,7 +90,7 @@ public class DnsHttpsRecord extends DnsRecord {
     // If no-default-alpn is absent from the HTTPS record, then RFC 9460 7.1 states the default ALPN
     // ID of "http/1.1" should be appended to the list of ALPN IDs.
     @VisibleForTesting(visibility = PACKAGE)
-    public static final String DEFAULT_HTTPS_ALPN_ID = "http/1.1";
+    public static final String DEFAULT_HTTPS_ALPN_ID = HttpsRecord.DEFAULT_ALPN_ID;
 
     @VisibleForTesting(visibility = PACKAGE)
     public static final int ALIAS_MODE_PRIORITY = 0;
