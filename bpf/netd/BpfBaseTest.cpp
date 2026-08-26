@@ -191,7 +191,9 @@ TEST_F(BpfBasicTest, TestTcpConnectTimestamps) {
     skv = skStorageMap.readValue(acceptedSock.get());
     ASSERT_RESULT_OK(skv);
     EXPECT_NE(0ULL, skv.value().cookie);
-    EXPECT_EQ(0U, skv.value().uid);
+    EXPECT_EQ((uint32_t)getuid(), skv.value().uid);
+    EXPECT_EQ((uint32_t)getgid(), skv.value().gid);
+    EXPECT_EQ((uint32_t)getpid(), skv.value().tgid);
     EXPECT_EQ(0ULL, skv.value().tcp_syn_sent_timestamp_ns);
     EXPECT_EQ(0ULL, skv.value().tcp_connect_duration_ns);
     EXPECT_TRUE(skv.value().l4s.enabled);
@@ -235,6 +237,7 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     Result<SkStorageValue> acc1Skv = skStorageMap.readValue(accepted1.get());
     ASSERT_RESULT_OK(acc1Skv);
     EXPECT_NE(0ULL, acc1Skv.value().cookie);
+    EXPECT_EQ((uint32_t)getuid(), acc1Skv.value().uid);
     EXPECT_EQ(0ULL, acc1Skv.value().tcp_syn_sent_timestamp_ns);
     EXPECT_EQ(0ULL, acc1Skv.value().tcp_connect_duration_ns);
     EXPECT_TRUE(acc1Skv.value().l4s.enabled);
@@ -242,6 +245,7 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     Result<SkStorageValue> acc2Skv = skStorageMap.readValue(accepted2.get());
     ASSERT_RESULT_OK(acc2Skv);
     EXPECT_NE(0ULL, acc2Skv.value().cookie);
+    EXPECT_EQ((uint32_t)getuid(), acc2Skv.value().uid);
     EXPECT_EQ(0ULL, acc2Skv.value().tcp_syn_sent_timestamp_ns);
     EXPECT_EQ(0ULL, acc2Skv.value().tcp_connect_duration_ns);
     EXPECT_TRUE(acc2Skv.value().l4s.enabled);
