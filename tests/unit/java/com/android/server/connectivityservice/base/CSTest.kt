@@ -294,7 +294,7 @@ open class CSTest {
 
     val localNetEventListener = mock<LocalNetEventListener>()
 
-    val deps = CSDeps()
+    open val deps = CSDeps()
     val permDeps = PermDeps()
 
     // Initializations that start threads are done from setUp to avoid thread leak
@@ -407,7 +407,7 @@ open class CSTest {
             val protocol: Short
     )
 
-    inner class CSDeps : ConnectivityService.Dependencies() {
+    open inner class CSDeps : ConnectivityService.Dependencies() {
         var capturedMultiProxyEnabled: Boolean? = null
         override fun getResources(ctx: Context) = connResources
         override fun isQuiche024Enabled() =

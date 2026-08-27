@@ -2247,6 +2247,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
         public boolean isQuiche024Enabled() {
             return com.android.tethering.flags.Flags.useQuiche024();
         }
+
+        /**
+         * Instrumentation helper called on Binders sent by apps, so tests
+         * can intercept and instrument them.
+         */
+        public IBinder interceptCallbackBinder(@NonNull final IBinder b) {
+            return b;
+        }
     }
 
     public ConnectivityService(Context context) {
@@ -9680,8 +9688,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
         final NetworkRequest networkRequest = new NetworkRequest(networkCapabilities, legacyType,
                 nextNetworkRequestId(), reqType);
         final NetworkRequestInfo nri = getNriToRegister(
-                asUid, networkRequest, messenger, binder, callbackFlags,
-                callingAttributionTag, declaredMethodsFlag);
+                asUid, networkRequest, messenger, mDeps.interceptCallbackBinder(binder),
+                callbackFlags, callingAttributionTag, declaredMethodsFlag);
         if (DBG) log("requestNetwork for " + nri);
         trackUidAndRegisterNetworkRequest(EVENT_REGISTER_NETWORK_REQUEST, nri);
         if (timeoutMs > 0) {
@@ -10043,8 +10051,8 @@ public class ConnectivityService extends IConnectivityManager.Stub
                 NetworkRequest.Type.LISTEN);
         NetworkRequestInfo nri =
                 new NetworkRequestInfo(callingUid, Collections.singletonList(networkRequest),
-                        networkRequest, messenger, binder, callbackFlags,
-                        callingAttributionTag, declaredMethodsFlag);
+                        networkRequest, messenger, mDeps.interceptCallbackBinder(binder),
+                        callbackFlags, callingAttributionTag, declaredMethodsFlag);
         if (VDBG) log("listenForNetwork for " + nri);
 
         trackUidAndRegisterNetworkRequest(EVENT_REGISTER_NETWORK_LISTENER, nri);
