@@ -842,6 +842,10 @@ public class VcnManagerTest extends VcnTestBase {
             throws Exception {
         final int subId = verifyAndGetValidDataSubId();
 
+        // Disable migration based on VCN validation. VCN network is set up on virtual test
+        // network and thus will always be reported invalid.
+        setVcnValidationMonitorForCarrier(subId, false);
+
         // Start on a less preferred network.
         try (TestNetworkWrapper testNetworkWrapperLessPreferred =
                 createTestNetworkForNetworkSelection(subId, capSetLessPreferred)) {
@@ -867,12 +871,18 @@ public class VcnManagerTest extends VcnTestBase {
                         }
                     });
         }
+
+        mCarrierConfigManager.overrideConfig(subId, null);
     }
 
     private void verifyVcnDoesNotSelectLessPreferredUnderlyingNetwork(
             VcnConfig vcnConfig, Set<Integer> capSetLessPreferred, Set<Integer> capSetPreferred)
             throws Exception {
         final int subId = verifyAndGetValidDataSubId();
+
+        // Disable migration based on VCN validation. VCN network is set up on virtual test
+        // network and thus will always be reported invalid.
+        setVcnValidationMonitorForCarrier(subId, false);
 
         // Start on a more preferred network.
         try (TestNetworkWrapper testNetworkWrapperPreferred =
@@ -901,12 +911,18 @@ public class VcnManagerTest extends VcnTestBase {
                         }
                     });
         }
+
+        mCarrierConfigManager.overrideConfig(subId, null);
     }
 
     private void verifyVcnMigratesAfterPreferredUnderlyingNetworkDies(
             VcnConfig vcnConfig, Set<Integer> capSetLessPreferred, Set<Integer> capSetPreferred)
             throws Exception {
         final int subId = verifyAndGetValidDataSubId();
+
+        // Disable migration based on VCN validation. VCN network is set up on virtual test
+        // network and thus will always be reported invalid.
+        setVcnValidationMonitorForCarrier(subId, false);
 
         // Start on a more preferred network
         try (TestNetworkWrapper testNetworkWrapperPreferred =
@@ -938,6 +954,8 @@ public class VcnManagerTest extends VcnTestBase {
                         }
                     });
         }
+
+        mCarrierConfigManager.overrideConfig(subId, null);
     }
 
     private VcnCellUnderlyingNetworkTemplate.Builder createCellTemplateBaseBuilder()
@@ -1374,6 +1392,13 @@ public class VcnManagerTest extends VcnTestBase {
     private void setSafeModeTimeoutForCarrier(int subId, int timeoutSeconds) {
         final PersistableBundle carrierConfig = new PersistableBundle();
         carrierConfig.putInt(VcnManager.KEY_SAFE_MODE_TIMEOUT_SEC_INT, timeoutSeconds);
+        mCarrierConfigManager.overrideConfig(subId, carrierConfig);
+    }
+
+    private void setVcnValidationMonitorForCarrier(int subId, boolean enabled) {
+        final PersistableBundle carrierConfig = new PersistableBundle();
+        carrierConfig.putBoolean(
+                VcnManager.KEY_NETWORK_SELECTION_VCN_VALIDATION_MONITOR_BOOL, enabled);
         mCarrierConfigManager.overrideConfig(subId, carrierConfig);
     }
 

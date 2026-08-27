@@ -1981,24 +1981,22 @@ public class VcnGatewayConnection extends StateMachine {
                                 switch (status) {
                                     case NetworkAgent.VALIDATION_STATUS_VALID:
                                         clearFailedAttemptCounterAndSafeModeAlarm();
+                                        if (Flags.validationRecoveries()
+                                                && mUnderlying != null) {
+                                            mUnderlyingNetworkController.onVcnValidationStatus(
+                                                    mUnderlying.network, true /* isValidated */);
+                                        }
                                         mNetworkAgent.logAndUpdateValidationStatus(
                                                 mVcnMetrics, VcnMetrics.VALIDATION_STATUS_VALID);
                                         break;
                                     case NetworkAgent.VALIDATION_STATUS_NOT_VALID:
-                                        // Trigger re-validation of underlying networks; if it
-                                        // fails, the VCN will attempt to migrate away.
-                                        if (mUnderlying != null) {
-                                            mConnectivityManager.reportNetworkConnectivity(
-                                                    mUnderlying.network,
-                                                    false /* hasConnectivity */);
-                                        }
-
                                         // Will only set a new alarm if no safe mode alarm is
                                         // currently scheduled.
                                         setSafeModeAlarm();
                                         mNetworkAgent.logAndUpdateValidationStatus(
                                                 mVcnMetrics,
                                                 VcnMetrics.VALIDATION_STATUS_NOT_VALID);
+                                        triggerValidationRecovery();
                                         break;
                                     default:
                                         logWtf(
@@ -2031,6 +2029,52 @@ public class VcnGatewayConnection extends StateMachine {
             }
             mIsInSafeMode = false;
             mGatewayStatusCallback.onSafeModeStatusChanged();
+        }
+
+        /**
+         * Triggers validation recoveries for the current underlying network.
+         *
+         * <p>To maximize recovery speed and minimize complexity, all enabled
+         * recoveries are triggered simultaneously:
+         * <ul>
+         *   <li>Recovery 1 (Revalidate): Triggers underlying network revalidation.
+         *   <li>Recovery 2 (MOBIKE): Performs MOBIKE mobility updates over the same
+         *       underlying network.
+         *   <li>Recovery 3 (Network Switch): Switch off from the current underlying network if
+         *       another better network is available.
+         * </ul>
+         */
+        protected void triggerValidationRecovery() {
+            mVcnContext.ensureRunningOnLooperThread();
+
+            if (mUnderlying == null) {
+                return;
+            }
+
+            // Trigger re-validation of underlying networks; if it fails, the VCN will migrate away.
+            mConnectivityManager.reportNetworkConnectivity(
+                    mUnderlying.network, false /* hasConnectivity */);
+
+            if (!Flags.validationRecoveries()) {
+                return;
+            }
+
+            final PersistableBundleWrapper carrierConfig =
+                    mLastSnapshot.getCarrierConfigForSubGrp(mSubscriptionGroup);
+
+            // Strategy 2: Trigger MOBIKE update over the same underlying network
+            if (mIkeSession != null
+                    && (carrierConfig == null
+                            || carrierConfig.getBoolean(
+                                    VcnManager.KEY_VCN_VALIDATION_FAILURE_RECOVERY_WITH_MOBIKE_BOOL,
+                                    true))) {
+                logInfo("Perform Mobility update to recover from validation failure");
+                mIkeSession.setNetwork(mUnderlying.network);
+            }
+
+            // Strategy 3: Notify underlying network controller so that it may switch network
+            mUnderlyingNetworkController.onVcnValidationStatus(
+                    mUnderlying.network, false /* isValidated */);
         }
 
         protected void applyTransform(
