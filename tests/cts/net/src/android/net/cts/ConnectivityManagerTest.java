@@ -294,8 +294,6 @@ import fi.iki.elonen.NanoHTTPD.Response.Status;
 @RunWith(DevSdkIgnoreRunner.class)
 @DevSdkIgnoreRunner.RestoreDefaultNetwork
 public class ConnectivityManagerTest {
-    @Rule(order = 1)
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     @Rule(order = 2)
     public final AutoReleaseNetworkCallbackRule

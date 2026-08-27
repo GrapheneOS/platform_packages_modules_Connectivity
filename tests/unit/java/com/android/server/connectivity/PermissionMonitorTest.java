@@ -154,8 +154,6 @@ import java.util.function.Consumer;
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.R)
 public class PermissionMonitorTest {
     @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
-    @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
     final HashMap<String, Boolean> mFeatureFlags = new HashMap<>();
@@ -168,8 +166,6 @@ public class PermissionMonitorTest {
                 return null;
             }, (name) -> mFeatureFlags.getOrDefault(name, false));
 
-    @Rule
-    public final DevSdkIgnoreRule mDevSdkIgnoreRule = new DevSdkIgnoreRule();
 
     private static final int MOCK_USER_ID1 = 0;
     private static final int MOCK_USER_ID2 = 1;

@@ -30,14 +30,12 @@ import android.net.NetworkSpecifier
 import android.os.Build.VERSION_CODES
 import android.os.Parcel
 import android.os.Parcelable
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkCallback
 import com.android.testutils.TestableNetworkCallback.Event.CapabilitiesChanged
 import com.android.testutils.assertThrows
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -46,7 +44,6 @@ import org.junit.runner.RunWith
 @IgnoreUpTo(VERSION_CODES.R)
 @DevSdkIgnoreRunner.MonitorThreadLeak
 class CSNetworkSpecifierTest : CSTest() {
-    @get:Rule(order = 0) val mIgnoreRule = DevSdkIgnoreRule()
 
     /**
      * A NetworkSpecifier subclass which overrides {@link

@@ -235,8 +235,6 @@ import java.util.function.IntConsumer;
 @SmallTest
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.S_V2)
 public class NsdServiceTest {
-    @Rule
-    public final DevSdkIgnoreRule mIgnoreRule = new DevSdkIgnoreRule();
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule =
@@ -283,8 +281,6 @@ public class NsdServiceTest {
 
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
-    @Rule
-    public TestRule ignoreRule = new DevSdkIgnoreRule();
 
     @Mock Context mContext;
     @Mock PackageManager mPackageManager;

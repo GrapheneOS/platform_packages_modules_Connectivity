@@ -19,10 +19,13 @@ package com.android.testutils
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner
 import com.android.net.module.util.LinkPropertiesUtils.CompareOrUpdateResult
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import java.lang.reflect.Modifier
+import org.junit.Rule
+import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runner.Runner
 import org.junit.runner.manipulation.Filter
@@ -33,6 +36,7 @@ import org.junit.runner.manipulation.Sorter
 import org.junit.runner.notification.Failure
 import org.junit.runner.notification.RunNotifier
 import org.junit.runners.Parameterized
+import org.junit.runners.model.TestClass
 import org.mockito.Mockito
 
 /**
@@ -83,6 +87,20 @@ class DevSdkIgnoreRunner(private val klass: Class<*>) : Runner(), Filterable, So
     // restored after each test.
     annotation class RestoreDefaultNetwork
 
+    // Ensure that the test class has a DevSdkIgnoreRule even if the class did not declare one.
+    // Without this, if a test class uses DevSdkIgnoreRunner but forgets to declare a rule,
+    // @IgnoreUpTo and @IgnoreAfter will not skip the tests, which is confusing and error prone.
+    // Filter the test using the rule instead of removing them in filter(), because the rule
+    // causes a clear assumption failure, whereas the filter just silently skips the tests, and
+    // potentially causes the whole module to fail if all tests were skipped.
+    private class DevSdkIgnoreClassRunner(klass: Class<*>) : AndroidJUnit4ClassRunner(klass) {
+        override fun getTestRules(target: Any?): List<TestRule> {
+            val rules = super.getTestRules(target)
+            if (rules.any { it is DevSdkIgnoreRule }) return rules
+            return rules + DevSdkIgnoreRule()
+        }
+    }
+
     private val baseRunner: RunnerWrapper<*>? = klass.let {
         val ignoreAfter = it.getAnnotation(IgnoreAfter::class.java)
         val ignoreUpTo = it.getAnnotation(IgnoreUpTo::class.java)
@@ -90,17 +108,43 @@ class DevSdkIgnoreRunner(private val klass: Class<*>) : Runner(), Filterable, So
         if (!isDevSdkInRange(ignoreUpTo, ignoreAfter)) {
             null
         } else if (it.hasParameterizedMethod()) {
+            // Making @IgnoreUpTo / @IgnoreAfter just work for parameterized tests that don't
+            // instantate the rule requires substantial code duplication due to the way that the
+            // Parameterized runner constructs its sub-runners. Instead of attempting to make the
+            // annotations work, ask the developer to add the rule.
+            if (it.hasMethodIgnoreAnnotation() && !it.hasDevSdkIgnoreRule()) {
+                throw IllegalStateException(
+                    "Test class ${klass.name} has method-level @IgnoreAfter/@IgnoreUpTo with " +
+                    "@Parameterized.Parameters, but does not instantiate DevSdkIgnoreRule. " +
+                    "Please add: @Rule public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();"
+                )
+            }
             // Parameterized throws if there is no static method annotated with @Parameters, which
             // isn't too useful. Use it if there are, otherwise use its base AndroidJUnit4 runner.
             RunnerWrapper(Parameterized(klass))
         } else {
-            RunnerWrapper(AndroidJUnit4(klass))
+            RunnerWrapper(DevSdkIgnoreClassRunner(klass))
         }
     }
 
     private fun <T> Class<T>.hasParameterizedMethod(): Boolean = methods.any {
         Modifier.isStatic(it.modifiers) &&
                 it.isAnnotationPresent(Parameterized.Parameters::class.java) }
+
+    private fun <T> Class<T>.hasDevSdkIgnoreRule(): Boolean {
+        val testClass = TestClass(this)
+        return testClass.getAnnotatedFields(Rule::class.java).any {
+            DevSdkIgnoreRule::class.java.isAssignableFrom(it.type)
+        } || testClass.getAnnotatedMethods(Rule::class.java).any {
+            DevSdkIgnoreRule::class.java.isAssignableFrom(it.returnType)
+        }
+    }
+
+    private fun <T> Class<T>.hasMethodIgnoreAnnotation(): Boolean {
+        val testClass = TestClass(this)
+        return testClass.getAnnotatedMethods(IgnoreAfter::class.java).isNotEmpty() ||
+                testClass.getAnnotatedMethods(IgnoreUpTo::class.java).isNotEmpty()
+    }
 
     private fun checkThreadLeak(
             notifier: RunNotifier,

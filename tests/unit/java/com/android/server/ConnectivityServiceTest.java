@@ -519,8 +519,6 @@ import java.util.stream.Collectors;
 public class ConnectivityServiceTest {
     private static final String TAG = "ConnectivityServiceTest";
 
-    @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     @Rule
     public final PlatformCompatChangeRule compatChangeRule = new PlatformCompatChangeRule();
