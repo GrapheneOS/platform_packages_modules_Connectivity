@@ -258,10 +258,14 @@ public class DnsConfigService extends BaseDnsConfigService {
         mLog.log("Global settings changed, new configs: " + newConfigs);
         updateUserConfigGroup(USER_ID_DEVICE_WIDE, newConfigs);
 
+        final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
         // Update DNS configurations for all connected networks
         for (int i = 0; i < mNetworkStates.size(); i++) {
-            final int netId = mNetworkStates.keyAt(i);
-            onPrivateDnsConfigChanged(netId);
+            final DnsNetworkState netState = mNetworkStates.valueAt(i);
+            netState.updateConfigStatesForNetwork(mConfigs);
+            if (netState.params.updateWithConfigGroup(deviceWideGroup)) {
+                sendDnsConfigurationForNetwork(netState.netId, netState.params);
+            }
         }
 
         final PrivateDnsConfig privateDnsConfig = getPrivateDnsConfig();
@@ -406,6 +410,8 @@ public class DnsConfigService extends BaseDnsConfigService {
                     netId, mNetworkStateCallback, mHandler, mLog, mDnsResolverClient);
             mNetworkStates.put(netId, networkState);
             networkState.updateConfigStatesForNetwork(mConfigs);
+            final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
+            networkState.params.updateWithConfigGroup(deviceWideGroup);
         }
 
         networkState.handleNetworkCapabilitiesChange(nc);
@@ -419,8 +425,7 @@ public class DnsConfigService extends BaseDnsConfigService {
             mLog.w("Ignoring LinkProperties change for unknown netId=" + netId);
             return;
         }
-        final SparseIntArray deviceWideGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
-        state.handleLinkPropertiesChange(lp, deviceWideGroup);
+        state.handleLinkPropertiesChange(lp);
     }
 
     /**
@@ -491,28 +496,6 @@ public class DnsConfigService extends BaseDnsConfigService {
         final SparseIntArray group = mUserConfigs.get(USER_ID_DEVICE_WIDE);
         final int netId = network.getNetId();
         return toPrivateDnsConfig(group, mConfigs, mNetworkStates.get(netId));
-    }
-
-    // TODO: consolidate into the NetworkState#updateConfigStatesForNetwork method
-    /** Called when mConfigs was updated, and a network needs to refresh its NetworkConfigState. */
-    @VisibleForTesting
-    void onPrivateDnsConfigChanged(int netId) {
-        final DnsNetworkState netState = mNetworkStates.get(netId);
-        if (netState == null) {
-            mLog.log("onPrivateDnsConfigChanged: no state for netId " + netId);
-            return;
-        }
-        netState.updateConfigStatesForNetwork(mConfigs);
-        final LinkProperties storedLp = netState.linkProperties;
-        if (storedLp == null) {
-            mLog.log("onPrivateDnsConfigChanged: no LinkProperties stored for netId " + netId);
-            return;
-        }
-        final NetworkResolverParams params = netState.params;
-        final SparseIntArray currentGroup = mUserConfigs.get(USER_ID_DEVICE_WIDE);
-        if (params.updateWithPrivateDnsConfig(storedLp, currentGroup)) {
-            sendDnsConfigurationForNetwork(netId, params);
-        }
     }
 
     private void sendDnsConfigurationForNetwork(int netId, NetworkResolverParams params) {

@@ -28,7 +28,6 @@ import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.text.TextUtils;
 import android.util.SparseArray;
-import android.util.SparseIntArray;
 
 import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.DdrTracker;
@@ -180,15 +179,20 @@ class DnsNetworkState {
             }
         }
     }
-    void handleLinkPropertiesChange(LinkProperties lp, SparseIntArray deviceWideGroup) {
+    void handleLinkPropertiesChange(LinkProperties lp) {
         linkProperties = lp;
-        final boolean lpChanged = params.updateWithPrivateDnsConfig(lp, deviceWideGroup);
+        // Note NetworkResolverParams is only updated with properties that are the same for all
+        // UIDs: cleartext DNS server addresses in particular. Per-UID properties of the
+        // LinkProperties like private DNS configuration are not used here.
+        final boolean lpChanged = params.updateWithLinkProperties(lp);
         if (!lpChanged) {
             return;
         }
 
         mCb.notifyNetworkResolverParamsUpdated(netId, params);
 
+        // Strict mode resolution needs to be restarted if resolver parameters like cleartext DNS
+        // servers changed
         for (int i = 0; i < configStates.size(); i++) {
             NetworkConfigState cState = configStates.valueAt(i);
             cState.restartResolution();
