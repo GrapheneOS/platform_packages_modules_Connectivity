@@ -30,7 +30,6 @@ import androidx.test.InstrumentationRegistry
 import com.android.net.module.util.ArrayTrackRecord
 import com.android.testutils.CompatUtil
 import com.android.testutils.ConnectivityModuleTest
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkOfferCallback
 import java.util.UUID
@@ -41,7 +40,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.fail
 import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
@@ -58,8 +56,6 @@ private val PROVIDER_NAME = "NetworkProviderTest"
 @RunWith(DevSdkIgnoreRunner::class)
 @ConnectivityModuleTest
 class NetworkProviderTest {
-    @Rule @JvmField
-    val mIgnoreRule = DevSdkIgnoreRule()
     private val mCm = context.getSystemService(ConnectivityManager::class.java)!!
     private val mHandlerThread = HandlerThread("${javaClass.simpleName} handler thread")
 

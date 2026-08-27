@@ -295,13 +295,10 @@ import fi.iki.elonen.NanoHTTPD.Response.Status;
 @DevSdkIgnoreRunner.RestoreDefaultNetwork
 public class ConnectivityManagerTest {
     @Rule(order = 1)
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
-
-    @Rule(order = 2)
     public final AutoReleaseNetworkCallbackRule
             networkCallbackRule = new AutoReleaseNetworkCallbackRule();
 
-    @Rule(order = 3)
+    @Rule(order = 2)
     public final DeviceConfigRule mTestValidationConfigRule = new DeviceConfigRule();
 
     private static final String TAG = ConnectivityManagerTest.class.getSimpleName();

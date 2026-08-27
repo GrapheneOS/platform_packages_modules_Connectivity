@@ -121,41 +121,34 @@ class NetworkResolverParamsTest {
     }
 
     @Test
-    fun testUpdateWithPrivateDnsConfig() {
-        val lp = LinkProperties().apply {
-            interfaceName = TEST_IFACE_1
-            addDnsServer(parseNumericAddress("8.8.8.8"))
-        }
+    fun testUpdateWithConfigGroup() {
         val group1 = SparseIntArray().apply {
             put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT)
         }
-
-        // Initial update with LinkProperties and group
-        assertTrue(params.updateWithPrivateDnsConfig(lp, group1))
-        assertArrayEquals(arrayOf("8.8.8.8"), params.cleartextServers)
+        assertTrue(params.updateWithConfigGroup(group1))
         assertEquals(group1.size(), params.configGroup?.size())
         assertEquals(CONFIG_ID_CLEARTEXT, params.configGroup?.get(PROTO_CLEARTEXT))
 
-        // Same LinkProperties and same group -> no change
+        // Same group -> no change
         val sameGroup1 = SparseIntArray().apply {
             put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT)
         }
-        assertFalse(params.updateWithPrivateDnsConfig(lp, sameGroup1))
+        assertFalse(params.updateWithConfigGroup(sameGroup1))
 
-        // Updating only group
+        // Updating with different group
         val group2 = SparseIntArray().apply {
             put(PROTO_DOT, CONFIG_ID_DOT_1)
         }
-        assertTrue(params.updateWithPrivateDnsConfig(lp, group2))
+        assertTrue(params.updateWithConfigGroup(group2))
         assertEquals(group2.size(), params.configGroup?.size())
         assertEquals(CONFIG_ID_DOT_1, params.configGroup?.get(PROTO_DOT))
 
         // Passing null group
-        assertTrue(params.updateWithPrivateDnsConfig(lp, null))
+        assertTrue(params.updateWithConfigGroup(null))
         assertNull(params.configGroup)
 
         // Passing null group again -> no change
-        assertFalse(params.updateWithPrivateDnsConfig(lp, null))
+        assertFalse(params.updateWithConfigGroup(null))
     }
 
     @Test

@@ -137,6 +137,7 @@ import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.ArrayMap;
+import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.util.SparseArray;
 
@@ -144,7 +145,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
-import android.util.IndentingPrintWriter;
 import com.android.internal.util.MessageUtils;
 import com.android.internal.util.State;
 import com.android.internal.util.StateMachine;
@@ -306,6 +306,9 @@ public class Tethering {
     // mSupportedTypeBitmap should always be updated inside tethering internal thread but it may be
     // read from binder thread which called TetheringService directly.
     private volatile long mSupportedTypeBitmap;
+
+    private static final int STOP_REASON_DOWNSTREAM = 0;
+    private static final int STOP_REASON_NETD_DOWN = 1;
 
     public Tethering(TetheringDependencies deps) {
         mLog.mark("Tethering.constructed");
@@ -659,7 +662,7 @@ public class Tethering {
         if (enabled) {
             ensureIpServerStarted(iface, type, false /* isNcm */);
         } else {
-            ensureIpServerStopped(iface);
+            ensureIpServerStopped(iface, STOP_REASON_NETD_DOWN);
         }
     }
 
@@ -3165,8 +3168,33 @@ public class Tethering {
     }
 
     private void ensureIpServerStopped(final String iface) {
+        ensureIpServerStopped(iface, STOP_REASON_DOWNSTREAM);
+    }
+
+    private void ensureIpServerStopped(final String iface, int stopReason) {
         final TetherState tetherState = mTetherStates.get(iface);
         if (tetherState == null) return;
+
+        // The presence of tetherState in mTetherStates indicates this is the first teardown event
+        // (either downstream callback or Netd interface down/removed) for the active IpServer.
+        // Once processed below, mTetherStates.remove(iface) removes it so any subsequent duplicate
+        // teardown event will find tetherState == null and be ignored. Record which event arrived
+        // first.
+        if (stopReason == STOP_REASON_NETD_DOWN) {
+            TetheringStatsLog.write_non_chained(
+                    TetheringStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED,
+                    Process.myUid(),
+                    null /* tag */,
+                    TetheringStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_TETHERING_NETD_DOWN_FIRST,
+                    1 /* count */);
+        } else {
+            TetheringStatsLog.write_non_chained(
+                    TetheringStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED,
+                    Process.myUid(),
+                    null /* tag */,
+                    TetheringStatsLog.CORE_NETWORKING_CRITICAL_COUNTS_EVENT_OCCURRED__EVENT_TYPE__CRITICAL_COUNTS_EVENT_TYPE_TETHERING_DOWNSTREAM_FIRST,
+                    1 /* count */);
+        }
 
         mRequestTracker.removeServingRequest(tetherState.ipServer);
         tetherState.ipServer.stop();

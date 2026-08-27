@@ -32,7 +32,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.testing.AndroidTestingRunner
 import android.util.SparseArray
-import android.util.SparseIntArray
 import androidx.test.filters.SmallTest
 import com.android.net.module.util.SharedLog
 import com.android.server.connectivity.dns.DnsConfig.PROTO_CLEARTEXT
@@ -156,27 +155,23 @@ class DnsNetworkStateTest {
 
     @Test
     fun testHandleLinkPropertiesChange_triggersCallback() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
-
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
+        state.handleLinkPropertiesChange(testLinkProperties)
 
         assertEquals(testLinkProperties, state.linkProperties)
-        verify(callback).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        verify(callback).notifyNetworkResolverParamsUpdated(eq(state))
     }
 
     @Test
     fun testHandleLinkPropertiesChange_unchanged_noCallback() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_CLEARTEXT, CONFIG_ID_CLEARTEXT) }
-
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
+        state.handleLinkPropertiesChange(testLinkProperties)
         verify(
             callback,
             times(1)
-        ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        ).notifyNetworkResolverParamsUpdated(eq(state))
 
-        // Call again with identical LinkProperties and deviceWideGroup
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
-        verify(callback, times(1)).notifyNetworkResolverParamsUpdated(anyInt(), any())
+        // Call again with identical LinkProperties
+        state.handleLinkPropertiesChange(testLinkProperties)
+        verify(callback, times(1)).notifyNetworkResolverParamsUpdated(any())
     }
 
     @Test
@@ -191,10 +186,9 @@ class DnsNetworkStateTest {
         val updatedLp = LinkProperties(testLinkProperties).apply {
             addDnsServer(TEST_SERVER_2)
         }
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_DOT, CONFIG_ID_DOT_1) }
 
         clearInvocations(dnsResolverClient)
-        state.handleLinkPropertiesChange(updatedLp, deviceWideGroup)
+        state.handleLinkPropertiesChange(updatedLp)
 
         // Previous resolution cancelled and restarted
         assertTrue(initialSignalCaptor.allValues.all { it.isCanceled })
@@ -205,7 +199,7 @@ class DnsNetworkStateTest {
     fun testHandleNetworkCapabilitiesChange_triggersCallback() {
         state.handleNetworkCapabilitiesChange(testCapabilities)
 
-        verify(callback).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        verify(callback).notifyNetworkResolverParamsUpdated(eq(state))
     }
 
     @Test
@@ -214,11 +208,11 @@ class DnsNetworkStateTest {
         verify(
             callback,
             times(1)
-        ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        ).notifyNetworkResolverParamsUpdated(eq(state))
 
         // Call again with identical capabilities
         state.handleNetworkCapabilitiesChange(testCapabilities)
-        verify(callback, times(1)).notifyNetworkResolverParamsUpdated(anyInt(), any())
+        verify(callback, times(1)).notifyNetworkResolverParamsUpdated(any())
     }
 
     @Test
@@ -227,7 +221,7 @@ class DnsNetworkStateTest {
         verify(
             callback,
             times(1)
-        ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        ).notifyNetworkResolverParamsUpdated(eq(state))
 
         // Change capability (not metered; note in practice this should use
         // NET_CAPABILITY_TEMPORARILY_NOT_METERED but production code still only looks at the
@@ -239,18 +233,17 @@ class DnsNetworkStateTest {
         verify(
             callback,
             times(2)
-        ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        ).notifyNetworkResolverParamsUpdated(eq(state))
     }
 
     @Test
     fun testHandleResolutionComplete_triggersCallbacks() {
-        val deviceWideGroup = SparseIntArray().apply { put(PROTO_DOT, CONFIG_ID_DOT_1) }
         state.handleNetworkCapabilitiesChange(testCapabilities)
-        state.handleLinkPropertiesChange(testLinkProperties, deviceWideGroup)
+        state.handleLinkPropertiesChange(testLinkProperties)
         verify(
             callback,
             times(2)
-        ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+        ).notifyNetworkResolverParamsUpdated(eq(state))
 
         val configs = SparseArray<DnsConfig>().apply {
             put(CONFIG_ID_DOT_1, dotConfig1)
@@ -288,11 +281,11 @@ class DnsNetworkStateTest {
             dot1State.queryParameters?.serverAddresses
         )
 
-        // Verify callbacks were fired (1 from nc, 1 from lp, 1 from resolution complete)
+        // Verify callbacks were fired (1 from nc, 1 from lp)
         verify(
             callback,
-            times(3)
-        ).notifyNetworkResolverParamsUpdated(eq(TEST_NETID), eq(state.params))
+            times(2)
+        ).notifyNetworkResolverParamsUpdated(eq(state))
         verify(callback).notifyQueryParametersUpdated(eq(state), eq(CONFIG_ID_DOT_1))
     }
 

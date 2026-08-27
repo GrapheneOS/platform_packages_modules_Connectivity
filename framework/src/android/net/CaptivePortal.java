@@ -197,7 +197,7 @@ public class CaptivePortal implements Parcelable {
      * traffic intended for captive portal login binds to that network.
      *
      * By default, no UID is delegated. The delegation can be cleared by calling
-     * this method again with {@link android.os.Process.INVALID_UID}. Only one UID can
+     * this method again with {@link android.os.Process#INVALID_UID}. Only one UID can
      * be delegated at any given time.
      *
      * The operation is asynchronous. The uid is only guaranteed to have access when

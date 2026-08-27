@@ -4595,4 +4595,38 @@ public class TetheringTest {
         mTethering.stopTethering(TETHERING_VIRTUAL);
         mLooper.dispatchAll();
     }
+
+    @Test
+    public void testTeardownRace_downstreamFirst() throws Exception {
+        initTetheringOnTestThread();
+        sendWifiApStateChanged(WIFI_AP_STATE_ENABLED, TEST_WLAN_IFNAME, IFACE_IP_MODE_LOCAL_ONLY);
+        verifyStartHotspot(true /* isLocalOnly */);
+
+        // Downstream callback tears down hotspot first
+        sendWifiApStateChanged(WIFI_AP_STATE_DISABLED, TEST_WLAN_IFNAME, IFACE_IP_MODE_LOCAL_ONLY);
+        mLooper.dispatchAll();
+        verifyStopHotspot();
+
+        // Netd down event arrives after (no-op, already stopped)
+        mTethering.interfaceRemoved(TEST_WLAN_IFNAME);
+        mLooper.dispatchAll();
+        assertEquals(0, mTethering.getTetheredIfaces().length);
+    }
+
+    @Test
+    public void testTeardownRace_netdDownFirst() throws Exception {
+        initTetheringOnTestThread();
+        sendWifiApStateChanged(WIFI_AP_STATE_ENABLED, TEST_WLAN_IFNAME, IFACE_IP_MODE_LOCAL_ONLY);
+        verifyStartHotspot(true /* isLocalOnly */);
+
+        // Netd down event arrives first before downstream callback
+        mTethering.interfaceRemoved(TEST_WLAN_IFNAME);
+        mLooper.dispatchAll();
+        verifyStopHotspot();
+
+        // Downstream callback arrives after (no-op, already stopped)
+        sendWifiApStateChanged(WIFI_AP_STATE_DISABLED, TEST_WLAN_IFNAME, IFACE_IP_MODE_LOCAL_ONLY);
+        mLooper.dispatchAll();
+        assertEquals(0, mTethering.getTetheredIfaces().length);
+    }
 }

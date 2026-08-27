@@ -294,6 +294,7 @@ java_defaults {
         "framework-annotations-lib",
         "framework-connectivity-post-jarjar",
         "framework-connectivity-t.impl",
+        "framework-connectivity-b.impl",
         "framework-tethering.impl",
         "framework-wifi.stubs.module_lib",
         "libprotobuf-java-nano",

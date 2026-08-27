@@ -415,7 +415,7 @@ public class MultinetworkPolicyTracker {
 
     /**
      * Temporarily allow bad wifi to override {@code config_networkAvoidBadWifi} configuration.
-     * The value works when the time set is more than {@link System.currentTimeMillis()}.
+     * The value works when the time set is more than {@link System#currentTimeMillis()}.
      */
     public void setTestAllowBadWifiUntil(long timeMs) {
         Log.d(TAG, "setTestAllowBadWifiUntil: " + timeMs);

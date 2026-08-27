@@ -90,7 +90,8 @@ public class AutomaticOnOffKeepaliveTracker {
     private static final int[] ADDRESS_FAMILIES = new int[] {AF_INET6, AF_INET};
     private static final long LOW_TCP_POLLING_INTERVAL_MS = 1_000L;
     private static final int ADJUST_TCP_POLLING_DELAY_MS = 2000;
-    private static final String AUTOMATIC_ON_OFF_KEEPALIVE_DISABLE_FLAG =
+    @VisibleForTesting
+    public static final String AUTOMATIC_ON_OFF_KEEPALIVE_DISABLE_FLAG =
             "automatic_on_off_keepalive_disable_flag";
     public static final long METRICS_COLLECTION_DURATION_MS = 24 * 60 * 60 * 1_000L;
 
@@ -860,7 +861,7 @@ public class AutomaticOnOffKeepaliveTracker {
 
     /**
      * Temporarily use low TCP polling timer for testing.
-     * The value works when the time set is more than {@link System.currentTimeMillis()}.
+     * The value works when the time set is more than {@link System#currentTimeMillis()}.
      */
     public void handleSetTestLowTcpPollingTimer(long timeMs) {
         Log.d(TAG, "handleSetTestLowTcpPollingTimer: " + timeMs);

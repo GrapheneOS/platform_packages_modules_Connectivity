@@ -17,22 +17,18 @@
 package android.net
 
 import androidx.test.filters.SmallTest
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.assertParcelingIsLossless
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(DevSdkIgnoreRunner::class)
 class CaptivePortalDataTest {
-    @Rule @JvmField
-    val ignoreRule = DevSdkIgnoreRule()
 
     private val data = CaptivePortalData.Builder()
             .setRefreshTime(123L)

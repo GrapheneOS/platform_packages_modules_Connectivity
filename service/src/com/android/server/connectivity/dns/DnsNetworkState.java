@@ -28,7 +28,6 @@ import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.text.TextUtils;
 import android.util.SparseArray;
-import android.util.SparseIntArray;
 
 import com.android.net.module.util.SharedLog;
 import com.android.server.connectivity.DdrTracker;
@@ -66,7 +65,7 @@ class DnsNetworkState {
     }
 
     interface NetworkStateCallback {
-        void notifyNetworkResolverParamsUpdated(int netId, NetworkResolverParams params);
+        void notifyNetworkResolverParamsUpdated(@NonNull DnsNetworkState netState);
 
         void notifyQueryParametersUpdated(DnsNetworkState netState, int configId);
     }
@@ -139,11 +138,6 @@ class DnsNetworkState {
                 return;
             }
             queryParameters = new QueryParameters(config, results);
-
-            if (params.isComplete()) {
-                mCb.notifyNetworkResolverParamsUpdated(netId, params);
-            }
-
             mCb.notifyQueryParametersUpdated(DnsNetworkState.this, configId);
         }
     }
@@ -163,8 +157,6 @@ class DnsNetworkState {
      * Update NetworkConfigStates to reflect all configs that apply to the network.
      */
     void updateConfigStatesForNetwork(@NonNull SparseArray<DnsConfig> newConfigs) {
-        // All configs in newConfigs apply to all networks, so make sure there is a configStates
-        // entry for all newConfigs
         for (int i = configStates.size() - 1; i >= 0; i--) {
             final int configId = configStates.keyAt(i);
             if (!newConfigs.contains(configId)) {
@@ -180,15 +172,20 @@ class DnsNetworkState {
             }
         }
     }
-    void handleLinkPropertiesChange(LinkProperties lp, SparseIntArray deviceWideGroup) {
+    void handleLinkPropertiesChange(LinkProperties lp) {
         linkProperties = lp;
-        final boolean lpChanged = params.updateWithPrivateDnsConfig(lp, deviceWideGroup);
+        // Note NetworkResolverParams is only updated with properties that are the same for all
+        // UIDs: cleartext DNS server addresses in particular. Per-UID properties of the
+        // LinkProperties like private DNS configuration are not used here.
+        final boolean lpChanged = params.updateWithLinkProperties(lp);
         if (!lpChanged) {
             return;
         }
 
-        mCb.notifyNetworkResolverParamsUpdated(netId, params);
+        mCb.notifyNetworkResolverParamsUpdated(this);
 
+        // Strict mode resolution needs to be restarted if resolver parameters like cleartext DNS
+        // servers changed
         for (int i = 0; i < configStates.size(); i++) {
             NetworkConfigState cState = configStates.valueAt(i);
             cState.restartResolution();
@@ -198,7 +195,7 @@ class DnsNetworkState {
     void handleNetworkCapabilitiesChange(NetworkCapabilities nc) {
         final boolean capChanged = params.updateWithNetworkCapabilities(nc);
         if (capChanged) {
-            mCb.notifyNetworkResolverParamsUpdated(netId, params);
+            mCb.notifyNetworkResolverParamsUpdated(this);
         }
     }
 

@@ -28,6 +28,7 @@ import android.net.IpSecTransform;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.vcn.Flags;
 import android.net.vcn.VcnUnderlyingNetworkTemplate;
 import android.os.Build;
 import android.os.Handler;
@@ -104,17 +105,22 @@ public class UnderlyingNetworkEvaluator {
         updatePriorityClass(
                 underlyingNetworkTemplates, subscriptionGroup, lastSnapshot, carrierConfig);
 
-        try {
+        if (Flags.validationRecoveries()) {
             mMetricMonitors.add(
-                    mDependencies.newIpSecPacketLossDetector(
+                    mDependencies.newVcnValidationMonitor(
                             mVcnContext,
                             mNetworkRecordBuilder.getNetwork(),
-                            mVcnMetrics,
                             new VcnCarrierConfig(carrierConfig),
                             new MetricMonitorCallbackImpl()));
-        } catch (IllegalAccessException e) {
-            // No action. Do not add anything to mMetricMonitors
         }
+
+        mMetricMonitors.add(
+                mDependencies.newIpSecPacketLossDetector(
+                        mVcnContext,
+                        mNetworkRecordBuilder.getNetwork(),
+                        mVcnMetrics,
+                        new VcnCarrierConfig(carrierConfig),
+                        new MetricMonitorCallbackImpl()));
     }
 
     public UnderlyingNetworkEvaluator(
@@ -146,10 +152,19 @@ public class UnderlyingNetworkEvaluator {
                 @NonNull Network network,
                 @NonNull VcnMetrics vcnMetrics,
                 @NonNull VcnCarrierConfig carrierConfig,
-                @NonNull NetworkMetricMonitor.NetworkMetricMonitorCallback callback)
-                throws IllegalAccessException {
+                @NonNull NetworkMetricMonitor.NetworkMetricMonitorCallback callback) {
             return new IpSecPacketLossDetector(
                     vcnContext, network, vcnMetrics, carrierConfig, callback);
+        }
+
+        /** Get a VcnValidationMonitor instance */
+        public VcnValidationMonitor newVcnValidationMonitor(
+                @NonNull VcnContext vcnContext,
+                @NonNull Network network,
+                @NonNull VcnCarrierConfig carrierConfig,
+                @NonNull NetworkMetricMonitor.NetworkMetricMonitorCallback callback) {
+            return new VcnValidationMonitor(
+                    vcnContext, network, carrierConfig, callback);
         }
     }
 
@@ -330,6 +345,15 @@ public class UnderlyingNetworkEvaluator {
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public void addMetricMonitor(@NonNull NetworkMetricMonitor monitor) {
         mMetricMonitors.add(monitor);
+    }
+
+    /** Notifies network metric monitors of VCN-level validation status changes. */
+    public void onVcnValidationStatus(boolean isValidated) {
+        for (NetworkMetricMonitor monitor : mMetricMonitors) {
+            if (monitor instanceof VcnValidationMonitor) {
+                ((VcnValidationMonitor) monitor).onVcnValidationStatus(isValidated);
+            }
+        }
     }
 
     /** Close the evaluator and stop all the underlying network metric monitors */

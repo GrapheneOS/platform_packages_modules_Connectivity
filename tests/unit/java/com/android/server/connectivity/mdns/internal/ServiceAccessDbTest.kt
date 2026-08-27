@@ -20,7 +20,6 @@ import android.content.Context
 import android.util.ArraySet
 import androidx.test.core.app.ApplicationProvider
 import com.android.server.connectivity.mdns.internal.ServiceAccessRepository.Service
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import java.io.File
 import java.nio.file.Files
@@ -28,7 +27,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
@@ -45,9 +43,6 @@ private const val TEST_TIMESTAMP = 1000L
 
 @RunWith(DevSdkIgnoreRunner::class)
 class ServiceAccessDbTest {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
-
     private lateinit var context: Context
     private lateinit var clock: ServiceAccessDb.Clock
     private lateinit var dataDir: File

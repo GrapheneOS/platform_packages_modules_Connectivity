@@ -130,7 +130,7 @@ public class TrafficStats {
 
     /**
      * Tag values in this range are reserved for the network stack. The network stack is
-     * running as UID {@link android.os.Process.NETWORK_STACK_UID} when in the mainline
+     * running as UID {@link android.os.Process#NETWORK_STACK_UID} when in the mainline
      * module separate process, and as the system UID otherwise.
      */
 

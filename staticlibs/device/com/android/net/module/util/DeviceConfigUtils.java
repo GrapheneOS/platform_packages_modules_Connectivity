@@ -296,7 +296,10 @@ public final class DeviceConfigUtils {
 
     private static volatile long sTetheringModuleVersion = -1;
 
-    private static long getTetheringModuleVersion(@NonNull Context context) {
+    /**
+     * Get tethering module version.
+     */
+    public static long getTetheringModuleVersion(@NonNull Context context) {
         if (sTetheringModuleVersion >= 0) return sTetheringModuleVersion;
 
         try {

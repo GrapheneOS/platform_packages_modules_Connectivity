@@ -62,9 +62,6 @@ public class LocalNetEventListenerTest {
     @Rule
     public final MockitoRule mockito = MockitoJUnit.rule();
 
-    @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
-
     // See {@link android.app.AppOpsManager#OPSTR_ACCESS_LOCAL_NETWORK}
     // TODO: make this string visible to mainline
     private static final String APP_OP = "android:access_local_network";

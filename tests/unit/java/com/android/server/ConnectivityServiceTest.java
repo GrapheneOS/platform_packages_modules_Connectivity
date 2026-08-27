@@ -520,9 +520,6 @@ public class ConnectivityServiceTest {
     private static final String TAG = "ConnectivityServiceTest";
 
     @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
-
-    @Rule
     public final PlatformCompatChangeRule compatChangeRule = new PlatformCompatChangeRule();
 
     private static final int TIMEOUT_MS = 2_000;

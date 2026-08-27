@@ -52,7 +52,6 @@ import com.android.server.connectivity.AppOptInDefaultNetworkPolicy
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy.POLICY_OTT
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy.POLICY_SATELLITE_OPT_IN
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy.POLICY_SATELLITE_ROLE_SMS
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkCallback
@@ -67,7 +66,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Assert
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
@@ -86,9 +84,6 @@ private const val TEST_PACKAGE_UID2 = 321
 @RunWith(DevSdkIgnoreRunner::class)
 @IgnoreUpTo(Build.VERSION_CODES.TIRAMISU)
 class CSSatelliteNetworkTest : CSTest() {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
-
     /**
      * Test createNrisFromAppOptInPolicies returns correct NetworkRequestInfo.
      */

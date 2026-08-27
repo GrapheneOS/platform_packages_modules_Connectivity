@@ -69,14 +69,11 @@ import java.util.List;
 @SmallTest
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.S_V2)
 public class NsdManagerTest {
-
     static final int PROTOCOL = NsdManager.PROTOCOL_DNS_SD;
 
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
-    @Rule
-    public TestRule ignoreRule = new DevSdkIgnoreRule();
 
     @Mock Context mContext;
     @Mock INsdManager mService;

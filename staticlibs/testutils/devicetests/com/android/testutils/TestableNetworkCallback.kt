@@ -17,7 +17,6 @@
 package com.android.testutils
 
 import android.net.ConnectivityManager.NetworkCallback
-import android.net.ConnectivityManager.NetworkCallback.FLAG_NONE
 import android.net.LinkProperties
 import android.net.LocalNetworkInfo
 import android.net.Network
@@ -44,6 +43,7 @@ import com.android.testutils.TestableNetworkCallback.Event.Reserved
 import com.android.testutils.TestableNetworkCallback.Event.Resumed
 import com.android.testutils.TestableNetworkCallback.Event.Suspended
 import com.android.testutils.TestableNetworkCallback.Event.Unavailable
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -58,6 +58,9 @@ private val DEFAULT_TAG = TestableNetworkCallback::class.simpleName
 private const val DEFAULT_TIMEOUT = 30_000L // ms
 private const val DEFAULT_NO_CALLBACK_TIMEOUT = 200L // ms
 private val NOOP = Runnable {}
+
+private val callbackCounter = AtomicInteger(1)
+private fun nextCallbackId() = callbackCounter.getAndIncrement()
 
 /**
  * See comments on the public constructor below for a description of the arguments.
@@ -245,7 +248,7 @@ open class TestableNetworkCallback private constructor(
         timeoutMs: Long = DEFAULT_TIMEOUT,
         noCallbackTimeoutMs: Long = DEFAULT_NO_CALLBACK_TIMEOUT,
         waiterFunc: Runnable = NOOP, // "() -> Unit" would forbid calling with a void func from Java
-        logTag: String = DEFAULT_TAG,
+        logTag: String = "${DEFAULT_TAG}${nextCallbackId()}",
         flags: Int = FLAG_NONE,
     ) : this(
         timeoutMs,

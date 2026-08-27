@@ -80,6 +80,7 @@ import com.android.modules.utils.build.SdkLevel
 import com.android.net.module.util.ArrayTrackRecord
 import com.android.net.module.util.SharedLog
 import com.android.net.module.util.netlink.NetlinkMessage
+import com.android.server.TestableObserver.SettingsChange
 import com.android.server.connectivity.AppOptInDefaultNetworkController
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy
 import com.android.server.connectivity.AutomaticOnOffKeepaliveTracker
@@ -97,10 +98,10 @@ import com.android.server.connectivity.NetworkAgentInfo
 import com.android.server.connectivity.NetworkRequestStateStatsMetrics
 import com.android.server.connectivity.PermissionMonitor
 import com.android.server.connectivity.QuicConnectionCloser
+import com.android.server.connectivity.TcpMetricsLogger
 import com.android.server.connectivity.proxy.MultiPacProxyInstalledListener
 import com.android.server.connectivity.proxy.MultiProxyTracker
 import com.android.server.connectivity.proxy.PacCoordinator
-import com.android.server.connectivity.TcpMetricsLogger
 import com.android.testutils.ContentResolverWithFakeSettingsProvider
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.visibleOnHandlerThread
@@ -113,6 +114,7 @@ import com.android.tethering.flags.Flags.FLAG_USE_QUICHE_0_24
 import com.android.tethering.mainline.beta.Flags.FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
 import java.net.InetAddress
 import java.net.NetworkInterface
+import java.util.Collections
 import java.util.Enumeration
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
@@ -206,6 +208,7 @@ open class CSTest {
         it[FLAG_USE_QUICHE_0_24] = false
         it[FLAG_USE_NEW_DNS_PROXY] = false
         it[FLAG_L4S_AUTOMATIC_MODE] = false
+        it[AutomaticOnOffKeepaliveTracker.AUTOMATIC_ON_OFF_KEEPALIVE_DISABLE_FLAG] = false
     }
     fun setFeatureEnabled(flag: String, enabled: Boolean) = enabledFeatures.set(flag, enabled)
 
@@ -213,6 +216,19 @@ open class CSTest {
     // to keep this file clean of implementation details. Generally, CSTestHelpers should only
     // need changes when new details of instrumentation are needed.
     val contentResolver = ContentResolverWithFakeSettingsProvider()
+    val contentObservers = Collections.synchronizedList(mutableListOf<TestableObserver>())
+    private fun wrapContentObserver(observer: ContentObserver, uri: Uri, user: UserHandle) =
+        TestableObserver(observer, uri, user).also { contentObservers.add(it) }
+    fun expectSettingsObserved(uri: Uri) {
+        // As contentObservers is a synchronized list, iteration on it must be synch'd on the object
+        val obs = synchronized(contentObservers) {
+            contentObservers.find { it.uri == uri } ?: fail("Uri $uri is not observed")
+        }
+        obs.expect<SettingsChange>(timeoutMs = HANDLER_TIMEOUT_MS)
+        // When the testable observer has observed the call, the message has been posted to
+        // the handler thread. Wait for the message to have been processed.
+        waitForIdle()
+    }
 
     val PRIMARY_USER = UserHandle.getUserId(Process.myUid())
     val PRIMARY_USER_INFO = UserInfo(
@@ -278,7 +294,7 @@ open class CSTest {
 
     val localNetEventListener = mock<LocalNetEventListener>()
 
-    val deps = CSDeps()
+    open val deps = CSDeps()
     val permDeps = PermDeps()
 
     // Initializations that start threads are done from setUp to avoid thread leak
@@ -391,7 +407,7 @@ open class CSTest {
             val protocol: Short
     )
 
-    inner class CSDeps : ConnectivityService.Dependencies() {
+    open inner class CSDeps : ConnectivityService.Dependencies() {
         var capturedMultiProxyEnabled: Boolean? = null
         override fun getResources(ctx: Context) = connResources
         override fun isQuiche024Enabled() =
@@ -428,6 +444,7 @@ open class CSTest {
             looper: Looper?
         ) = this@CSTest.localNetEventListener
         override fun initLoopbackEventConsumer() {}
+        override fun getBpfProgramId(attachType: Int) = attachType
 
         override fun makeHandlerThread(tag: String) = csHandlerThread
         override fun makeProxyTracker(
@@ -456,7 +473,10 @@ open class CSTest {
             notifyForDescendants: Boolean,
             observer: ContentObserver
         ) =
-            (cr as ContentResolverWithFakeSettingsProvider).registerContentObserver(uri, observer)
+            (cr as ContentResolverWithFakeSettingsProvider).registerContentObserver(
+                uri,
+                wrapContentObserver(observer, uri, UserHandle.CURRENT)
+            )
 
         override fun registerContentObserverAsUser(
             cr: ContentResolver,
@@ -465,7 +485,11 @@ open class CSTest {
             observer: ContentObserver,
             userHandle: UserHandle
         ) =
-            context.getContentResolver().registerContentObserverAsUser(uri, observer, userHandle)
+            (cr as ContentResolverWithFakeSettingsProvider).registerContentObserverAsUser(
+                uri,
+                wrapContentObserver(observer, uri, userHandle),
+                userHandle
+            )
 
         override fun makeCarrierPrivilegeAuthenticator(
                 context: Context,

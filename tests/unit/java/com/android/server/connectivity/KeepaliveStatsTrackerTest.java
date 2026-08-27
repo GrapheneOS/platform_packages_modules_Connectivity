@@ -70,7 +70,6 @@ import com.android.testutils.HandlerUtils;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -111,8 +110,6 @@ public class KeepaliveStatsTrackerTest {
                 .setNetworkSpecifier(telephonyNetworkSpecifier)
                 .build();
     }
-
-    @Rule public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     private HandlerThread mHandlerThread;
     private Handler mTestHandler;

@@ -36,12 +36,10 @@ import androidx.test.filters.SmallTest
 import com.android.server.ConnectivityService.CaptivePortalImpl
 import com.android.server.connectivity.NetworkAgentInfo
 import com.android.server.connectivity.QosCallbackTracker
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.postAndWait
 import kotlin.test.assertEquals
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.eq
@@ -62,8 +60,6 @@ private const val TEST_TIMEOUT_MS = 500L
 @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class CSNetdBypassRulesTests : CSTest() {
     private val TEST_LINGER_DELAY_MS = 400
-
-    @get:Rule val ignoreRule = DevSdkIgnoreRule()
 
     private val caller = mock(CaptivePortalImpl::class.java)
     private val na = mock(INetworkAgent::class.java)

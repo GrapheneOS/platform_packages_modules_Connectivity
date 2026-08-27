@@ -37,7 +37,6 @@ import android.os.OutcomeReceiver
 import android.os.ServiceSpecificException
 import androidx.test.filters.SmallTest
 import com.android.modules.utils.build.SdkLevel
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
@@ -46,7 +45,6 @@ import kotlin.test.DefaultAsserter.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.fail
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
@@ -67,8 +65,6 @@ class CSCaptivePortalAppTest : CSTest() {
     private val WIFI_IFACE = "wifi0"
     private val ETHERNET_IFACE = "eth0"
     private val TEST_REDIRECT_URL = "http://example.com/firstPath"
-
-    @get:Rule val ignoreRule = DevSdkIgnoreRule()
 
     @Before
     override fun setUp() {

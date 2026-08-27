@@ -188,7 +188,7 @@ public final class FullThreadDevice {
     }
 
     /**
-     * Waits for the Thread device to enter the any state of the given {@link List<String>}.
+     * Waits for the Thread device to enter the any state of the given {@code List<String>}.
      *
      * @param states the list of states to wait for. Valid states are "disabled", "detached",
      *     "child", "router" and "leader".

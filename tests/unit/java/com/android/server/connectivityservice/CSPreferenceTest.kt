@@ -53,7 +53,6 @@ import androidx.test.filters.SmallTest
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy.POLICY_SATELLITE_OPT_IN
 import com.android.server.connectivity.AppOptInDefaultNetworkPolicy.POLICY_SATELLITE_ROLE_SMS
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkAgent.Event.OnNetworkDestroyed
@@ -67,7 +66,6 @@ import com.android.testutils.postAndWait
 import com.android.testutils.runAsShell
 import java.util.Collections.emptyList
 import kotlin.test.assertEquals
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.argThat
@@ -99,9 +97,6 @@ private fun satelliteNc(restricted: Boolean) = nc(
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 class CSPreferenceTest : CSTest() {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
-
     val handler = Handler(Looper.getMainLooper())
 
     @Test

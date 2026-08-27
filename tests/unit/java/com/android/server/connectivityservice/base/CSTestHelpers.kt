@@ -29,6 +29,7 @@ import android.content.pm.PackageManager.FEATURE_WIFI
 import android.content.pm.PackageManager.FEATURE_WIFI_DIRECT
 import android.content.pm.UserInfo
 import android.content.res.Resources
+import android.database.ContentObserver
 import android.net.IDnsResolver
 import android.net.INetd
 import android.net.IpPrefix
@@ -39,6 +40,7 @@ import android.net.NetworkAgentConfig
 import android.net.NetworkCapabilities
 import android.net.NetworkScore
 import android.net.RouteInfo
+import android.net.Uri
 import android.net.metrics.IpConnectivityLog
 import android.net.resolv.unstable.IDnsResolverUnstable
 import android.os.Binder
@@ -52,6 +54,11 @@ import android.os.UserManager
 import com.android.connectivity.resources.R
 import com.android.internal.util.WakeupMessage
 import com.android.modules.utils.build.SdkLevel
+import com.android.net.module.util.Expectable
+import com.android.net.module.util.TestableCallback
+import com.android.net.module.util.assertNo
+import com.android.net.module.util.eventuallyExpect
+import com.android.net.module.util.expect
 import com.android.server.ConnectivityService.Dependencies
 import com.android.server.connectivity.ConnectivityResources
 import com.android.server.connectivity.PermissionMonitor
@@ -218,6 +225,86 @@ internal fun initDnsResolver(dnsResolver: IDnsResolver): IDnsResolverUnstable {
     doReturn(resUnstable).`when`(dnsResolver).getUnstableInterface()
     doReturn(dnsResolverUnstable).`when`(resUnstable).queryLocalInterface(anyString())
     return dnsResolverUnstable
+}
+
+@Suppress("FINAL_UPPER_BOUND")
+class TestableObserver(
+    val underlying: ContentObserver,
+    val uri: Uri,
+    val user: UserHandle,
+    val eventTracker: TestableCallback<SettingsChange> = TestableCallback()
+) : ContentObserver(null),
+    Expectable<TestableObserver.SettingsChange> by eventTracker {
+    data class SettingsChange(
+        val selfChange: Boolean,
+        val uri: Uri?,
+        val flags: Int,
+        val userId: Int
+    )
+
+    // ---- Bridge to TestableCallback, do not modify (implements standard behavior) ----
+    // Proxy methods: These make it simpler to call expect/assertNo, avoiding 'expect<_, T>'
+    // They simply forward the call to the embedded eventTracker.
+    inline fun <reified T : SettingsChange> expect(
+        timeoutMs: Long = defaultTimeoutMs,
+        errorMsg: String? = null,
+        noinline predicate: (T) -> Boolean = { true }
+    ) = expect<_, T>(timeoutMs, errorMsg, predicate)
+
+    inline fun <reified T : SettingsChange> eventuallyExpect(
+        timeoutMs: Long = defaultTimeoutMs,
+        errorMsg: String? = null,
+        noinline predicate: (T) -> Boolean = { true }
+    ) = eventuallyExpect<_, T>(timeoutMs, errorMsg, predicate)
+
+    inline fun <reified T : SettingsChange> assertNo(
+        timeoutMs: Long = defaultNoEventTimeoutMs,
+        errorMsg: String? = null,
+        noinline predicate: (T) -> Boolean = { true }
+    ) = assertNo<_, T>(timeoutMs, errorMsg, predicate)
+    // --- End bridge to TestableCallback
+
+    override fun deliverSelfNotifications() = underlying.deliverSelfNotifications()
+    override fun onChange(selfChange: Boolean) {
+        underlying.onChange(selfChange)
+        history.add(SettingsChange(selfChange, uri = null, flags = 0, UserHandle.USER_CURRENT))
+    }
+    override fun onChange(selfChange: Boolean, uri: Uri?) {
+        underlying.onChange(selfChange, uri)
+        history.add(SettingsChange(selfChange, uri, flags = 0, UserHandle.USER_CURRENT))
+    }
+    override fun onChange(selfChange: Boolean, uri: Uri?, flags: Int) {
+        underlying.onChange(selfChange, uri, flags)
+        history.add(SettingsChange(selfChange, uri, flags, UserHandle.USER_CURRENT))
+    }
+    override fun onChange(selfChange: Boolean, uris: Collection<Uri?>, flags: Int) {
+        underlying.onChange(selfChange, uris, flags)
+        uris.forEach {
+            history.add(SettingsChange(selfChange, it, flags, UserHandle.USER_CURRENT))
+        }
+    }
+    override fun onChange(
+        selfChange: Boolean,
+        uris: Collection<Uri?>,
+        flags: Int,
+        user: UserHandle
+    ) {
+        underlying.onChange(selfChange, uris, flags, user)
+        uris.forEach {
+            history.add(SettingsChange(selfChange, it, flags, user.identifier))
+        }
+    }
+    override fun onChange(
+        selfChange: Boolean,
+        uris: Collection<Uri?>,
+        flags: Int,
+        userId: Int
+    ) {
+        underlying.onChange(selfChange, uris, flags, userId)
+        uris.forEach {
+            history.add(SettingsChange(selfChange, it, flags, userId))
+        }
+    }
 }
 
 private val TEST_LINGER_DELAY_MS = 400

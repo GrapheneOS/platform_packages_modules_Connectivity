@@ -103,7 +103,8 @@ class CSAgentWrapper(
         val provider: NetworkProvider?,
         private val internalEventTracker: TestableCallback<Event> = TestableCallback()
 ) : TestableNetworkCallback.HasNetwork, Expectable<Event> by internalEventTracker {
-    private val TAG = "CSAgent${nextAgentId()}"
+    private val agentId = nextAgentId()
+    private val TAG = "CSAgent$agentId"
     private val VALIDATION_RESULT_INVALID = 0
     private val NO_PROBE_RESULT = 0
     private val VALIDATION_TIMESTAMP = 1234L
@@ -238,6 +239,9 @@ class CSAgentWrapper(
         nmCallbacks.notifyNetworkTestedWithExtras(p)
     }
 
+    private val callbackCounter = AtomicInteger(1)
+    private fun nextCallbackId() = callbackCounter.getAndIncrement()
+
     fun connect(expectAvailable: Boolean = true) {
         val mgr = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val request = NetworkRequest.Builder().apply {
@@ -247,7 +251,7 @@ class CSAgentWrapper(
                 addCapability(NET_CAPABILITY_LOCAL_NETWORK)
             }
         }.build()
-        val cb = TestableNetworkCallback()
+        val cb = TestableNetworkCallback(logTag = "Agent${agentId}Callback${nextCallbackId()}")
         mgr.registerNetworkCallback(request, cb)
         agent.markConnected()
         if (expectAvailable) {
@@ -282,7 +286,10 @@ class CSAgentWrapper(
                 addCapability(NET_CAPABILITY_LOCAL_NETWORK)
             }
         }.build()
-        val cb = TestableNetworkCallback(timeoutMs = SHORT_TIMEOUT_MS)
+        val cb = TestableNetworkCallback(
+                timeoutMs = SHORT_TIMEOUT_MS,
+                logTag = "Agent${agentId}Callback${nextCallbackId()}"
+        )
         mgr.registerNetworkCallback(request, cb)
         if (expectAvailable) {
             cb.eventuallyExpect<Available> { it.network == agent.network }

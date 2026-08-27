@@ -219,7 +219,7 @@ public class RtNetlinkLinkMessage extends NetlinkMessage {
     }
 
     /**
-     *  Write a rtnetlink link message to {@link byte} array.
+     *  Write a rtnetlink link message to {@code byte} array.
      */
     public byte[] pack(ByteOrder order) {
         byte[] bytes = new byte[mHeader.nlmsg_len];

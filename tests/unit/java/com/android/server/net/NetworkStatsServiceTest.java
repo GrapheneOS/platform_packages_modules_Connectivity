@@ -229,9 +229,6 @@ import java.util.function.Consumer;
 // NetworkStatsService is not updatable before T, so tests do not need to be backwards compatible
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.S_V2)
 public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
-    @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
-
     private static final String TAG = "NetworkStatsServiceTest";
 
     private static final int PRIMARY_USER = UserHandle.getUserId(Process.myUid());

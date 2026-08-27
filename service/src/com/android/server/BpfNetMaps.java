@@ -1691,7 +1691,7 @@ public class BpfNetMaps {
 
     /**
      * Get granted permissions for specified uid. If uid is not in the map, this method returns
-     * {@link android.net.INetd.PERMISSION_INTERNET} since this is a default permission.
+     * {@link android.net.INetd#PERMISSION_INTERNET} since this is a default permission.
      *
      * @param uid target uid
      * @return    granted permissions.

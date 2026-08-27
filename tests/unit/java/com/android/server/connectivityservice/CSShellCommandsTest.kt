@@ -38,7 +38,6 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import androidx.test.filters.SmallTest
 import com.android.server.ConnectivityService.PREFERENCE_ORDER_DEBUG_FALLBACK
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkCallback
@@ -46,7 +45,6 @@ import com.android.testutils.TestableNetworkCallback.Event.Losing
 import com.android.testutils.TestableNetworkCallback.Event.Lost
 import java.io.File
 import org.junit.Assume.assumeTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.inOrder
@@ -55,10 +53,6 @@ import org.mockito.Mockito.inOrder
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 class CSShellCommandsTest : CSTest() {
-
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
-
     fun handleShellCommand(args: String) {
         val pfd = ParcelFileDescriptor.open(File("/dev/null"), ParcelFileDescriptor.MODE_READ_WRITE)
         service.handleShellCommand(pfd, pfd, pfd, args.split(" ").toTypedArray())

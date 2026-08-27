@@ -26,6 +26,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 import static android.net.ipsec.ike.exceptions.IkeProtocolException.ERROR_TYPE_AUTHENTICATION_FAILED;
 import static android.net.ipsec.ike.exceptions.IkeProtocolException.ERROR_TYPE_TEMPORARY_FAILURE;
 import static android.net.vcn.Flags.FLAG_SAFE_MODE_REQUIRES_UNDERLYING_NETWORK;
+import static android.net.vcn.Flags.FLAG_VALIDATION_RECOVERIES;
 import static android.net.vcn.VcnGatewayConnectionConfigTest.MIN_UDP_PORT_4500_NAT_TIMEOUT;
 import static android.net.vcn.VcnManager.VCN_ERROR_CODE_CONFIG_ERROR;
 import static android.net.vcn.VcnManager.VCN_ERROR_CODE_INTERNAL_ERROR;
@@ -840,6 +841,57 @@ public class VcnGatewayConnectionConnectedStateTest extends VcnGatewayConnection
 
         verifySafeModeStateAndCallbackFired(2 /* invocationCount */, true /* isInSafeMode */);
         verify(mVcnMetrics).logEnterSafeMode();
+    }
+
+    @Test
+    @EnableFlags(FLAG_VALIDATION_RECOVERIES)
+    public void testTriggerValidationRecovery_mobikeEnabled() throws Exception {
+        triggerChildOpened();
+        mTestLooper.dispatchAll();
+
+        triggerValidation(NetworkAgent.VALIDATION_STATUS_NOT_VALID);
+        mTestLooper.dispatchAll();
+
+        verify(mIkeSession).setNetwork(TEST_UNDERLYING_NETWORK_RECORD_1.network);
+    }
+
+    @Test
+    @EnableFlags(FLAG_VALIDATION_RECOVERIES)
+    public void testTriggerValidationRecovery_nullIkeSession_safelyIgnored() throws Exception {
+        triggerChildOpened();
+        mTestLooper.dispatchAll();
+
+        mGatewayConnection.setIkeSession(null);
+
+        triggerValidation(NetworkAgent.VALIDATION_STATUS_NOT_VALID);
+        mTestLooper.dispatchAll();
+    }
+
+    private void verifyValidationStatusNotifiesUnderlyingNetworkController(
+            int validationStatus, boolean expectedValidated) throws Exception {
+        triggerChildOpened();
+        mTestLooper.dispatchAll();
+
+        triggerValidation(validationStatus);
+        mTestLooper.dispatchAll();
+
+        verify(mUnderlyingNetworkController)
+                .onVcnValidationStatus(TEST_UNDERLYING_NETWORK_RECORD_1.network, expectedValidated);
+    }
+
+    @Test
+    @EnableFlags(FLAG_VALIDATION_RECOVERIES)
+    public void testTriggerValidationRecovery_notifiesUnderlyingNetworkController()
+            throws Exception {
+        verifyValidationStatusNotifiesUnderlyingNetworkController(
+                NetworkAgent.VALIDATION_STATUS_NOT_VALID, false /* expectedValidated */);
+    }
+
+    @Test
+    @EnableFlags(FLAG_VALIDATION_RECOVERIES)
+    public void testValidationPassed_notifiesUnderlyingNetworkController() throws Exception {
+        verifyValidationStatusNotifiesUnderlyingNetworkController(
+                NetworkAgent.VALIDATION_STATUS_VALID, true /* expectedValidated */);
     }
 
     private void verifySetSafeModeAlarm(
