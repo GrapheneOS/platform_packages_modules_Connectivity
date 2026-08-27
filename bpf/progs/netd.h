@@ -136,22 +136,32 @@ typedef struct {
 STRUCT_SIZE(LoopbackCache, 8 + 16 + 2 + 1 + 5); // 32
 
 typedef struct {
+    // Fields before cookie are zeroed out on BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB.
+
+    // A bitmask of enum values in DropReasonType.
+    uint64_t dropReasons;
+    LnpCache lnp_cache;
+    LoopbackCache loopback_cache;
+    uint64_t tcp_syn_sent_timestamp_ns;
+    uint64_t tcp_connect_duration_ns;
+
+    // Fields from cookie onwards are preserved on clone or explicitly set.
+
+    // Note: for received connections, the cookie is incorrectly set to the cookie of the
+    // listening socket until do_sockops_cloned_tcp_sk_storage_init() runs.
+    // We do not believe that this can be observed either by userspace or by eBPF code
+    // because the socket's lock is held throughout.
     uint64_t cookie;
+
     // Store gid and uid to make them available outside the program types that
     // support `bpf_get_socket_uid`
     uint32_t uid;
     uint32_t gid;
     uint32_t pid;  // kernel/ebpf, from userspace point of view this is 'tid'
     uint32_t tgid;  // kernel/ebpf, from userspace point of view this is 'pid'
-    // A bitmask of enum values in DropReasonType.
-    uint64_t dropReasons;
-    LnpCache lnp_cache;
     L4SStorage l4s;
-    LoopbackCache loopback_cache;
-    uint64_t tcp_syn_sent_timestamp_ns;
-    uint64_t tcp_connect_duration_ns;
 } SkStorageValue;
-STRUCT_SIZE(SkStorageValue, 8 + 4 + 4 + 4 + 4 + 8 + 40 + 32 + 32 + 8 + 8); // 152
+STRUCT_SIZE(SkStorageValue, 8 + 40 + 32 + 8 + 8 + 8 + 4 + 4 + 4 + 4 + 32); // 152
 
 enum LoopbackAccessResult : uint32_t {
   LOOPBACK_ACCESS_ALLOWED = 0,

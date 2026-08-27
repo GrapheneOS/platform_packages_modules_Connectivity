@@ -356,7 +356,7 @@ static long (*bpf_sk_storage_delete_unsafe) (const void* sk_storage,
 #define DEFINE_BPF_SK_STORAGE(the_map, TypeOfValue)                          \
     DEFINE_BPF_SK_STORAGE_EXT(the_map, TypeOfValue,                          \
                               AID_ROOT, AID_NET_BW_ACCT, 0060, "net_shared", \
-                              DEFAULT_BPF_PIN_SUBDIR, MINAPI, MAXAPI, 0)
+                              DEFAULT_BPF_PIN_SUBDIR, MINAPI, MAXAPI, BPF_F_CLONE)
 
 /* There exist buggy kernels with pre-T OS, that due to
  * kernel patch "[ALPS05162612] bpf: fix ubsan error"
