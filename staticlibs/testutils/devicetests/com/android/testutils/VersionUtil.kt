@@ -20,11 +20,6 @@ package com.android.testutils.com.android.testutils
 import androidx.test.platform.app.InstrumentationRegistry
 
 /**
- * Value for [getTargetModuleVersion] that indicates that no manifest is available in the test.
- */
-const val MODULE_VERSION_NO_MANIFEST = -1
-
-/**
  * Get the version of the module targeted by the current test.
  *
  * <p>This reads the value of the target_module_version resource from the resources of the test
@@ -36,7 +31,7 @@ fun getTargetModuleVersion(): Int {
     val res = ctx.resources
     val resId = res.getIdentifier("target_module_version", "raw", ctx.packageName)
     if (resId == 0) {
-        return MODULE_VERSION_NO_MANIFEST
+        throw IllegalStateException("No target_module_version found")
     }
     return res.openRawResource(resId).reader().use {
         it.readText().trim(' ', '\n').toInt()
