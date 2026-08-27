@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-package com.android.testutils.com.android.testutils
+package com.android.testutils
 
-import com.android.testutils.tryTest
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement

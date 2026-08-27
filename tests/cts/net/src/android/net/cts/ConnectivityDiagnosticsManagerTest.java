@@ -87,7 +87,7 @@ import com.android.net.module.util.ArrayTrackRecord;
 import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.HexDump;
 import com.android.testutils.DevSdkIgnoreRunner;
-import com.android.testutils.com.android.testutils.CarrierConfigRule;
+import com.android.testutils.CarrierConfigRule;
 
 import org.junit.After;
 import org.junit.Before;

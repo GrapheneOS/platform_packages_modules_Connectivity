@@ -100,7 +100,7 @@ import com.android.bedstead.harrier.annotations.UserTest;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.testutils.ConnectivityDiagnosticsCollector;
 import com.android.testutils.ParcelUtils;
-import com.android.testutils.com.android.testutils.CarrierConfigRule;
+import com.android.testutils.CarrierConfigRule;
 
 import org.junit.After;
 import org.junit.Before;

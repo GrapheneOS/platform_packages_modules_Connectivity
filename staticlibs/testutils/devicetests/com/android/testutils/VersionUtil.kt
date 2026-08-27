@@ -15,7 +15,7 @@
  */
 @file:JvmName("VersionUtil")
 
-package com.android.testutils.com.android.testutils
+package com.android.testutils
 
 import androidx.test.platform.app.InstrumentationRegistry
 
