@@ -555,6 +555,38 @@ class DnsConfigServiceTest {
         assertEquals(PrivateDnsConfig().toParcel(), offCfg.toParcel())
     }
 
+    @Test
+    fun testOnPrivateDnsConfigChanged_oldConfigDeletedWhenSettingsChange() {
+        val inOrder = Mockito.inOrder(mockDnsResolverUnstable, mockDnsResolverClient)
+        setupStrictModeService(inOrder)
+
+        // Change global setting to a new hostname.
+        val newHostname = "other.example.com"
+        setPrivateDnsHostname(context, newHostname)
+        setPrivateDnsMode(context, PRIVATE_DNS_MODE_PROVIDER_HOSTNAME)
+
+        // Verify new query params are sent to resolver with new config ID
+        val (_, newQueryParams) = verifySetQueryParamsList(inOrder)
+        verifySetQueryParamsAssignments(inOrder)
+        assertEquals(2, newQueryParams.size)
+        val newConfigId = newQueryParams[1].configId
+        assertTrue(newConfigId > CONFIG_ID_CLEARTEXT)
+        assertEquals(newHostname, newQueryParams[1].serverName)
+
+        // Change global setting back to TEST_HOSTNAME.
+        // Because the old config was removed from mConfigs when newHostname was applied,
+        // it generates a new config ID rather than reusing the old one.
+        setPrivateDnsHostname(context, TEST_HOSTNAME)
+        setPrivateDnsMode(context, PRIVATE_DNS_MODE_PROVIDER_HOSTNAME)
+
+        val (_, revertedQueryParams) = verifySetQueryParamsList(inOrder)
+        verifySetQueryParamsAssignments(inOrder)
+        assertEquals(2, revertedQueryParams.size)
+        val revertedConfigId = revertedQueryParams[1].configId
+        assertTrue(revertedConfigId > newConfigId)
+        assertEquals(TEST_HOSTNAME, revertedQueryParams[1].serverName)
+    }
+
     private fun setupStrictModeService(
         inOrder: InOrder = Mockito.inOrder(mockDnsResolverUnstable, mockDnsResolverClient)
     ): Pair<DnsConfigService, DualStackQueries> {

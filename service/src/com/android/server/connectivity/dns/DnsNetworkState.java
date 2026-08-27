@@ -162,8 +162,6 @@ class DnsNetworkState {
      * Update NetworkConfigStates to reflect all configs that apply to the network.
      */
     void updateConfigStatesForNetwork(@NonNull SparseArray<DnsConfig> newConfigs) {
-        // All configs in newConfigs apply to all networks, so make sure there is a configStates
-        // entry for all newConfigs
         for (int i = configStates.size() - 1; i >= 0; i--) {
             final int configId = configStates.keyAt(i);
             if (!newConfigs.contains(configId)) {
