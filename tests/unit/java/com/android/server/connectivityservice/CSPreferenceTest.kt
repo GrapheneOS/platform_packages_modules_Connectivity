@@ -97,7 +97,6 @@ private fun satelliteNc(restricted: Boolean) = nc(
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 class CSPreferenceTest : CSTest() {
-
     val handler = Handler(Looper.getMainLooper())
 
     @Test

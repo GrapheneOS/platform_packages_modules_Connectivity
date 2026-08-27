@@ -44,7 +44,6 @@ import org.junit.runner.RunWith
 @IgnoreUpTo(VERSION_CODES.R)
 @DevSdkIgnoreRunner.MonitorThreadLeak
 class CSNetworkSpecifierTest : CSTest() {
-
     /**
      * A NetworkSpecifier subclass which overrides {@link
      * NetworkSpecifier#getApplicableRedactions()} and {@link NetworkSpecifier#redact(long)}.

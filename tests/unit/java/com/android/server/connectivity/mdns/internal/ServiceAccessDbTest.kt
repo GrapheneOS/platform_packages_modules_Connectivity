@@ -43,7 +43,6 @@ private const val TEST_TIMESTAMP = 1000L
 
 @RunWith(DevSdkIgnoreRunner::class)
 class ServiceAccessDbTest {
-
     private lateinit var context: Context
     private lateinit var clock: ServiceAccessDb.Clock
     private lateinit var dataDir: File

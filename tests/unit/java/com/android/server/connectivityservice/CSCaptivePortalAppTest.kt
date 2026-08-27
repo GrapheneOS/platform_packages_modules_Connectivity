@@ -66,7 +66,6 @@ class CSCaptivePortalAppTest : CSTest() {
     private val ETHERNET_IFACE = "eth0"
     private val TEST_REDIRECT_URL = "http://example.com/firstPath"
 
-
     @Before
     override fun setUp() {
         super.setUp()

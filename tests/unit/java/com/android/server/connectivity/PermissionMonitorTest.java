@@ -166,7 +166,6 @@ public class PermissionMonitorTest {
                 return null;
             }, (name) -> mFeatureFlags.getOrDefault(name, false));
 
-
     private static final int MOCK_USER_ID1 = 0;
     private static final int MOCK_USER_ID2 = 1;
     private static final int MOCK_USER_ID3 = 2;

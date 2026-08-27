@@ -43,7 +43,6 @@ import org.mockito.Mockito.verify
 @SmallTest
 @IgnoreUpTo(Build.VERSION_CODES.S_V2)
 class CSFirewallChainTest : CSTest() {
-
     // Tests for setFirewallChainEnabled on FIREWALL_CHAIN_BACKGROUND
     @Test
     @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

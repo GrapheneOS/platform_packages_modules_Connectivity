@@ -53,8 +53,6 @@ import org.mockito.Mockito.inOrder
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 class CSShellCommandsTest : CSTest() {
-
-
     fun handleShellCommand(args: String) {
         val pfd = ParcelFileDescriptor.open(File("/dev/null"), ParcelFileDescriptor.MODE_READ_WRITE)
         service.handleShellCommand(pfd, pfd, pfd, args.split(" ").toTypedArray())

@@ -107,10 +107,9 @@ import java.util.concurrent.TimeUnit;
 @DevSdkIgnoreRunner.RestoreDefaultNetwork
 @RunWith(DevSdkIgnoreRunner.class)
 public class NetworkStatsManagerTest {
-    @Rule(order = 2)
+    @Rule(order = 1)
     public final AutoReleaseNetworkCallbackRule
             networkCallbackRule = new AutoReleaseNetworkCallbackRule();
-
 
     private static final String LOG_TAG = "NetworkStatsManagerTest";
     private static final String APPOPS_SET_SHELL_COMMAND = "appops set --user {0} {1} {2} {3}";

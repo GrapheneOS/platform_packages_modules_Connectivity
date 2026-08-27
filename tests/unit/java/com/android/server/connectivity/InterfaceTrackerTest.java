@@ -45,7 +45,6 @@ public class InterfaceTrackerTest {
     private static final String TEST_INCORRECT_IF_NAME = "wlan20";
     private static final int TEST_IF_INDEX = 7;
 
-
     private InterfaceTracker mInterfaceTracker;
 
     @Mock Context mContext;

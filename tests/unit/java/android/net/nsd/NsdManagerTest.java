@@ -69,7 +69,6 @@ import java.util.List;
 @SmallTest
 @DevSdkIgnoreRule.IgnoreUpTo(Build.VERSION_CODES.S_V2)
 public class NsdManagerTest {
-
     static final int PROTOCOL = NsdManager.PROTOCOL_DNS_SD;
 
     @Rule

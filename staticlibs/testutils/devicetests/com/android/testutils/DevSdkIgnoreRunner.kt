@@ -109,14 +109,14 @@ class DevSdkIgnoreRunner(private val klass: Class<*>) : Runner(), Filterable, So
             null
         } else if (it.hasParameterizedMethod()) {
             // Making @IgnoreUpTo / @IgnoreAfter just work for parameterized tests that don't
-            // instantate the rule requires substantial code duplication due to the way that the
+            // instantiate the rule requires substantial code duplication due to the way that the
             // Parameterized runner constructs its sub-runners. Instead of attempting to make the
             // annotations work, ask the developer to add the rule.
             if (it.hasMethodIgnoreAnnotation() && !it.hasDevSdkIgnoreRule()) {
                 throw IllegalStateException(
                     "Test class ${klass.name} has method-level @IgnoreAfter/@IgnoreUpTo with " +
                     "@Parameterized.Parameters, but does not instantiate DevSdkIgnoreRule. " +
-                    "Please add: @Rule public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();"
+                    "Add: @Rule public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();"
                 )
             }
             // Parameterized throws if there is no static method annotated with @Parameters, which

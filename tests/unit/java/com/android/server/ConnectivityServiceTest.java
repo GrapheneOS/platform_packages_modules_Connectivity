@@ -519,7 +519,6 @@ import java.util.stream.Collectors;
 public class ConnectivityServiceTest {
     private static final String TAG = "ConnectivityServiceTest";
 
-
     @Rule
     public final PlatformCompatChangeRule compatChangeRule = new PlatformCompatChangeRule();
 

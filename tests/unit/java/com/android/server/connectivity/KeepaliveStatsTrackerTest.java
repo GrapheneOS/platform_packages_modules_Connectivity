@@ -111,7 +111,6 @@ public class KeepaliveStatsTrackerTest {
                 .build();
     }
 
-
     private HandlerThread mHandlerThread;
     private Handler mTestHandler;
 

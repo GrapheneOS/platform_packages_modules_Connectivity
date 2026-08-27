@@ -206,7 +206,6 @@ class ConnectivitySettingsManagerTest {
     @get:Rule
     val mCarrierConfigRule: CarrierConfigRule = CarrierConfigRule()
 
-
     @get:Rule
     val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()!!
 

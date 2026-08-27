@@ -61,7 +61,6 @@ private const val TEST_TIMEOUT_MS = 500L
 class CSNetdBypassRulesTests : CSTest() {
     private val TEST_LINGER_DELAY_MS = 400
 
-
     private val caller = mock(CaptivePortalImpl::class.java)
     private val na = mock(INetworkAgent::class.java)
     private val info = mock(NetworkInfo::class.java)
