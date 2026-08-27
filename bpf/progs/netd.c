@@ -221,6 +221,30 @@ function void emit_tcp_connect_event(struct bpf_sock *sk, SkStorageValue *sks, i
     bpf_tcp_metrics_ringbuf_submit(event);
 }
 
+// Initialize socket storage on incoming TCP connections.
+// Runs just after the socket is cloned by sk_clone.
+// The lock on the new socket is continuously held from when the clone is created to after
+// the BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB runs in tcp_child_process.
+procedure void do_sockops_cloned_tcp_sk_storage_init(struct bpf_sock_ops *skops) {
+    if (skops->op != BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB) return;
+
+    struct bpf_sock *sk = skops->sk;
+    if (!sk) return;
+
+    // Only initialize once (lookup is expected to fail and sks is expected to be NULL here).
+    SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
+    if (!sks) {
+        sks = bpf_sk_storage_get(sk, 0, BPF_SK_STORAGE_GET_F_CREATE);
+        // sks is expected to be non-NULL here, but if the kernel cannot allocate memory,
+        // then the socket will never have socket storage, because
+        // BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB only runs once.
+        if (sks) {
+            sks->cookie = bpf_get_sock_ops_cookie(skops);
+            sks->l4s.enabled = (sk->type == SOCK_STREAM && sk->protocol == IPPROTO_TCP);
+        }
+    }
+}
+
 procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
     struct bpf_sock *sk = skops->sk;
     if (!sk) return;
@@ -282,6 +306,7 @@ procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
 DEFINE_BPF_PROG_KVER_RANGE(sockops, prog, AID_SYSTEM, 5_15, 6_1)
 (struct bpf_sock_ops *skops) {
     if (isnt_root_netns(skops, KVER_5_15)) return 1;
+    do_sockops_cloned_tcp_sk_storage_init(skops);
     do_sockops_tcp_metrics(skops);
     return 1;
 }
@@ -289,6 +314,7 @@ DEFINE_BPF_PROG_KVER_RANGE(sockops, prog, AID_SYSTEM, 5_15, 6_1)
 DEFINE_BPF_PROG_KVER_RANGE(sockops, prog, AID_SYSTEM, 6_1, 7_3)
 (struct bpf_sock_ops *skops) {
     if (isnt_root_netns(skops, KVER_6_1)) return 1;
+    do_sockops_cloned_tcp_sk_storage_init(skops);
     do_sockops_accecn(skops);
     do_sockops_tcp_metrics(skops);
     return 1;
@@ -297,6 +323,7 @@ DEFINE_BPF_PROG_KVER_RANGE(sockops, prog, AID_SYSTEM, 6_1, 7_3)
 DEFINE_BPF_PROG_KVER(sockops, prog, AID_SYSTEM, 7_3)
 (struct bpf_sock_ops *skops) {
     if (isnt_root_netns(skops, KVER_7_3)) return 1;
+    do_sockops_cloned_tcp_sk_storage_init(skops);
     do_sockops_tcp_metrics(skops);
     return 1;
 }
