@@ -34,7 +34,6 @@ import com.android.server.CSAgentWrapper
 import com.android.server.CSTest
 import com.android.server.defaultLp
 import com.android.server.defaultNc
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.TestableNetworkCallback
 import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
@@ -43,7 +42,6 @@ import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
 import java.util.concurrent.Executor
 import kotlin.test.assertFailsWith
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
@@ -57,8 +55,6 @@ private const val TIMEOUT_MS = 2_000L
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 class CSProfileProxyConfigTest : CSTest() {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
 
     @Before
     override fun setUp() {

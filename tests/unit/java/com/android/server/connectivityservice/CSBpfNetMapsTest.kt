@@ -26,12 +26,10 @@ import android.net.LinkProperties
 import android.os.Build
 import android.os.Build.VERSION_CODES
 import androidx.test.filters.SmallTest
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.visibleOnHandlerThread
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
@@ -67,8 +65,6 @@ private val lpWithLocalDns = LinkProperties().apply {
 @SmallTest
 @IgnoreUpTo(Build.VERSION_CODES.S_V2) // Bpf only supports in T+.
 class CSBpfNetMapsTest : CSTest() {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
 
     @IgnoreAfter(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @Test

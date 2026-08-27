@@ -107,8 +107,6 @@ import java.util.concurrent.TimeUnit;
 @DevSdkIgnoreRunner.RestoreDefaultNetwork
 @RunWith(DevSdkIgnoreRunner.class)
 public class NetworkStatsManagerTest {
-    @Rule(order = 1)
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule(Build.VERSION_CODES.Q);
     @Rule(order = 2)
     public final AutoReleaseNetworkCallbackRule
             networkCallbackRule = new AutoReleaseNetworkCallbackRule();

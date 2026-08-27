@@ -27,12 +27,10 @@ import android.os.Build;
 import androidx.test.filters.SmallTest;
 
 import com.android.testutils.ConnectivityModuleTest;
-import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.DevSdkIgnoreRunner;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -47,8 +45,6 @@ public class InterfaceTrackerTest {
     private static final String TEST_INCORRECT_IF_NAME = "wlan20";
     private static final int TEST_IF_INDEX = 7;
 
-    @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     private InterfaceTracker mInterfaceTracker;
 

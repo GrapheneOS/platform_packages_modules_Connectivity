@@ -25,18 +25,15 @@ import android.net.IpSecTransformState;
 import android.os.Build;
 import android.os.SystemClock;
 
-import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.DevSdkIgnoreRunner;
 
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @IgnoreUpTo(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @RunWith(DevSdkIgnoreRunner.class)
 public class IpSecTransformStateTest {
-    @Rule public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
 
     private static final long TIMESTAMP_MILLIS = 1000L;
     private static final long HIGHEST_SEQ_NUMBER_TX = 10000L;

@@ -199,8 +199,6 @@ private val testSrcAddr = parseNumericAddress("2001:db8::123") as Inet6Address
 @IgnoreUpTo(Build.VERSION_CODES.S_V2)
 class NsdManagerTest {
     // Rule used to filter CtsNetTestCasesMaxTargetSdkXX
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
 
     @get:Rule
     val deviceConfigRule = DeviceConfigRule()

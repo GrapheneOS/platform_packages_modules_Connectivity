@@ -178,9 +178,6 @@ import java.util.List;
 public final class BpfNetMapsTest {
     private static final String TAG = "BpfNetMapsTest";
 
-    @Rule
-    public final DevSdkIgnoreRule ignoreRule = new DevSdkIgnoreRule();
-
     final HashMap<String, Boolean> mFeatureFlags = new HashMap<>();
     // This will set feature flags from @FeatureFlag annotations
     // into the map before setUp() runs.

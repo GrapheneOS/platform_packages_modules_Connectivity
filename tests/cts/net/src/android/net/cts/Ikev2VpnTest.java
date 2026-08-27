@@ -77,7 +77,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.net.module.util.CollectionUtils;
 import com.android.net.module.util.HexDump;
 import com.android.net.module.util.SdkUtil;
-import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo;
 import com.android.testutils.DevSdkIgnoreRunner;
 import com.android.testutils.TestableNetworkCallback;
@@ -120,9 +119,6 @@ public class Ikev2VpnTest {
     // TODO: make AppOpsManager.OP_ACTIVATE_VPN API
     private static final int OP_ACTIVATE_VPN = 47;
     private static final int OP_ACTIVATE_PLATFORM_VPN = 94;
-
-    @Rule
-    public final DevSdkIgnoreRule mIgnoreRule = new DevSdkIgnoreRule();
 
     // Test vectors for IKE negotiation in test mode.
     private static final String SUCCESSFUL_IKE_INIT_RESP_V4 =

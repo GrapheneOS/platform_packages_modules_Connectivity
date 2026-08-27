@@ -26,12 +26,10 @@ import android.net.ConnectivityManager.FIREWALL_RULE_DEFAULT
 import android.net.ConnectivityManager.FIREWALL_RULE_DENY
 import android.os.Build
 import androidx.test.filters.SmallTest
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreAfter
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.assertThrows
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
@@ -45,8 +43,6 @@ import org.mockito.Mockito.verify
 @SmallTest
 @IgnoreUpTo(Build.VERSION_CODES.S_V2)
 class CSFirewallChainTest : CSTest() {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
 
     // Tests for setFirewallChainEnabled on FIREWALL_CHAIN_BACKGROUND
     @Test

@@ -31,7 +31,6 @@ import com.android.net.module.util.PermissionUtils.enforceNetworkStackPermission
 import com.android.net.module.util.PermissionUtils.enforcePackageNameMatchesUid
 import com.android.net.module.util.PermissionUtils.enforceSystemFeature
 import com.android.net.module.util.PermissionUtils.hasAnyPermissionOf
-import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -39,7 +38,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Assert
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers
@@ -54,8 +52,6 @@ import org.mockito.Mockito.mock
 @RunWith(DevSdkIgnoreRunner::class)
 @SmallTest
 class PermissionUtilsTest {
-    @get:Rule
-    val ignoreRule = DevSdkIgnoreRule()
     private val TEST_PERMISSION1 = "android.permission.TEST_PERMISSION1"
     private val TEST_PERMISSION2 = "android.permission.TEST_PERMISSION2"
     private val TEST_UID1 = 1234
