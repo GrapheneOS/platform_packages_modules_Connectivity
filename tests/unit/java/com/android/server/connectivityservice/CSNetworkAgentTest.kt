@@ -16,17 +16,21 @@
 
 package com.android.server
 
+import android.net.ConnectivityManager
 import android.net.ConnectivitySettingsManager
 import android.net.InetAddresses
 import android.net.IpPrefix
 import android.net.LinkAddress
 import android.net.LinkProperties
 import android.net.NativeNetworkConfig
+import android.net.NetworkAgentConfig
 import android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
 import android.net.NetworkCapabilities.NET_CAPABILITY_TRUSTED
 import android.net.NetworkCapabilities.TRANSPORT_VPN
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
+import android.net.NetworkInfo
+import android.net.NetworkScore
 import android.net.ResolverParamsParcel
 import android.net.RouteInfo
 import android.net.VpnManager
@@ -42,6 +46,7 @@ import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.parcelingRoundTrip
 import com.android.tethering.mainline.beta.Flags.FLAG_QUEUE_NETWORK_AGENT_EVENTS_IN_SYSTEM_SERVER
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import org.junit.Test
@@ -205,6 +210,27 @@ class CSNetworkAgentTest : CSTest() {
                 it.tlsServers.any { s -> s == DNS_ADDR }
             })
             assertNull(capturedResolverConfigs.poll(0L))
+        }
+    }
+
+    @Test
+    fun testRegisterNetworkAgent_nullAgent_throwsNullPointerException() {
+        val ni = NetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "")
+        val lp = LinkProperties()
+        val nc = defaultNc()
+        val score = NetworkScore.Builder().build()
+        val config = NetworkAgentConfig.Builder().build()
+        assertFailsWith<NullPointerException> {
+            service.registerNetworkAgent(
+                null,
+                ni,
+                lp,
+                nc,
+                score,
+                null /* localNetworkConfig */,
+                config,
+                0 /* providerId */
+            )
         }
     }
 }
