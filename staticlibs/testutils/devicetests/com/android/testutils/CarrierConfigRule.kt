@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.testutils.com.android.testutils
+package com.android.testutils
 
 import android.Manifest.permission.MODIFY_PHONE_STATE
 import android.Manifest.permission.READ_PHONE_STATE

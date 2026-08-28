@@ -107,6 +107,8 @@ import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.visibleOnHandlerThread
 import com.android.testutils.waitForIdle
 import com.android.tethering.flags.Flags.FLAG_ENABLE_MULTI_PROXY_SYSTEM
+import com.android.tethering.flags.Flags.FLAG_FORCE_USE_QUICHE_0_17
+import com.android.tethering.flags.Flags.FLAG_FORCE_USE_QUICHE_0_24
 import com.android.tethering.flags.Flags.FLAG_L4S_AUTOMATIC_MODE
 import com.android.tethering.flags.Flags.FLAG_MULTI_PRIVATE_DNS_CONFIG
 import com.android.tethering.flags.Flags.FLAG_USE_NEW_DNS_PROXY
@@ -206,6 +208,8 @@ open class CSTest {
         it[FLAG_ENABLE_MULTI_PROXY_SYSTEM] = false
         it[FLAG_MULTI_PRIVATE_DNS_CONFIG] = false
         it[FLAG_USE_QUICHE_0_24] = false
+        it[FLAG_FORCE_USE_QUICHE_0_17] = false
+        it[FLAG_FORCE_USE_QUICHE_0_24] = false
         it[FLAG_USE_NEW_DNS_PROXY] = false
         it[FLAG_L4S_AUTOMATIC_MODE] = false
         it[AutomaticOnOffKeepaliveTracker.AUTOMATIC_ON_OFF_KEEPALIVE_DISABLE_FLAG] = false
@@ -410,9 +414,19 @@ open class CSTest {
     open inner class CSDeps : ConnectivityService.Dependencies() {
         var capturedMultiProxyEnabled: Boolean? = null
         override fun getResources(ctx: Context) = connResources
-        override fun isQuiche024Enabled() =
-            enabledFeatures[FLAG_USE_QUICHE_0_24]
+        override fun isQuiche024Enabled(): Boolean {
+            val force024 = enabledFeatures[FLAG_FORCE_USE_QUICHE_0_24] == true
+            val force017 = enabledFeatures[FLAG_FORCE_USE_QUICHE_0_17] == true
+            if (force024 && force017) {
+                throw IllegalStateException(
+                    "Cannot enable both force_use_quiche_0_24 and force_use_quiche_0_17"
+                )
+            }
+            if (force024) return true
+            if (force017) return false
+            return enabledFeatures[FLAG_USE_QUICHE_0_24]
                 ?: fail("Unmocked FLAG_USE_QUICHE_0_24, see CSTest.enabledFeatures")
+        }
         override fun isMultiProxyEnabled() =
             enabledFeatures[FLAG_ENABLE_MULTI_PROXY_SYSTEM]
                 ?: fail("Unmocked FLAG_ENABLE_MULTI_PROXY_SYSTEM, " +

@@ -58,7 +58,7 @@ import com.android.connectivity.resources.aidl.NsdServiceReceiver
 import com.android.testutils.AutoCloseTestResourcesRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.com.android.testutils.CloseableGlobalSetting
+import com.android.testutils.CloseableGlobalSetting
 import com.android.testutils.tryTest
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -209,8 +209,12 @@ class NsdPickerActivityTest {
         mServiceReceiver.onServiceFound(serviceInfo1)
         mServiceReceiver.onServiceFound(serviceInfo2)
 
+        onServiceInList(SERVICE_NAME_1).check(matches(isDisplayed()))
+        onServiceInList(SERVICE_NAME_2).check(matches(isDisplayed()))
         onServiceInList(SERVICE_NAME_2).perform(click())
-        verify(mMockConnector).notifyServiceSelected(argThat { it.serviceName == SERVICE_NAME_2 })
+        verify(mMockConnector, timeout(TEST_TIMEOUT_MS)).notifyServiceSelected(
+            argThat { it.serviceName == SERVICE_NAME_2 }
+        )
     }
 
     @Test
@@ -226,7 +230,9 @@ class NsdPickerActivityTest {
         onServiceInList(SERVICE_NAME_1).check(matches(isDisplayed()))
         onServiceInList(SERVICE_NAME_2).check(matches(isDisplayed()))
         onServiceInList(SERVICE_NAME_2).perform(click())
-        verify(mMockConnector).notifyServiceSelected(argThat { it.serviceName == SERVICE_NAME_2 })
+        verify(mMockConnector, timeout(TEST_TIMEOUT_MS)).notifyServiceSelected(
+            argThat { it.serviceName == SERVICE_NAME_2 }
+        )
     }
 
     @Test

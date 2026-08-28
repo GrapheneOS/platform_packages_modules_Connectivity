@@ -79,8 +79,8 @@ import com.android.server.connectivity.mdns.internal.SocketNetlinkMonitor;
 import com.android.testutils.DevSdkIgnoreRule;
 import com.android.testutils.DevSdkIgnoreRunner;
 import com.android.testutils.HandlerUtils;
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule;
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule.FeatureFlag;
+import com.android.testutils.SetFeatureFlagsRule;
+import com.android.testutils.SetFeatureFlagsRule.FeatureFlag;
 import com.android.tethering.flags.Flags;
 
 import org.junit.After;

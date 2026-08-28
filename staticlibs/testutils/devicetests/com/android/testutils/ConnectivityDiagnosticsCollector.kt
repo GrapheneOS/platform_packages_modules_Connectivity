@@ -41,7 +41,6 @@ import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.SIM_STATE_UNKNOWN
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
-import com.android.testutils.com.android.testutils.getTargetModuleVersion
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileReader

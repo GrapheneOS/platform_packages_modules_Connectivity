@@ -517,8 +517,6 @@ static bool loadAllObjects() {
     // Enable on kernels that have the BPF CFI backports, see: b/488034908
     // b/494690861: funcs may trigger Real-time Kernel Protection (RKP)
     bool funcs = isAtLeast26Q2 && isAtLeastKernelVersion(6, 6, 118);
-    // Temporary workaround for TV GKI lacking CONFIG_DEBUG_INFO_BTF (b/544506641)
-    if (isTV()) funcs = false;
     if (funcs) {
         if (!loadObject(BPFROOT "offload@funcs.o")) return false;
         if (!loadObject(BPFROOT "test@funcs.o")) return false;
@@ -793,6 +791,12 @@ static int doLoad(char** argv, char * const envp[]) {
     // 26Q3 bumps the kernel requirement up to 5.15
     if (isAtLeast26Q3 && !isAtLeastKernelVersion(5, 15)) {
         ALOGE("Android 26Q3 requires kernel 5.15.");
+        return 7;
+    }
+
+    // 27Q2 bumps the kernel requirement up to 6.1
+    if (isAtLeast27Q2 && !isAtLeastKernelVersion(6, 1)) {
+        ALOGE("Android 27Q2 requires kernel 6.1.");
         return 7;
     }
 

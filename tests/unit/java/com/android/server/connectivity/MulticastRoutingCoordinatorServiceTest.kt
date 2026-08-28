@@ -19,27 +19,14 @@ package com.android.server.connectivity
 import android.net.MulticastRoutingConfig
 import android.os.Build
 import android.os.Handler
-import android.os.HandlerThread
-import android.os.Looper
 import android.os.ParcelFileDescriptor
-import android.os.SystemClock
 import android.os.test.TestLooper
-import android.system.Os
-import android.system.OsConstants.AF_INET6
-import android.system.OsConstants.IPPROTO_UDP
-import android.system.OsConstants.SOCK_DGRAM
-import android.util.Log
 import androidx.test.filters.LargeTest
 import com.android.net.module.util.structs.StructMf6cctl
 import com.android.net.module.util.structs.StructMrt6Msg
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.tryTest
-import com.google.common.truth.Truth.assertThat
-import java.io.FileDescriptor
-import java.net.DatagramPacket
 import java.net.DatagramSocket
-import java.net.InetAddress
 import java.net.Inet6Address
 import java.net.InetSocketAddress
 import java.net.MulticastSocket
@@ -47,29 +34,23 @@ import java.net.NetworkInterface
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyBoolean
-import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.doReturn
-import org.mockito.Mockito.inOrder
-import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.timeout
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 private const val TIMEOUT_MS = 2_000L
 
@@ -100,6 +81,7 @@ class MulticastRoutingCoordinatorServiceTest {
     val mClock = FakeClock()
     val mNetworkInterface1 = createEmptyNetworkInterface()
     val mNetworkInterface2 = createEmptyNetworkInterface()
+
     // MulticastRoutingCoordinatorService needs to be initialized after the dependencies
     // are mocked.
     lateinit var mService: MulticastRoutingCoordinatorService
@@ -117,13 +99,12 @@ class MulticastRoutingCoordinatorServiceTest {
         }
 
         override fun getZone(): ZoneId {
-            throw RuntimeException("Not implemented");
+            throw RuntimeException("Not implemented")
         }
 
         override fun withZone(zone: ZoneId): Clock {
-            throw RuntimeException("Not implemented");
+            throw RuntimeException("Not implemented")
         }
-
     }
 
     @Before
@@ -162,14 +143,21 @@ class MulticastRoutingCoordinatorServiceTest {
         return constructor.newInstance()
     }
 
-    private fun createStructMf6cctl(src: Inet6Address, dst: Inet6Address, iifIdx: Int,
-            oifSet: Set<Int>): StructMf6cctl {
+    private fun createStructMf6cctl(
+        src: Inet6Address,
+        dst: Inet6Address,
+        iifIdx: Int,
+            oifSet: Set<Int>
+    ): StructMf6cctl {
         return StructMf6cctl(src, dst, iifIdx, oifSet)
     }
 
     // Send a MRT6MSG_NOCACHE packet to sock, to indicate a packet has arrived without matching MulticastRoutingCache
-    private fun sendMrt6msgNocachePacket(interfaceVirtualIndex: Int,
-            source: Inet6Address, destination: Inet6Address) {
+    private fun sendMrt6msgNocachePacket(
+        interfaceVirtualIndex: Int,
+            source: Inet6Address,
+        destination: Inet6Address
+    ) {
         mLooper.dispatchAll() // let MulticastRoutingCoordinatorService handle all msgs first to
                               // apply any possible multicast routing config changes
         val mrt6Msg = StructMrt6Msg(0 /* mbz must be 0 */, StructMrt6Msg.MRT6MSG_NOCACHE,
@@ -217,7 +205,7 @@ class MulticastRoutingCoordinatorServiceTest {
         // No MFC should be added for FORWARD_NONE
         verify(mDeps, never()).setsockoptMrt6AddMfc(eq(mFd), any())
         assertEquals(MulticastRoutingConfig.CONFIG_FORWARD_NONE,
-                mService.getMulticastRoutingConfig(mIfName1, mIfName2));
+                mService.getMulticastRoutingConfig(mIfName1, mIfName2))
     }
 
     @Test
@@ -337,7 +325,7 @@ class MulticastRoutingCoordinatorServiceTest {
 
         verify(mMulticastSocket).leaveGroup(eq(mSocketAddressScope5), eq(mNetworkInterface1))
         assertEquals(MulticastRoutingConfig.CONFIG_FORWARD_NONE,
-                mService.getMulticastRoutingConfig(mIfName1, mIfName2));
+                mService.getMulticastRoutingConfig(mIfName1, mIfName2))
     }
 
     @Test
@@ -435,8 +423,8 @@ class MulticastRoutingCoordinatorServiceTest {
                 Inet6Address.getByName("ff05::1" ) as Inet6Address,
                 mService.getVirtualInterfaceIndex(mIfName1), mEmptyOifs)
 
-        verify(mDeps, times(MulticastRoutingCoordinatorService.MFC_MAX_NUMBER_OF_ENTRIES)).
-            setsockoptMrt6AddMfc(eq(mFd), any())
+        verify(mDeps, times(MulticastRoutingCoordinatorService.MFC_MAX_NUMBER_OF_ENTRIES))
+            .setsockoptMrt6AddMfc(eq(mFd), any())
         // when number of mfcs reaches the max value, one mfc should be removed
         verify(mDeps).setsockoptMrt6DelMfc(eq(mFd), eq(mf6cctlDel))
     }
@@ -494,9 +482,38 @@ class MulticastRoutingCoordinatorServiceTest {
                     .MFC_INACTIVE_CHECK_INTERVAL_MS.toLong())
             mLooper.moveTimeForward(MulticastRoutingCoordinatorService
                     .MFC_INACTIVE_CHECK_INTERVAL_MS.toLong())
-            mLooper.dispatchAll();
+            mLooper.dispatchAll()
         }
 
         verify(mDeps).setsockoptMrt6DelMfc(eq(mFd), eq(mf6cctlDel))
+    }
+
+    @Test
+    fun testMulticastRouting_invalidMrt6Msg_isIgnored() {
+        prepareService()
+        applyMulticastForwardMinimumScope(mIfName1, mIfName2, 4 /* minScope */)
+
+        // mrt6Msg with non-zero mbz (e.g. wire ICMPv6 packet where byte 0 is ICMPv6 type)
+        val mrt6MsgNonZeroMbz = StructMrt6Msg(
+            1 /* mbz */, StructMrt6Msg.MRT6MSG_NOCACHE,
+            0, mSourceAddress, mGroupAddressScope5
+        )
+        mLooper.getNewExecutor().execute {
+            mService.handleMulticastNocacheUpcall(mrt6MsgNonZeroMbz)
+        }
+        mLooper.dispatchAll()
+
+        // mrt6Msg with msgType != MRT6MSG_NOCACHE
+        val mrt6MsgWrongType = StructMrt6Msg(
+            0 /* mbz */, 2 /* wrong msgType */,
+            0, mSourceAddress, mGroupAddressScope5
+        )
+        mLooper.getNewExecutor().execute {
+            mService.handleMulticastNocacheUpcall(mrt6MsgWrongType)
+        }
+        mLooper.dispatchAll()
+
+        // Verify that no MFC was added for either invalid message
+        verify(mDeps, never()).setsockoptMrt6AddMfc(any(), any())
     }
 }

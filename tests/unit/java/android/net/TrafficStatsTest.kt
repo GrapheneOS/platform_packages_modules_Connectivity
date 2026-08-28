@@ -23,8 +23,8 @@ import android.os.Build
 import com.android.server.net.NetworkStatsService.TRAFFICSTATS_CLIENT_RATE_LIMIT_CACHE_ENABLED_FLAG
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule.FeatureFlag
+import com.android.testutils.SetFeatureFlagsRule
+import com.android.testutils.SetFeatureFlagsRule.FeatureFlag
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before

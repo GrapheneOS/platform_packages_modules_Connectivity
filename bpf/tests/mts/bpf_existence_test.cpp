@@ -43,6 +43,7 @@ using android::bpf::isAtLeast25Q2;
 using android::bpf::isAtLeast25Q4;
 using android::bpf::isAtLeast26Q2;
 using android::bpf::isAtLeast26Q3;
+using android::bpf::isAtLeast27Q2;
 
 static_assert(!android::bpf::minSupportedKernelVer, "bpf_existence_test must not assume min kver");
 
@@ -261,6 +262,7 @@ TEST_F(BpfExistenceTest, TestPrograms) {
               MAINLINE_FOR_26Q2_ACCECN);
 
     if (isAtLeast26Q3) ASSERT_TRUE(isAtLeastKernelVersion(5, 15));
+    if (isAtLeast27Q2) ASSERT_TRUE(isAtLeastKernelVersion(6, 1));
 
     for (const auto& file : mustExist) {
         EXPECT_EQ(0, access(file.c_str(), R_OK)) << file << " does not exist";

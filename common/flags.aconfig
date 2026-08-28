@@ -169,6 +169,22 @@ flag {
 }
 
 flag {
+    name: "force_use_quiche_0_17"
+    namespace: "com_android_tethering"
+    description: "Force using quiche 0.17.1 instead of dynamic selection"
+    bug: "513078214"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "force_use_quiche_0_24"
+    namespace: "com_android_tethering"
+    description: "Force using quiche 0.24.8 instead of dynamic selection"
+    bug: "513078214"
+    is_fixed_read_only: true
+}
+
+flag {
     name: "multi_private_dns_config"
     namespace: "com_android_tethering"
     description: "Support multiple private DNS settings including one per user"

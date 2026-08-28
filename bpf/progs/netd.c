@@ -231,18 +231,31 @@ procedure void do_sockops_cloned_tcp_sk_storage_init(struct bpf_sock_ops *skops)
     struct bpf_sock *sk = skops->sk;
     if (!sk) return;
 
-    // Only initialize once (lookup is expected to fail and sks is expected to be NULL here).
+    // Only initialize once - due to the map being created with BPF_F_CLONE this lookup is
+    // expected to succeed and sks is expected to be non-NULL here.
     SkStorageValue *sks = bpf_sk_storage_get(sk, 0, 0);
-    if (!sks) {
-        sks = bpf_sk_storage_get(sk, 0, BPF_SK_STORAGE_GET_F_CREATE);
-        // sks is expected to be non-NULL here, but if the kernel cannot allocate memory,
-        // then the socket will never have socket storage, because
-        // BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB only runs once.
-        if (sks) {
-            sks->cookie = bpf_get_sock_ops_cookie(skops);
-            sks->l4s.enabled = (sk->type == SOCK_STREAM && sk->protocol == IPPROTO_TCP);
-        }
+    if (sks) {
+        // All the information from the listening socket is carried over by virtue of BPF_F_CLONE,
+        // including caches (which must be wiped), and the cookie, which must be (re)set here.
+        __builtin_memset(sks, 0, offsetof(SkStorageValue, cookie));
+        sks->cookie = bpf_get_sock_ops_cookie(skops);
+        return;
     }
+
+    // Socket storage should have been cloned here, but there is no socket storage.
+    // Presumably the clone failed due to ENOMEM.
+    // Attempt to initialize it afresh - at least the cookie will be correct.
+    // TODO: should this code just leave the socket with no storage instead?
+    // (it's not clear if this has any chance of succeeding if the in-kernel clone failed)
+
+    sks = bpf_sk_storage_get(sk, 0, BPF_SK_STORAGE_GET_F_CREATE);
+    // sks is expected to be non-NULL here, but if the kernel cannot allocate memory,
+    // then the socket will never have socket storage, because
+    // BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB only runs once.
+    if (!sks) return;
+
+    sks->cookie = bpf_get_sock_ops_cookie(skops);
+    sks->l4s.enabled = (sk->type == SOCK_STREAM && sk->protocol == IPPROTO_TCP);
 }
 
 procedure void do_sockops_tcp_metrics(struct bpf_sock_ops *skops) {
@@ -1060,8 +1073,8 @@ function long bpf_traffic_account(struct __sk_buff* skb,
 // Supported kernel + platform/os version combinations:
 //
 //      | 4.9 | 4.14 | 4.19 | 5.4 | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 | 6.18 | 7.3 |
-// 27Q4 |     |      |      |     |      |      |  x  |  x  |  x   |  x   |  x  |
-// 27Q2 |     |      |      |     |      |  x   |  x  |  x  |  x   |  x   |  x  |
+// 28Q2 |     |      |      |     |      |      |     |  x  |  x   |  x   |  x  |
+// 27Q2 |     |      |      |     |      |      |  x  |  x  |  x   |  x   |  x  |
 // 26Q3 |     |      |      |     |      |  x   |  x  |  x  |  x   |  x   |
 // 26Q2 |     |      |      |     |  x   |  x   |  x  |  x  |  x   |  x   |
 // 25Q4 |     |      |      |     |  x   |  x   |  x  |  x  |  x   |
