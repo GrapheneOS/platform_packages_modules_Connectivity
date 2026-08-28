@@ -1029,12 +1029,14 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
 
         @Override
         public void sendLocalNetworkConfig(@NonNull final LocalNetworkConfig config) {
+            Objects.requireNonNull(config);
             mHandler.obtainMessage(NetworkAgent.EVENT_LOCAL_NETWORK_CONFIG_CHANGED,
                     new Pair<>(NetworkAgentInfo.this, config)).sendToTarget();
         }
 
         @Override
         public void sendScore(@NonNull final NetworkScore score) {
+            Objects.requireNonNull(score);
             mHandler.obtainMessage(NetworkAgent.EVENT_NETWORK_SCORE_CHANGED,
                     new Pair<>(NetworkAgentInfo.this, score)).sendToTarget();
         }
@@ -1095,6 +1097,7 @@ public class NetworkAgentInfo implements NetworkRanker.Scoreable {
 
         @Override
         public void sendAddDscpPolicy(final DscpPolicy policy) {
+            Objects.requireNonNull(policy);
             mHandler.obtainMessage(NetworkAgent.EVENT_ADD_DSCP_POLICY,
                     new Pair<>(NetworkAgentInfo.this, policy)).sendToTarget();
         }

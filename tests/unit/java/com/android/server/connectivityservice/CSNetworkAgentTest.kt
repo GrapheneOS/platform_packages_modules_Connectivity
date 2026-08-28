@@ -18,6 +18,7 @@ package com.android.server
 
 import android.net.ConnectivityManager
 import android.net.ConnectivitySettingsManager
+import android.net.INetworkAgent
 import android.net.InetAddresses
 import android.net.IpPrefix
 import android.net.LinkAddress
@@ -36,6 +37,7 @@ import android.net.RouteInfo
 import android.net.VpnManager
 import android.net.VpnTransportInfo
 import android.net.netd.aidl.NativeUidRangeConfig
+import android.os.Binder
 import android.os.Build
 import android.os.Process
 import android.util.Range
@@ -56,7 +58,9 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.argThat
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.inOrder
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 
 private const val DNS_ADDR = "8.8.8.8"
@@ -232,6 +236,33 @@ class CSNetworkAgentTest : CSTest() {
                 0 /* providerId */
             )
         }
+    }
+
+    @Test
+    fun testNetworkAgentRegistry_nullArguments_throwNullPointerException() {
+        val ni = NetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "")
+        val lp = LinkProperties()
+        val nc = defaultNc()
+        val score = NetworkScore.Builder().build()
+        val config = NetworkAgentConfig.Builder().build()
+        val na = mock(INetworkAgent::class.java)
+        doReturn(Binder()).`when`(na).asBinder()
+        val result = service.registerNetworkAgent(
+            na,
+            ni,
+            lp,
+            nc,
+            score,
+            null /* localNetworkConfig */,
+            config,
+            0 /* providerId */
+        )
+        assertNotNull(result)
+        val registry = result.registry
+        assertNotNull(registry)
+        assertFailsWith<NullPointerException> { registry.sendScore(null) }
+        assertFailsWith<NullPointerException> { registry.sendLocalNetworkConfig(null) }
+        assertFailsWith<NullPointerException> { registry.sendAddDscpPolicy(null) }
     }
 }
 
