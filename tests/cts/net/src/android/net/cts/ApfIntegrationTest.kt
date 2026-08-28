@@ -428,7 +428,7 @@ class ApfIntegrationTest : ApfTestBase() {
     fun testDropPingReplyV4() {
         assumeApfVersionSupportAtLeast(6100)
         assumeCuttlefish()
-        assumeHalApiSupported()
+        assumeNonHalApiSupported()
 
         clearApfMemory()
         readProgram()
@@ -803,7 +803,7 @@ class ApfIntegrationTest : ApfTestBase() {
         // This is to guarantee the device has a v4 network because cuttlefish is v4 only
         assumeCuttlefish()
         // This is necessary because the HAL API support on cuttlefish is incomplete.
-        assumeHalApiSupported()
+        assumeNonHalApiSupported()
 
         installProgram(ByteArray(caps.maximumApfProgramSize) { 0 })
         readProgram()

@@ -249,7 +249,7 @@ abstract class ApfTestBase {
         return HexDump.hexStringToByteArray(progHexString)
     }
 
-    fun assumeHalApiSupported() {
+    fun assumeNonHalApiSupported() {
         val result =
             runShellCommandOrThrow("cmd network_stack apf $ifname support-non-hal-api").trim()
         assume().that(result).isEqualTo("true")
