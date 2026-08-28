@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.testutils.com.android.testutils
+package com.android.testutils
 
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
-import com.android.testutils.runAsShell
 import java.io.Closeable
 
 abstract class CloseableSetting<T : Any>(val defaultRestoreValue: T) : Closeable {

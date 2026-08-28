@@ -93,7 +93,7 @@ import com.android.net.module.util.ConnectivitySettingsUtils.setNetworkLegacyGlo
 import com.android.testutils.ConnectivityModuleTest
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.com.android.testutils.CarrierConfigRule
+import com.android.testutils.CarrierConfigRule
 import java.time.Duration
 import java.util.Objects
 import junit.framework.Assert.assertEquals

@@ -45,7 +45,7 @@ import com.android.testutils.TapPacketReaderRule
 import com.android.testutils.TestDnsPacket
 import com.android.testutils.TestableNetworkAgent
 import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule
+import com.android.testutils.SetFeatureFlagsRule
 import com.android.testutils.runAsShell
 import java.net.Inet6Address
 import java.net.InetAddress

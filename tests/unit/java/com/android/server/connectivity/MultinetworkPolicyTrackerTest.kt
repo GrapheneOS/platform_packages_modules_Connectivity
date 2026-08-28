@@ -43,8 +43,8 @@ import com.android.net.module.util.ConnectivitySettingsUtils.getAvoidBadWifiSett
 import com.android.server.connectivity.MultinetworkPolicyTracker.ActiveDataSubscriptionIdListener
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule
-import com.android.testutils.com.android.testutils.SetFeatureFlagsRule.FeatureFlag
+import com.android.testutils.SetFeatureFlagsRule
+import com.android.testutils.SetFeatureFlagsRule.FeatureFlag
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

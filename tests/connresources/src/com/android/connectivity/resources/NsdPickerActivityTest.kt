@@ -58,7 +58,7 @@ import com.android.connectivity.resources.aidl.NsdServiceReceiver
 import com.android.testutils.AutoCloseTestResourcesRule
 import com.android.testutils.DevSdkIgnoreRule.IgnoreUpTo
 import com.android.testutils.DevSdkIgnoreRunner
-import com.android.testutils.com.android.testutils.CloseableGlobalSetting
+import com.android.testutils.CloseableGlobalSetting
 import com.android.testutils.tryTest
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
