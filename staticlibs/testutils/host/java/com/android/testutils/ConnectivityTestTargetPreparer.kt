@@ -38,6 +38,7 @@ private const val CARRIER_CONFIG_SETUP_CLASS = "$CONNECTIVITY_PKG_NAME.CarrierCo
 private const val CONNECTIVITY_CHECK_RUNNER_NAME = "androidx.test.runner.AndroidJUnitRunner"
 private const val IGNORE_WIFI_CHECK = "ignore-wifi-check"
 private const val IGNORE_MOBILE_DATA_CHECK = "ignore-mobile-data-check"
+private const val IGNORE_MODULE_VERSION_CHECK = "ignore-module-version-check"
 
 // Log severity as per IDnsResolver.aidl
 private const val DNSRESOLVER_LOG_SEVERITY_VERBOSE = 0
@@ -50,10 +51,14 @@ private val UPDATER_PKGS = arrayOf("com.google.android.gms", "com.android.vendin
 /**
  * A target preparer that sets up and verifies a device for connectivity tests.
  *
- * For quick and dirty local testing, the connectivity check can be disabled by running tests with
+ * For quick and dirty local testing, the connectivity check can be disabled by running tests with:
  * "atest -- \
- * --test-arg com.android.testutils.ConnectivityTestTargetPreparer:ignore-mobile-data-check:true". \
+ * --test-arg com.android.testutils.ConnectivityTestTargetPreparer:ignore-mobile-data-check:true \
  * --test-arg com.android.testutils.ConnectivityTestTargetPreparer:ignore-wifi-check:true".
+ *
+ * To disable the check that the version of the tests matches the version of the tethering module:
+ * "atest -- \
+ * --test-arg com.android.testutils.ConnectivityTestTargetPreparer:ignore-module-version-check:true".
  */
 open class ConnectivityTestTargetPreparer : BaseTargetPreparer() {
     private val installer = ApkInstaller()
@@ -93,6 +98,11 @@ open class ConnectivityTestTargetPreparer : BaseTargetPreparer() {
     }
 
     @Option(
+        name = IGNORE_MODULE_VERSION_CHECK,
+            description = "Disables the check for the module version"
+    )
+    private var ignoreModuleVersionCheck = false
+    @Option(
         name = IGNORE_WIFI_CHECK,
             description = "Disables the check for wifi"
     )
@@ -128,6 +138,9 @@ open class ConnectivityTestTargetPreparer : BaseTargetPreparer() {
         installer.setUp(testInfo)
 
         val testMethods = mutableListOf<Pair<String, String>>()
+        if (!ignoreModuleVersionCheck) {
+            testMethods.add(CONNECTIVITY_CHECK_CLASS to "testCheckTetheringApexVersion")
+        }
         if (!ignoreWifiCheck) {
             testMethods.add(CONNECTIVITY_CHECK_CLASS to "testCheckWifiSetup")
         }

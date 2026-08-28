@@ -134,6 +134,10 @@
       "name": "CtsNetTestCases",
       "options": [
         {
+          // It is expected that the the tethering module is not up to date.
+          "ignore-module-version-check": "true"
+        },
+        {
           "exclude-annotation": "com.android.testutils.SkipPresubmit"
         },
         {
