@@ -2245,6 +2245,18 @@ public class ConnectivityService extends IConnectivityManager.Stub
         }
 
         public boolean isQuiche024Enabled() {
+            final boolean force024 = com.android.tethering.flags.Flags.forceUseQuiche024();
+            final boolean force017 = com.android.tethering.flags.Flags.forceUseQuiche017();
+            if (force024 && force017) {
+                throw new IllegalStateException(
+                        "Cannot enable both force_use_quiche_0_24 and force_use_quiche_0_17");
+            }
+            if (force024) {
+                return true;
+            }
+            if (force017) {
+                return false;
+            }
             return com.android.tethering.flags.Flags.useQuiche024();
         }
 

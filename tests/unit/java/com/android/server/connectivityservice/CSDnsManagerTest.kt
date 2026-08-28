@@ -35,8 +35,13 @@ import com.android.testutils.ConnectivityModuleTest
 import com.android.testutils.DevSdkIgnoreRule
 import com.android.testutils.DevSdkIgnoreRunner
 import com.android.testutils.parcelingRoundTrip
+import com.android.tethering.flags.Flags.FLAG_FORCE_USE_QUICHE_0_17
+import com.android.tethering.flags.Flags.FLAG_FORCE_USE_QUICHE_0_24
+import com.android.tethering.flags.Flags.FLAG_USE_QUICHE_0_24
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -276,6 +281,36 @@ class CSDnsManagerTest : CSTest() {
         with(assertNotNull(capturedResolverConfigs.poll(HANDLER_TIMEOUT_MS))) {
             assertEquals(agent.network.netId, netId)
             assertEquals(TLS_IP_ADDR, tlsServers[0])
+        }
+    }
+
+    @Test
+    fun testIsQuiche024Enabled_forceFlags() {
+        // Default unforced: follows FLAG_USE_QUICHE_0_24
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_17, false)
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_24, false)
+        setFeatureEnabled(FLAG_USE_QUICHE_0_24, false)
+        assertFalse(deps.isQuiche024Enabled())
+
+        setFeatureEnabled(FLAG_USE_QUICHE_0_24, true)
+        assertTrue(deps.isQuiche024Enabled())
+
+        // Force 0.24 overrides read-write flag when false
+        setFeatureEnabled(FLAG_USE_QUICHE_0_24, false)
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_24, true)
+        assertTrue(deps.isQuiche024Enabled())
+
+        // Force 0.17 overrides read-write flag when true
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_24, false)
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_17, true)
+        setFeatureEnabled(FLAG_USE_QUICHE_0_24, true)
+        assertFalse(deps.isQuiche024Enabled())
+
+        // Both forced: throws IllegalStateException
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_24, true)
+        setFeatureEnabled(FLAG_FORCE_USE_QUICHE_0_17, true)
+        assertFailsWith<IllegalStateException> {
+            deps.isQuiche024Enabled()
         }
     }
 }
