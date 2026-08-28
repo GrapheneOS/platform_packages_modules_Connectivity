@@ -209,8 +209,12 @@ class NsdPickerActivityTest {
         mServiceReceiver.onServiceFound(serviceInfo1)
         mServiceReceiver.onServiceFound(serviceInfo2)
 
+        onServiceInList(SERVICE_NAME_1).check(matches(isDisplayed()))
+        onServiceInList(SERVICE_NAME_2).check(matches(isDisplayed()))
         onServiceInList(SERVICE_NAME_2).perform(click())
-        verify(mMockConnector).notifyServiceSelected(argThat { it.serviceName == SERVICE_NAME_2 })
+        verify(mMockConnector, timeout(TEST_TIMEOUT_MS)).notifyServiceSelected(
+            argThat { it.serviceName == SERVICE_NAME_2 }
+        )
     }
 
     @Test
@@ -226,7 +230,9 @@ class NsdPickerActivityTest {
         onServiceInList(SERVICE_NAME_1).check(matches(isDisplayed()))
         onServiceInList(SERVICE_NAME_2).check(matches(isDisplayed()))
         onServiceInList(SERVICE_NAME_2).perform(click())
-        verify(mMockConnector).notifyServiceSelected(argThat { it.serviceName == SERVICE_NAME_2 })
+        verify(mMockConnector, timeout(TEST_TIMEOUT_MS)).notifyServiceSelected(
+            argThat { it.serviceName == SERVICE_NAME_2 }
+        )
     }
 
     @Test
