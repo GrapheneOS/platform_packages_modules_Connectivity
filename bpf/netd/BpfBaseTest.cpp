@@ -210,6 +210,10 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     unique_fd serverSock(socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0));
     ASSERT_NE(-1, serverSock.get());
 
+    Result<SkStorageValue> srvSkv = skStorageMap.readValue(serverSock.get());
+    ASSERT_RESULT_OK(srvSkv);
+    EXPECT_NE(0ULL, srvSkv.value().cookie);
+
     struct sockaddr_in6 addr = {
         .sin6_family = AF_INET6,
         .sin6_port = 0,
@@ -223,6 +227,10 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     // Connect client 1.
     unique_fd client1(socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0));
     ASSERT_NE(-1, client1.get());
+    Result<SkStorageValue> cli1Skv = skStorageMap.readValue(client1.get());
+    ASSERT_RESULT_OK(cli1Skv);
+    EXPECT_NE(0ULL, cli1Skv.value().cookie);
+    EXPECT_NE(srvSkv.value().cookie, cli1Skv.value().cookie);
     ASSERT_EQ(0, connect(client1.get(), (struct sockaddr *)&addr, sizeof(addr)));
     unique_fd accepted1(accept(serverSock.get(), nullptr, nullptr));
     ASSERT_NE(-1, accepted1.get());
@@ -230,6 +238,10 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     // Connect client 2.
     unique_fd client2(socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0));
     ASSERT_NE(-1, client2.get());
+    Result<SkStorageValue> cli2Skv = skStorageMap.readValue(client2.get());
+    ASSERT_RESULT_OK(cli2Skv);
+    EXPECT_NE(0ULL, cli2Skv.value().cookie);
+    EXPECT_NE(srvSkv.value().cookie, cli2Skv.value().cookie);
     ASSERT_EQ(0, connect(client2.get(), (struct sockaddr *)&addr, sizeof(addr)));
     unique_fd accepted2(accept(serverSock.get(), nullptr, nullptr));
     ASSERT_NE(-1, accepted2.get());
@@ -237,6 +249,7 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     Result<SkStorageValue> acc1Skv = skStorageMap.readValue(accepted1.get());
     ASSERT_RESULT_OK(acc1Skv);
     EXPECT_NE(0ULL, acc1Skv.value().cookie);
+    EXPECT_NE(srvSkv.value().cookie, acc1Skv.value().cookie);
     EXPECT_EQ((uint32_t)getuid(), acc1Skv.value().uid);
     EXPECT_EQ(0ULL, acc1Skv.value().tcp_syn_sent_timestamp_ns);
     EXPECT_EQ(0ULL, acc1Skv.value().tcp_connect_duration_ns);
@@ -245,6 +258,7 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
     Result<SkStorageValue> acc2Skv = skStorageMap.readValue(accepted2.get());
     ASSERT_RESULT_OK(acc2Skv);
     EXPECT_NE(0ULL, acc2Skv.value().cookie);
+    EXPECT_NE(srvSkv.value().cookie, acc2Skv.value().cookie);
     EXPECT_EQ((uint32_t)getuid(), acc2Skv.value().uid);
     EXPECT_EQ(0ULL, acc2Skv.value().tcp_syn_sent_timestamp_ns);
     EXPECT_EQ(0ULL, acc2Skv.value().tcp_connect_duration_ns);
@@ -252,6 +266,9 @@ TEST_F(BpfBasicTest, TestTcpMultipleAcceptedSockets) {
 
     // Each accepted connection must have its own unique cookie.
     EXPECT_NE(acc1Skv.value().cookie, acc2Skv.value().cookie);
+    EXPECT_NE(acc1Skv.value().cookie, cli2Skv.value().cookie);
+    EXPECT_NE(cli1Skv.value().cookie, acc2Skv.value().cookie);
+    EXPECT_NE(cli1Skv.value().cookie, cli2Skv.value().cookie);
 }
 }
 }
