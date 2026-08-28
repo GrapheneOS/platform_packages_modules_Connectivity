@@ -219,6 +219,7 @@ abstract class ApfTestBase {
         // successful. Ignore the error as testApfCapabilities() already asserts APF support on the
         // respective VSR releases and all other tests are based on the capabilities indicated.
         runShellCommand("cmd network_stack apf $ifname pause")
+        runShellCommand("cmd network_stack apf $ifname fast-path off")
         caps = getApfCapabilities()
     }
 
@@ -228,6 +229,7 @@ abstract class ApfTestBase {
         handlerThread.join()
 
         if (::ifname.isInitialized) {
+            runShellCommand("cmd network_stack apf $ifname fast-path on")
             runShellCommand("cmd network_stack apf $ifname resume")
         }
         if (::networkCallback.isInitialized) {
