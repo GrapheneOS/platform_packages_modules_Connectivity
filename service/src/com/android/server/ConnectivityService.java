@@ -10504,6 +10504,7 @@ public class ConnectivityService extends IConnectivityManager.Stub
             @Nullable LocalNetworkConfig localNetworkConfig,
             NetworkAgentConfig networkAgentConfig,
             int providerId) {
+        Objects.requireNonNull(na, "networkAgent must not be null");
         Objects.requireNonNull(networkInfo, "networkInfo must not be null");
         Objects.requireNonNull(linkProperties, "linkProperties must not be null");
         Objects.requireNonNull(networkCapabilities, "networkCapabilities must not be null");
