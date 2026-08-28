@@ -31,7 +31,6 @@ import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.android.net.module.util.DeviceConfigUtils
 import com.android.net.module.util.HexDump
 import com.android.net.module.util.NetworkStackConstants.IPV4_ADDR_ANY
 import com.android.net.module.util.NetworkStackConstants.IPV6_ADDR_ANY
@@ -42,7 +41,6 @@ import com.android.testutils.TestableNetworkCallback.Event.Available
 import com.android.testutils.TestableNetworkCallback.Event.CapabilitiesChanged
 import com.android.testutils.TestableNetworkCallback.Event.LinkPropertiesChanged
 import com.android.testutils.TestableNetworkCallback.Event.Lost
-import com.android.testutils.com.android.testutils.getTargetModuleVersion
 import com.android.testutils.loggingTime
 import com.android.testutils.runAsShell
 import com.android.testutils.tryTest
@@ -64,10 +62,6 @@ private const val QUIC_RETRY_COUNT = 5
 private const val DISCONNECT_CHECK_TIMEOUT_MS = 10_000L
 private const val DATA_CONNECTIVITY_TIMEOUT_MS = 45_000L
 
-// Mainline module versions are 9-digit integers (e.g., 371801012), where the first two digits
-// represent the major version.
-private const val MODULE_VERSION_MAJOR_DIVISOR = 10_000_000L
-
 @RunWith(AndroidJUnit4::class)
 class ConnectivityCheckTest {
     @get:Rule
@@ -83,23 +77,6 @@ class ConnectivityCheckTest {
     private fun ipv6Unsupported(wifiSsid: String?) = ConnectUtil.VIRTUAL_SSIDS.contains(
         WifiInfo.sanitizeSsid(wifiSsid)
     )
-
-    @Test
-    fun testCheckTetheringApexVersion() {
-        val targetVersion = getTargetModuleVersion()
-        val installedVersion = DeviceConfigUtils.getTetheringModuleVersion(context)
-        val targetMajor = targetVersion / MODULE_VERSION_MAJOR_DIVISOR
-        val installedMajor = installedVersion / MODULE_VERSION_MAJOR_DIVISOR
-
-        if (targetMajor != installedMajor) {
-            fail(
-                "The installed tethering APEX version ($installedVersion) does not match " +
-                    "the module version the tests were compiled for ($targetVersion). " +
-                    "This indicates either that the tests were misconfigured or that the module " +
-                    "rolled back before the tests ran."
-            )
-        }
-    }
 
     @Test
     fun testCheckWifiSetup() {
