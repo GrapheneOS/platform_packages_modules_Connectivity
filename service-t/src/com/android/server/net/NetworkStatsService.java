@@ -190,6 +190,7 @@ import com.android.net.module.util.IBlob;
 import com.android.net.module.util.LocationPermissionChecker;
 import com.android.net.module.util.NetworkStatsUtils;
 import com.android.net.module.util.PermissionUtils;
+import com.android.net.module.util.SdkUtil;
 import com.android.net.module.util.SharedLog;
 import com.android.net.module.util.SkDestroyListener;
 import com.android.net.module.util.Struct;
@@ -702,15 +703,20 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         mBroadcastNetworkStatsUpdatedRateLimitEnabled =
                 mDeps.enabledBroadcastNetworkStatsUpdatedRateLimiting(mContext);
 
-        mSkDestroyListener = mDeps.makeSkDestroyListener((message) -> {
-            final StructInetDiagSockId sockId = message.inetDiagMsg.id;
-            try {
-                mCookieTagMap.deleteEntry(new S64(sockId.cookie));
-            } catch (ErrnoException e) {
-                Log.e(TAG, "Failed to delete CookieTagMap entry for " + sockId.cookie  + ": " + e);
-            }
-        }, mHandler);
-        mHandler.post(mSkDestroyListener::start);
+        if (mDeps.isAtLeast25Q4()) {
+            mSkDestroyListener = null;
+        } else {
+            mSkDestroyListener = mDeps.makeSkDestroyListener((message) -> {
+                final StructInetDiagSockId sockId = message.inetDiagMsg.id;
+                try {
+                    mCookieTagMap.deleteEntry(new S64(sockId.cookie));
+                } catch (ErrnoException e) {
+                    Log.e(TAG, "Failed to delete CookieTagMap entry for "
+                            + sockId.cookie + ": " + e);
+                }
+            }, mHandler);
+            mHandler.post(mSkDestroyListener::start);
+        }
     }
 
     /**
@@ -935,6 +941,13 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
                 Handler handler) {
             return SkDestroyListener.makeSkDestroyListener(consumer, handler,
                     new SharedLog(MAX_SOCKET_DESTROY_LISTENER_LOGS, TAG));
+        }
+
+        /**
+         * Checks if the device is running on a release version of Android 16 QPR2 / 25Q4 or newer.
+         */
+        public boolean isAtLeast25Q4() {
+            return SdkUtil.isAtLeast25Q4();
         }
 
         /**
@@ -3190,11 +3203,13 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
             dumpIfaceStatsMapLocked(pw);
             pw.decreaseIndent();
 
-            pw.println();
-            pw.println("SkDestroyListener logs:");
-            pw.increaseIndent();
-            mSkDestroyListener.dump(pw);
-            pw.decreaseIndent();
+            if (mSkDestroyListener != null) {
+                pw.println();
+                pw.println("SkDestroyListener logs:");
+                pw.increaseIndent();
+                mSkDestroyListener.dump(pw);
+                pw.decreaseIndent();
+            }
 
             pw.println();
             pw.println("NetworkStatsFactory logs:");
@@ -3702,6 +3717,12 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
         public long getBroadcastNetworkStatsUpdateDelayMs() {
             return BROADCAST_NETWORK_STATS_UPDATED_DELAY_MS;
         }
+    }
+
+    @Nullable
+    @VisibleForTesting
+    public SkDestroyListener getSkDestroyListenerForTest() {
+        return mSkDestroyListener;
     }
 
     // TODO: Read stats by using BpfNetMapsReader.
