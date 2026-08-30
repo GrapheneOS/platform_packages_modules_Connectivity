@@ -326,6 +326,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
     private @Mock Resources mResources;
     private Boolean mIsDebuggable;
     private HandlerThread mObserverHandlerThread;
+    private PowerManager.WakeLock mWakeLock;
     final TestDependencies mDeps = new TestDependencies();
     final HashMap<String, Boolean> mFeatureFlags = new HashMap<>();
     final HashMap<Long, Boolean> mCompatChanges = new HashMap<>();
@@ -425,8 +426,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
 
         PowerManager powerManager = (PowerManager) mServiceContext.getSystemService(
                 Context.POWER_SERVICE);
-        PowerManager.WakeLock wakeLock =
-                powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG);
+        mWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG);
 
         mHandlerThread = new HandlerThread("NetworkStatsServiceTest-HandlerThread");
         // Create a separate thread for observers to run on. This thread cannot be the same
@@ -442,7 +442,7 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
                 return observerLooper;
             }
         };
-        mService = new NetworkStatsService(mServiceContext, mNetd, mAlarmManager, wakeLock,
+        mService = new NetworkStatsService(mServiceContext, mNetd, mAlarmManager, mWakeLock,
                 mClock, mSettings, mStatsFactory, statsObservers, mDeps);
 
         mElapsedRealtime = 0L;
@@ -611,6 +611,17 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
         @Override
         public boolean isDebuggable() {
             return Objects.equals(mIsDebuggable, Boolean.TRUE);
+        }
+
+        private boolean mIsAtLeast25Q4 = false;
+
+        public void setIsAtLeast25Q4(boolean isAtLeast25Q4) {
+            mIsAtLeast25Q4 = isAtLeast25Q4;
+        }
+
+        @Override
+        public boolean isAtLeast25Q4() {
+            return mIsAtLeast25Q4;
         }
 
         @Override
@@ -3152,6 +3163,35 @@ public class NetworkStatsServiceTest extends NetworkStatsBaseTest {
 
         final String dump = getDump();
         assertDumpContains(dump, "Log for testing");
+    }
+
+    @Test
+    public void testSkDestroyListener_nullOn25Q4() {
+        final HandlerThread handlerThread = new HandlerThread("test-handler-thread");
+        final TestDependencies deps = new TestDependencies() {
+            @Override
+            public boolean isAtLeast25Q4() {
+                return true;
+            }
+            @Override
+            public HandlerThread makeHandlerThread() {
+                return handlerThread;
+            }
+        };
+        final NetworkStatsObservers statsObservers = new NetworkStatsObservers() {
+            @Override
+            protected Looper getHandlerLooperLocked() {
+                return mObserverHandlerThread.getLooper();
+            }
+        };
+        try {
+            final NetworkStatsService service = new NetworkStatsService(mServiceContext, mNetd,
+                    mAlarmManager, mWakeLock, mClock, mSettings, mStatsFactory, statsObservers,
+                    deps);
+            assertNull(service.getSkDestroyListenerForTest());
+        } finally {
+            handlerThread.quitSafely();
+        }
     }
 
     private static class TestNetworkStatsUpdatedReceiver extends BroadcastReceiver {
