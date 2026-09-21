@@ -94,24 +94,37 @@ class CSNetworkInfoTest : CSTest() {
     fun testGetNetworkInfoForUidPermission() {
         val myUid = Process.myUid()
         val otherUid = myUid + 1
+        val accessDownloadManager = "android.permission.ACCESS_DOWNLOAD_MANAGER"
 
         // By default, the service has access permission.
         context.setPermission(NETWORK_STACK, PERMISSION_DENIED)
         context.setPermission(PERMISSION_MAINLINE_NETWORK_STACK, PERMISSION_DENIED)
+        context.setPermission(accessDownloadManager, PERMISSION_DENIED)
 
         // When uid == callingUid, no NETWORK_STACK permission is required.
         deps.setCallingUid(myUid)
         service.getNetworkInfoForUid(null, myUid, false)
 
-        // When uid != callingUid and NETWORK_STACK permission is denied,
+        // When uid != callingUid and all required permissions are denied,
         // SecurityException is thrown.
         deps.setCallingUid(otherUid)
         assertThrows(SecurityException::class.java) {
             service.getNetworkInfoForUid(null, myUid, false)
         }
 
+        // On pre-V devices, ACCESS_DOWNLOAD_MANAGER is sufficient.
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.UPSIDE_DOWN_CAKE)
+        context.setPermission(accessDownloadManager, PERMISSION_GRANTED)
+        service.getNetworkInfoForUid(null, myUid, false)
+
+        // On V+ devices, ACCESS_DOWNLOAD_MANAGER is not sufficient.
+        deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
+        assertThrows(SecurityException::class.java) {
+            service.getNetworkInfoForUid(null, myUid, false)
+        }
+
         // When uid != callingUid and NETWORK_STACK permission is granted,
-        // no exception is thrown.
+        // no exception is thrown on any version.
         context.setPermission(NETWORK_STACK, PERMISSION_GRANTED)
         service.getNetworkInfoForUid(null, myUid, false)
 

@@ -3032,7 +3032,14 @@ public class ConnectivityService extends IConnectivityManager.Stub
     public NetworkInfo getNetworkInfoForUid(Network network, int uid, boolean ignoreBlocked) {
         enforceAccessPermission();
         if (uid != mDeps.getCallingUid()) {
-            enforceNetworkStackPermission(mContext);
+            if (mDeps.isAtLeastV()) {
+                enforceNetworkStackPermission(mContext);
+            } else {
+                // Legacy OEM DownloadProviders on pre-V devices query network info for the
+                // requesting app's UID without holding NETWORK_STACK (b/562301891).
+                enforceNetworkStackPermissionOr(mContext,
+                        "android.permission.ACCESS_DOWNLOAD_MANAGER");
+            }
         }
         final NetworkAgentInfo nai = getNetworkAgentInfoForNetwork(network);
         if (nai == null) return null;
