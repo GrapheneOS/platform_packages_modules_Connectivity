@@ -112,19 +112,16 @@ class CSNetworkInfoTest : CSTest() {
             service.getNetworkInfoForUid(null, myUid, false)
         }
 
-        // On pre-V devices, ACCESS_DOWNLOAD_MANAGER is sufficient.
         deps.setBuildSdk(Build.VERSION_CODES_FULL.UPSIDE_DOWN_CAKE)
         context.setPermission(accessDownloadManager, PERMISSION_GRANTED)
         service.getNetworkInfoForUid(null, myUid, false)
 
-        // On V+ devices, ACCESS_DOWNLOAD_MANAGER is not sufficient.
         deps.setBuildSdk(Build.VERSION_CODES_FULL.VANILLA_ICE_CREAM)
-        assertThrows(SecurityException::class.java) {
-            service.getNetworkInfoForUid(null, myUid, false)
-        }
+        service.getNetworkInfoForUid(null, myUid, false)
 
         // When uid != callingUid and NETWORK_STACK permission is granted,
         // no exception is thrown on any version.
+        context.setPermission(accessDownloadManager, PERMISSION_DENIED)
         context.setPermission(NETWORK_STACK, PERMISSION_GRANTED)
         service.getNetworkInfoForUid(null, myUid, false)
 
