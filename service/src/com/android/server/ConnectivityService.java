@@ -3030,9 +3030,13 @@ public class ConnectivityService extends IConnectivityManager.Stub
     @Override
     @Nullable
     public NetworkInfo getNetworkInfoForUid(Network network, int uid, boolean ignoreBlocked) {
+        // TODO(564741906): Throw UnsupportedOperationException on SDK level 38+.
         enforceAccessPermission();
         if (uid != mDeps.getCallingUid()) {
-            enforceNetworkStackPermission(mContext);
+            // Legacy OEM DownloadProviders query network info for the requesting app's UID
+            // without holding NETWORK_STACK (b/562301891).
+            enforceNetworkStackPermissionOr(mContext,
+                    "android.permission.ACCESS_DOWNLOAD_MANAGER");
         }
         final NetworkAgentInfo nai = getNetworkAgentInfoForNetwork(network);
         if (nai == null) return null;
